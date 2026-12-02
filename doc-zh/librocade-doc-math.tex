@@ -1,0 +1,324 @@
+% librocade-doc-math.tex（中文版）：手册第 6 章。
+%% ====================================================================
+\chapter{纹样的数学}\label{ch:math}
+
+织出的花样是点阵上的函数。以列与行 $(i,j)\in\mathbb{Z}^2$ 为针编号，从纹样的中心算起；
+设计于是成为一种着色
+\[
+  c:\mathbb{Z}^2\to\{0,1,\dots,n\},
+\]
+其中 $0$ 为底色，$k\ge1$ 为第 $k$ 种纱线。织者为每一针逐行求一次 $c$ 的值，这正是片元着色器为每个像素
+求一次颜色的方式；因此 I.~Quilez 关于用公式作图的文章~\cite{iq-sdf,iq-palettes,iq-pt}
+是织机纹样的天然来源。本章汇集宏包各纹样背后的公式，从直接源于传统技艺的公式开始。
+提花（附加纬）织锦给出点阵的自由着色，只受计数的约束；织造前对经纱的染色则给出只依赖于列、
+并沿经向错位的函数。
+
+对传统边带的分析（其饰带群、回纹、经纱扎染）描述的是传统素材；为公式本身而构造、标有
+\experimentalbadge 的纹样是作者的创作。本章的每块色样都由所述公式以 \cs{lishader} 织出。
+示例代码完整给出；内置着色器位于 \file{librocadelibraryshaders.code.tex} 中。
+
+%% --------------------------------------------------------------------
+\section{平纹与棋盘格}\label{sec:math-plain}
+
+地组织为平纹：在针 $(i,j)$ 处，$i+j$ 为偶数时经纱在上，为奇数时纬纱在上，
+\[
+  c_{\text{ground}}(i,j)=(i+j)\bmod 2 .
+\]
+同样的奇偶性为图案内部的双色填充（龟甲、蛙身）着色：区域 $R$ 中 $i+j$ 为偶数的 $(i,j)$ 填充
+$c(i,j)=A$，为奇数的填充 $B$（\cs{LiStitchFill}）。
+
+%% --------------------------------------------------------------------
+\section{三种度量，三种形状}\label{sec:math-metrics}
+
+在点阵上，到中心有三种自然的距离，
+\[
+  \|p\|_1=|x|+|y|,\qquad \|p\|_\infty=\max(|x|,|y|),\qquad
+  \|p\|_2=\sqrt{x^2+y^2},
+\]
+它们的圆盘 $\{\|p\|\le r\}$ 分别是菱形、正方形与圆。$L^1$ 圆盘的轮廓每上升一针恰好横移一针，
+这是织机唯一能无误差织出的斜线。这就是菱形成为黎锦以及大多数计数织物的基本纹样的原因，
+而圆（$L^2$）则变成台阶不等的阶梯。只依赖于距离的纹样 $c(p)=f(\|p\|)$ 由该度量的等值集构成；
+当 $f$ 为周期函数时，它们就是下面色样中嵌套的菱形、方框与圆环。
+
+\begin{codeexample}[wide]
+\DeclareLiShader{doc:norms}{
+  local k = cell(x, 36)
+  if abs(k) > 1 then return 0 end
+  local u = x - 36 * k
+  local d = (k == -1) and l1(u, y) or ((k == 0) and linf(u, y) or l2(u, y))
+  if d > 16 then return 0 end
+  return (mod(round(d), 4) == 0) and (2 + k) or 0
+}
+\lishader[swatch-width=\linewidth, swatch-height=2cm, palette=indigo]{doc:norms}
+\end{codeexample}
+
+边带 \band{nested} 用~\cite{iq-sdf} 中的居中重复
+$\operatorname{rep}(x,p)=x-p\lfloor x/p+\tfrac12\rfloor$ 沿边带重复 $L^1$ 圆环：
+$c=f\bigl(\|(\operatorname{rep}(x,14),y)\|_1\bigr)$。
+
+%% --------------------------------------------------------------------
+\section{折线与织者的斜线}\label{sec:math-zigzag}
+
+周期为 $P$、振幅为 $A$ 的折线是三角波的图像，
+\[
+  y = A\,\operatorname{tri}(x/P),\qquad
+  \operatorname{tri}(t)=4\,\bigl|t-\lfloor t+\tfrac12\rfloor\bigr|-1,
+\]
+其斜率为 $\pm4A/P$。当 $A=P/4$ 时斜率为 $\pm1$，每一步都是横移一针、上升一针：
+边带 \band{wave} 与 \band{mountain} 的折线以及每个菱形的斜边都无需任何取整即可织出。
+在下面的色样中，上面一股 $A=3$、$P=12$，因此斜率为一；下面一股 $A=3$、$P=9$，其台阶不等。
+
+\begin{codeexample}[wide]
+\DeclareLiShader{doc:zigzag}{
+  local function tri(t) return 4 * abs(t - floor(t + 0.5)) - 1 end
+  if round(3 * tri(x / 12)) + 3 == j then return 1 end
+  if round(3 * tri(x / 9)) - 4 == j then return 2 end
+  return 0
+}
+\lishader[swatch-width=\linewidth, swatch-height=0.9cm, palette=madder]{doc:zigzag}
+\end{codeexample}
+
+%% --------------------------------------------------------------------
+\section{回纹：方形阿基米德螺线}\label{sec:math-spiral}
+
+方形螺线（回纹）是最大值度量下的阿基米德螺线 $\rho=a\,\theta$。取
+$\theta=\operatorname{atan2}(y,x)$ 与 $\rho=\|p\|_\infty$，螺距为 $2$（一针纱线、一针底色）的螺线为
+\[
+  c(p)=\Bigl[\operatorname{fract}\Bigl(\frac{\|p\|_\infty}{2}-\frac{\theta}{2\pi}\Bigr)<\tfrac12\Bigr].
+\]
+螺线每转四分之一周向外移动半针，因此转一整周后向外移动了一针纱线与一针底色。
+把最大值度量换成 $\|p\|_1$ 或 $\|p\|_2$，就得到菱形螺线或圆形螺线（\fnref{spiral}）。
+
+\begin{codeexample}[wide]
+\DeclareLiShader{doc:spirals}{
+  local k = cell(x, 36)
+  if abs(k) > 1 then return 0 end
+  local u = x - 36 * k
+  local m = (k == -1) and "l1" or ((k == 0) and "linf" or "l2")
+  if norm(u, y, m) > 15 then return 0 end
+  return (spiral(u, y, 2, m) == 1) and (2 + k) or 0
+}
+\lishader[swatch-width=\linewidth, swatch-height=2cm, palette=madder]{doc:spirals}
+\end{codeexample}
+
+%% --------------------------------------------------------------------
+\section{边带与七个饰带群}\label{sec:math-frieze}
+
+边带在一个方向上是周期的：它在平移 $x\mapsto x+p$ 下不变，还可能在关于竖直线或中间行的反射、
+半周旋转以及滑移反射下不变。这样的对称群恰好有七个，即饰带群~\cite{conway,washburn}；
+每个群都可以通过在求纹样值之前折叠坐标，由其基本单元中的纹样得到（\fnref{frieze}）。
+取 $q=p/2$、$k=\lfloor x/q+\tfrac12\rfloor$ 与 $u=x-kq$：
+
+\begin{center}\small
+\begin{tabular}{@{}lll l@{}}
+\toprule
+群 & Conway 命名 & 折叠 $(x,y)\mapsto$ & 内置边带 \\
+\midrule
+\textsf{p1}   & hop           & $(\operatorname{rep}(x,p),\,y)$ & \band{road}、\band{etch} \\
+\textsf{p11m} & jump          & $(\operatorname{rep}(x,p),\,|y|)$ & \\
+\textsf{p1m1} & sidle         & $(|\operatorname{rep}(x,p)|,\,y)$ & \band{metasurface}；错位前的 \band{ikat} \\
+\textsf{p2mm} & spinning jump & $(|\operatorname{rep}(x,p)|,\,|y|)$ & \band{lattice}、\band{nested} \\
+\textsf{p11g} & step          & $(u,\,(-1)^k y)$ & \\
+\textsf{p2}   & spinning hop  & $(-1)^k(u,\,y)$ & \band{hui} \\
+\textsf{p2mg} & spinning sidle & $(|u|,\,(-1)^k y)$ & \band{wave}、\band{mountain}、\band{frogs}、\band{fibre}、\band{crystal} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+内置边带的群是通过把织出的针（其布局，不计颜色）与每一种运算逐一比对而确定的。
+着色器 \shader{band:frieze} 把每个群作用于同一个不对称的钩形，由 \key{shader-parameters} 选择：
+
+\begin{valuerows}{group}{p1,p11m,p1m1,p2mm,p11g,p2,p2mg}
+\lishader[seed=3, swatch-width=\linewidth, swatch-height=0.9cm,
+  shader-parameters={group="\V"}]{band:frieze}
+\end{valuerows}
+
+%% --------------------------------------------------------------------
+\section{满地纹与壁纸群}\label{sec:math-wallpaper}
+
+满地纹在两个方向上是周期的，其对称性是十七个壁纸群之一。在正方形点阵上，只有含一阶、二阶与四阶旋转的群
+才能精确织出；\fnref{wallpaper} 为 \textsf{p1}、\textsf{p2}、\textsf{pm}、\textsf{pg}、
+\textsf{pmm}、\textsf{cmm}、\textsf{p4} 与 \textsf{p4m} 折叠平面。基本单元中的同一个钩形，
+由各个群折叠：
+
+\begin{valuegrid}{4}{g}{p1,p2,pm,pg,pmm,cmm,p4,p4m}
+\DeclareLiShader{doc:wall}{
+  local u, v = wallpaper(x + 0.5, y + 0.5, 12, P.g)
+  if u > 1 and u < 5 and v > 0 and v < 2 then return 1 end
+  if u > 3 and u < 5 and v > 0 and v < 5 then return 2 end
+  return 0
+}
+\lishader[tile-size=2.6cm, palette=earth,
+  shader-parameters={g="\V"}]{doc:wall}
+\end{valuegrid}
+
+满地纹 \shader{field:lozenges} 在居中正方形点阵
+$16\mathbb{Z}^2\cup\bigl(16\mathbb{Z}^2+(8,8)\bigr)$ 的各点上放置嵌套菱形，每个菱形都是其中心在
+$L^1$ 度量下的 Voronoi 单元；两个子点阵取不同颜色，结果具有正方形的全部对称性，即 \textsf{p4m}。
+满地纹 \shader{field:frets} 把每一针对应到其最近的角点 $c\in28\mathbb{Z}^2$，通过四分之一周的转动
+把 $p-c$ 转回第一象限，并在那里画一条螺线；四条螺线绕每个角点转动，形成群 \textsf{p4} 的风车形。
+
+%% --------------------------------------------------------------------
+\section{经纱扎染：沿经向的错位}\label{sec:math-ikat}
+
+在经纱扎染中，经纱在织造前被扎结并染色，在织机上每根经纱沿其长度略有错位，因此染色形状的边缘呈羽状。
+若 $c_0$ 是预定的设计，则织出的设计为
+\[
+  c(x,y)=c_0\bigl(x,\;y+\delta(x)\bigr),\qquad
+  \delta(x)\in\{-1,0,1\},
+\]
+其中每根经纱 $x$ 有独立的随机错位 $\delta$。这是~\cite{iq-sdf} 中的定义域扭曲，只限于经纱方向。
+在边带 \band{ikat} 中，$c_0$ 是一组人字纹，即 $|\operatorname{rep}(x,16)|+y$ 的等值集
+（群 \textsf{p1m1}），$\delta=\pm1$ 的概率各为 $0.22$（\key{slip-probability}）；
+在满地纹 \shader{field:ikat} 中，$c_0$ 是群 \textsf{pmm} 的菱形点阵。一根经纱在其穿过的每条边带与满地纹中
+错位相同，与真实的经纱一样（\fnref{slip}）；以层 \val{warp} 声明的着色器染色经纱，而不是织出浮线。
+
+\begin{codeexample}[wide]
+\DeclareLiShader[warp]{band:arrows}{
+  local yy = y + slip(i, j)
+  local d = abs(rep(x, 20)) + yy
+  if abs(yy) > 6 or mod(d, 6) > 2 then return 0 end
+  return 1 + mod(cell(x, 20), 2)
+}
+\DeclareLiBand[ikat arrows]{ikatarrows}{\LiShade{band:arrows}}
+\liband[seed=7, palette=indigo, fit-width=\linewidth]{ikatarrows}
+\end{codeexample}
+
+%% --------------------------------------------------------------------
+\section{卵石：Voronoi 单元}\label{sec:math-voronoi}
+
+\modebadge{\experimentalbadge}
+边带 \band{pebbles} 与满地纹 \shader{field:pebbles} 在正方形网格的每个单元中放置一个抖动点 $s_m$，
+并按最近的点为每一针着色（\fnref{voronoi}）。记 $d_1$ 与 $d_2$ 为到最近点与次近点的距离，
+在 $d_2-d_1<w$ 之处这一针是灰缝（底色），其卵石由最近的点标识。在 $L^1$ 度量下，单元的边都是直的，
+且只取 $0^\circ$、$45^\circ$ 与 $90^\circ$ 三个方向，与织者的画法相同；在 $L^2$ 度量下，其边可取任何方向。
+
+\begin{codeexample}[]
+\DeclareLiShader{doc:stones}{
+  local d1, d2, id = voronoi(x, y, 9, P.m, 3)
+  if d2 - d1 < 1.5 then return 0 end
+  return 1 + mod(id, 4)
+}
+\lishader[tile-size=2.4cm, palette=sea,
+  shader-parameters={m="l1"}]{doc:stones}
+\lishader[tile-size=2.4cm, palette=sea,
+  shader-parameters={m="l2"}]{doc:stones}
+\end{codeexample}
+
+%% --------------------------------------------------------------------
+\section{由有向距离构成的形状}\label{sec:math-sdf}
+
+\modebadge{\experimentalbadge}
+任何形状 $S$ 都可以由其在内部为负的有向距离 $d_S$ 织出：$d_S(i,j)\le0$ 的针属于填充的形状，
+$|d_S(i,j)|\le\tfrac12$ 的针属于其一针宽的轮廓。形状用 $\min(d_1,d_2)$（并）、$\max(d_1,d_2)$（交）
+与 $\max(d_1,-d_2)$（差）组合，用 $d-r$ 倒圆，用 $|d|-w$ 挖空（\cite{iq-sdf} 中的 onion）。
+函数 \fnref{sdCircle}、\fnref{sdBox}、\fnref{sdDiamond}、\fnref{sdSegment}、\fnref{sdTriangle}
+与 \fnref{sdRing} 参照~\cite{iq-sdf}；第~\ref{sec:shaderlib}~节展示了它们的组合。
+
+%% --------------------------------------------------------------------
+\section{源自物理的图案}\label{sec:math-physics}
+
+\modebadge{\experimentalbadge}
+\paragraph{菲涅耳波带片。} 由同心波带组成的平面透镜，对焦距 $f$ 与波长 $\lambda$，
+其半径为 $r_n=\sqrt{n\lambda f}$（当 $f\gg n\lambda$ 时）。每个波带的面积都为 $\pi\lambda f$，
+透过相间波带的光同相到达焦点。图案 \fig{zoneplate} 在半径 $R=r_{10}$ 以内打开
+$n=\lfloor 10\,r^2/R^2\rfloor$ 为偶数的波带。
+
+\paragraph{向日葵。} Vogel 的花盘模型~\cite{vogel} 把第 $n$ 粒种子放在
+\[
+  \theta_n=n\,\varphi_g,\qquad r_n=c\sqrt{n},\qquad
+  \varphi_g=2\pi\Bigl(1-\frac{1}{\phi}\Bigr)\approx137.508^\circ ,
+\]
+其中 $\phi$ 为黄金比。第 $n$ 粒种子的最近邻是种子 $n\pm F_k$，其中 $F_k$ 为斐波那契数，
+它们排成 $8$、$13$、$21$ 与 $34$ 条螺线的族。在图案 \fig{sunflower} 中，每一针取其最近种子的颜色，
+第 $n$ 粒种子被赋予其所在螺线的编号 $13n \bmod 21$：由于 $13^2=169\equiv1\pmod{21}$，
+相邻种子 $n$ 与 $n+13$ 得到相继的编号，因此 21 条螺线绕花盘依次编号，并轮流以三种纱线着色。
+
+\paragraph{阵列的波束。} 图案 \fig{beam} 是 $N=8$ 个间距为 $d=\lambda/2$ 的单元的辐射方向图，
+递进相位 $\beta$ 把波束指向 $\theta_0=60^\circ$：
+\[
+  \mathrm{AF}(\theta)=\left|\frac{\sin(N\psi/2)}{N\sin(\psi/2)}\right|,
+  \qquad \psi=kd\cos\theta+\beta=\pi(\cos\theta-\cos\theta_0).
+\]
+它以 30\,dB 的刻度、以极坐标形式织出，
+$\rho(\theta)=R\,\max\bigl(0,\,1+20\log_{10}\mathrm{AF}(\theta)/30\bigr)$，
+主瓣用一种纱线，旁瓣用另一种。线阵关于其轴对称，因此主瓣是锥面 $\cos\theta=\cos\theta_0$，
+它与图案所在平面相交两次。
+
+\paragraph{干涉。} 满地纹 \shader{field:interference} 把来自相距 $28$ 针的两个相干波源、
+波长 $\lambda=7$ 针的两列波相加，并以五个级别织出其和。由和差化积公式
+\[
+  \cos kr_1+\cos kr_2
+  =2\cos\frac{k(r_1+r_2)}{2}\,\cos\frac{k(r_1-r_2)}{2},
+\]
+花样是两族曲线的乘积：椭圆（$r_1+r_2$ 为常数）与双曲线（$r_1-r_2$ 为常数），节线为双曲线
+$r_1-r_2=(m+\tfrac12)\lambda$。
+
+\paragraph{扭转双层的莫尔条纹。} 满地纹 \shader{field:moire} 把周期为 $a=3$ 的正方形点阵织成小十字，
+并按每个十字与转过 $\alpha=6^\circ$ 的第二个点阵的对位关系着色：即到转动后点阵最近格点的距离。
+对位关系以超晶格周期
+\[
+  L=\frac{a}{2\sin(\alpha/2)}\approx28.7\ \text{针}
+\]
+拍动，在圆盘中心同步，在星形处失步，与扭转双层石墨烯相同。
+
+\begin{gallery}{5}
+\gitem{fig:zoneplate}{\lishader[tile-size=2.6cm, palette=madder, seed=2]{fig:zoneplate}}
+\gitem{fig:sunflower}{\lishader[tile-size=2.6cm, palette=madder, seed=2]{fig:sunflower}}
+\gitem{fig:beam}{\lishader[tile-size=2.6cm, palette=madder, seed=2]{fig:beam}}
+\gitem{field:interference}{\lishader[tile-size=2.6cm, palette=dusk]{field:interference}}
+\gitem{field:moire}{\lishader[tile-size=2.6cm, palette=traditional]{field:moire}}
+\end{gallery}
+
+\paragraph{调制。} 边带 \band{am} 与 \band{fm} 织出
+\[
+  s_{\text{AM}}(t)=\bigl[1+\mu\cos\omega_m t\bigr]\cos\omega_c t,\qquad
+  s_{\text{FM}}(t)=\cos\bigl(\omega_c t+\beta\sin\omega_m t\bigr),
+\]
+其中 $t$ 沿边带以针计数。图案 \fig{bessel} 显示 $\beta=2.405$（$J_0$ 的第一个零点）处的调频频谱，
+此时载波消失。
+
+%% --------------------------------------------------------------------
+\section{光照：路径追踪的浮雕感}\label{sec:math-light}
+
+在 \keyv{relief}{true} 下，花针是高出地组织 $h$（\key{relief-height}）的浮线，织物上的光照
+按简单路径追踪器的方式估计~\cite{iq-pt}。对浮线附近地组织针上的一点 $x$，
+\[
+  B(x)=\frac{k_d\sin\varepsilon\;V_{\text{sun}}(x)+k_a\,V_{\text{sky}}(x)}
+            {k_d\sin\varepsilon+k_a},\qquad k_d=0.65,\ k_a=0.35,
+\]
+其中 $\varepsilon$ 为 \key{light-elevation}。$V_{\text{sun}}$ 是射向在 \key{light-angle} 与
+$\varepsilon$ 周围抖动 $\pm6^\circ$ 的太阳、并逸出高度场的阴影光线所占的比例；它给出柔和的阴影。
+$V_{\text{sky}}$ 是余弦加权方向
+\[
+  \omega=(\cos\phi\sin\vartheta,\ \sin\phi\sin\vartheta,\ \cos\vartheta),
+  \qquad \sin\vartheta=\sqrt{u},\quad \phi=2\pi v
+\]
+（$u,v$ 在 $[0,1)$ 上均匀分布）中逸出的光线所占的比例。由于这些方向的密度为 $\cos\vartheta/\pi$，
+可见性的简单平均即为余弦加权环境光遮蔽的估计。每条光线以 $0.12$ 针的步长在高度场上步进。
+每针取 $N$ 个样本（\key{relief-samples}）时误差按 $1/\sqrt N$ 下降；地组织按因子
+$1-\text{depth}\,(1-B)$ 变暗，以 $1/12$ 为一级（精简线迹为 $1/6$）。浮线由其侧壁受光：
+外法线为 $\mathbf n$、与地组织相邻的边，在 $\mathbf n\cdot\mathbf l>0.25$ 时变亮，
+在 $\mathbf n\cdot\mathbf l<-0.25$ 时变暗，其中 $\mathbf l$ 为光线的水平方向。
+
+%% --------------------------------------------------------------------
+\section{颜色：余弦调色板}\label{sec:math-colour}
+
+\modebadge{\experimentalbadge}
+余弦调色板~\cite{iq-palettes} 是颜色空间中的曲线
+\[
+  \mathbf c(t)=\mathbf a+\mathbf b\cos\bigl(2\pi(\mathbf c\,t+\mathbf d)\bigr),
+\]
+分别作用于红、绿、蓝，\cs{DeclareLiCosinePalette} 在 $t=k/n$ 处取其纱线颜色。调色板 \pal{rainbow}
+使用 $\mathbf a=(0.55,0.55,0.55)$、$\mathbf b=(0.4,0.4,0.4)$、$\mathbf c=(1,1,1)$ 与
+$\mathbf d=(0,0.33,0.67)$，是 Quilez 第一个示例的柔和版本；\pal{dusk} 使用他的
+$\mathbf a=(0.8,0.5,0.4)$、$\mathbf b=(0.2,0.4,0.2)$、$\mathbf c=(2,1,1)$、
+$\mathbf d=(0,0.25,0.25)$。
+
+\begin{codeexample}[wide]
+\librocade[seed=16, palette=dusk, centre=field, field=moire,
+  bands=nested, separator=stripes, fit-width=0.49\linewidth]\hfill
+\librocade[seed=33, palette=rainbow, nano-figures, separator=stripes,
+  figure-sequence={patchgrid, sunflower, srrgrid, zoneplate},
+  fit-width=0.49\linewidth]
+\end{codeexample}

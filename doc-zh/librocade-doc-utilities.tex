@@ -1,0 +1,157 @@
+% librocade-doc-utilities.tex（中文版）：手册第 10 章。
+%% ====================================================================
+\chapter{实用工具与 Lua 接口}\label{ch:utilities}
+
+本章面向库与扩展的编写者。它说明如何编写库、宏包在绘制织物时定义的颜色名称，以及织机的 Lua 接口。
+
+\section{编写库}\label{sec:writing-libraries}
+
+库 \meta{name} 是安装在 \file{librocade.sty} 旁边的文件 \file{librocadelibrary\meta{name}.code.tex}。
+它由 \cs{uselibrocadelibrary} 读取一次，读取时 \texttt{@} 视为字母，并可在开头载入其所需的库。
+它用第~\ref{sec:extending}~节的命令声明图案、边带、着色器、调色板与样式。
+
+\begin{codeonly}
+% librocadelibrarytextiles.code.tex: a library of the librocade package
+\uselibrocadelibrary{shaders}            % the libraries it needs
+
+\DeclareLiPalette{batik}{2E1A12}{D9A441,8C3B2A,E8DCC4,3E5F6E}
+
+\DeclareLiFigure{spindle}{%
+  \draw[li thread] (0,-7) -- (0,7);
+  \LiLozenge[li accent]{0}{0}{3}}
+
+\DeclareLiStyle{textile figures}{figure pool={spindle, loom, frog}}
+\endinput
+\end{codeonly}
+
+在 \code|\uselibrocadelibrary{textiles}| 之后，该调色板、图案与样式的用法与内置的相同，
+并出现在 \cs{licatalogue} 中。
+
+\section{绘制织物时定义的颜色}\label{sec:colour-names}
+
+在绘制织物时，宏包定义以下 \pkg{xcolor} 颜色，图案与边带的代码可以使用它们。
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily}l X@{}}
+\toprule
+\normalfont 颜色 & 含义 \\
+\midrule
+LiGround & 调色板（或 \key{ground}）的底色 \\
+LiCentre & 中央图框的底色（\key{centre-ground}） \\
+LiPal0, LiPal1, \dots & 按顺序排列的纱线颜色 \\
+LiFig0, LiFig1, \dots & 与中央图框形成对比的纱线颜色 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\cs{LiPickColour} 与 \cs{LiPickFigureColour}（第~\ref{sec:extending}~节）在考虑染色差异的情况下
+从中选择；\cs{fA} 至 \cs{fD} 是为一个图案选取的颜色。
+
+\section{Lua 接口}\label{sec:lua}
+
+在 \LuaLaTeX{} 下，织机是 Lua 表 \texttt{librocade}。其函数由宏包调用；以下函数也可供扩展在
+\csx{directlua} 中使用。
+
+\begin{luafndef}{librocade.shaderlib}{}
+在着色器中可见的函数表（第~\ref{sec:shaderlib}~节）。加入其中的函数在此后声明的每个着色器中都可见，
+无需前缀。
+
+\begin{codeexample}[]
+\directlua{
+  librocade.shaderlib.band = function(t, w)
+    return math.floor(t / w)
+  end}
+\DeclareLiShader{doc:own}{
+  1 + mod(band(x + 2 * abs(y), 5), 3)
+}
+\lishader[tile-size=2.2cm]{doc:own}
+\end{codeexample}
+\end{luafndef}
+
+\begin{luafndef}{librocade.defshader}{name, code, layer}
+以一段 Lua 代码字符串声明着色器，与 \cs{DeclareLiShader} 相同；\texttt{layer} 为 \texttt{"warp"}
+或 \texttt{nil}。
+\end{luafndef}
+
+\begin{luafndef}{librocade.lastdetail}{}
+一个数而非函数：最后一块织物绘制时的细节程度，0（无线迹）、1（低）、2（中）或 3（高）。
+当它以精简方式绘制时，\texttt{librocade.lastlean} 为 \texttt{true}。
+
+\begin{codeexample}[]
+\newcommand\detail{\directlua{
+  tex.sprint(librocade.lastdetail)}}
+\newcommand\lean{\directlua{
+  tex.sprint(tostring(librocade.lastlean))}}
+\lifigure[fit-height=1cm]{frog}
+detail \detail, lean \lean
+
+\lifigure[fit-height=3cm]{frog}
+detail \detail, lean \lean
+\end{codeexample}
+\end{luafndef}
+
+\begin{luafndef}{librocade.screening}{}
+一个表而非函数：最后一块织成的织物的可织性筛查，其字段即 \cs{liweavabilityvalue} 的各键
+（\texttt{ends}、\texttt{picks}、\texttt{rows}、\texttt{patternrows}、\texttt{sheds}、
+\texttt{colours}、\texttt{passes}、\texttt{worst}、\texttt{floats}、\texttt{ties}、
+\texttt{longest}、\texttt{carried}、\texttt{backfloats}、\texttt{backlongest}、
+\texttt{turns}、\texttt{cutends}），以及浮线方向 \texttt{axis}（\texttt{"h"} 或 \texttt{"v"}）。
+\end{luafndef}
+
+\begin{luafndef}{librocade.screeningtable}{lang}
+排印可织性筛查表（\cs{liweavability} 所调用的函数）。\texttt{lang} 为 \texttt{"en"} 或
+\texttt{"zh"}，省略时取 \texttt{librocade.lang}（初始值为 \texttt{"en"}）。
+\end{luafndef}
+
+\begin{luafndef}{librocade.last}{}
+一个表而非函数：最后一块织成的织物的针格，其字段有 \texttt{nc} 与 \texttt{nr}（列数与行数）、
+\texttt{P}（针的尺寸，以厘米为单位）、\texttt{x0} 与 \texttt{y0}（其左下角，以厘米为单位，在设计坐标中）、
+\texttt{grid}（第 $c$ 列第 $r$ 行的针的颜色序号位于 \texttt{grid[c * nr + r]}）、
+\texttt{colours}（以红、绿、蓝三元组表示的颜色）以及 \texttt{isground}（哪些颜色序号是底色）。
+自 2.4 版起，它还有 \texttt{b}（每针线数）、\texttt{p}（线间距，以厘米为单位）、\texttt{aspect}、
+\texttt{axis}、\texttt{L}（最长浮线）、\texttt{tie}、\texttt{carry}、\texttt{pcarry}
+（每一纬的跨越距离，为数或表）、\texttt{shedkey}（每一纬的花型梭口，为由 \texttt{0}、\texttt{1}、
+\texttt{2} 与 \texttt{3} 组成的字符串）、\texttt{faceties} 与 \texttt{backties}（按单元记录的固结点与
+背面压线点）、\texttt{technique}、\texttt{side}、\texttt{yarn}（每个花纬颜色序号对应的纱线）与
+\texttt{reps}（每种纱线的第一种颜色）、\texttt{weft}（地纬的颜色）、\texttt{dyed}（是否有任何列带有经纱扎染），
+以及函数 \texttt{endcolour(c, j, r)}，即第 $c$ 列第 $j$ 根线在第 $r$ 行的颜色。
+\end{luafndef}
+
+\begin{luafndef}{librocade.wif}{path, options}
+把最后一块织成的织物写成 WIF（\cs{liwif} 所调用的函数）。选项是一个表，其字段有 \texttt{threading}
+（\texttt{"compact"} 或 \texttt{"straight"}）、\texttt{plan}（\texttt{"liftplan"} 或
+\texttt{"treadles"}）、\texttt{title}、\texttt{author} 与 \texttt{maxfloat}。
+之后 \texttt{librocade.lastwif} 保存 \cs{liwifvalue} 的各字段。
+\end{luafndef}
+
+\begin{luafndef}{librocade.drawdown}{path, options}
+把 WIF 的组织图排印为一幅 \TikZ{} 图（\cs{lidrawdown} 所调用的函数）。选项是一个表，其字段有
+\texttt{cell} 与 \texttt{width}（以字符串表示的 \TeX{} 尺寸）、\texttt{aspect}、\texttt{e0}、
+\texttt{e1}、\texttt{p0}、\texttt{p1}（第一根与最后一根经纱及纬，0 表示最后一根）以及 \texttt{grid}。
+\end{luafndef}
+
+\begin{luafndef}{librocade.probe}{x, y}
+最后一块织成的织物在点 $(x,y)$（以厘米为单位，在设计坐标中）处那一针的颜色，以红、绿、蓝三元组表示，
+或为 \texttt{nil}。
+\end{luafndef}
+
+\begin{luafndef}{librocade.hasshader}{name}
+若该着色器已声明则排印 \texttt{1}，否则排印 \texttt{0}。
+\end{luafndef}
+
+\section{内部机制}\label{sec:internals}
+
+名称中含有 \texttt{@} 的宏是内部宏，可能会改变。以下是供阅读源代码者参考的宏包设计：
+\begin{itemize}
+  \item \file{librocade.sty} 分为若干编号的部分：锦面的几何、调色板、选项、带种子的随机流、
+    为织机收集路径、几何基元、流苏与边框、边带、着色器、图案、中央图框、默认设置与文档命令、
+    与 \TikZ{} 的整合，以及组件目录。
+  \item 锦面的每个部分都在一个 scope 中绘制，各有其随机流（\texttt{\textbackslash li@stream}），
+    由种子与该部分的编号导出。
+  \item 在织造区域的开始与结束之间，\csx{pgfusepath} 被重新定义，把每条路径连同其颜色与线宽交给织机；
+    织机（\texttt{librocade.begin}、\texttt{librocade.capture} 与 \texttt{librocade.finish}）
+    栅格化这些路径，织出织物，并在该区域的变换下把它写成一段 PDF 字面量。
+  \item 织物的节点形状为 \texttt{li brocade}，其锚点根据绘制时保存的织物范围计算。
+  \item 宏包排印的中英文文字以 \texttt{\textbackslash li@deftext} 定义，按 \key{language}
+    由 \texttt{\textbackslash li@t} 取用（第~\ref{sec:language}~节）。
+\end{itemize}

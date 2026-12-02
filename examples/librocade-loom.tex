@@ -1,0 +1,61 @@
+% librocade-loom.tex: an example of version 2.4 of librocade.
+% A cloth from the face and from the back, its WIF draft for a loom and
+% the drawdown read back from the file, and a plot that shares its
+% colours and points at the cloth. Compile with lualatex.
+\documentclass{article}
+\usepackage[a4paper, margin=2cm]{geometry}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{librocade}
+\usetikzlibrary{arrows.meta}
+\lipalettetopgfplots{jade}
+\pagestyle{empty}
+
+\begin{document}
+
+\section*{Face and back}
+
+\noindent
+\librocade[seed=33, palette=jade, figures=3, width=6cm, height=6cm,
+  fit-width=0.48\linewidth]\hfill
+\librocade[seed=33, palette=jade, figures=3, width=6cm, height=6cm,
+  side=back, fit-width=0.48\linewidth]
+
+\medskip
+\noindent The back shows \liweavabilityvalue{backfloats} back floats (the
+longest \liweavabilityvalue{backlongest} stitches between tie-downs),
+\liweavabilityvalue{turns} turns of the yarn at the edges of motifs and
+\liweavabilityvalue{cutends} cut ends.
+
+\section*{A draft for the loom}
+
+\noindent
+\liband[seed=2, palette=jade, fit-width=\linewidth]{lattice}
+\liwif[title={Lattice band}, author={librocade example}]{librocade-loom-lattice}
+
+\medskip
+\noindent
+\lidrawdown[width=\linewidth, ends={1:150}, picks={1:44}]{librocade-loom-lattice}
+
+\medskip
+\noindent The file \texttt{librocade-loom-lattice.wif} has
+\liwifvalue{ends} ends and \liwifvalue{picks} picks
+(\liwifvalue{patternpicks} of pattern) on \liwifvalue{shafts} shafts. It
+opens in weaving software that reads WIF files.
+
+\section*{A plot in the colours of the cloth}
+
+\begin{tikzpicture}
+  \begin{axis}[name=plot, width=7.5cm, height=5.6cm,
+      cycle list name=li jade, xlabel={$f$ (GHz)}, ylabel={$|S_{21}|$ (dB)}]
+    \addplot+[domain=1:10, samples=31] {-3*(x-5)^2/10};
+    \addplot+[domain=1:10, samples=31] {-2-abs(x-6)};
+    \coordinate (peak) at (axis cs:5,0);
+  \end{axis}
+  \begin{brocade}[name=b, palette=jade, width=6cm, height=5.4cm, figures=3,
+      shift={(plot.south east)}, xshift=1.2cm]
+  \end{brocade}
+  \draw[thick, -Stealth] (peak) to[bend left=25] (b.cell 1);
+\end{tikzpicture}
+
+\end{document}

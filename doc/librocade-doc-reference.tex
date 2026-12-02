@@ -1,0 +1,540 @@
+% librocade-doc-reference.tex: chapter 4 of the manual (first part).
+%% ====================================================================
+\chapter{The Reference}\label{ch:reference}
+
+This chapter describes every command, environment, pic, coordinate system
+and key of the package. Its first sections cover the document commands
+and the integration with \TikZ; the following sections take the keys
+aspect by aspect, from the size of a panel to the model of the loom; the
+last sections describe stitch shaders and the declarations that extend
+the package.
+
+%% --------------------------------------------------------------------
+\section{Documents and engines}\label{sec:ref-dialects}
+
+\lrc{} is a \LaTeX{} package. A complete document looks like this:
+
+\begin{codeonly}
+% compile with lualatex for woven rendering
+\documentclass{article}
+\usepackage{librocade}
+\lisetup{palette=indigo}          % settings for the whole document
+
+\begin{document}
+\begin{figure}
+  \centering
+  \librocade[seed=11, fit-width=0.8\linewidth]
+  \caption{A panel of Li brocade.}
+\end{figure}
+\end{document}
+\end{codeonly}
+
+The package loads \TikZ, \pkg{pgfopts} and \pkg{graphicx}, and, under
+\LuaLaTeX, the Lua module \file{librocade.lua}. The engine decides how the
+designs are drawn (Section~\ref{sec:engines}): woven under \LuaLaTeX{} and
+smooth with other engines.
+
+%% --------------------------------------------------------------------
+\section{Document commands}\label{sec:ref-commands}
+
+Each document command draws one kind of cloth as a \TikZ{} picture, which
+can be placed wherever a picture can: in running text, in a
+\texttt{figure}, in a table or as the background of a slide. Its options
+apply to that picture only, after those given to \cs{lisetup}.
+
+\begin{cmddef}{librocade}{\oarg{options}}
+Draws a whole panel: fringe, borders, side bands, chains, dividers and
+the central pane with its figures, on a stitch grid of the given
+\key{width} and \key{height}. The style \styleref{every-panel} is applied
+before the \meta{options}. The cloth is a node named \val{brocade} (or by
+\key{name}) with the anchors of Section~\ref{sec:anchors}.
+
+\begin{codeexample}[]
+\librocade[seed=3, fit-width=\linewidth]
+\end{codeexample}
+
+Every option of this chapter may be given. Options that are keys of
+\TikZ{} rather than of \lrc{} are passed to the picture: with
+\keyv{baseline}{(brocade.center)}, for instance, a cloth is centred on the
+line of text.
+
+\begin{codeexample}[]
+A frog
+\lifigure[fit-height=1.6em,
+  baseline=(brocade.center)]{frog}
+sits on the line,
+\lifigure[fit-height=1.6em]{frog}
+and on the baseline.
+\end{codeexample}
+\end{cmddef}
+
+\begin{cmddef}{lifigure}{\oarg{options}\marg{figure}}
+Draws one figure on a square tile of the pane ground, \key{tile-size}
+wide (3\,cm by default), woven on the same grid as a panel. The style
+\styleref{every-figure} is applied first. The seed (or \key{pane-seed})
+chooses the two colours of the figure from the thread colours of the
+palette that stand out against the pane. Figures of the core are listed in
+Section~\ref{sec:core-motifs}, those of the libraries in
+Chapter~\ref{ch:libraries}.
+
+\begin{codeexample}[]
+\lifigure[seed=1, fit-height=2.2cm]{human}
+\lifigure[seed=2, fit-height=2.2cm]{human}
+\lifigure[seed=2, fit-height=2.2cm,
+  palette=sea]{human}
+\end{codeexample}
+
+With \key{fit-height} of about one line, a figure can be used as a
+symbol in text: the turtle \lifigure[fit-height=1em]{turtle} was woven
+with \code|\lifigure[fit-height=1em]{turtle}|.
+\end{cmddef}
+
+\begin{cmddef}{liband}{\oarg{options}\marg{band}}
+Draws one side band, or \val{random} (a band chosen from
+\key{band-pool} by the seed), as a strip of the ground colour, 17 stitches
+tall and \key{width} wide. The style \styleref{every-band} is applied
+first, and \key{lower-band-seed} (or the seed) chooses its colours.
+
+\begin{codeexample}[wide]
+\liband[seed=4, fit-width=\linewidth]{road}
+
+\smallskip
+\liband[seed=4, width=6cm, fit-width=0.5\linewidth]{random}%
+\liband[seed=5, width=6cm, fit-width=0.5\linewidth]{random}
+\end{codeexample}
+\end{cmddef}
+
+\begin{cmddef}{lipalette}{\oarg{options}\marg{palette}}
+Shows the ground and the thread colours of a palette as a row of
+squares at the height of a capital letter: the ground first, then the
+threads. The options \key{colours} and \key{ground} are applied after the
+palette, so a palette can be shown as a document modifies it.
+
+\begin{codeexample}[]
+\lipalette{traditional} \lipalette{sea}
+
+\lipalette[fit-height=0.8cm]{dusk}
+
+\lipalette[colours={orange, teal}]{ink}
+\end{codeexample}
+\end{cmddef}
+
+\begin{cmddef}{lishader}{\oarg{options}\marg{shader}}
+Weaves a swatch with a stitch shader alone (Section~\ref{sec:shaders}): a
+square of \key{tile-size}, or \key{swatch-width} by \key{swatch-height},
+with the origin of the shader at the centre stitch, in the thread colours
+of the palette (from \key{swatch-colours}) on its ground. The style
+\styleref{every-swatch} is applied first. It needs \LuaLaTeX.
+
+\begin{codeexample}[]
+\lishader[tile-size=2.2cm]{field:frets}
+\lishader[tile-size=2.2cm, palette=sea,
+  swatch-colours=2]{field:frets}
+
+\lishader[swatch-width=4.6cm,
+  swatch-height=1.2cm]{band:hui}
+\end{codeexample}
+\end{cmddef}
+
+\begin{cmddef}{licatalogue}{\oarg{options}}
+Draws two labelled overviews of every component: the palettes, bands,
+borders, fringes and separators, and then every figure, the medallions and
+the fine detail. Each component is labelled with the option that selects
+it, and components declared by the document or by libraries appear
+automatically. The overviews are 12\,cm wide; \key{fit-width} or
+\key{fit-height} scales them. Appendix~\ref{ch:libraries} shows the
+catalogue of this manual.
+
+\begin{codeonly}
+\licatalogue[fit-height=0.9\textheight]
+\end{codeonly}
+\end{cmddef}
+
+\begin{cmddef}{lisetup}{\marg{options}}
+Applies options to every following command, up to the end of the current
+group (or of the document, when it is used in the preamble). It is the
+equivalent of \csx{sisetup} or \csx{pgfplotsset}.
+
+\begin{codeexample}[]
+\lisetup{fit-height=1.6cm, palette=madder}
+\lifigure[seed=1]{fish}
+{\lisetup{palette=sea}%
+ \lifigure[seed=1]{fish}}
+\lifigure[seed=1]{fish}
+\end{codeexample}
+\end{cmddef}
+
+The commands \cs{lidraft}, \cs{liweavability} and \cs{liweavabilityvalue},
+which report on the last woven cloth, are described in
+Section~\ref{sec:ref-screening}.
+
+%% --------------------------------------------------------------------
+\section{Brocades in \TikZ{} pictures}\label{sec:tikz}
+
+The package is organised as \TikZ{} and \pkg{pgfplots} are: a small core
+with loadable libraries, an environment and pics that place a brocade
+inside any \TikZ{} picture, a node with named anchors on every cloth, a
+coordinate system counted in stitches, style hooks, and scaling that
+leaves lines and text drawn over the cloth at their own sizes.
+
+\subsection{Libraries}
+
+\begin{cmddef}{uselibrocadelibrary}{\marg{list of libraries}}
+Loads libraries, in the preamble, as \csx{usetikzlibrary} does. A library
+\meta{name} is the file \file{librocadelibrary\meta{name}.code.tex}. A
+library loads the libraries it needs, and a library that has been loaded
+is not loaded again. The package option \key{libraries} chooses the
+libraries loaded with the package (all of them by default).
+
+\begin{codeonly}
+\usepackage[libraries=none]{librocade}   % the core alone
+\uselibrocadelibrary{nano}               % the nano figures (and shaders)
+\end{codeonly}
+\end{cmddef}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+Library & Contents \\
+\midrule
+\libref{comms} & the bands \band{am} and \band{fm}, twelve figures of
+  communications and the style \styleref{comms-figures} \\
+\libref{computing} & the bands \band{memory} and \band{clock}, eleven
+  figures of programming and the style \styleref{c-figures} \\
+\libref{nano} & the bands \band{fibre}, \band{crystal},
+  \band{metasurface} and \band{etch}, sixteen figures of antennas, optics
+  and nanofabrication, and the style \styleref{nano-figures} \\
+\libref{shaders} & the shader bands, the fields, the figures drawn by
+  formula and the styles \styleref{shader-bands} and \styleref{all-bands} \\
+\libref{courses} & the course presets \styleref{comms-course},
+  \styleref{c-course} and \styleref{nanophotonics} \\
+\libref{heritage} & motifs after Li cloths woven today: nine figures, five
+  bands, three fields and the styles \styleref{heritage-figures} and
+  \styleref{heritage-bands} \\
+\libref{kids} & figures for children: eight dinosaurs, eight pets and five
+  child figurines, three bands, the palettes \pal{crayon} and \pal{candy},
+  and the style \styleref{kids-panel} with five pool styles \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{The \texttt{brocade} environment}
+
+\begin{envdef}{brocade}{\oarg{options}}{\meta{\TikZ{} code}}
+Draws a panel, as \cs{librocade} does, and then the \TikZ{} code, in the
+same picture. The style \styleref{every-panel} is applied before the
+\meta{options}. The cloth is a node named \val{brocade} (or by
+\key{name}); its anchors (Section~\ref{sec:anchors}) and the coordinate
+system \texttt{stitch cs} place annotations without measured coordinates.
+
+Outside a picture the environment opens a \texttt{tikzpicture} of its
+own, whose options are the \TikZ{} keys among the \meta{options}. Inside
+a \texttt{tikzpicture} it opens no picture: the cloth is drawn with its
+lower left corner at the origin of the current coordinate system and under
+its transformation, so it can be placed, scaled and rotated with a
+\texttt{scope}.
+
+\begin{codeexample}[wide]
+\begin{brocade}[seed=5, width=10cm, height=6.4cm,
+  fit-width=0.97\linewidth]
+  \foreach \a in {north west, north, north east, west, east,
+    south west, south east, pane north, pane south, pane west,
+    pane east, lower band, upper band, fringe south}
+    \fill[red] (brocade.\a) circle (2pt);
+  \foreach \c in {1,...,4}
+    \node[draw=white, thick, circle, minimum size=8mm]
+      at (brocade.cell \c) {};
+  \node[fill=white, font=\small, inner sep=2pt]
+    at (brocade.pane center) {pane center};
+  \fill[yellow] (stitch cs:col=20, row=4) circle (1.5pt)
+    node[right, fill=white, font=\small, inner sep=1pt]
+    {(stitch cs:col=20, row=4)};
+\end{brocade}
+\end{codeexample}
+
+\begin{codeexample}[]
+\begin{tikzpicture}
+  \draw[help lines] (0,0) grid (6,5);
+  \begin{scope}[shift={(1.2,0.3)}, rotate=12,
+    scale=0.42]
+    \begin{brocade}[seed=8, width=9cm,
+      height=7cm, fringe=none]
+      \draw[red, very thick]
+        (brocade.south west) rectangle
+        (brocade.north east);
+    \end{brocade}
+  \end{scope}
+\end{tikzpicture}
+\end{codeexample}
+\end{envdef}
+
+\subsection{Pics}
+
+Four pics draw a brocade inside a picture of one's own, centred on the
+position of the pic and under its transformation, so that a woven figure
+may be shifted, scaled or rotated and its stitches turn with it. The
+options of the brocade are given with the \TikZ{} key \key{li}. The cloth
+is a node called \meta{pic name}\texttt{-brocade}.
+
+\begin{keydef}{li}{\marg{options}}{a key of \TikZ}
+The options of the brocades drawn by the pics in its scope. Each use adds
+to the options given by earlier uses, so that options given to an
+enclosing \texttt{scope} or style are kept. The key is in the path
+\texttt{/tikz}; it may be given to a pic, a scope or a picture.
+\end{keydef}
+
+\begin{picdef}{li panel}{\texttt{=}\marg{options}}
+A whole panel, with the style \styleref{every-panel}; the \meta{options}
+are added after those of \key{li}.
+
+\begin{codeexample}[]
+\begin{tikzpicture}
+  \pic[li={seed=6, width=8cm, height=6cm,
+    fringe=both}, scale=0.5] (p) at (0,0)
+    {li panel};
+  \draw[<-, thick] (p-brocade.pane east)
+    -- ++(1,0.6) node[above] {the pane};
+\end{tikzpicture}
+\end{codeexample}
+\end{picdef}
+
+\begin{picdef}{li figure}{\texttt{=}\meta{figure}}
+A figure on its tile, with the style \styleref{every-figure}.
+\end{picdef}
+
+\begin{picdef}{li band}{\texttt{=}\meta{band}}
+A band, with the style \styleref{every-band}.
+\end{picdef}
+
+\begin{picdef}{li swatch}{\texttt{=}\meta{shader}}
+A swatch of a stitch shader, with the style \styleref{every-swatch}
+(\LuaLaTeX{} only).
+
+\begin{codeexample}[wide]
+\begin{tikzpicture}
+  \draw[help lines] (0,0) grid (15,6);
+  \pic[li={seed=4, tile-size=3cm}] (a) at (2,3.6) {li figure=turtle};
+  \pic[li={seed=4, palette=sea, tile-size=3cm}, rotate=30] (b)
+    at (7.4,3.6) {li figure=frog};
+  \pic[li={seed=2, palette=madder, tile-size=3cm}] (c)
+    at (12.8,3.6) {li swatch=fig:sunflower};
+  \draw[-Stealth, thick] (a-brocade.east) -- (b-brocade.west);
+  \draw[-Stealth, thick] (b-brocade.east) -- (c-brocade.west)
+    node[midway, above, font=\small] {pics};
+  \pic[li={seed=3, width=14cm}] at (7.5,0.75) {li band=wave};
+\end{tikzpicture}
+\end{codeexample}
+\end{picdef}
+
+\subsection{The node of a cloth and its anchors}\label{sec:anchors}
+
+Every cloth drawn by the package, whether by a command, the environment or
+a pic, is marked by a node of the shape \texttt{li brocade}. The node has
+the border of a rectangle around the cloth (without its fringe), so lines
+can be drawn to the node itself, and the following anchors.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\ttfamily}p{4.6cm} X@{}}
+\toprule
+\normalfont Anchor & Position \\
+\midrule
+center, north, south, east, west, north east, north west, south east,
+south west & the compass points of the cloth, as for any rectangle \\
+origin & the lower left corner of the cloth \\
+pane center & the middle of the central pane \\
+pane north, pane south & the middle of the upper and lower edges of the
+  pane \\
+pane east, pane west & the middle of the right and left edges of the
+  pane \\
+lower band, upper band & the middle of the centre row of the lower and the
+  upper side band \\
+fringe south, fringe north & the tips of the longest strands that the
+  lower and the upper fringe may have, below the middle of the cloth \\
+cell 1, \dots, cell 8 & the middle of each figure cell of the pane, counted
+  from the left; cells that do not exist give the centre of the pane \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+For a figure, a band or a swatch, which has no pane, the pane anchors are
+those of the whole cloth and the band anchors its middle row. With the
+\TikZ{} key \texttt{remember picture} the anchors can be used from
+pictures drawn later in the document (Section~\ref{sec:beamer}).
+
+\subsection{Stitch coordinates}
+
+\begin{coorddef}{stitch}{\texttt{col=}\meta{c}\texttt{, row=}\meta{r}\texttt{, name=}\meta{node}}
+The centre of the stitch in column \meta{c} and row \meta{r} of the cloth
+whose node is \meta{node}, counted from 0 at its lower left corner. Without
+\texttt{name} the last cloth drawn is meant. Fractions are allowed: the
+point $(c,r)$ is found from the anchors of the node as
+\[
+  \mathit{sw}+\frac{c+\frac12}{C}\,(\mathit{se}-\mathit{sw})
+  +\frac{r+\frac12}{R}\,(\mathit{nw}-\mathit{sw}),
+\]
+where $C$ and $R$ are the numbers of columns and rows, so it follows any
+shift, scaling or rotation of the cloth, the cloths of pics included,
+and with \texttt{remember picture} it may be used in another picture.
+\texttt{column} is a synonym of \texttt{col}.
+
+\begin{codeexample}[]
+\begin{tikzpicture}
+  \pic[li={seed=2, tile-size=3cm}, rotate=20]
+    (t) at (0,0) {li figure=turtle};
+  \foreach \c in {0, 10, 20, 30, 40, 50}
+    \fill[red] (stitch cs:name=t-brocade,
+      col=\c, row=0) circle (2pt);
+  \draw[red, very thick]
+    (stitch cs:name=t-brocade, col=0, row=51)
+    -- (stitch cs:name=t-brocade, col=51, row=51);
+\end{tikzpicture}
+\end{codeexample}
+\end{coorddef}
+
+\subsection{Style hooks}
+
+As \texttt{every axis} in \pkg{pgfplots}, four styles are applied before
+the options of each cloth of their kind. They are empty initially, and
+they are set with the handlers \texttt{/.style} and \texttt{/.append
+style} of \pkg{pgfkeys}. A handler follows the name of a key in the path
+of \pkg{pgfkeys}, so with a handler the name is written with spaces:
+\texttt{every panel/.style}, not \texttt{every-panel/.style}.
+
+\begin{styledef}{every-panel}{every panel}{initially empty}
+Applied before the options of each \cs{librocade}, \envref{brocade} and
+\picref{li panel}.
+\end{styledef}
+\begin{styledef}{every-figure}{every figure}{initially empty}
+Applied before the options of each \cs{lifigure} and \picref{li figure}.
+\end{styledef}
+\begin{styledef}{every-band}{every band}{initially empty}
+Applied before the options of each \cs{liband} and \picref{li band}.
+\end{styledef}
+\begin{styledef}{every-swatch}{every swatch}{initially empty}
+Applied before the options of each \cs{lishader} and \picref{li swatch}.
+
+\begin{codeexample}[]
+\lisetup{every figure/.style={tile size=1.6cm,
+  palette=earth}}
+\lifigure[seed=1]{ox}
+\lifigure[seed=2]{ox}
+\lisetup{every figure/.append style={palette=ink}}
+\lifigure[seed=3]{ox}
+\end{codeexample}
+\end{styledef}
+
+\subsection{\TikZ{} options}
+
+An option that is not a key of \lrc{} and not a declared style, but is a
+key of \TikZ{} (for example \texttt{baseline}, \texttt{remember picture},
+\texttt{overlay} or \texttt{rotate}), is passed to the picture of the
+cloth: to the picture that the commands, and the \envref{brocade}
+environment outside a picture, open of their own, and to the scope of the
+cloth when the environment is used inside a \texttt{tikzpicture}, where
+keys such as \texttt{shift}, \texttt{xshift} or \texttt{rotate} place the
+cloth in the picture .
+
+\subsection{Names}
+
+\begin{keydef}{name}{\meta{name}}{initially \val{brocade}}
+The name of the node of the cloth. In a pic the node is called
+\meta{pic name}\texttt{-}\meta{name}, so with the initial value
+\val{t-brocade} for the pic \texttt{t}.
+\end{keydef}
+
+\subsection{Scaling without resizing}
+
+\key{fit-width} and \key{fit-height} (Section~\ref{sec:size}) scale the
+cloth inside its picture, by a transformation of the canvas, instead of
+resizing the finished picture as \csx{resizebox} would. The bounding box
+is that of the scaled cloth and its fringe, and anything drawn over the
+cloth in a \envref{brocade} environment keeps the sizes of its lines and
+text.
+
+\subsection{How it works}
+
+\begin{itemize}
+  \item The loom follows the transformation of the region in which the
+    cloth is drawn: it reads the current transformation of PGF when it
+    opens, brings the captured paths back to the coordinates of the design
+    through its inverse, and draws the cloth under the same matrix. This is
+    what lets a pic be rotated, and it also carries the warp aspect.
+  \item Shaders write their stitches straight into the loom, without
+    passing through \TikZ.
+  \item Each picture restores the random state of PGF when it ends, so
+    brocades leave random numbers elsewhere in a document unchanged.
+  \item Colour options (\key{palette}, \key{colours}, \key{ground}) are
+    recorded as they are read and resolved when a picture is drawn, so
+    that their effect follows the order of the options.
+  \item Styles declared with \cs{DeclareLiStyle} are kept in macros of
+    their own and applied by the handler of unknown keys, touching no
+    internals of \pkg{pgfkeys}.
+\end{itemize}
+
+%% --------------------------------------------------------------------
+\section{About options}\label{sec:options-general}
+
+Options are keys with values, separated by commas, as everywhere in
+\TikZ. They live in the \pkg{pgfkeys} path \texttt{/li brocade}, with
+words separated by spaces. Every key may be written with hyphens instead:
+\key{figure-scale} and \texttt{figure scale} are the same option, so that
+documents written for the earlier file \file{li-brocade.tex} work
+unchanged. This manual uses the hyphenated names.
+
+\paragraph{Where options are given.} Options may be given
+\begin{itemize}
+  \item to the package, \code|\usepackage[seed=3]{librocade}|, for the
+    whole document;
+  \item to \cs{lisetup}, for the rest of the current group;
+  \item to a style hook such as \styleref{every-panel}, for every cloth of
+    one kind;
+  \item in the optional argument of a command or environment, or in the
+    key \key{li} of a pic, for that cloth only.
+\end{itemize}
+They are applied in this order, so later settings override earlier ones.
+
+\paragraph{Order within a list.} A list of options is read from left to
+right, and a later key overrides an earlier one. This matters for styles,
+which set many keys at once: a style is applied where it stands, so keys
+after it adjust it.
+
+\begin{codeexample}[]
+\lifigure[seed=2, fit-height=2cm, palette=sea,
+  palette=madder]{bird}
+\lifigure[seed=2, fit-height=2cm,
+  colours={yellow, cyan}, palette=sea]{bird}
+\end{codeexample}
+
+In the second figure \key{palette} comes after \key{colours} and resets
+them, because a palette clears the colours and the ground given before it.
+
+\paragraph{Unknown keys.} An unknown key is looked up in turn as a key
+written with hyphens, as a style declared with \cs{DeclareLiStyle}, and
+as a key of \TikZ{} (which is passed to the picture). Otherwise it is an
+error (Section~\ref{sec:troubleshooting}).
+
+\paragraph{Direct use of \pkg{pgfkeys}.} The keys can be set with
+\csx{pgfkeys}\texttt{\{/li brocade/\meta{key}=\meta{value}\}}, with the
+key written with spaces. \cs{lisetup} is preferable, since it also
+resolves the colours at once.
+
+%% --------------------------------------------------------------------
+\section{The language of typeset text}\label{sec:language}
+
+The few texts that the package typesets itself, the headings and notes of
+\cs{licatalogue}, the table of \cs{liweavability} and the note of
+\cs{lidraft}, can be typeset in English or in Chinese. Everything else
+stays in English: the keys, the values, the names of figures and bands,
+and the errors and warnings in the log.
+
+\begin{keydef}{language}{\choices{english|chinese}}{initially \val{english}}
+The language of the texts typeset by the package. \val{en} and \val{zh}
+are synonyms of \val{english} and \val{chinese}. With \val{chinese} the
+document itself must be able to typeset Chinese, for example with
+\LuaLaTeX{} and \pkg{ctex}; the package loads no Chinese font. The Chinese
+manual sets \code|\lisetup{language=chinese}| in its preamble.
+\end{keydef}
+
+\input{doc/librocade-doc-ref-design}
+\input{doc/librocade-doc-ref-weave}
+\input{doc/librocade-doc-ref-extend}

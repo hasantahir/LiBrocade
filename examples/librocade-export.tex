@@ -1,0 +1,46 @@
+% librocade-export.tex: demonstrates all six native v3.0 export formats
+% (.wif, .svg, .png, .txt, .csv, .json) from one LuaLaTeX compile.
+\documentclass[11pt]{article}
+\usepackage[a4paper, margin=2cm]{geometry}
+\usepackage{librocade}
+\pagestyle{empty}
+
+\begin{document}
+
+\section*{Export Suite Demo (\textsc{librocade} v3.0)}
+
+\noindent
+\begin{minipage}[t]{0.46\linewidth}\centering
+  \textbf{Pinzi Coconut Palm (\texttt{lattice=pinzi})}\\[6pt]
+  \lifigure[seed=21, palette=cobalt, tile-size=3.2cm, stitch-size=0.08cm,
+    warp-aspect=0.78, fit-height=4.5cm]{coconut}%
+  \liexportall[Hainan Coconut Palm (Pinzi)]{coconut-pinzi}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.50\linewidth}\centering
+  \textbf{Staggered Pinzi Weaver's Draft}\\[6pt]
+  \lidraft[draft-from=0, draft-to=39, draft-start=0, draft-columns=40,
+    draft-cell=1.7mm, draft-guides=8]
+\end{minipage}
+
+\bigskip
+\noindent
+The single command \verb|\liexportall[Hainan Coconut Palm (Pinzi)]{coconut-pinzi}|
+wrote six files beside this PDF with zero external tools:
+\begin{itemize}
+  \item \texttt{coconut-pinzi.wif} --- WIF~1.1 draft (\liwifvalue{ends} ends,
+    \liwifvalue{picks} picks, \liwifvalue{patternpicks} pattern picks,
+    \liwifvalue{shafts} compact shafts).
+  \item \texttt{coconut-pinzi.svg} --- standalone vector SVG.
+  \item \texttt{coconut-pinzi.png} --- native compressed PNG (via Lua\TeX{} \texttt{zlib}).
+  \item \texttt{coconut-pinzi.txt} \& \texttt{coconut-pinzi.csv} --- counted stitch charts.
+  \item \texttt{coconut-pinzi.json} --- structured JSON (palette, RLE rows, rods, screening).
+\end{itemize}
+
+\medskip
+\noindent\textbf{WIF 1.1 Drawdown Read Back From Disk:}
+\medskip
+
+\noindent
+\lidrawdown[width=\linewidth, ends={1:80}, picks={1:40}]{coconut-pinzi}
+
+\end{document}

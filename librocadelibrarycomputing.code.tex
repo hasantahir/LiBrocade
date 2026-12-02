@@ -1,0 +1,282 @@
+% librocadelibrarycomputing.code.tex
+% A library of the librocade package: computing: the memory and clock bands, the programming figures and the style c figures.
+% Load it with \uselibrocadelibrary{computing} (it is loaded by default).
+%%
+%% Copyright (C) 2026 Hasan T Abbas and Guiying (Sarah) Fu
+%% SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial
+%%
+%% Dual-licensed under the GNU Affero General Public License v3.0 or later
+%% (free for personal, academic, open-source, and artisan weaving use) or a
+%% separate Commercial License for proprietary integration. See LICENSE and
+%% COMMERCIAL-LICENSE.md.
+
+%% \li@memoryband{<centre y>}{<colour offset>}
+%%   A string in memory: a row of byte cells, each 11 stitches wide and 7
+%%   tall with one stitch between cells, holding the code text one
+%%   character per cell. Each cell shows its eight bits as single
+%%   stitches in two rows of four (bit 7 top left, bit 0 bottom right; a
+%%   stitch is a 1). The terminating '\0' cell is empty and outlined in
+%%   its own colour, and the string repeats along the band. Pointers
+%%   enter from above at the first character and seven characters on
+%%   (s and s + 7); a stitch under each cell marks its address.
+\newcommand\li@memoryband[2]{%
+  \def\LiSlope{1}%
+  \pgfmathsetmacro\stc{\li@stc}%
+  \LiPickColour\cellColour{#2}%
+  \LiPickColour\bitColour{#2+1}%
+  \LiPickColour\nulColour{#2+2}%
+  \LiPickColour\ptrColour{#2+3}%
+  \pgfmathtruncatemacro\nChars{\li@ncbits/8}%
+  \pgfmathtruncatemacro\period{\nChars+1}% the characters and '\0'
+  \li@bandcolumns{12}%
+  \pgfmathtruncatemacro\lastCell{\nUnits-1}%
+  \pgfmathsetmacro\yTop{#1+3*\stc}\pgfmathsetmacro\yBot{#1-3*\stc}%
+  \foreach \i in {0,...,\lastCell} {
+    \pgfmathsetmacro\xL{(\colStart+12*\i+1.5)*\stc}%
+    \pgfmathsetmacro\xR{\xL+10*\stc}%
+    \pgfmathtruncatemacro\ch{mod(\i,\period)}%
+    \ifnum\ch=\nChars
+      \draw[color=\nulColour, line width=\stc cm] (\xL,\yBot) rectangle (\xR,\yTop);
+    \else
+      \draw[color=\cellColour, line width=\stc cm] (\xL,\yBot) rectangle (\xR,\yTop);
+      \foreach \b in {0,...,7} {
+        \pgfmathtruncatemacro\bitIndex{8*\ch+\b}%
+        \ifnum\csname li@cbit@\bitIndex\endcsname=1
+          \pgfmathsetmacro\xb{\xL+(2+2*mod(\b,4))*\stc}%
+          \pgfmathsetmacro\yb{#1+(\b<4 ? 1 : -1)*\stc}%
+          \li@onestitch{\xb}{\yb}{\bitColour}%
+        \fi
+      }%
+    \fi
+    \li@onestitch{\xL+5*\stc}{#1-5*\stc}{\cellColour}%   address
+  }
+  \foreach \c in {0,7} {
+    \ifnum\c>\lastCell\else
+      \pgfmathsetmacro\xp{(\colStart+12*\c+6.5)*\stc}%
+      \draw[color=\ptrColour, line width=\stc cm]
+        (\xp,{#1+7*\stc}) -- (\xp,{#1+5*\stc})
+        ({\xp-2*\stc},{#1+6*\stc}) -- (\xp,{#1+4*\stc}) -- ({\xp+2*\stc},{#1+6*\stc});
+    \fi
+  }}
+
+%% \li@clockband{<centre y>}{<colour offset>}
+%%   A logic-analyser view: a clock trace above and a data trace below,
+%%   each one stitch wide with a swing of four stitches. One bit of the
+%%   code text lasts one clock period (8 stitches); the data changes on
+%%   the falling edge and is sampled on the rising edge, where a small
+%%   cross of five stitches marks each sample.
+\newcommand\li@clockband[2]{%
+  \def\LiSlope{1}%
+  \pgfmathsetmacro\stc{\li@stc}%
+  \LiPickColour\clkColour{#2}%
+  \LiPickColour\dataColour{#2+1}%
+  \LiPickColour\sampleColour{#2+2}%
+  \li@bandcolumns{8}%
+  \pgfmathtruncatemacro\lastBit{\nUnits-1}%
+  \pgfmathsetmacro\yClkLo{#1+2*\stc}\pgfmathsetmacro\yClkHi{#1+6*\stc}%
+  \pgfmathsetmacro\yDatLo{#1-6*\stc}\pgfmathsetmacro\yDatHi{#1-2*\stc}%
+  \pgfmathsetmacro\xFirst{(\colStart+0.5)*\stc}%
+  \xdef\li@pathA{(\xFirst,\yClkLo)}%
+  \foreach \k in {0,...,\lastBit} {
+    \pgfmathsetmacro\xRise{(\colStart+8*\k+4.5)*\stc}%
+    \pgfmathsetmacro\xFall{(\colStart+8*\k+8.5)*\stc}%
+    \xdef\li@pathA{\li@pathA -- (\xRise,\yClkLo) -- (\xRise,\yClkHi)
+                    -- (\xFall,\yClkHi) -- (\xFall,\yClkLo)}%
+  }
+  \draw[color=\clkColour, line width=\stc cm] \li@pathA;
+  \foreach \k in {0,...,\lastBit} {
+    \pgfmathtruncatemacro\bitIndex{mod(\k,\li@ncbits)}%
+    \ifnum\csname li@cbit@\bitIndex\endcsname=1
+      \let\yLevel\yDatHi \else \let\yLevel\yDatLo \fi
+    \pgfmathsetmacro\xStart{(\colStart+8*\k+0.5)*\stc}%
+    \pgfmathsetmacro\xEnd{(\colStart+8*\k+8.5)*\stc}%
+    \ifnum\k=0
+      \xdef\li@pathB{(\xStart,\yLevel) -- (\xEnd,\yLevel)}%
+    \else
+      \xdef\li@pathB{\li@pathB -- (\xStart,\yLevel) -- (\xEnd,\yLevel)}%
+    \fi
+  }
+  \draw[color=\dataColour, line width=\stc cm] \li@pathB;
+  \foreach \k in {0,...,\lastBit} {
+    \pgfmathtruncatemacro\bitIndex{mod(\k,\li@ncbits)}%
+    \ifnum\csname li@cbit@\bitIndex\endcsname=1
+      \let\yLevel\yDatHi \else \let\yLevel\yDatLo \fi
+    \pgfmathsetmacro\xRise{(\colStart+8*\k+4.5)*\stc}%
+    \LiLozenge[fill=\sampleColour]{\xRise}{\yLevel}{\stc}%
+  }}
+
+\li@registerband{memory}     {\li@memoryband}     {the code text as bytes, ending in its terminator}
+\li@registerband{clock}      {\li@clockband}      {clock and data traces of the code text}
+%% ---- Programming figures -------------------------------------------
+%% Each is a Li motif that carries a programming idea, rather than a
+%% diagram. The deer (return), the bird (braces and scope), the banyan
+%% (a tree) and the ancestors (an array) above serve the same purpose.
+
+% Pointer: the Great Strength God of Li legend, who shot down the extra
+% suns, draws his bow; the arrow is the pointer and the sun it reaches is
+% the object it points to
+\DeclareLiFigure{pointer}{%
+  \begin{scope}[shift={(0,-1)}]
+    \LiLozenge[li thread]{-5}{5.6}{0.9}%
+    \draw[li thread] (-5,4.7) -- (-5,0)
+                     (-5,0) -- (-6.5,-1.5) -- (-6.5,-4) -- (-7.3,-4)
+                     (-5,0) -- (-3.5,-1.5) -- (-3.5,-4) -- (-2.7,-4)
+                     (-5,3.5) -- (-4,2.5);
+    \draw[li thread] (-2.5,6) -- (-1,4.5) -- (-1,0.5) -- (-2.5,-1);%    bow
+    \draw[li thread accent] (-2.5,6) -- (-2.5,-1);%                     string
+    \draw[li thread accent] (-4,2.5) -- (4,2.5)  (3,3.5) -- (4,2.5) -- (3,1.5);% arrow
+    \LiLozenge[li accent]{5.6}{2.5}{1.6}%                               the sun
+    \draw[li thread] (5.6,4.5) -- (5.6,5.5)  (5.6,0.5) -- (5.6,-0.5)
+                     (6.8,3.7) -- (7.5,4.4)  (6.8,1.3) -- (7.5,0.6);
+  \end{scope}}
+
+% String: beads (the characters) on a thread, entered by a needle (the
+% pointer s) and ending in a knot and a tassel, like the fringe of the
+% cloth itself (the terminating '\0')
+\DeclareLiFigure{string}{%
+  \begin{scope}[shift={(1.5,0)}]
+    \draw[li thread] (-6.5,6) -- (3,-3.5);
+    \draw[li thread accent] (-6.5,6) -- (-7.8,7.3);%                  needle
+    \LiLozenge[li thread accent]{-7.3}{6.8}{0.45}%
+    \LiLozenge[li accent]{-4.5}{4}{1.1}%
+    \LiLozenge[li thread]{-2.5}{2}{1.1}\LiLozenge[li accent]{-2.5}{2}{0.4}%
+    \LiLozenge[li accent]{-0.5}{0}{1.1}%
+    \LiLozenge[li thread]{1.5}{-2}{1.1}\LiLozenge[li accent]{1.5}{-2}{0.4}%
+    \LiLozenge[fill=\fA]{3}{-3.5}{0.6}%                                knot
+    \draw[li thread accent] (2.3,-3.9) -- (2.3,-7.5)  (3,-4.1) -- (3,-7.5)
+                            (3.7,-3.9) -- (3.7,-7.5);%                 tassel
+  \end{scope}}
+
+% Linked list: fish swimming back and forth as a weft does, each one's
+% next pointer reaching the tail of the next, the last leading to NULL
+\newcommand\li@smallfish[3]{% centre x, centre y, +1 facing right or -1 left
+  \begin{scope}[shift={(#1,#2)}, xscale=#3]
+    \LiLozenge[li thread]{0}{0}{2}%
+    \draw[li thread] (-2,0) -- (-3.5,1.5) -- (-3.5,-1.5) -- cycle;
+    \LiLozenge[li accent]{0}{0}{0.7}%
+  \end{scope}}
+\DeclareLiFigure{linkedlist}{%
+  \li@smallfish{-1.5}{5}{1}\li@smallfish{1.5}{0}{-1}\li@smallfish{-1.5}{-5}{1}%
+  \draw[li thread accent] (-7.2,6.5) -- (-5,6.5)%                    head
+                          (0.5,5) -- (1.5,5) -- (5,1.5)
+                          (-0.5,0) -- (-1.5,0) -- (-5,-3.5)
+                          (0.5,-5) -- (2.5,-5) -- (2.5,-6);
+  \draw[li thread] (1.5,-6) -- (3.5,-6)  (1.9,-6.8) -- (3.1,-6.8)
+                   (2.3,-7.6) -- (2.7,-7.6);}%                      NULL
+
+% Recursion: turtles all the way down; each turtle stands on a larger
+% one, as each call rests on the one that made it, up to the base case
+\newcommand\li@sideturtle[1]{%
+  \draw[#1] (-3.5,0) -- (3.5,0)  (-3,0) -- (-1.5,1.5) -- (1.5,1.5) -- (3,0)
+            (-2.2,0) -- (-2.2,-1.2)  (2.2,0) -- (2.2,-1.2)
+            (3.5,0) -- (4.3,0.8)  (-3.5,0) -- (-4.2,-0.7);
+  \LiLozenge[#1]{4.8}{0.8}{0.5}%
+  \LiLozenge[li accent]{0}{0.75}{0.55}}
+\DeclareLiFigure{recursion}{%
+  \begin{scope}[shift={(-0.4,2.2)}]
+    \begin{scope}[shift={(0,-5.56)}, scale=1.2]\li@sideturtle{li thread}\end{scope}
+    \begin{scope}[shift={(0,-2.74)}, scale=0.85]\li@sideturtle{li thread accent}\end{scope}
+    \begin{scope}[shift={(0,-0.745)}, scale=0.6]\li@sideturtle{li thread}\end{scope}
+    \begin{scope}[shift={(0,0.659)}, scale=0.42]\li@sideturtle{li thread accent}\end{scope}
+    \LiLozenge[li accent]{0}{2.05}{0.45}%                              base case
+  \end{scope}}
+
+% Sync: the Li bamboo-pole dance; the dancer may step between the poles
+% only when they open on the beat, a critical section kept in time
+\DeclareLiFigure{sync}{%
+  \LiLozenge[li thread]{0}{6.2}{0.9}%
+  \draw[li thread] (0,5.3) -- (0,0)
+                   (0,3.8) -- (-3,6.8)  (0,3.8) -- (3,6.8)
+                   (0,0) -- (-2.5,-2.5) -- (-2.5,-4.6) -- (-3.3,-4.6)
+                   (0,0) -- (2,-2) -- (3.2,-0.8);
+  \LiLozenge[li accent]{0}{1.8}{0.6}%
+  \draw[li thread accent] (-7.5,-3.6) -- (7.5,-3.6)  (-7.5,-5.6) -- (7.5,-5.6);
+  \foreach \x in {-7,7}
+    {\LiLozenge[li accent]{\x}{-3.6}{0.5}\LiLozenge[li accent]{\x}{-5.6}{0.5}}%
+  \foreach \x in {-6,-4,...,6} {\draw[li thread] (\x,-6.6) -- (\x,-7.4);}}
+
+% Chip: the Li frog as a microcontroller, its body the package with pins
+% along each side, legs still a frog's
+\DeclareLiFigure{chip}{%
+  \draw[li thread] (-3.5,-3.5) rectangle (3.5,3.5)  (0,3.5) -- (0,3.8);
+  \foreach \y in {-2,0,2} {\draw[li thread] (-5,\y) -- (-3.5,\y)  (3.5,\y) -- (5,\y);}
+  \LiLozenge[li thread accent]{0}{0}{1.8}\LiLozenge[li accent]{0}{0}{0.6}%
+  \LiLozenge[li accent]{-2.4}{2.4}{0.4}%                              pin 1
+  \LiLozenge[li thread]{0}{5.2}{1.4}%
+  \LiLozenge[li accent]{-1.3}{6.3}{0.45}\LiLozenge[li accent]{1.3}{6.3}{0.45}%
+  \foreach \side in {-1,1} {
+    \begin{scope}[xscale=\side]
+      \draw[li thread] (3.5,3.5) -- (5,5) -- (5,6.5)  (4.2,7.3) -- (5,6.5) -- (5.8,7.3)
+                       (3.5,-3.5) -- (5.5,-5.5) -- (3.5,-7.5) -- (2.5,-7.5);
+    \end{scope}
+  }}
+
+% LED: a firefly, the living light-emitting diode
+\DeclareLiFigure{led}{%
+  \LiLozenge[li thread]{0}{5.4}{0.8}%
+  \draw[li thread] (-0.4,6) -- (-1.6,7.2) -- (-1.6,7.7)  (0.4,6) -- (1.6,7.2) -- (1.6,7.7)
+                   (0,2.2) -- (0,1.2);
+  \LiLozenge[li thread]{0}{3.4}{1.2}%
+  \foreach \side in {-1,1} {
+    \begin{scope}[xscale=\side]
+      \LiLozenge[li thread accent]{2.9}{4.6}{1.7}%
+      \draw[li thread] (0.6,2.8) -- (2,1.4) -- (2,0.6);
+      \draw[li thread accent] (3.2,-1.2) -- (4.4,-1.2)  (1.8,-3) -- (2.7,-3.9);
+    \end{scope}
+  }
+  \LiLozenge[li thread]{0}{-1.2}{2.4}\LiLozenge[li accent]{0}{-1.2}{1.5}%
+  \draw[li thread accent] (0,-4.4) -- (0,-5.6);}
+
+% Loom: warp threads running side by side like the threads of a program;
+% the shuttle carries the weft across them all, and below it they are
+% joined into cloth
+\DeclareLiFigure{loom}{%
+  \draw[li thread] (-6.5,6.5) -- (6.5,6.5)  (-6.5,-6) -- (6.5,-6)  (-6.5,3) -- (6.5,3);
+  \foreach \x in {-4.5,-3,...,4.5} {\draw[li thread accent] (\x,6.5) -- (\x,-6);}
+  \fill[LiCentre] (-5,0) -- (-4,1) -- (4,1) -- (5,0) -- (4,-1) -- (-4,-1) -- cycle;
+  \draw[li thread] (-5,0) -- (-4,1) -- (4,1) -- (5,0) -- (4,-1) -- (-4,-1) -- cycle;
+  \LiLozenge[li accent]{0}{0}{0.6}%
+  \draw[li thread] (-6.5,-3.2) -- (6.5,-3.2);
+  \foreach \x in {-3.75,-2.25,...,3.75} {\LiLozenge[li accent]{\x}{-4.6}{0.5}}}
+
+% House: the Li boat-shaped house; one roof over rooms of different sizes,
+% as a struct holds fields of different types (an int, a short string and
+% a pointer leading out of the house)
+\DeclareLiFigure{house}{%
+  \begin{scope}[shift={(0,1.5)}]
+    \draw[li thread] (-7.5,0) -- (-5,2.5) -- (5,2.5) -- (7.5,0) -- cycle;
+    \foreach \x in {-3,0,3} {\LiLozenge[li accent]{\x}{1.25}{0.55}}%
+    \draw[li thread] (-6,0) -- (-6,-4)  (6,0) -- (6,-4)  (-6.5,-4) -- (6.5,-4)
+                     (-1.5,0) -- (-1.5,-4)  (2.5,0) -- (2.5,-4)
+                     (-5,-4) -- (-5,-6.5)  (0,-4) -- (0,-6.5)  (5,-4) -- (5,-6.5);
+    \LiLozenge[li thread accent]{-3.75}{-2}{1.2}\LiLozenge[li accent]{-3.75}{-2}{0.45}%
+    \foreach \x in {-0.4,0.5,1.4} {\LiLozenge[li accent]{\x}{-2}{0.3}}%
+    \draw[li thread accent] (3.2,-2) -- (7.2,-2)  (6.4,-1.2) -- (7.2,-2) -- (6.4,-2.8);
+  \end{scope}}
+
+% Ring buffer: a circle of eight cells holding five items; the reader
+% (filled lozenge) waits at the oldest and the writer (open lozenge) at
+% the next free cell, and both go round
+\DeclareLiFigure{ring}{%
+  \draw[li thread] (0,0) circle (6.2)  (0,0) circle (3.4);
+  \foreach \a in {0,45,...,315} {\draw[li thread] (\a:3.4) -- (\a:6.2);}
+  \foreach \a in {22.5,67.5,112.5,157.5,202.5}
+    {\LiLozenge[li accent]{4.8*cos(\a)}{4.8*sin(\a)}{0.7}}
+  \LiLozenge[fill=\fB]{7.2*cos(22.5)}{7.2*sin(22.5)}{0.5}%        read
+  \LiLozenge[li thread accent]{7.2*cos(247.5)}{7.2*sin(247.5)}{0.5}% write
+  \LiLozenge[li thread accent]{0}{0}{1.2}}
+
+% Spiral: a loop drawn as a Li road winding inwards; each turn is one
+% pass, and the road ends at the centre when the condition fails
+\DeclareLiFigure{spiral}{%
+  \draw[li thread] (-7.5,-6) -- (6,-6) -- (6,6) -- (-6,6) -- (-6,-4.5)
+    -- (4.5,-4.5) -- (4.5,4.5) -- (-4.5,4.5) -- (-4.5,-3) -- (3,-3) -- (3,3)
+    -- (-3,3) -- (-3,-1.5) -- (1.5,-1.5) -- (1.5,1.5) -- (-0.8,1.5);
+  \LiLozenge[li accent]{0}{0}{0.6}%                            the exit
+  \LiLozenge[li accent]{-7.5}{-6}{0.6}%                         the entry
+  \foreach \c in {6,4.5,3} {\LiLozenge[li thread accent]{\c+0.9}{\c+0.9}{0.3}}}
+
+\DeclareLiStyle{c figures}{figure pool={pointer, string, linkedlist, recursion,
+  banyan, deer, bird, ancestors, sync, house, loom, chip, led, ring, spiral}}
+
+\endinput

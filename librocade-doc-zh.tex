@@ -1,0 +1,116 @@
+% librocade-doc-zh.tex：librocade 宏包手册（简体中文版）。
+%
+% 使用 lualatex 编译三次；imakeidx 会调用 makeindex（TeX 发行版默认启用受限
+% shell escape），也可手动运行
+%   makeindex -s doc/librocade-doc.ist librocade-doc-zh.idx
+% 各章位于 doc-zh/ 文件夹，版式与宏定义与英文版共用 doc/librocade-doc-preamble.tex。
+% 需要 ctex 宏集（经由 luatexja）与 Noto CJK SC 字体。手册中的每个示例都在排版时
+% 织造，因此一次编译需要数分钟。
+\documentclass[11pt, twoside, a4paper, fontset=none, zihao=false]{ctexrep}
+\setCJKmainfont{Noto Serif CJK SC}[BoldFont={Noto Serif CJK SC Bold}]
+\setCJKsansfont{Noto Sans CJK SC}[BoldFont={Noto Sans CJK SC Bold}]
+\setCJKmonofont{Noto Sans CJK SC}
+
+% 版式本身排印的词语（索引条目、徽标、库标题的注释）
+\makeatletter
+\newcommand\lidocw[1]{\ifcsname lidocw@#1\endcsname
+  \csname lidocw@#1\endcsname\else#1\fi}
+\def\lidoc@w#1#2{\expandafter\def\csname lidocw@#1\endcsname{#2}}
+\lidoc@w{Index}{索引}
+\lidoc@w{key}{键}
+\lidoc@w{environment}{环境}
+\lidoc@w{pic}{pic}
+\lidoc@w{figure}{图案}
+\lidoc@w{band}{边带}
+\lidoc@w{palette}{调色板}
+\lidoc@w{shader}{着色器}
+\lidoc@w{field}{满地纹}
+\lidoc@w{library}{库}
+\lidoc@w{style}{样式}
+\lidoc@w{(shader function)}{（着色器函数）}
+\lidoc@w{(Lua)}{（Lua）}
+\lidoc@w{coordinate system}{坐标系}
+\lidoc@w{heritage reference}{传统参照}
+\lidoc@w{weave study}{织造研究}
+\lidoc@w{experimental}{实验性}
+\lidoc@w{Remark}{说明}
+\makeatother
+\newcommand\lidocpreamblenote{导言区}
+
+\input{doc/librocade-doc-preamble}
+
+% 中文版的设置：包自身排印的文字（可织性筛查、组件目录）使用中文
+\lisetup{language=chinese}
+\hypersetup{pdftitle={librocade 宏包手册},
+  pdfsubject={适用于 LaTeX 的程序化黎锦图案}, pdflang={zh-CN}}
+\makeatletter
+\renewcommand\chaptermark[1]{\markboth{\CTEXthechapter\quad #1}{}}
+\renewcommand\sectionmark[1]{\markright{\thesection\quad #1}}
+\makeatother
+\setlength\parindent{0pt}
+% 中文行内字间伸缩有限，键名等长串不可断开；放宽最后一遍的伸缩，避免溢出行
+\setlength\emergencystretch{3em}
+\ctexset{section/format={\Large\bfseries\raggedright},
+  subsection/format={\large\bfseries\raggedright},
+  subsubsection/format={\normalsize\bfseries\raggedright}}
+
+\author{Hasan T Abbas \quad 符桂英（Guiying (Sarah) Fu）}
+
+% 版本与日期，取自 librocade.sty 的 \ProvidesPackage
+\makeatletter
+\def\lidoc@getversion#1 v#2 #3\@nil{\def\lidocdate{#1}\def\lidocversion{#2}}
+\expandafter\expandafter\expandafter\lidoc@getversion
+  \csname ver@librocade.sty\endcsname\@nil
+\makeatother
+
+\begin{document}
+
+\begin{titlepage}
+\makeatletter
+\centering
+\vspace*{0cm}
+{\fontsize{24}{30}\selectfont \textsc{librocade} 宏包手册\par}
+\vspace{0.6cm}
+{\large 适用于 \LaTeX{} 的程序化黎锦图案，版本 \lidocversion\par}
+\vspace{0.7cm}
+{\Large \@author\par}
+\vspace{0.6cm}
+{修订版 \lidocversion（\lidocdate）\par}
+\vspace{0.8cm}
+\librocade[seed=2026, palette=traditional, figure-sequence={human, frog,
+  turtle, deer}, fringe=both, fit-width=0.66\linewidth]
+\par\vspace{0.6cm}
+\begin{minipage}{0.84\linewidth}
+{\centering\textbf{摘要}\par}\smallskip
+
+\lrc{} 以 \TikZ{} 与 Lua\TeX{} 绘制黎锦风格的图案。黎锦是海南黎族的传统织物。
+每个纹样都像在织机上一样，在方形针格上计数，并在简化的织造模型中逐针织出：
+地组织的经面平纹、由经纱压住的花纬浮线、流苏与布边，并由一个小型路径追踪器照明。
+一套键值接口控制整个设计（疏密、形状、颜色、纹样、线迹、粒度与随机种子）；
+简短的命令可绘制锦面、单个图案、边带、调色板或色样；一个环境与若干 pic 可将黎锦
+放入任意 \TikZ{} 图中，并提供具名锚点和以针为单位的坐标系；声明命令可新增调色板、
+图案、边带、样式以及以公式描述纹样的针迹着色器。各个库提供通信、计算与纳米光子学
+主题的纹样，以及用于课程封面幻灯片的预设。本宏包还能估计一块织物对手工织者的要求
+（可织性筛查，而非认证），绘制织者的织谱，显示织物背面，将织物导出为供织造软件与
+织机使用的 WIF 织谱，并与 \pkg{pgfplots} 共享色图与循环列表。使用 Lua\LaTeX{}
+以外的引擎时，同样的设计以矢量图形绘制。
+\end{minipage}
+\makeatother
+\end{titlepage}
+
+\tableofcontents
+
+\input{doc-zh/librocade-doc-start}
+
+\input{doc-zh/librocade-doc-reference}
+\input{doc-zh/librocade-doc-libraries}
+\input{doc-zh/librocade-doc-math}
+\input{doc-zh/librocade-doc-loom}
+\input{doc-zh/librocade-doc-export}
+\input{doc-zh/librocade-doc-utilities}
+\appendix
+\input{doc-zh/librocade-doc-appendix}
+
+\printindex
+
+\end{document}

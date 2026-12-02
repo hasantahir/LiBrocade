@@ -1,0 +1,25 @@
+% librocadelibrarycourses.code.tex
+% A library of the librocade package: course covers: the styles comms course (UESTC 3018), c course (UESTC 1005) and nanophotonics.
+% Load it with \uselibrocadelibrary{courses} (it is loaded by default).
+%%
+%% Copyright (C) 2026 Hasan T Abbas and Guiying (Sarah) Fu
+%% SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial
+%%
+%% Dual-licensed under the GNU Affero General Public License v3.0 or later
+%% (free for personal, academic, open-source, and artisan weaving use) or a
+%% separate Commercial License for proprietary integration. See LICENSE and
+%% COMMERCIAL-LICENSE.md.
+
+\uselibrocadelibrary{comms, computing, nano, shaders}
+
+\DeclareLiStyle{comms course}{lower band=am, upper band=fm, separator=arrows,
+  fringe coding=pam4, message={UESTC 3018},
+  figure sequence={mast, aircraft, dish, qpsk}}
+\DeclareLiStyle{c course}{lower band=memory, upper band=clock, separator=arrows,
+  fringe coding=pam4, message={UESTC 1005},
+  figure sequence={pointer, string, linkedlist, chip}}
+\DeclareLiStyle{nanophotonics}{nano figures, lower band=etch, upper band=fibre,
+  separator=arrows, fringe coding=pam4,
+  figure sequence={patch, lens, ringres, wafer}}
+
+\endinput

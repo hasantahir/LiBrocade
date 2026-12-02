@@ -1,0 +1,458 @@
+% librocade-doc-reference.tex（中文版）：手册第 4 章（第一部分）。
+%% ====================================================================
+\chapter{参考}\label{ch:reference}
+
+本章说明宏包的每一条命令、环境、pic、坐标系与键。前几节介绍文档命令以及与 \TikZ{} 的整合；
+其后各节按方面逐一介绍各个键，从锦面的尺寸到织机的模型；最后几节说明针迹着色器以及扩展宏包的声明命令。
+
+%% --------------------------------------------------------------------
+\section{文档与引擎}\label{sec:ref-dialects}
+
+\lrc{} 是一个 \LaTeX{} 宏包。一个完整的文档如下：
+
+\begin{codeonly}
+% compile with lualatex for woven rendering
+\documentclass{article}
+\usepackage{librocade}
+\lisetup{palette=indigo}          % settings for the whole document
+
+\begin{document}
+\begin{figure}
+  \centering
+  \librocade[seed=11, fit-width=0.8\linewidth]
+  \caption{A panel of Li brocade.}
+\end{figure}
+\end{document}
+\end{codeonly}
+
+本宏包载入 \TikZ、\pkg{pgfopts} 与 \pkg{graphicx}，在 \LuaLaTeX{} 下还载入 Lua 模块
+\file{librocade.lua}。引擎决定设计的绘制方式（第~\ref{sec:engines}~节）：
+在 \LuaLaTeX{} 下织出，在其他引擎下平滑绘制。
+
+%% --------------------------------------------------------------------
+\section{文档命令}\label{sec:ref-commands}
+
+每条文档命令把一种织物绘制为一幅 \TikZ{} 图，可以放在任何能放图的地方：正文中、
+\texttt{figure} 中、表格中，或作为幻灯片的背景。其选项只作用于这幅图，并在 \cs{lisetup}
+给出的选项之后生效。
+
+\begin{cmddef}{librocade}{\oarg{options}}
+在给定 \key{width} 与 \key{height} 的针格上绘制一整块锦面：流苏、边框、侧边带、链纹、分隔行，
+以及含有图案的中央图框。样式 \styleref{every-panel} 在 \meta{options} 之前生效。
+织物是一个名为 \val{brocade}（或由 \key{name} 命名）的节点，具有第~\ref{sec:anchors}~节所列的锚点。
+
+\begin{codeexample}[]
+\librocade[seed=3, fit-width=\linewidth]
+\end{codeexample}
+
+本章的每个选项都可以给出。属于 \TikZ{} 而非 \lrc{} 的键传给图：例如使用
+\keyv{baseline}{(brocade.center)} 时，织物以文字行为中心。
+
+\begin{codeexample}[]
+A frog
+\lifigure[fit-height=1.6em,
+  baseline=(brocade.center)]{frog}
+sits on the line,
+\lifigure[fit-height=1.6em]{frog}
+and on the baseline.
+\end{codeexample}
+\end{cmddef}
+
+\begin{cmddef}{lifigure}{\oarg{options}\marg{figure}}
+在中央图框底色的方形图块上绘制一个图案，宽度为 \key{tile-size}（默认 3\,cm），
+以与锦面相同的针格织出。样式 \styleref{every-figure} 先生效。种子（或 \key{pane-seed}）
+从调色板中与中央图框形成对比的纱线颜色里选出图案的两种颜色。核心的图案列于
+第~\ref{sec:core-motifs}~节，各库的图案见第~\ref{ch:libraries}~章。
+
+\begin{codeexample}[]
+\lifigure[seed=1, fit-height=2.2cm]{human}
+\lifigure[seed=2, fit-height=2.2cm]{human}
+\lifigure[seed=2, fit-height=2.2cm,
+  palette=sea]{human}
+\end{codeexample}
+
+当 \key{fit-height} 约为一行高时，图案可以在正文中用作符号：龟 \lifigure[fit-height=1em]{turtle}
+由 \code|\lifigure[fit-height=1em]{turtle}| 织出。
+\end{cmddef}
+
+\begin{cmddef}{liband}{\oarg{options}\marg{band}}
+把一条侧边带，或 \val{random}（由种子从 \key{band-pool} 中选出的边带），绘制为底色的布条，
+高 17 针，宽 \key{width}。样式 \styleref{every-band} 先生效，\key{lower-band-seed}
+（或种子）选择其颜色。
+
+\begin{codeexample}[wide]
+\liband[seed=4, fit-width=\linewidth]{road}
+
+\smallskip
+\liband[seed=4, width=6cm, fit-width=0.5\linewidth]{random}%
+\liband[seed=5, width=6cm, fit-width=0.5\linewidth]{random}
+\end{codeexample}
+\end{cmddef}
+
+\begin{cmddef}{lipalette}{\oarg{options}\marg{palette}}
+以一行与大写字母同高的方块显示调色板的底色与纱线颜色：先是底色，然后是各纱线颜色。
+选项 \key{colours} 与 \key{ground} 在调色板之后生效，因此可以显示文档修改后的调色板。
+
+\begin{codeexample}[]
+\lipalette{traditional} \lipalette{sea}
+
+\lipalette[fit-height=0.8cm]{dusk}
+
+\lipalette[colours={orange, teal}]{ink}
+\end{codeexample}
+\end{cmddef}
+
+\begin{cmddef}{lishader}{\oarg{options}\marg{shader}}
+只用一个针迹着色器（第~\ref{sec:shaders}~节）织出一块色样：边长为 \key{tile-size} 的正方形，
+或 \key{swatch-width} 乘 \key{swatch-height}，着色器的原点在中心一针，使用调色板的纱线颜色
+（取自 \key{swatch-colours}），织在其底色上。样式 \styleref{every-swatch} 先生效。
+需要 \LuaLaTeX。
+
+\begin{codeexample}[]
+\lishader[tile-size=2.2cm]{field:frets}
+\lishader[tile-size=2.2cm, palette=sea,
+  swatch-colours=2]{field:frets}
+
+\lishader[swatch-width=4.6cm,
+  swatch-height=1.2cm]{band:hui}
+\end{codeexample}
+\end{cmddef}
+
+\begin{cmddef}{licatalogue}{\oarg{options}}
+绘制所有组件的两幅带标签的总览：先是调色板、边带、边框、流苏与分隔柱，然后是每一个图案、
+菱形纹章与细部。每个组件都标有选择它的选项，文档或库声明的组件会自动出现。
+总览宽 12\,cm；\key{fit-width} 或 \key{fit-height} 可缩放它们。附录~\ref{ch:libraries}
+给出本手册的组件目录。
+
+\begin{codeonly}
+\licatalogue[fit-height=0.9\textheight]
+\end{codeonly}
+\end{cmddef}
+
+\begin{cmddef}{lisetup}{\marg{options}}
+把选项应用于其后的每一条命令，直到当前编组结束（在导言区使用时，直到文档结束）。
+它相当于 \csx{sisetup} 或 \csx{pgfplotsset}。
+
+\begin{codeexample}[]
+\lisetup{fit-height=1.6cm, palette=madder}
+\lifigure[seed=1]{fish}
+{\lisetup{palette=sea}%
+ \lifigure[seed=1]{fish}}
+\lifigure[seed=1]{fish}
+\end{codeexample}
+\end{cmddef}
+
+报告最后一块织成的织物的命令 \cs{lidraft}、\cs{liweavability} 与 \cs{liweavabilityvalue}
+见第~\ref{sec:ref-screening}~节。
+
+%% --------------------------------------------------------------------
+\section{\TikZ{} 图中的黎锦}\label{sec:tikz}
+
+本宏包按照 \TikZ{} 与 \pkg{pgfplots} 的方式组织：一个小巧的核心加上可载入的库，
+一个环境与若干 pic 可把黎锦放入任意 \TikZ{} 图中，每块织物都有一个带具名锚点的节点，
+有以针为单位的坐标系和样式钩子，缩放时画在织物上的线与文字保持各自的尺寸。
+
+\subsection{库}
+
+\begin{cmddef}{uselibrocadelibrary}{\marg{list of libraries}}
+在导言区载入库，与 \csx{usetikzlibrary} 相同。库 \meta{name} 是文件
+\file{librocadelibrary\allowbreak\meta{name}.code.tex}。一个库会载入它所需的库，已载入的库不会再次载入。
+宏包选项 \key{libraries} 选择随宏包载入的库（默认为全部）。
+
+\begin{codeonly}
+\usepackage[libraries=none]{librocade}   % the core alone
+\uselibrocadelibrary{nano}               % the nano figures (and shaders)
+\end{codeonly}
+\end{cmddef}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+库 & 内容 \\
+\midrule
+\libref{comms} & 边带 \band{am} 与 \band{fm}、十二个通信图案以及样式 \styleref{comms-figures} \\
+\libref{computing} & 边带 \band{memory} 与 \band{clock}、十一个编程图案以及样式
+  \styleref{c-figures} \\
+\libref{nano} & 边带 \band{fibre}、\band{crystal}、\band{metasurface} 与 \band{etch}、
+  十六个天线、光学与纳米加工图案以及样式 \styleref{nano-figures} \\
+\libref{shaders} & 着色器边带、满地纹、由公式绘制的图案以及样式 \styleref{shader-bands}
+  与 \styleref{all-bands} \\
+\libref{courses} & 课程预设 \styleref{comms-course}、\styleref{c-course} 与
+  \styleref{nanophotonics} \\
+\libref{heritage} & 依据当今织造的黎锦的纹样：九个图案、五条边带、三种满地纹以及样式
+  \styleref{heritage-figures} 与 \styleref{heritage-bands} \\
+\libref{kids} & 为儿童设计的图案：八种恐龙、八种宠物与五个儿童小人偶，三条边带，调色板
+  \pal{crayon} 与 \pal{candy}，以及样式 \styleref{kids-panel} 与五个图案集合样式 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{环境 \texttt{brocade}}
+
+\begin{envdef}{brocade}{\oarg{options}}{\meta{\TikZ{} code}}
+与 \cs{librocade} 一样绘制锦面，然后在同一幅图中绘制 \TikZ{} 代码。样式
+\styleref{every-panel} 在 \meta{options} 之前生效。织物是一个名为 \val{brocade}
+（或由 \key{name} 命名）的节点；借助其锚点（第~\ref{sec:anchors}~节）与坐标系
+\texttt{stitch cs}，无需测量坐标即可放置注释。
+
+在图之外，该环境自行打开一个 \texttt{tikzpicture}，其选项为 \meta{options} 中的 \TikZ{} 键。
+在 \texttt{tikzpicture} 之内，它不打开新的图：织物的左下角位于当前坐标系的原点，
+并受当前变换的作用，因此可以用 \texttt{scope} 放置、缩放与旋转织物。
+
+\begin{codeexample}[wide]
+\begin{brocade}[seed=5, width=10cm, height=6.4cm,
+  fit-width=0.97\linewidth]
+  \foreach \a in {north west, north, north east, west, east,
+    south west, south east, pane north, pane south, pane west,
+    pane east, lower band, upper band, fringe south}
+    \fill[red] (brocade.\a) circle (2pt);
+  \foreach \c in {1,...,4}
+    \node[draw=white, thick, circle, minimum size=8mm]
+      at (brocade.cell \c) {};
+  \node[fill=white, font=\small, inner sep=2pt]
+    at (brocade.pane center) {pane center};
+  \fill[yellow] (stitch cs:col=20, row=4) circle (1.5pt)
+    node[right, fill=white, font=\small, inner sep=1pt]
+    {(stitch cs:col=20, row=4)};
+\end{brocade}
+\end{codeexample}
+
+\begin{codeexample}[]
+\begin{tikzpicture}
+  \draw[help lines] (0,0) grid (6,5);
+  \begin{scope}[shift={(1.2,0.3)}, rotate=12,
+    scale=0.42]
+    \begin{brocade}[seed=8, width=9cm,
+      height=7cm, fringe=none]
+      \draw[red, very thick]
+        (brocade.south west) rectangle
+        (brocade.north east);
+    \end{brocade}
+  \end{scope}
+\end{tikzpicture}
+\end{codeexample}
+\end{envdef}
+
+\subsection{pic}
+
+四种 pic 在自己的图中绘制黎锦，以 pic 的位置为中心并受其变换作用，
+因此织成的图案可以平移、缩放或旋转，其针也随之转动。黎锦的选项用 \TikZ{} 键 \key{li} 给出。
+织物是一个名为 \meta{pic name}\texttt{-brocade} 的节点。
+
+\begin{keydef}{li}{\marg{options}}{\TikZ{} 的键}
+其作用范围内各 pic 所绘黎锦的选项。每次使用都追加到先前给出的选项上，
+因此外层 \texttt{scope} 或样式给出的选项得以保留。该键位于路径 \texttt{/tikz} 中，
+可以给 pic、scope 或图。
+\end{keydef}
+
+\begin{picdef}{li panel}{\texttt{=}\marg{options}}
+一整块锦面，使用样式 \styleref{every-panel}；\meta{options} 追加在 \key{li} 的选项之后。
+
+\begin{codeexample}[]
+\begin{tikzpicture}
+  \pic[li={seed=6, width=8cm, height=6cm,
+    fringe=both}, scale=0.5] (p) at (0,0)
+    {li panel};
+  \draw[<-, thick] (p-brocade.pane east)
+    -- ++(1,0.6) node[above] {the pane};
+\end{tikzpicture}
+\end{codeexample}
+\end{picdef}
+
+\begin{picdef}{li figure}{\texttt{=}\meta{figure}}
+图块上的一个图案，使用样式 \styleref{every-figure}。
+\end{picdef}
+
+\begin{picdef}{li band}{\texttt{=}\meta{band}}
+一条边带，使用样式 \styleref{every-band}。
+\end{picdef}
+
+\begin{picdef}{li swatch}{\texttt{=}\meta{shader}}
+一块针迹着色器的色样，使用样式 \styleref{every-swatch}（仅限 \LuaLaTeX）。
+
+\begin{codeexample}[wide]
+\begin{tikzpicture}
+  \draw[help lines] (0,0) grid (15,6);
+  \pic[li={seed=4, tile-size=3cm}] (a) at (2,3.6) {li figure=turtle};
+  \pic[li={seed=4, palette=sea, tile-size=3cm}, rotate=30] (b)
+    at (7.4,3.6) {li figure=frog};
+  \pic[li={seed=2, palette=madder, tile-size=3cm}] (c)
+    at (12.8,3.6) {li swatch=fig:sunflower};
+  \draw[-Stealth, thick] (a-brocade.east) -- (b-brocade.west);
+  \draw[-Stealth, thick] (b-brocade.east) -- (c-brocade.west)
+    node[midway, above, font=\small] {pics};
+  \pic[li={seed=3, width=14cm}] at (7.5,0.75) {li band=wave};
+\end{tikzpicture}
+\end{codeexample}
+\end{picdef}
+
+\subsection{织物的节点及其锚点}\label{sec:anchors}
+
+本宏包绘制的每块织物，无论由命令、环境还是 pic 绘制，都以一个形状为 \texttt{li brocade}
+的节点标记。该节点的边界是包围织物（不含流苏）的矩形，因此可以把线画到节点本身，
+它还有以下锚点。
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\ttfamily}p{4.6cm} X@{}}
+\toprule
+\normalfont 锚点 & 位置 \\
+\midrule
+center, north, south, east, west, north east, north west, south east,
+south west & 织物的各方位点，与任何矩形相同 \\
+origin & 织物的左下角 \\
+pane center & 中央图框的中点 \\
+pane north, pane south & 中央图框上、下边缘的中点 \\
+pane east, pane west & 中央图框右、左边缘的中点 \\
+lower band, upper band & 下侧与上侧边带中心行的中点 \\
+fringe south, fringe north & 下、上流苏可能具有的最长流苏的末端，位于织物中线的下方或上方 \\
+cell 1, \dots, cell 8 & 中央图框中各图案单元的中点，从左起计数；不存在的单元给出中央图框的中心 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+图案、边带或色样没有中央图框，其中央图框锚点即整块织物的锚点，边带锚点为其中间行。
+借助 \TikZ{} 键 \texttt{remember picture}，可以在文档中稍后绘制的图中使用这些锚点
+（第~\ref{sec:beamer}~节）。
+
+\subsection{针坐标}
+
+\begin{coorddef}{stitch}{\texttt{col=}\meta{c}\texttt{, row=}\meta{r}\texttt{, name=}\meta{node}}
+节点为 \meta{node} 的织物中第 \meta{c} 列第 \meta{r} 行那一针的中心，从其左下角的 0 起计数。
+不写 \texttt{name} 时指最后绘制的织物。允许使用分数：点 $(c,r)$ 由节点的锚点按下式求得
+\[
+  \mathit{sw}+\frac{c+\frac12}{C}\,(\mathit{se}-\mathit{sw})
+  +\frac{r+\frac12}{R}\,(\mathit{nw}-\mathit{sw}),
+\]
+其中 $C$ 与 $R$ 为列数与行数，因此它跟随织物（包括 pic 中的织物）的任何平移、缩放或旋转，
+并且借助 \texttt{remember picture} 可以在另一幅图中使用。\texttt{column} 是 \texttt{col} 的同义词。
+
+\begin{codeexample}[]
+\begin{tikzpicture}
+  \pic[li={seed=2, tile-size=3cm}, rotate=20]
+    (t) at (0,0) {li figure=turtle};
+  \foreach \c in {0, 10, 20, 30, 40, 50}
+    \fill[red] (stitch cs:name=t-brocade,
+      col=\c, row=0) circle (2pt);
+  \draw[red, very thick]
+    (stitch cs:name=t-brocade, col=0, row=51)
+    -- (stitch cs:name=t-brocade, col=51, row=51);
+\end{tikzpicture}
+\end{codeexample}
+\end{coorddef}
+
+\subsection{样式钩子}
+
+与 \pkg{pgfplots} 中的 \texttt{every axis} 一样，有四个样式在其对应种类的每块织物的选项之前生效。
+它们初始为空，用 \pkg{pgfkeys} 的处理器 \texttt{/.style} 与 \texttt{/.append style} 设定。
+处理器跟在 \pkg{pgfkeys} 路径中键的名称之后，因此带处理器时名称以空格书写：
+\texttt{every panel/.style}，而不是 \texttt{every-panel/.style}。
+
+\begin{styledef}{every-panel}{every panel}{初始为空}
+在每个 \cs{librocade}、\envref{brocade} 与 \picref{li panel} 的选项之前生效。
+\end{styledef}
+\begin{styledef}{every-figure}{every figure}{初始为空}
+在每个 \cs{lifigure} 与 \picref{li figure} 的选项之前生效。
+\end{styledef}
+\begin{styledef}{every-band}{every band}{初始为空}
+在每个 \cs{liband} 与 \picref{li band} 的选项之前生效。
+\end{styledef}
+\begin{styledef}{every-swatch}{every swatch}{初始为空}
+在每个 \cs{lishader} 与 \picref{li swatch} 的选项之前生效。
+
+\begin{codeexample}[]
+\lisetup{every figure/.style={tile size=1.6cm,
+  palette=earth}}
+\lifigure[seed=1]{ox}
+\lifigure[seed=2]{ox}
+\lisetup{every figure/.append style={palette=ink}}
+\lifigure[seed=3]{ox}
+\end{codeexample}
+\end{styledef}
+
+\subsection{\TikZ{} 选项}
+
+既不是 \lrc{} 的键、也不是已声明的样式，但属于 \TikZ{} 的键的选项（例如 \texttt{baseline}、
+\texttt{remember picture}、\texttt{overlay} 或 \texttt{rotate}）会传给织物的图：
+对于各命令以及在图外使用的 \envref{brocade} 环境，传给它们自行打开的图；
+在 \texttt{tikzpicture} 内使用该环境时，传给织物的 scope，此时 \texttt{shift}、
+\texttt{xshift} 或 \texttt{rotate} 等键在图中放置织物。
+
+\subsection{名称}
+
+\begin{keydef}{name}{\meta{name}}{初始值 \val{brocade}}
+织物节点的名称。在 pic 中，节点名为 \meta{pic name}\texttt{-}\meta{name}，
+因此对于 pic \texttt{t}，初始值下为 \val{t-brocade}。
+\end{keydef}
+
+\subsection{缩放而不改变尺寸}
+
+\key{fit-width} 与 \key{fit-height}（第~\ref{sec:size}~节）通过画布变换在图内缩放织物，
+而不是像 \csx{resizebox} 那样缩放完成后的图。边界框是缩放后的织物及其流苏的边界框，
+在 \envref{brocade} 环境中画在织物上的任何内容都保持其线条与文字的尺寸。
+
+\subsection{工作原理}
+
+\begin{itemize}
+  \item 织机跟随绘制织物所在区域的变换：它在开始时读取 PGF 的当前变换，
+    通过其逆变换把收集到的路径还原为设计坐标，再在同一矩阵下绘制织物。
+    正因如此 pic 可以旋转，经纱纵横比也由此实现。
+  \item 着色器把针直接写入织机，不经过 \TikZ。
+  \item 每幅图在结束时恢复 PGF 的随机状态，因此黎锦不会改变文档其他地方的随机数。
+  \item 颜色选项（\key{palette}、\key{colours}、\key{ground}）在读取时记录，
+    在绘图时解析，因此其效果遵循选项的顺序。
+  \item 用 \cs{DeclareLiStyle} 声明的样式保存在各自的宏中，由未知键的处理器应用，
+    不触及 \pkg{pgfkeys} 的内部。
+\end{itemize}
+
+%% --------------------------------------------------------------------
+\section{关于选项}\label{sec:options-general}
+
+选项是带值的键，以逗号分隔，与 \TikZ{} 中处处相同。它们位于 \pkg{pgfkeys} 路径
+\texttt{/li brocade} 中，词与词之间以空格分隔。每个键也可以改用连字符书写：
+\key{figure-scale} 与 \texttt{figure scale} 是同一个选项，因此为早期文件 \file{li-brocade.tex}
+编写的文档无需修改即可使用。本手册使用带连字符的名称。
+
+\paragraph{选项给出的位置。} 选项可以给出
+\begin{itemize}
+  \item 给宏包，\code|\usepackage[seed=3]{librocade}|，作用于整个文档；
+  \item 给 \cs{lisetup}，作用于当前编组的其余部分；
+  \item 给 \styleref{every-panel} 等样式钩子，作用于某一种类的每块织物；
+  \item 在命令或环境的可选参数中，或在 pic 的键 \key{li} 中，只作用于该块织物。
+\end{itemize}
+它们按此顺序生效，因此后给出的设置覆盖先给出的设置。
+
+\paragraph{列表中的顺序。} 选项列表从左到右读取，后面的键覆盖前面的键。这对样式很重要，
+因为样式一次设定许多键：样式在其所在位置生效，因此其后的键可以调整它。
+
+\begin{codeexample}[]
+\lifigure[seed=2, fit-height=2cm, palette=sea,
+  palette=madder]{bird}
+\lifigure[seed=2, fit-height=2cm,
+  colours={yellow, cyan}, palette=sea]{bird}
+\end{codeexample}
+
+在第二个图案中，\key{palette} 位于 \key{colours} 之后并将其重置，因为调色板会清除其前给出的颜色与底色。
+
+\paragraph{未知键。} 未知键依次按以连字符书写的键、用 \cs{DeclareLiStyle} 声明的样式、
+\TikZ{} 的键（传给图）进行查找。若都不是，则为错误（第~\ref{sec:troubleshooting}~节）。
+
+\paragraph{直接使用 \pkg{pgfkeys}。} 可以用
+\csx{pgfkeys}\texttt{\{/li brocade/\meta{key}=\meta{value}\}} 设定键，键名以空格书写。
+建议使用 \cs{lisetup}，因为它还会立即解析颜色。
+
+%% --------------------------------------------------------------------
+\section{宏包排印文字的语言}\label{sec:language}
+
+宏包自身排印的少量文字，即 \cs{licatalogue} 中的标题与说明、\cs{liweavability} 的表格以及
+\cs{lidraft} 的说明，可以用英文或中文排印。文档中的其他一切，包括键、取值、图案与边带的名称、
+日志中的错误与警告，都保持英文。
+
+\begin{keydef}{language}{\choices{english|chinese}}{初始值 \val{english}}
+宏包排印文字的语言。\val{en} 与 \val{zh} 分别是 \val{english} 与 \val{chinese} 的同义词。
+取 \val{chinese} 时，文档本身必须能够排版中文，例如以 \LuaLaTeX{} 配合 \pkg{ctex}；
+宏包不载入任何中文字体。本中文手册在导言区中使用 \code|\lisetup{language=chinese}|。
+\end{keydef}
+
+\input{doc-zh/librocade-doc-ref-design}
+\input{doc-zh/librocade-doc-ref-weave}
+\input{doc-zh/librocade-doc-ref-extend}

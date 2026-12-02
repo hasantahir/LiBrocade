@@ -1,0 +1,636 @@
+% librocade-doc-libraries.tex（中文版）：手册第 5 章。
+%% ====================================================================
+\chapter{库与纹样}\label{ch:libraries}
+
+本章展示宏包的每一个图案、边带与满地纹：先是核心的，然后是各库的。除非另有说明，
+图案以相同尺寸显示，每个都使用种子 2 与默认调色板；其颜色随种子与调色板而定
+（第~\ref{sec:colours}~节）。每个库默认随宏包载入，也可以用 \cs{uselibrocadelibrary}
+逐个载入（第~\ref{sec:tikz}~节）。
+
+纹样分属第~\ref{sec:modes}~节所述的几类，依次为：核心与库 \lib{heritage} 的纹样是传统参照，
+即对有文献记载的黎族织物的诠释，其来源见附录~\ref{app:provenance}；库 \lib{shaders}、
+\lib{comms}、\lib{computing}、\lib{nano}、\lib{courses} 与 \lib{kids} 是实验性的，
+是作者以黎锦的语汇自行创作的纹样，不承载传统含义。
+
+%% --------------------------------------------------------------------
+\section{核心的纹样}\label{sec:core-motifs}
+
+\subsection{传统图案}
+
+\modebadge{\heritagebadge}
+核心包含十八个依据黎族织造的图案：古老筒裙上的人物与动物图案，以及织者加入的圆、螺旋与道路等较自由的形式。
+它们构成初始的 \key{figure-pool}。
+
+\begin{gallery}{6}
+\gitem{\fig{human}}{\lifigure[seed=2, fit-height=2.1cm]{human}}
+\gitem{\fig{crab}}{\lifigure[seed=2, fit-height=2.1cm]{crab}}
+\gitem{\fig{frog}}{\lifigure[seed=2, fit-height=2.1cm]{frog}}
+\gitem{\fig{fish}}{\lifigure[seed=2, fit-height=2.1cm]{fish}}
+\gitem{\fig{turtle}}{\lifigure[seed=2, fit-height=2.1cm]{turtle}}
+\gitem{\fig{deer}}{\lifigure[seed=2, fit-height=2.1cm]{deer}}
+\gitem{\fig{bird}}{\lifigure[seed=2, fit-height=2.1cm]{bird}}
+\gitem{\fig{ox}}{\lifigure[seed=2, fit-height=2.1cm]{ox}}
+\gitem{\fig{banyan}}{\lifigure[seed=2, fit-height=2.1cm]{banyan}}
+\gitem{\fig{ancestors}}{\lifigure[seed=2, fit-height=2.1cm]{ancestors}}
+\gitem{\fig{lizard}}{\lifigure[seed=2, fit-height=2.1cm]{lizard}}
+\gitem{\fig{butterfly}}{\lifigure[seed=2, fit-height=2.1cm]{butterfly}}
+\gitem{\fig{pine}}{\lifigure[seed=2, fit-height=2.1cm]{pine}}
+\gitem{\fig{spiralfrog}}{\lifigure[seed=2, fit-height=2.1cm]{spiralfrog}}
+\gitem{\fig{twindiamond}}{\lifigure[seed=2, fit-height=2.1cm]{twindiamond}}
+\gitem{\fig{sun}}{\lifigure[seed=2, fit-height=2.1cm]{sun}}
+\gitem{\fig{moon}}{\lifigure[seed=2, fit-height=2.1cm]{moon}}
+\gitem{\fig{roads}}{\lifigure[seed=2, fit-height=2.1cm]{roads}}
+\end{gallery}
+
+\begin{description}[font=\normalfont\ttfamily, itemsep=0.1ex]
+  \item[human] 大力神，黎族传说中射落多余太阳的英雄，双臂高举；
+  \item[crab, frog, turtle, lizard, butterfly, bird] 古老筒裙上的动物（蟹、蛙、龟、蜥蜴、蝴蝶、鸟），
+    其身体以两种颜色逐针填充；
+  \item[fish] 一对鱼；
+  \item[deer] 回首的鹿；
+  \item[ox] 带角的牛头；
+  \item[banyan] 带气根的榕树；
+  \item[ancestors] 一排手拉手的人物（祖先）；
+  \item[pine, spiralfrog, twindiamond, sun, moon, roads] 含有圆、螺旋与道路的较自由的形式
+    （松、螺旋蛙、双菱、日、月、道路）。
+\end{description}
+
+\subsection{传统边带}
+
+\modebadge{\heritagebadge}
+五条传统边带构成初始的 \key{band-pool}。每条都是 15 行的计数花样，沿边带重复。
+
+\begin{tcolorbox}[lidoc out, halign=left]
+\small
+\band{wave}：三股带菱形的折线\par
+\liband[seed=2, fit-width=\linewidth]{wave}\par\medskip
+\band{lattice}：空心菱形与阶梯楔形\par
+\liband[seed=2, fit-width=\linewidth]{lattice}\par\medskip
+\band{road}：带方形螺旋的道路，即回纹\par
+\liband[seed=2, fit-width=\linewidth]{road}\par\medskip
+\band{mountain}：山及其倒影\par
+\liband[seed=2, fit-width=\linewidth]{mountain}\par\medskip
+\band{frogs}：一排正立与倒立的蛙\par
+\liband[seed=2, fit-width=\linewidth]{frogs}
+\end{tcolorbox}
+
+\subsection{菱形纹章、链纹与边框}
+
+\modebadge{\heritagebadge}
+核心还织出 \keyv{centre}{medallions} 的菱形纹章、\key{chain-rows} 的菱形链纹、
+\key{pane-edge} 的齿、边框与分隔行（\key{border}）、分隔柱（\key{separator}）、布边与流苏。
+它们随各自的键在第~\ref{ch:reference}~章中展示，并汇总于组件目录（附录~\ref{ch:libraries}）。
+可以织入边框的信息与编码（第~\ref{sec:encoded}~节）是实验性的。
+
+%% --------------------------------------------------------------------
+\section{当今的黎锦}\label{sec:lib-heritage}
+
+\modebadge{\heritagebadge}
+\begin{libdef}{heritage}
+依据当今织造的黎锦照片~\cite{hainanyouli} 的图案、边带与满地纹：靛蓝、墨绿与夜蓝色的筒裙锦面、
+织带与围巾；以浓烈的红色、品红与腈纶色彩织成的黑底织物；白底靛蓝与红底金色的格纹织物；
+以及经向条纹织物。该库载入 \lib{shaders}。其配色方案是核心中从 \pal{olive} 到 \pal{terracotta}
+的十二个调色板（第~\ref{sec:colours}~节），其绞编头绳为 \keyv{border}{braid}。
+\end{libdef}
+
+这些织物重复使用少量图案，常常围绕一个中心纹样成对相向排列，\key{mirror} 可以再现这一点：
+镜像锦面右侧的图案面向左方。下列各图案均以其所出自的织物的调色板显示。
+
+\begin{gallery}{5}
+\gitem{\fig{goat}}{\lifigure[seed=3, palette=cobalt, fit-height=2.4cm]{goat}}
+\gitem{\fig{elk}}{\lifigure[seed=3, palette=gilt, fit-height=2.4cm]{elk}}
+\gitem{\fig{peacock}}{\lifigure[seed=3, palette=gilt, fit-height=2.4cm]{peacock}}
+\gitem{\fig{duck}}{\lifigure[seed=3, palette=jade, fit-height=2.4cm]{duck}}
+\gitem{\fig{kingfisher}}{\lifigure[seed=3, palette=gilt, fit-height=2.4cm]{kingfisher}}
+\gitem{\fig{hill}}{\lifigure[seed=3, palette=gilt, fit-height=2.4cm]{hill}}
+\gitem{\fig{star}}{\lifigure[seed=3, palette=orchid, fit-height=2.4cm]{star}}
+\gitem{\fig{saltire}}{\lifigure[seed=3, palette=ember, fit-height=2.4cm]{saltire}}
+\gitem{\fig{sapling}}{\lifigure[seed=3, palette=gilt, fit-height=2.4cm]{sapling}}
+\end{gallery}
+
+\begin{description}[font=\normalfont\ttfamily, itemsep=0.1ex]
+  \item[goat] 长角山羊：四腿上的实心身体，颈部上扬至低垂口鼻的头部，两只角向后掠过颈部，
+    见于一块靛蓝筒裙锦面；
+  \item[elk] 行走的鹿，鹿角在头顶上方交叉成 X 形，身体以两色棋盘格填充，见于一块夜蓝锦面上的成行图案；
+  \item[peacock] 扇尾鸟，菱形头部，有冠，身体为棋盘格，长羽组成的尾部在身后竖起；
+  \item[duck] 一条翠绿织带上的鸭：船形的棋盘格身体，有冠的头部与宽喙，尾部上翘，脚有蹼；
+  \item[kingfisher] 花丛中的小鸟，身体为两色，喙长而直，尾短；
+  \item[hill] 相向的鸟之间的阶梯形山（或屋）：颜色交替的嵌套三角形，下方是一行齿与一行珠；
+  \item[star] 格纹织物以及品红与青绿色黑底织物上的八角星；
+  \item[saltire] 红黄色黑底织物上的阶梯形 X 字交叉，交叉处有一个空心菱形；
+  \item[sapling] 一块夜蓝锦面上鸟旁的分枝小树。
+\end{description}
+
+\begin{tcolorbox}[lidoc out, halign=left]
+\small
+\band{diamondchain}：相连的菱形，内含小菱形与珠，依据一条翠绿织带\par
+\liband[seed=2, palette=jade, fit-width=\linewidth]{diamondchain}\par\medskip
+\band{crosses}：六边形链中的粗十字与小菱形，依据一条靛蓝筒裙\par
+\liband[seed=2, palette=cobalt, fit-width=\linewidth]{crosses}\par\medskip
+\band{zigzag}：两条平行折线，凹处有珠\par
+\liband[seed=2, palette=gilt, fit-width=\linewidth]{zigzag}\par\medskip
+\band{flowers}：珠行之间的十字形小花\par
+\liband[seed=2, palette=jade, fit-width=\linewidth]{flowers}\par\medskip
+\band{chevrons}：三色叠置的三条折线，依据一条蓝绿色围巾\par
+\liband[seed=2, palette=peacock, fit-width=\linewidth]{chevrons}
+\end{tcolorbox}
+
+三种满地纹 \shader{field:diamonds}、\shader{field:crosses} 与 \shader{field:stripes}
+随键 \key{field} 展示（第~\ref{sec:shapes}~节）。
+\begin{itemize}
+  \item \val{diamonds}，依据白底靛蓝与红底金色的格纹织物：由菱形单元构成的居中点阵，即 $L^1$
+    度量的 Voronoi 单元，每个单元以双线为界，两环之间有交替短条构成的回纹，中心有一个内环与一颗八角星。
+    回纹通过四分之一周的转动折叠到单元的四分之一中，因此其短条与菱形的边成直角。在原织物上，
+    这些单元带有卍字符号；由于该符号在东亚以外常被误读，满地纹在此处改用同一织物上的八角星。
+    该符号可以作为自定义图案加入。
+  \item \val{crosses}，依据黑底织物：沿经向排列的嵌套菱形列，以及在菱形相接处、各列之间的粗 X 形交叉。
+  \item \val{stripes}，依据条纹棉布与赤陶色织物：一根与两根经纱的经向条纹、一条在经纱中挑出折线的条纹，
+    以及一条小菱形条纹，每 36 根经纱重复一次。它是层 \val{warp} 的着色器，因此每条条纹都染入经纱，
+    与地组织齐平，如同经面织物。
+\end{itemize}
+
+\begin{keydef}{heritage-figures}{}{库 \lib{heritage} 的样式}
+把 \key{figure-pool} 设为上述九个图案。
+\end{keydef}
+
+\begin{keydef}{heritage-bands}{}{库 \lib{heritage} 的样式}
+把 \key{band-pool} 设为上述五条边带。
+
+\begin{codeexample}[]
+\librocade[seed=21, palette=cobalt,
+  heritage-figures, heritage-bands,
+  mirror, border=braid, assembly=single,
+  fit-width=\linewidth]
+\end{codeexample}
+\end{keydef}
+
+第~\ref{ch:gallery}~章展示依据每张照片的设计。
+
+\subsection{结构与方言}\label{sec:structures}
+
+\modebadge{\studybadge\ \heritagebadge}
+黎族织物的花样区分黎族的五个方言群体，即哈、杞、润、美孚与赛~\cite{unesco,ihchina}，
+制作它们的技艺也是如此。黎族传统纺染织绣技艺的国家级名录列有经纱扎染、双面绣以及以附加纬织造的单面提花
+~\cite{unesco,ihchina}：经纱扎染在织造前于经纱上扎结染色，主要见于美孚方言区；双面绣主要见于白沙润方言区
+的妇女上衣~\cite{ihchina}。本库把每种技艺作为一个结构预设：它设定织物的制作方式、地组织、浮线与针，
+而把纹样与颜色留给其他键。这些预设是在织机模型之内（第~\ref{sec:model-limits}~节）的简化，
+而不是对这些技艺的复原；在实践中，技艺因织者与地方而异。
+
+\begin{keydef}{structure}{\meta{structure}}{库 \lib{heritage} 的键}
+取值之一：
+\begin{values}
+  \item[\val{backstrap brocade}] 踞腰织机的单面提花：\keyv{loom-model}{physical}、
+    \keyv{technique}{brocade}、\keyv{warp-aspect}{0.78} 的经面地组织（在用力打紧的踞腰织物
+    0.75 至 0.80 的范围之内，其中经纱排得比纬密）、沿纬向的附加纬浮线，每 5 针以斜纹固结；
+  \item[\val{warp ikat}] 同样的地组织，中央图框为经纱扎染的满地纹（\keyv{field}{field:ikat}）：
+    花样染入地经，与其齐平；
+  \item[\val{double-face embroidery}] \keyv{technique}{embroidery}，绣针最长为 3，
+    地组织为 \keyv{warp-aspect}{1}，因为绣针在方形针格上计数；背面是镜像的正面
+    （第~\ref{sec:ref-back}~节）。
+\end{values}
+\end{keydef}
+
+\begin{keydef}{dialect}{\choices{ha|qi|sai|meifu|run}}{库 \lib{heritage} 的键}
+与某个方言群体相关联的结构：\val{ha}、\val{qi} 与 \val{sai} 给出 \val{backstrap brocade}，
+\val{meifu} 给出 \val{warp ikat}，\val{run} 给出 \val{double-face embroidery}。
+这些预设只承载结构。哈、杞与赛共用踞腰织机的结构，其区别在于纹样、颜色与服装的裁剪，
+这些预设并不试图再现这些区别。
+
+\begin{valuegrid}{3}{dialect}{ha,meifu,run}
+\librocade[seed=21, dialect=\V, palette=cobalt, figures=3,
+  heritage composition,
+  width=6cm, height=6.4cm, fit-width=\linewidth]
+\end{valuegrid}
+\end{keydef}
+
+\paragraph{构图。} 结构预设设定织物的制作方式，而不是其构图。样式 \texttt{heritage composition}
+使锦面上下、左右对称地构图，图案保持直立（\keyv{symmetry}{both}、\keyv{top-bottom}{structural}；
+第~\ref{sec:symmetry}~节），这是附录~\ref{app:provenance} 所记录的工艺传承人指导中的原则。
+在工艺传承人认可其结果之前，它是一个单独的样式，可与预设组合使用；它预定将成为预设的默认设置。
+
+\paragraph{经纱扎染与地组织齐平。} 层 \val{warp} 的着色器，例如 \shader{field:ikat}、
+\shader{band:ikat} 或 \shader{field:stripes}，把其针染入地经，而不是织成浮线（第~\ref{sec:warp}~节）。
+染色的针没有高度：它们不投下阴影，也不受浮雕感的影响，而附加纬的浮线高出地组织。
+下面两条边带的光照相同。
+
+\begin{codeexample}[wide]
+\liband[seed=3, relief-depth=0.9, palette=indigo,
+  fit-width=0.49\linewidth]{ikat}\hfill
+\liband[seed=3, relief-depth=0.9, palette=indigo,
+  fit-width=0.49\linewidth]{mountain}
+\end{codeexample}
+
+%% --------------------------------------------------------------------
+\section{通信}\label{sec:lib-comms}
+
+\modebadge{\experimentalbadge}
+\begin{libdef}{comms}
+边带 \band{am} 与 \band{fm}、十二个通信图案以及样式 \styleref{comms-figures}。该库载入 \lib{shaders}。
+\end{libdef}
+
+\begin{tcolorbox}[lidoc out, halign=left]
+\small
+\band{am}：调幅，三角载波的峰值触及包络 $1+\mu\cos\omega_m t$\par
+\liband[seed=2, fit-width=\linewidth]{am}\par\medskip
+\band{fm}：调频，载波的周期随信息变化\par
+\liband[seed=2, fit-width=\linewidth]{fm}
+\end{tcolorbox}
+
+\begin{gallery}{6}
+\gitem{\fig{spectrum}}{\lifigure[seed=2, fit-height=2.1cm]{spectrum}}
+\gitem{\fig{bessel}}{\lifigure[seed=2, fit-height=2.1cm]{bessel}}
+\gitem{\fig{aircraft}}{\lifigure[seed=2, fit-height=2.1cm]{aircraft}}
+\gitem{\fig{mast}}{\lifigure[seed=2, fit-height=2.1cm]{mast}}
+\gitem{\fig{qpsk}}{\lifigure[seed=2, fit-height=2.1cm]{qpsk}}
+\gitem{\fig{qam16}}{\lifigure[seed=2, fit-height=2.1cm]{qam16}}
+\gitem{\fig{eye}}{\lifigure[seed=2, fit-height=2.1cm]{eye}}
+\gitem{\fig{yagi}}{\lifigure[seed=2, fit-height=2.1cm]{yagi}}
+\gitem{\fig{dish}}{\lifigure[seed=2, fit-height=2.1cm]{dish}}
+\gitem{\fig{smith}}{\lifigure[seed=2, fit-height=2.1cm]{smith}}
+\gitem{\fig{phasor}}{\lifigure[seed=2, fit-height=2.1cm]{phasor}}
+\gitem{\fig{satellite}}{\lifigure[seed=2, fit-height=2.1cm]{satellite}}
+\end{gallery}
+
+\begin{description}[font=\normalfont\ttfamily, itemsep=0.1ex]
+  \item[spectrum] 方波的线谱：零频两侧幅度为 $1/k$ 的奇次谐波 $k$；
+  \item[bessel] 载波第一个零点 $\beta=2.405$ 处的调频频谱：第 $n$ 条谱线的高度与 $|J_n(\beta)|$
+    成正比，因此载波（空心菱形）消失，而前两对边带占主导；
+  \item[aircraft] 从上方看到的调幅航空频段中的飞机；
+  \item[mast] 向两侧辐射波前的格构式发射塔；
+  \item[qpsk] 恒包络圆环上位于 $45^\circ$ 的四个符号，每个符号都有几个被噪声散开的接收样本；
+  \item[qam16] 16-QAM 的 $4\times4$ 星座图；
+  \item[eye] 眼图：两个逻辑电平之间的波形，以 $45^\circ$ 转换；内侧波形的摆幅减小，
+    如同码间干扰所致，因此眼图的张开部分就是它们之间的菱形；
+  \item[yagi] 八木-宇田天线：反射器、有源振子与三个引向器，波束指向右方；
+  \item[dish] 面向右方的前馈抛物面天线，其支杆在馈源处相交；
+  \item[smith] 史密斯圆图：等电阻圆（$r=1$、3）与等电抗弧（$x=\pm1$），全部在开路点相交，
+    负载 $z=1+j$ 标在 $\Gamma=(1+2j)/5$ 处；
+  \item[phasor] 欧拉公式：在圆上转动的点，其高度随时间描出正弦波；
+  \item[satellite] 带太阳能电池板、天线与下行链路电波的卫星。
+\end{description}
+
+\begin{keydef}{comms-figures}{}{库 \lib{comms} 的样式}
+把 \key{figure-pool} 设为上述十二个图案加上库 \lib{shaders} 的图案 \fig{beam}，共十三个。
+
+\begin{codeexample}[]
+\librocade[seed=8, comms-figures,
+  bands=fm, palette=navy,
+  fit-width=\linewidth]
+\end{codeexample}
+\end{keydef}
+
+%% --------------------------------------------------------------------
+\section{计算}\label{sec:lib-computing}
+
+\modebadge{\experimentalbadge}
+\begin{libdef}{computing}
+边带 \band{memory} 与 \band{clock}、十一个编程图案（其中大多数是被解读为程序的黎族纹样），
+以及样式 \styleref{c-figures}。
+\end{libdef}
+
+\begin{tcolorbox}[lidoc out, halign=left]
+\small
+\band{memory}：以内存中的字节表示 \key{code-text}，每个八位针的单元一个字符，以终止零结束\par
+\liband[seed=2, fit-width=\linewidth]{memory}\par\medskip
+\band{clock}：同样的位，以在时钟上升沿采样的数据波形表示\par
+\liband[seed=2, fit-width=\linewidth]{clock}
+\end{tcolorbox}
+
+\begin{gallery}{6}
+\gitem{\fig{pointer}}{\lifigure[seed=2, fit-height=2.1cm]{pointer}}
+\gitem{\fig{string}}{\lifigure[seed=2, fit-height=2.1cm]{string}}
+\gitem{\fig{linkedlist}}{\lifigure[seed=2, fit-height=2.1cm]{linkedlist}}
+\gitem{\fig{recursion}}{\lifigure[seed=2, fit-height=2.1cm]{recursion}}
+\gitem{\fig{sync}}{\lifigure[seed=2, fit-height=2.1cm]{sync}}
+\gitem{\fig{chip}}{\lifigure[seed=2, fit-height=2.1cm]{chip}}
+\gitem{\fig{led}}{\lifigure[seed=2, fit-height=2.1cm]{led}}
+\gitem{\fig{loom}}{\lifigure[seed=2, fit-height=2.1cm]{loom}}
+\gitem{\fig{house}}{\lifigure[seed=2, fit-height=2.1cm]{house}}
+\gitem{\fig{ring}}{\lifigure[seed=2, fit-height=2.1cm]{ring}}
+\gitem{\fig{spiral}}{\lifigure[seed=2, fit-height=2.1cm]{spiral}}
+\end{gallery}
+
+\begin{description}[font=\normalfont\ttfamily, itemsep=0.1ex]
+  \item[pointer] 大力神拉弓；箭是指针，它所到达的太阳是指针所指的对象；
+  \item[string] 穿在线上的珠子（字符），由一根针（指针）引入，以一个结与一束流苏（终止零）结束；
+  \item[linkedlist] 像纬纱一样来回游动的鱼，每条鱼的 next 指针指向下一条鱼的尾部，最后一条指向
+    \texttt{NULL}；
+  \item[recursion] 层层叠叠的龟：每只龟站在一只更大的龟上，正如每次调用依托于发起它的调用，直到基本情形；
+  \item[sync] 黎族竹竿舞：舞者只能在竹竿按节拍分开时踏入其间，这是按时守护的临界区；
+  \item[chip] 作为微控制器的黎族蛙，其身体是两侧带引脚的封装；
+  \item[led] 萤火虫，活的发光二极管；
+  \item[loom] 像程序的多个线程一样并排的经纱，梭子带着纬纱穿过所有经纱；
+  \item[house] 黎族船形屋：一个屋顶覆盖大小不同的房间，正如结构体容纳不同类型的字段；
+  \item[ring] 含八个单元、存有五项的环形缓冲区，读取者在最旧的一项，写入者在下一个空闲单元；
+  \item[spiral] 画成向内盘绕的黎族道路的循环，每次迭代一圈。
+\end{description}
+
+\begin{keydef}{c-figures}{}{库 \lib{computing} 的样式}
+把 \key{figure-pool} 设为上述十一个图案加上传统图案 \fig{banyan}、\fig{deer}、\fig{bird} 与
+\fig{ancestors}，共十五个。
+\end{keydef}
+
+%% --------------------------------------------------------------------
+\section{天线、光学与纳米加工}\label{sec:lib-nano}
+
+\modebadge{\experimentalbadge}
+\begin{libdef}{nano}
+边带 \band{fibre}、\band{crystal}、\band{metasurface} 与 \band{etch}，十六个天线、光学、
+纳米光子学与纳米加工图案（包括阵列 \fig{patchgrid} 与 \fig{srrgrid}），以及样式
+\styleref{nano-figures}。该库载入 \lib{shaders}。
+\end{libdef}
+
+\begin{tcolorbox}[lidoc out, halign=left]
+\small
+\band{fibre}：借助全内反射沿光纤纤芯传导的光线\par
+\liband[seed=2, fit-width=\linewidth]{fibre}\par\medskip
+\band{crystal}：光子晶体波导\par
+\liband[seed=2, fit-width=\linewidth]{crystal}\par\medskip
+\band{metasurface}：开口谐振环，每个比前一个转过四分之一周\par
+\liband[seed=2, fit-width=\linewidth]{metasurface}\par\medskip
+\band{etch}：棋盘格衬底上刻蚀的纳米柱\par
+\liband[seed=2, fit-width=\linewidth]{etch}
+\end{tcolorbox}
+
+\begin{gallery}{6}
+\gitem{\fig{patch}}{\lifigure[seed=2, fit-height=2.1cm]{patch}}
+\gitem{\fig{patcharray}}{\lifigure[seed=2, fit-height=2.1cm]{patcharray}}
+\gitem{\fig{bowtie}}{\lifigure[seed=2, fit-height=2.1cm]{bowtie}}
+\gitem{\fig{lens}}{\lifigure[seed=2, fit-height=2.1cm]{lens}}
+\gitem{\fig{prism}}{\lifigure[seed=2, fit-height=2.1cm]{prism}}
+\gitem{\fig{metalens}}{\lifigure[seed=2, fit-height=2.1cm]{metalens}}
+\gitem{\fig{microscope}}{\lifigure[seed=2, fit-height=2.1cm]{microscope}}
+\gitem{\fig{ringres}}{\lifigure[seed=2, fit-height=2.1cm]{ringres}}
+\gitem{\fig{phc}}{\lifigure[seed=2, fit-height=2.1cm]{phc}}
+\gitem{\fig{srr}}{\lifigure[seed=2, fit-height=2.1cm]{srr}}
+\gitem{\fig{grating}}{\lifigure[seed=2, fit-height=2.1cm]{grating}}
+\gitem{\fig{wafer}}{\lifigure[seed=2, fit-height=2.1cm]{wafer}}
+\gitem{\fig{litho}}{\lifigure[seed=2, fit-height=2.1cm]{litho}}
+\gitem{\fig{ebeam}}{\lifigure[seed=2, fit-height=2.1cm]{ebeam}}
+\gitem{\fig{patchgrid}}{\lifigure[seed=2, fit-height=2.1cm]{patchgrid}}
+\gitem{\fig{srrgrid}}{\lifigure[seed=2, fit-height=2.1cm]{srrgrid}}
+\end{gallery}
+
+\begin{description}[font=\normalfont\ttfamily, itemsep=0.1ex]
+  \item[patch] 嵌入式馈电的微带贴片天线，其铜面逐针填充，辐射边缘有边缘场，并有侧射波束；
+  \item[patcharray] 通过分支并馈网络馈电的四个贴片，以及它们发出的平面波前；
+  \item[bowtie] 蝶形纳米天线：两个尖端相对的金三角形，光集中在它们之间的热点；
+  \item[lens] 双凸透镜把平行光线会聚到焦点的光路图；
+  \item[prism] 被棱镜分散成各种颜色的白光；
+  \item[metalens] 由纳米柱构成、中心最宽的平面透镜，把光会聚到焦点；
+  \item[microscope] 复式显微镜的光路图，从样品经物镜与目镜到眼睛；
+  \item[ringres] 总线波导旁的环形谐振器，其模式以光珠的形式循环，并附有其透射谱；
+  \item[phc] 光子晶体：三角点阵的孔，去掉一行作为波导；
+  \item[srr] 开口谐振环，超材料的单元；
+  \item[grating] 光栅耦合器，把光从硅波导中提出，送入以 $45^\circ$ 放置的光纤；
+  \item[wafer] 带定位边、划分成芯片的硅晶圆；
+  \item[litho] 光刻：紫外光透过光掩模使下方的光刻胶曝光；
+  \item[ebeam] 电子束光刻：电子光学镜筒把电子束聚焦到光刻胶上；
+  \item[patchgrid] 二乘二排列、以分支馈线相连的四个方形贴片；
+  \item[srrgrid] 二乘二排列的四个方形开口谐振环。
+\end{description}
+
+\begin{keydef}{nano-figures}{}{库 \lib{nano} 的样式}
+把 \key{figure-pool} 设为上述十六个图案加上库 \lib{shaders} 中由公式绘制的三个图案，共十九个。
+\end{keydef}
+
+%% --------------------------------------------------------------------
+\section{针迹着色器}\label{sec:lib-shaders}
+
+\modebadge{\experimentalbadge}
+\begin{libdef}{shaders}
+着色器边带 \band{hui}、\band{nested}、\band{ikat} 与 \band{pebbles}，六种满地纹，
+由公式绘制的图案 \fig{zoneplate}、\fig{sunflower} 与 \fig{beam}，演示着色器 \shader{band:frieze}，
+以及样式 \styleref{shader-bands} 与 \styleref{all-bands}。本库的每个纹样都是针迹着色器，
+需要 \LuaLaTeX；使用其他引擎时，边带退回为 \band{road}、\band{lattice}、\band{mountain} 与
+\band{wave}，满地纹退回为图案，图案退回为矢量绘图。
+\end{libdef}
+
+\begin{tcolorbox}[lidoc out, halign=left]
+\small
+\band{hui}：回纹，即在两条轨线之间以半周转动的方形螺旋（着色器 \shader{band:hui}）\par
+\liband[seed=2, fit-width=\linewidth]{hui}\par\medskip
+\band{nested}：嵌套菱形，即 $L^1$ 范数的等值集（着色器 \shader{band:nested}）\par
+\liband[seed=2, fit-width=\linewidth]{nested}\par\medskip
+\band{ikat}：边缘呈羽状的经纱扎染人字纹，染入经纱（着色器 \shader{band:ikat}）\par
+\liband[seed=2, fit-width=\linewidth]{ikat}\par\medskip
+\band{pebbles}：卵石镶嵌，即 $L^1$ 度量下的 Voronoi 单元（着色器 \shader{band:pebbles}）\par
+\liband[seed=2, fit-width=\linewidth]{pebbles}
+\end{tcolorbox}
+
+满地纹随键 \key{field} 展示（第~\ref{sec:shapes}~节）；其着色器为 \shader{field:lozenges}、
+\shader{field:frets}、\shader{field:ikat}、\shader{field:pebbles}、\shader{field:interference}
+与 \shader{field:moire}。由公式绘制的图案，其着色器为 \shader{fig:zoneplate}、
+\shader{fig:sunflower} 与 \shader{fig:beam}：
+
+\begin{gallery}{6}
+\gitem{\fig{zoneplate}}{\lifigure[seed=2, fit-height=2.1cm]{zoneplate}}
+\gitem{\fig{sunflower}}{\lifigure[seed=2, fit-height=2.1cm]{sunflower}}
+\gitem{\fig{beam}}{\lifigure[seed=2, fit-height=2.1cm]{beam}}
+\gitem{\texttt{zoneplate}, \texttt{madder}}{\lifigure[seed=2, palette=madder, fit-height=2.1cm]{zoneplate}}
+\gitem{\texttt{sunflower}, \texttt{madder}}{\lifigure[seed=2, palette=madder, fit-height=2.1cm]{sunflower}}
+\gitem{\texttt{beam}, \texttt{madder}}{\lifigure[seed=2, palette=madder, fit-height=2.1cm]{beam}}
+\end{gallery}
+
+\begin{description}[font=\normalfont\ttfamily, itemsep=0.1ex]
+  \item[zoneplate] 菲涅耳波带片；
+  \item[sunflower] 向日葵花盘的 Vogel 模型；
+  \item[beam] 八单元相控阵的辐射方向图。
+\end{description}
+其数学原理见第~\ref{sec:math-physics}~节。
+
+着色器 \shader{band:frieze} 把七个饰带群中的每一个作用于同一个不对称的钩形；群由
+\keyv{shader-parameters}{\{group="\meta{group}"\}} 选择，第~\ref{sec:math-frieze}~节展示了全部七个。
+
+\begin{codeexample}[wide]
+\lishader[seed=3, swatch-width=\linewidth, swatch-height=0.9cm,
+  shader-parameters={group="p2mg"}]{band:frieze}
+\end{codeexample}
+
+\begin{keydef}{shader-bands}{}{库 \lib{shaders} 的样式}
+把 \key{band-pool} 设为四条着色器边带。
+\end{keydef}
+
+\begin{keydef}{all-bands}{}{库 \lib{shaders} 的样式}
+把 \key{band-pool} 设为五条传统边带与四条着色器边带。
+\end{keydef}
+
+%% --------------------------------------------------------------------
+\section{课程预设}\label{sec:lib-courses}
+
+\modebadge{\experimentalbadge}
+\begin{libdef}{courses}
+三门课程封面幻灯片的样式。该库载入 \lib{comms}、\lib{computing}、\lib{nano} 与 \lib{shaders}。
+\end{libdef}
+
+\begin{keydef}{comms-course}{}{库 \lib{courses} 的样式}
+用于 \emph{Communication Principles and Systems}（通信原理与系统，UESTC 3018）：边带 \band{am} 与
+\band{fm}、图案之间的箭头（\keyv{separator}{arrows}）、织入边框以及在 \keyv{fringe-coding}{pam4}
+下织入流苏的信息 \texttt{UESTC 3018}，以及图案序列 \fig{mast}、\fig{aircraft}、\fig{dish}、\fig{qpsk}。
+\end{keydef}
+
+\begin{keydef}{c-course}{}{库 \lib{courses} 的样式}
+用于 C 语言程序设计入门课程（UESTC 1005）：边带 \band{memory} 与 \band{clock}、箭头、
+边框与流苏（PAM-4）中的信息 \texttt{UESTC 1005}，以及图案序列 \fig{pointer}、\fig{string}、
+\fig{linkedlist}、\fig{chip}。
+\end{keydef}
+
+\begin{keydef}{nanophotonics}{}{库 \lib{courses} 的样式}
+用于纳米光子学课程：样式 \styleref{nano-figures}、边带 \band{etch} 与 \band{fibre}、箭头、
+PAM-4 流苏，以及图案序列 \fig{patch}、\fig{lens}、\fig{ringres}、\fig{wafer}。
+
+\begin{codeexample}[wide]
+\librocade[seed=3018, comms-course, fit-width=0.49\linewidth]\hfill
+\librocade[seed=1005, c-course, palette=pcb, fit-width=0.49\linewidth]
+
+\medskip
+\librocade[seed=2019, nanophotonics, palette=dusk, fit-width=0.49\linewidth]
+\end{codeexample}
+\end{keydef}
+
+%% --------------------------------------------------------------------
+\section{儿童：恐龙、宠物与小人偶}\label{sec:lib-kids}
+
+\modebadge{\experimentalbadge}
+\begin{libdef}{kids}
+为儿童设计的二十一个图案：八种恐龙、中国家庭最常饲养的八种宠物和五个儿童小人偶；
+边带 \band{dinoprints}、\band{pawprints} 与 \band{paperdolls}；调色板 \pal{crayon} 与
+\pal{candy}；以及样式 \styleref{dino-figures}、\styleref{pet-figures}、
+\styleref{child-figures}、\styleref{kids-figures}、\styleref{kids-bands} 与
+\styleref{kids-panel}。
+\end{libdef}
+
+这些图案遵循本宏包其他图案的规则：在针格上计数，线条宽一针，主体为实心或以两种颜色填充，
+并且面向右方，因此在镜像的锦面中，右侧的图案转而与之相向。它们是作者自行设计的图案，
+供课堂、教学材料与儿童读物使用，不承载传统含义。此处以调色板 \pal{crayon} 显示。
+
+\subsection{恐龙}
+
+\begin{gallery}{6}
+\gitem{\fig{trex}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{trex}}
+\gitem{\fig{triceratops}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{triceratops}}
+\gitem{\fig{stegosaurus}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{stegosaurus}}
+\gitem{\fig{brachiosaurus}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{brachiosaurus}}
+\gitem{\fig{pteranodon}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{pteranodon}}
+\gitem{\fig{ankylosaurus}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{ankylosaurus}}
+\gitem{\fig{raptor}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{raptor}}
+\gitem{\fig{dinoegg}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{dinoegg}}
+\end{gallery}
+
+\begin{description}[font=\normalfont\ttfamily, itemsep=0.1ex]
+  \item[trex] 霸王龙：张开的大嘴与牙齿、细小的前肢、两条粗壮的腿和粗大的尾巴；
+  \item[triceratops] 三角龙：头后宽大的颈盾、三只角与喙，四条短粗的腿；
+  \item[stegosaurus] 剑龙：拱起的背上有一排两色的骨板，头小而低，尾上有刺；
+  \item[brachiosaurus] 腕龙：高高扬起的长颈、小小的头，带斑点的身体立在四条柱状的腿上；
+  \item[pteranodon] 无齿翼龙：与恐龙同时代的飞行爬行动物，展开双翼，喙长，头有冠；
+  \item[ankylosaurus] 甲龙：低矮的身体披着以第二种颜色点缀的甲片，体侧有刺，尾端有锤；
+  \item[raptor] 迅猛龙：敏捷的两足猎手，尾巴长而直，前肢小而有爪，背上有条纹；
+  \item[dinoegg] 破壳的小恐龙：从带斑点的蛋中探出头来，蛋上有折线形的裂纹，头上顶着一片蛋壳。
+\end{description}
+
+\subsection{宠物}
+
+\begin{gallery}{6}
+\gitem{\fig{cat}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{cat}}
+\gitem{\fig{kitten}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{kitten}}
+\gitem{\fig{dog}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{dog}}
+\gitem{\fig{puppy}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{puppy}}
+\gitem{\fig{rabbit}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{rabbit}}
+\gitem{\fig{goldfish}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{goldfish}}
+\gitem{\fig{hamster}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{hamster}}
+\gitem{\fig{budgie}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{budgie}}
+\end{gallery}
+
+\begin{description}[font=\normalfont\ttfamily, itemsep=0.1ex]
+  \item[cat] 猫：从正面看坐着的猫，尖耳、胡须、胸前有条纹，尾巴卷向一侧；
+  \item[kitten] 小猫：侧面的小猫翘着尾巴，伸爪去够一个毛线球；
+  \item[dog] 狗：侧面站立的狗，耳朵下垂，戴着带牌的项圈，背上有斑块；
+  \item[puppy] 小狗：侧面坐着的小狗，头大，耳朵下垂，吐着舌头；
+  \item[rabbit] 兔：侧面坐着的兔子，长耳竖起，尾巴圆圆的，后脚很大；
+  \item[goldfish] 金鱼：扇尾金鱼，圆身带鳞，大眼睛，双尾与鳍飘逸，旁有气泡上升；
+  \item[hamster] 仓鼠：圆滚滚的仓鼠，小耳朵，肚皮与腮部颜色较浅，有胡须，抱着一粒葵花籽；
+  \item[budgie] 虎皮鹦鹉：站在栖木上，头与翅膀有横纹，喙弯，尾长。
+\end{description}
+
+\subsection{儿童}
+
+\begin{gallery}{5}
+\gitem{\fig{child}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{child}}
+\gitem{\fig{girl}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{girl}}
+\gitem{\fig{friends}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{friends}}
+\gitem{\fig{kite}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{kite}}
+\gitem{\fig{balloon}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{balloon}}
+\end{gallery}
+
+\begin{description}[font=\normalfont\ttfamily, itemsep=0.1ex]
+  \item[child] 挥手的男孩，头大，上衣为第二种颜色；
+  \item[girl] 梳着双丸子头、穿着圆点裙子的女孩，双臂举起；
+  \item[friends] 手拉手的男孩与女孩；
+  \item[kite] 放风筝的孩子，菱形风筝拖着缀有蝴蝶结的尾巴；
+  \item[balloon] 牵着三只气球的女孩。
+\end{description}
+
+\subsection{边带、调色板与样式}
+
+\begin{tcolorbox}[lidoc out, halign=left]
+\small
+\band{dinoprints}：沿边带行走的三趾恐龙脚印，左右脚交替\par
+\liband[seed=2, palette=crayon, fit-width=\linewidth]{dinoprints}\par\medskip
+\band{pawprints}：猫狗的爪印，一个肉垫与四个趾\par
+\liband[seed=2, palette=crayon, fit-width=\linewidth]{pawprints}\par\medskip
+\band{paperdolls}：手拉手的一排儿童，男孩与女孩相间，如同用折纸剪出的小人\par
+\liband[seed=2, palette=candy, fit-width=\linewidth]{paperdolls}
+\end{tcolorbox}
+
+调色板 \pal{crayon} 在夜蓝色底上配以鲜艳的纱线；\pal{candy} 在浅色底上配以浓烈的纱线，
+其中央图框保持底色：
+
+\begin{center}\small
+\begin{tabular}{@{}ll@{\qquad}ll@{}}
+\pal{crayon} & \lipalette{crayon} & \pal{candy} & \lipalette{candy}
+\end{tabular}
+\end{center}
+
+边带 \band{paperdolls} 中的儿童若被反射就会倒立，因此本库把它加入 \key{upright-bands}：
+在 \keyv{top-bottom}{structural} 下，它在中央图框上方以直立方式重复。
+
+\begin{keydef}{dino-figures}{}{库 \lib{kids} 的样式}
+把 \key{figure-pool} 设为八种恐龙。
+\end{keydef}
+
+\begin{keydef}{pet-figures}{}{库 \lib{kids} 的样式}
+把 \key{figure-pool} 设为八种宠物。
+\end{keydef}
+
+\begin{keydef}{child-figures}{}{库 \lib{kids} 的样式}
+把 \key{figure-pool} 设为五个儿童小人偶。
+\end{keydef}
+
+\begin{keydef}{kids-figures}{}{库 \lib{kids} 的样式}
+把 \key{figure-pool} 设为本库全部二十一个图案。
+\end{keydef}
+
+\begin{keydef}{kids-bands}{}{库 \lib{kids} 的样式}
+把 \key{band-pool} 设为本库的三条边带。
+\end{keydef}
+
+\begin{keydef}{kids-panel}{}{库 \lib{kids} 的样式}
+现成的儿童锦面：调色板 \pal{crayon}、样式 \styleref{kids-figures} 与
+\styleref{kids-bands}，以及对称的构图（\keyv{symmetry}{both}、\keyv{top-bottom}{structural}）。
+每个种子给出另一块锦面。
+
+\begin{codeexample}[]
+\librocade[seed=3, kids-panel,
+  fit-width=\linewidth]
+\end{codeexample}
+
+图案可以按顺序指定，颜色与边带也可以更换：
+
+\begin{codeexample}[]
+\librocade[seed=5, palette=candy,
+  figure-sequence={trex, stegosaurus,
+    triceratops, brachiosaurus},
+  bands=dinoprints, fringe=both,
+  fit-width=\linewidth]
+\end{codeexample}
+\end{keydef}

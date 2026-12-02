@@ -1,0 +1,235 @@
+% librocadelibrarycomms.code.tex
+% A library of the librocade package: communications: the am and fm bands and the communications figures, and the style comms figures.
+% Load it with \uselibrocadelibrary{comms} (it is loaded by default).
+%%
+%% Copyright (C) 2026 Hasan T Abbas and Guiying (Sarah) Fu
+%% SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial
+%%
+%% Dual-licensed under the GNU Affero General Public License v3.0 or later
+%% (free for personal, academic, open-source, and artisan weaving use) or a
+%% separate Commercial License for proprietary integration. See LICENSE and
+%% COMMERCIAL-LICENSE.md.
+
+\uselibrocadelibrary{shaders}
+
+%% \li@amband{<centre y>}{<colour offset>}
+%%   Amplitude modulation: a triangle carrier (period 8 stitches) whose
+%%   peaks touch the envelope E(x) = Ac [1 + m cos(2 pi x / Lm)], with
+%%   Ac = 3.675 stitches, modulation index m = 0.8 and message period
+%%   Lm = 105 stitches (0.21 cm and 6 cm at the standard grid). The upper
+%%   and lower envelopes are a second colour.
+\pgfmathdeclarefunction{liamenvelope}{1}{%
+  \pgfmathparse{3.675*\li@stc*(1+0.8*cos(360*(#1)/(105*\li@stc)))}}%
+\newcommand\li@amband[2]{%
+  \pgfmathsetmacro\stc{\li@stc}%
+  \LiPickColour\carrierColour{#2}%
+  \LiPickColour\envelopeColour{#2+1}%
+  % On the loom a dashed single-stitch curve breaks into isolated dots,
+  % so the envelope is woven as one continuous line instead.
+  \ifli@loom
+    \tikzset{li envelope/.style={}}%
+  \else
+    \tikzset{li envelope/.style={dash pattern=on 2pt off 1.2pt}}%
+  \fi
+  \foreach \sgn in {1,-1} {
+    \draw[color=\envelopeColour, line width=1.0pt, li envelope]
+      plot[domain=0:\li@width, samples=121, smooth]
+        (\x,{#1+\sgn*liamenvelope(\x)});
+  }
+  \pgfmathtruncatemacro\lastVertex{ceil(\li@width/(4*\stc))}%
+  \draw[color=\carrierColour, line width=\stc cm]
+    ({0.5*\stc},{#1-liamenvelope(0.5*\stc)})
+    \foreach \j in {1,...,\lastVertex} {
+      -- ({(4*\j+0.5)*\stc},{#1+(2*mod(\j,2)-1)*liamenvelope((4*\j+0.5)*\stc)})};
+}
+
+%% \li@fmband{<centre y>}{<colour offset>}
+%%   Frequency modulation: two parallel zigzag strands of constant
+%%   amplitude (five stitches, one stitch apart) whose instantaneous
+%%   spatial frequency is f(x) = f0 + Df cos(2 pi x / Lm), with f0 one
+%%   cycle per 7 stitches, Df one cycle per 17.5 stitches and Lm = 105
+%%   stitches (2.5 and 1 cycles/cm and 6 cm at the standard grid). The
+%%   phase, in cycles, is Phi(x) = f0 x + (Df Lm / 2 pi) sin(2 pi x / Lm),
+%%   and vertex n lies exactly where Phi = n/2, found by Newton's method.
+\pgfmathdeclarefunction{lifmphase}{1}{%
+  \pgfmathparse{(#1)/(7*\li@stc)+0.954930*sin(360*(#1)/(105*\li@stc))}}%
+\pgfmathdeclarefunction{lifmfreq}{1}{%
+  \pgfmathparse{1/(7*\li@stc)+cos(360*(#1)/(105*\li@stc))/(17.5*\li@stc)}}%
+\newcommand\li@newtonstep{%
+  \pgfmathsetmacro\xVertex{\xVertex-(lifmphase(\xVertex)-\n/2)/lifmfreq(\xVertex)}}
+\newcommand\li@fmband[2]{%
+  \pgfmathsetmacro\stc{\li@stc}%
+  \LiPickColour\strandA{#2}%
+  \LiPickColour\strandB{#2+1}%
+  \pgfmathtruncatemacro\lastVertex{ceil(2*\li@width/(7*\stc)-0.001)}%
+  \foreach \n in {0,...,\lastVertex} {
+    \pgfmathsetmacro\xVertex{3.5*\n*\stc}%          start from Phi = f0 x
+    \li@newtonstep\li@newtonstep\li@newtonstep\li@newtonstep\li@newtonstep
+    \pgfmathsetmacro\yA{#1+(-1+5*(2*mod(\n,2)-1))*\stc}%
+    \pgfmathsetmacro\yB{#1+(1+5*(2*mod(\n,2)-1))*\stc}%
+    \ifnum\n=0
+      \xdef\li@pathA{(\xVertex,\yA)}\xdef\li@pathB{(\xVertex,\yB)}%
+    \else
+      \xdef\li@pathA{\li@pathA -- (\xVertex,\yA)}%
+      \xdef\li@pathB{\li@pathB -- (\xVertex,\yB)}%
+    \fi
+  }
+  \draw[color=\strandA, line width=\stc cm] \li@pathA;
+  \draw[color=\strandB, line width=\stc cm] \li@pathB;}
+
+
+\li@registerband{am}         {\li@amband}         {amplitude modulation}
+\li@registerband{fm}         {\li@fmband}         {frequency modulation}
+%% ---- Communications figures ---------------------------------------
+%% \LiStem{<x>}{<height>}: one spectral line rising from the axis at
+%% y = -6 and topped by a small lozenge, as in a stem plot.
+\newcommand\LiStem[2]{%
+  \draw[li thread] ({#1},-6) -- ({#1},{-6+(#2)});
+  \LiLozenge[li accent]{#1}{-6+(#2)}{0.55}}
+
+%% \li@iqaxes: in-phase and quadrature axes with arrowheads.
+\newcommand\li@iqaxes{%
+  \draw[li thread] (-7,0) -- (7,0)  (0,-7) -- (0,7);
+  \draw[li thread] (6,1) -- (7,0) -- (6,-1)  (-1,6) -- (0,7) -- (1,6);}
+
+% Spectrum: line spectrum of a square wave, odd harmonics k with
+% amplitude 1/k, on both sides of zero frequency
+\DeclareLiFigure{spectrum}{%
+  \draw[li thread] (-7.8,-6) -- (7.8,-6);%                     frequency axis
+  \foreach \k/\h in {1/12, 3/4, 5/2.4, 7/1.71}
+    {\LiStem{\k}{\h}\LiStem{-\k}{\h}}}
+
+% Bessel: FM spectrum at the first carrier null (beta = 2.405). Line n
+% has height proportional to |J_n(beta)|, so the carrier (n = 0, open
+% lozenge) vanishes while the first two sideband pairs dominate.
+\DeclareLiFigure{bessel}{%
+  \draw[li thread] (-7.8,-6) -- (7.8,-6);
+  \LiLozenge[li thread accent]{0}{-6}{0.7}%                    suppressed carrier
+  \foreach \n/\h in {1/12, 2/9.98, 3/4.6, 4/1.5, 5/0.38}
+    {\LiStem{1.5*\n}{\h}\LiStem{-1.5*\n}{\h}}}
+
+% Aircraft (airband AM): top view with swept wings, engines and tailplane
+\DeclareLiFigure{aircraft}{%
+  \draw[li thread] (0,-6.4) -- (0,5.6);%                       fuselage
+  \LiLozenge[li accent]{0}{6.3}{0.7}%                          nose
+  \foreach \side in {-1,1} {
+    \begin{scope}[xscale=\side]
+      \draw[li thread] (0,3) -- (6.5,-3.5) -- (6.5,-4.3)
+                     -- (2.5,-4.3) -- (0,-1.8);%               wing
+      \LiLozenge[li accent]{3.4}{-2.4}{0.6}%                   engine
+      \draw[li thread] (0,-4.6) -- (3,-7.6) -- (1.2,-7.6) -- (0,-6.4);% tailplane
+    \end{scope}
+  }}
+
+% Mast: lattice transmitter tower radiating wavefronts to both sides
+\DeclareLiFigure{mast}{%
+  \draw[li thread] (-1,-7) -- (-1,1) -- (0,2) -- (1,1) -- (1,-7);% legs
+  \draw[li thread] (-1,-7) -- (1,-5) -- (-1,-3) -- (1,-1) -- (-1,1);% bracing
+  \draw[li thread] (1,-7) -- (-1,-5) -- (1,-3) -- (-1,-1) -- (1,1);
+  \draw[li thread] (0,2) -- (0,3.4);%                          antenna
+  \LiLozenge[li accent]{0}{4}{0.6}%
+  \foreach \side in {-1,1} {
+    \begin{scope}[xscale=\side]
+      \foreach \apex/\h in {2.8/1.2, 4.6/2.2, 6.4/3.2}
+        {\draw[li thread accent] ({\apex-\h},{4+\h}) -- (\apex,4)
+                                 -- ({\apex-\h},{4-\h});}
+    \end{scope}
+  }}
+
+% QPSK: four symbols at 45 degrees on a constant-envelope ring, each with
+% a few received samples scattered by noise
+\DeclareLiFigure{qpsk}{%
+  \li@iqaxes
+  \LiLozenge[li thread accent]{0}{0}{6}%
+  \foreach \sx/\sy in {1/1, -1/1, -1/-1, 1/-1} {
+    \LiLozenge[li accent]{3*\sx}{3*\sy}{0.9}%
+    \foreach \dx/\dy in {1.1/1.3, -1.4/0.4, 0.5/-1.4}
+      {\LiLozenge[li accent]{3*\sx+\sy*\dx}{3*\sy+\sx*\dy}{0.22}}%
+  }}
+
+% 16-QAM: a 4 x 4 constellation
+\DeclareLiFigure{qam16}{%
+  \li@iqaxes
+  \foreach \x in {-4.5,-1.5,1.5,4.5}
+    \foreach \y in {-4.5,-1.5,1.5,4.5}
+      {\LiLozenge[li accent]{\x}{\y}{0.65}}}
+
+% Eye diagram: overlaid traces between two logic levels with 45-degree
+% transitions. The inner traces (accent colour) have a reduced swing, as
+% intersymbol interference would cause, so the eye opening is the
+% lozenge-shaped gap between them, marked at its sampling instant.
+\DeclareLiFigure{eye}{%
+  \foreach \a/\style in {3.5/li thread, 2.4/li thread accent} {
+    \draw[\style] (-7.5,\a) -- (7.5,\a)  (-7.5,-\a) -- (7.5,-\a);
+    \foreach \c in {-4,4}
+      {\draw[\style] ({\c-\a},\a) -- ({\c+\a},-\a)
+                     ({\c-\a},-\a) -- ({\c+\a},\a);}
+  }
+  \LiLozenge[li accent]{0}{0}{0.6}%                            sampling point
+  \draw[li thread accent] (0,4.6) -- (0,6.6)  (0,-4.6) -- (0,-6.6);}
+
+% Yagi-Uda antenna: reflector, driven element (fed) and three directors,
+% beaming to the right
+\DeclareLiFigure{yagi}{%
+  \draw[li thread] (-7,0) -- (3,0);%                           boom
+  \foreach \x/\h in {-7/5.5, -4.5/5, -2/4.2, 0.5/3.6, 3/3}
+    {\draw[li thread] (\x,{-\h}) -- (\x,\h);}
+  \LiLozenge[li accent]{-4.5}{0}{0.7}%                         feed point
+  \foreach \apex/\h in {5.2/1.2, 6.9/2.2}
+    {\draw[li thread accent] ({\apex-\h},\h) -- (\apex,0) -- ({\apex-\h},{-\h});}}
+
+% Dish: side view of a prime-focus dish facing right. The reflector
+% profile uses 45-degree and vertical strokes, and two struts at 45
+% degrees meet at the feed on the axis; the mount drops to a pedestal.
+\DeclareLiFigure{dish}{%
+  \draw[li thread] (0,6) -- (-2,4) -- (-2,-2) -- (0,-4);%      reflector
+  \draw[li thread accent] (0,6) -- (5,1) -- (0,-4);%            feed struts
+  \LiLozenge[li accent]{5}{1}{0.75}%                            feed
+  \draw[li thread] (-2,0) -- (-4,-2) -- (-4,-6.4);%            mount
+  \draw[li thread] (-5.2,-7.6) -- (-4,-6.4) -- (-2.8,-7.6);}%   pedestal
+
+% Smith chart: the reflection-coefficient plane. Circles of constant
+% resistance (r = 1, 3) and arcs of constant reactance (x = +1, -1) all
+% meet at the open circuit; the load z = 1 + j is marked where its
+% circle and arc cross, at Gamma = (1 + 2j)/5, and the centre is the
+% matched point
+\DeclareLiFigure{smith}{%
+  \draw[li thread] (0,0) circle (6.5)  (-6.5,0) -- (6.5,0);
+  \draw[li thread accent] (3.25,0) circle (3.25)  (4.875,0) circle (1.625);
+  \draw[li thread accent]
+    (0,6.5) arc[start angle=180, end angle=270, radius=6.5]
+    (0,-6.5) arc[start angle=180, end angle=90, radius=6.5];
+  \LiLozenge[li accent]{1.3}{2.6}{0.6}%                        load
+  \LiLozenge[fill=\fA]{0}{0}{0.5}}%                             match
+
+% Phasor: Euler's formula. A point turns on a circle; its height traced
+% against time is the sine wave, starting from the same 45-degree phase
+\DeclareLiFigure{phasor}{%
+  \draw[li thread] (-4.2,0) circle (3.2)  (-7.4,0) -- (7,0)  (0,-3.6) -- (0,3.6);
+  \draw[li thread accent] (-4.2,0) -- (-1.937,2.263);%         phasor
+  \LiLozenge[li accent]{-1.937}{2.263}{0.5}%
+  \draw[li thread accent, dash pattern=on 2pt off 2pt] (-1.3,2.263) -- (0,2.263);
+  \draw[li thread] plot[domain=0:7, samples=60, smooth]
+    (\x,{3.2*sin(45+360*\x/7)});
+  \LiLozenge[li accent]{0}{2.263}{0.4}}
+
+% Satellite: lozenge bus, two solar panels, antenna and downlink waves
+\DeclareLiFigure{satellite}{%
+  \LiLozenge[li thread]{0}{0}{2}%                              bus
+  \LiLozenge[li accent]{0}{0}{0.8}%
+  \foreach \side in {-1,1} {
+    \begin{scope}[xscale=\side]
+      \draw[li thread] (2,0) -- (3,0);%                        boom
+      \draw[li thread] (3,-1.5) rectangle (7.5,1.5);%          solar panel
+      \draw[li thread] (4.5,-1.5) -- (4.5,1.5)  (6,-1.5) -- (6,1.5);
+    \end{scope}
+  }
+  \draw[li thread] (0,2) -- (0,3.6);%                          antenna mast
+  \LiChevron[li thread]{0}{3.6}{1.5}{+1}%                      antenna dish
+  \LiChevron[li thread accent]{0}{-4.4}{1.2}{+1}%              downlink
+  \LiChevron[li thread accent]{0}{-6.2}{2.0}{+1}}
+
+\DeclareLiStyle{comms figures}{figure pool={spectrum, bessel, aircraft, mast,
+  qpsk, qam16, eye, yagi, dish, satellite, smith, phasor, beam}}
+
+\endinput

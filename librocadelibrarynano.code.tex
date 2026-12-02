@@ -1,0 +1,416 @@
+% librocadelibrarynano.code.tex
+% A library of the librocade package: antennas, optics, nanophotonics and nanofabrication: the fibre, crystal, metasurface and etch bands, the nano figures (with the arrays patchgrid and srrgrid) and the style nano figures.
+% Load it with \uselibrocadelibrary{nano} (it is loaded by default).
+%%
+%% Copyright (C) 2026 Hasan T Abbas and Guiying (Sarah) Fu
+%% SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial
+%%
+%% Dual-licensed under the GNU Affero General Public License v3.0 or later
+%% (free for personal, academic, open-source, and artisan weaving use) or a
+%% separate Commercial License for proprietary integration. See LICENSE and
+%% COMMERCIAL-LICENSE.md.
+
+\uselibrocadelibrary{shaders}
+
+%% \li@fibreband{<centre y>}{<colour offset>}
+%%   An optical fibre: two rays of light bounce between the walls of the
+%%   core by total internal reflection, in step and out of step, so their
+%%   paths cross and enclose eyes, each holding a pulse of light. The core
+%%   is lined with cladding (solid rows) and an outer jacket (dotted rows).
+\newcommand\li@fibreband[2]{%
+  \pgfmathsetmacro\stc{\li@stc}%
+  \li@periods
+  \LiPickColour\jacketColour{#2}%
+  \LiPickColour\cladColour{#2+1}%
+  \LiPickColour\rayA{#2+2}%
+  \LiPickColour\rayB{#2+3}%
+  \li@stitchrow{#1-7*\stc}{\jacketColour}{1}{1}{0}%
+  \li@stitchrow{#1+7*\stc}{\jacketColour}{1}{1}{1}%
+  \draw[color=\cladColour, line width=\stc cm]
+    (0,{#1-5*\stc}) -- (\li@width,{#1-5*\stc})
+    (0,{#1+5*\stc}) -- (\li@width,{#1+5*\stc});
+  \foreach \i in {0,...,\lastPeriod} {
+    \li@fold\k{\i}{\lastPeriod}%
+    \LiPickColour\pulseA{#2+\k}%
+    \LiPickColour\pulseB{#2+\k+1}%
+    \begin{scope}[shift={({(14*\i+0.5)*\stc},#1)}, x=\stc cm, y=\stc cm]
+      \draw[color=\rayA, line width=\stc cm]
+        (0,-3) -- (6,3) -- (7,3) -- (13,-3) -- (14,-3);
+      \draw[color=\rayB, line width=\stc cm]
+        (0,3) -- (6,-3) -- (7,-3) -- (13,3) -- (14,3);
+      \fill[\pulseA] (5.5,-0.5) rectangle (7.5,0.5);
+      \fill[\pulseB] (12.5,-0.5) rectangle (14.5,0.5);
+    \end{scope}
+  }}
+
+%% \li@crystalband{<centre y>}{<colour offset>}
+%%   A photonic crystal waveguide: a triangular lattice of holes (crosses
+%%   of five stitches, every six stitches, the rows offset by half) with
+%%   the middle rows left out, along which the guided light winds.
+\newcommand\li@crystalband[2]{%
+  \def\LiSlope{1}%
+  \pgfmathsetmacro\stc{\li@stc}%
+  \LiPickColour\outerColour{#2}%
+  \LiPickColour\innerColour{#2+1}%
+  \LiPickColour\modeColour{#2+2}%
+  \pgfmathtruncatemacro\lastHole{ceil(\li@width/(6*\stc))}%
+  \foreach \i in {0,...,\lastHole} {
+    \LiLozenge[fill=\outerColour]{(6*\i+0.5)*\stc}{#1+6*\stc}{\stc}%
+    \LiLozenge[fill=\outerColour]{(6*\i+0.5)*\stc}{#1-6*\stc}{\stc}%
+    \LiLozenge[fill=\innerColour]{(6*\i+3.5)*\stc}{#1+3*\stc}{\stc}%
+    \LiLozenge[fill=\innerColour]{(6*\i+3.5)*\stc}{#1-3*\stc}{\stc}%
+  }
+  \pgfmathtruncatemacro\lastStep{ceil(\li@width/(4*\stc))}%
+  \draw[color=\modeColour, line width=\stc cm]
+    ({0.5*\stc},{#1-\stc}) \foreach \j in {0,...,\lastStep} {
+      -- ({(4*\j+2.5)*\stc},{#1+\stc}) -- ({(4*\j+4.5)*\stc},{#1-\stc})};}
+
+%% \li@metasurfaceband{<centre y>}{<colour offset>}
+%%   A metasurface: a row of split-ring resonators, two nested square
+%%   rings split on opposite sides with a stitch at the centre, each turned
+%%   a quarter turn from the last (a geometric-phase gradient), between
+%%   dotted rows and single-stitch cell boundaries.
+\newcommand\li@metasurfaceband[2]{%
+  \pgfmathsetmacro\stc{\li@stc}%
+  \li@periods
+  \LiPickColour\edgeColour{#2+3}%
+  \li@stitchrow{#1-7*\stc}{\edgeColour}{1}{1}{0}%
+  \li@stitchrow{#1+7*\stc}{\edgeColour}{1}{1}{0}%
+  \foreach \i in {0,...,\lastPeriod} {
+    \li@fold\k{\i}{\lastPeriod}%
+    \LiPickColour\cA{#2+\k}%
+    \LiPickColour\cB{#2+\k+1}%
+    \LiPickColour\cC{#2+\k+2}%
+    \pgfmathsetmacro\turn{90*mod(\i,4)}%
+    \begin{scope}[shift={({(14*\i+6.5)*\stc},#1)}, x=\stc cm, y=\stc cm]
+      \foreach \dy in {-3,0,3} {\fill[\edgeColour] (6.5,\dy-0.5) rectangle (7.5,\dy+0.5);}
+      \begin{scope}[rotate=\turn]
+        \draw[color=\cA, line width=\stc cm]
+          (1,5) -- (5,5) -- (5,-5) -- (-5,-5) -- (-5,5) -- (-1,5);
+        \draw[color=\cB, line width=\stc cm]
+          (-1,-3) -- (-3,-3) -- (-3,3) -- (3,3) -- (3,-3) -- (1,-3);
+      \end{scope}
+      \fill[\cC] (-0.5,-0.5) rectangle (0.5,0.5);
+    \end{scope}
+  }}
+
+%% \li@etchband{<centre y>}{<colour offset>}
+%%   Nanofabrication: a cross-section of etched nanopillars, each capped
+%%   by its mask, standing on a substrate woven as a checkerboard, with
+%%   the ions of the plasma etch falling between them.
+\newcommand\li@etchband[2]{%
+  \pgfmathsetmacro\stc{\li@stc}%
+  \LiPickColour\subA{#2}%
+  \LiPickColour\subB{#2+1}%
+  \LiPickColour\pillarColour{#2+2}%
+  \LiPickColour\capColour{#2+3}%
+  \LiPickColour\ionColour{#2+1}%
+  \foreach \r/\ph in {-7/0, -6/1, -5/0} {
+    \li@stitchrow{#1+\r*\stc}{\subA}{1}{1}{\ph}%
+    \li@stitchrow{#1+\r*\stc}{\subB}{1}{1}{1-\ph}%
+  }
+  \pgfmathtruncatemacro\lastPillar{ceil(\li@width/(7*\stc))}%
+  \foreach \i in {0,...,\lastPillar} {
+    \begin{scope}[shift={({(7*\i+0.5)*\stc},#1)}, x=\stc cm, y=\stc cm]
+      \fill[\pillarColour] (-0.5,-4.5) rectangle (2.5,2.5);
+      \fill[\capColour] (-0.5,2.5) rectangle (2.5,4.5);
+      \draw[color=\ionColour, line width=\stc cm,
+            dash pattern=on \stc cm off \stc cm] (5,7) -- (5,-2);
+      \draw[color=\ionColour, line width=\stc cm] (4,-3) -- (5,-4) -- (6,-3);
+    \end{scope}
+  }}
+
+\li@registerband{fibre}      {\li@fibreband}      {rays guided by total internal reflection}
+\li@registerband{crystal}    {\li@crystalband}    {a photonic crystal waveguide}
+\li@registerband{metasurface}{\li@metasurfaceband}{split rings, each turned a quarter turn}
+\li@registerband{etch}       {\li@etchband}       {etched nanopillars on a checkered substrate}
+%% ---- Antennas, optics, nanophotonics and nanofabrication -----------
+%% These follow the same conventions, and add the two-colour stitch fills
+%% (\LiStitchFill) with which Li weavers fill the body of a motif. Most
+%% coordinates are multiples of 1/3, so that at the default unit of three
+%% stitches every point lies on a stitch.
+
+% Patch antenna: an inset-fed microstrip patch, its copper filled stitch
+% by stitch in two colours, fed from a connector below; hooks at the
+% corners stand for the fringing fields of the two radiating edges, and
+% arcs above for the broadside beam
+\DeclareLiFigure{patch}{%
+  \LiUseThirdColour
+  \LiStitchFill{-10/3}{10/3}{-4/3}{10/3}{!(abs(\sx)<1.4 && \sy<0.4)}{\fB}{\fC}%
+  \draw[li thread] (-4,-2) -- (-1,-2) -- (-1,0) -- (1,0) -- (1,-2) -- (4,-2)
+    -- (4,4) -- (-4,4) -- cycle;
+  \draw[li thread] (0,0) -- (0,-6.33);%                         feed line
+  \LiLozenge[li accent]{0}{-7}{0.67}%                            connector
+  \foreach \side in {-1,1} {
+    \draw[li thread accent] ({4*\side},4) -- ({5*\side},5) -- ({5*\side},6.33)
+                            ({4*\side},-2) -- ({5*\side},-3) -- ({5*\side},-4.33);
+  }
+  \foreach \r in {1.33,2.33,3.33}
+    {\draw[li thread accent] ({\r*cos(45)},{4+\r*sin(45)})
+       arc[start angle=45, end angle=135, radius=\r];}}
+
+% Patch array: four patches in a row, fed through a branching corporate
+% network (each branch splits in two, like the roots of the banyan), with
+% the plane wavefront it launches drawn above
+\DeclareLiFigure{patcharray}{%
+  \LiUseThirdColour
+  \foreach \px in {-6,-2,2,6} {
+    \LiStitchFill{\px-2/3}{\px+2/3}{11/3}{5}{1}{\fB}{\fC}%
+    \draw[li thread] ({\px-4/3},3) rectangle ({\px+4/3},17/3);
+    \draw[li thread] (\px,3) -- (\px,2);
+  }
+  \draw[li thread] (-6,2) -- (-2,2)  (2,2) -- (6,2)
+                   (-4,2) -- (-4,0) -- (4,0) -- (4,2)  (0,0) -- (0,-17/3);
+  \foreach \jx/\jy in {-4/2, 4/2, 0/0} {\LiLozenge[fill=\fD]{\jx}{\jy}{0.34}}
+  \LiLozenge[li accent]{0}{-19/3}{0.67}%                         connector
+  \foreach \wy in {20/3, 22/3}
+    {\draw[li light] (-7,\wy) -- (7,\wy);}}
+
+% Bowtie nanoantenna: two gold triangles tip to tip, filled stitch by
+% stitch; light polarised across the gap (E, the double arrow; k, the
+% arrow from above) concentrates in the hot spot between the tips
+\DeclareLiFigure{bowtie}{%
+  \LiUseThirdColour
+  \LiStitchFill{-19/3}{-4/3}{-5}{5}{abs(\sy)<-\sx-1.32}{\fB}{\fC}%
+  \LiStitchFill{4/3}{19/3}{-5}{5}{abs(\sy)<\sx-1.32}{\fB}{\fC}%
+  \draw[li thread] (-2/3,0) -- (-7,19/3) -- (-7,-19/3) -- cycle
+                   (2/3,0) -- (7,19/3) -- (7,-19/3) -- cycle;
+  \LiLozenge[fill=\fD]{0}{0}{0.15}%                              hot spot
+  \draw[color=\fD, line width=\li@linewidth] (0,1) -- (0,7/3)  (0,-1) -- (0,-7/3);
+  \draw[li thread] (0,22/3) -- (0,4)  (-2/3,14/3) -- (0,4) -- (2/3,14/3);%  k
+  \draw[li thread accent] (-2,17/3) -- (2,17/3)
+    (-4/3,19/3) -- (-2,17/3) -- (-4/3,5)  (4/3,19/3) -- (2,17/3) -- (4/3,5);% E
+}
+
+% Lens: a ray diagram. Parallel rays (the Great Strength God's arrows)
+% pass a biconvex lens, its glass a dotted fill, and meet at the focus
+\DeclareLiFigure{lens}{%
+  \LiUseThirdColour
+  \LiStitchFill{-2}{0}{-4}{4}%
+    {((\sx+10.07)^2+\sy^2<9.4^2) && ((\sx-8.07)^2+\sy^2<9.4^2)}{\fC}{none}%
+  \draw[li thread accent] (-1,-4.6) arc[start angle=-26.9, end angle=26.9, radius=10.17]
+    arc[start angle=153.1, end angle=206.9, radius=10.17] -- cycle;
+  \foreach \h in {3,0,-3} {
+    \draw[li thread] (-22/3,\h) -- (-1,\h) -- (6,0) -- (22/3,{-\h*4/21});
+    \draw[li thread] (-6,{\h+2/3}) -- (-16/3,\h) -- (-6,{\h-2/3});
+  }
+  \foreach \h in {1.67,-1.67}
+    {\draw[color=\fD, line width=\li@linewidth] (-22/3,\h) -- (-1,\h) -- (6,0) -- (22/3,{-\h*4/21});}
+  \LiLozenge[fill=\fC]{6}{0}{0.67}%                              focus
+  \draw[color=\fC, line width=\li@linewidth] (6,4/3) -- (6,7/3)  (6,-4/3) -- (6,-7/3);}
+
+% Prism: white light enters a 45-degree prism (its glass a dotted fill)
+% and leaves fanned into colours, each bent by its own amount
+\DeclareLiFigure{prism}{%
+  \LiUseThirdColour
+  \LiStitchFill{-14/3}{14/3}{-2/3}{4}{abs(\sx)+\sy<4.01}{\fC}{none}%
+  \draw[li thread accent] (-6,-4/3) -- (0,14/3) -- (6,-4/3) -- cycle;
+  \LiLozenge[fill=\fA]{-7}{-4/3}{0.5}%                           source
+  \draw[li thread] (-19/3,-4/3) -- (-3,5/3) -- (3,5/3);
+  \draw[color=\fA, line width=\li@linewidth] (3,5/3) -- (22/3,1);
+  \draw[color=\fB, line width=\li@linewidth] (3,5/3) -- (22/3,0);
+  \draw[color=\fC, line width=\li@linewidth] (3,5/3) -- (22/3,-1);
+  \draw[color=\fD, line width=\li@linewidth] (3,5/3) -- (22/3,-2);}
+
+% Metalens: a flat lens of nanopillars on a substrate, widest at the
+% centre and narrowing outwards (the phase profile of a lens); light
+% arriving from below is brought to a focus above
+\DeclareLiFigure{metalens}{%
+  \LiUseThirdColour
+  \LiStitchFill{-7}{7}{-13/3}{-3}{1}{\fC}{none}%                 substrate
+  \draw[li thread] (-22/3,-8/3) -- (22/3,-8/3);
+  \foreach \px/\hw in {0/2, -1.666667/1, 1.666667/1, -3.333333/1, 3.333333/1,
+                       -5/0, 5/0, -6.666667/0, 6.666667/0}
+    {\fill[\fB] ({\px-\hw/3-0.1},-7/3) rectangle ({\px+\hw/3+0.1},0);}
+  \foreach \px in {-20/3,20/3}
+    {\draw[li thread] (\px,1/3) -- (0,19/3);}
+  \foreach \px in {-10/3,10/3}
+    {\draw[li thread accent] (\px,1/3) -- (0,19/3);}
+  \LiLozenge[fill=\fD]{0}{20/3}{0.67}%                           focus
+  \foreach \px in {-5,0,5}
+    {\draw[li thread] (\px,-22/3) -- (\px,-14/3)
+       ({\px-2/3},-16/3) -- (\px,-14/3) -- ({\px+2/3},-16/3);}}
+
+% Microscope: the compound microscope as a ray diagram, for seeing the
+% invisible. Rays from the specimen pass the objective, cross at the
+% intermediate image and leave the eyepiece parallel, for the eye
+\DeclareLiFigure{microscope}{%
+  \LiUseThirdColour
+  \draw[li thread accent] (-3,-22/3) -- (3,-22/3);%              slide
+  \LiLozenge[fill=\fC]{0}{-19/3}{0.34}%                          specimen
+  \draw[li thread] (-11/3,-10/3) -- (-11/3,4)  (11/3,-10/3) -- (11/3,4);% tube
+  \draw[li thread accent] (0,-4) ellipse [x radius=8/3, y radius=2/3];% objective
+  \draw[li thread accent] (0,14/3) ellipse [x radius=2, y radius=2/3];% eyepiece
+  \draw[color=\fC, line width=\li@linewidth] (0,-19/3) -- (7/3,-4) -- (-4/3,14/3) -- (-4/3,19/3);
+  \draw[color=\fD, line width=\li@linewidth] (0,-19/3) -- (-7/3,-4) -- (4/3,14/3) -- (4/3,19/3);
+  \draw[li thread] (-5/3,7) -- (0,23/3) -- (5/3,7) -- (0,19/3) -- cycle;% eye
+  \LiLozenge[li accent]{0}{7}{0.34}}
+
+% Ring resonator: a ring waveguide (two stitch lines) beside a bus
+% waveguide, one stitch apart, so light couples across; the resonant
+% mode circulates as beads of light, and the ring holds its own
+% transmission spectrum, a sharp dip at resonance
+\DeclareLiFigure{ringres}{%
+  \LiUseThirdColour
+  \draw[li thread] (-22/3,-17/3) -- (22/3,-17/3)  (-22/3,-19/3) -- (22/3,-19/3);
+  \draw[li light] (-22/3,-6) -- (22/3,-6);
+  \draw[li thread] (0,0) circle (5)  (0,0) circle (13/3);
+  \foreach \a in {0,22.5,...,337.5}
+    {\LiLozenge[fill=\fC]{14/3*cos(\a)}{14/3*sin(\a)}{0.15}}
+  \draw[li thread accent] (-8/3,1) -- (-1,1) -- (0,0) -- (1,1) -- (8/3,1);
+  \LiLozenge[fill=\fD]{0}{-1}{0.34}%
+  \draw[li thread] (-7,-3) -- (-19/3,-11/3) -- (-7,-13/3)
+                   (19/3,-3) -- (7,-11/3) -- (19/3,-13/3);}
+
+% Photonic crystal: a triangular lattice of holes with one row left out;
+% the missing row is a waveguide, and the guided mode winds along it
+\DeclareLiFigure{phc}{%
+  \LiUseThirdColour
+  \foreach \row in {1,2,3,4} {
+    \pgfmathsetmacro\rowY{5*\row/3}%
+    \pgfmathtruncatemacro\rowOdd{mod(\row,2)}%
+    \ifnum\rowOdd=1 \def\holeColour{\fB}\def\holeList{-7,-5,-3,-1,1,3,5,7}%
+    \else \def\holeColour{\fC}\def\holeList{-6,-4,-2,0,2,4,6}\fi
+    \foreach \hx in \holeList {
+      \LiLozenge[fill=\holeColour]{\hx}{\rowY}{0.4}%
+      \LiLozenge[fill=\holeColour]{\hx}{-\rowY}{0.4}%
+    }
+  }
+  \draw[li thread] plot[domain=-22/3:22/3, samples=89, smooth]
+    (\x,{2/3*sin(\x*90)});}
+
+% Split-ring resonator: the unit cell of a metamaterial, drawn as two
+% nested lozenges split on opposite sides; charge gathers across the
+% outer split (+ and -) and the magnetic field points out of the page
+\DeclareLiFigure{srr}{%
+  \LiUseThirdColour
+  \draw[li thread] (2/3,16/3) -- (6,0) -- (0,-6) -- (-6,0) -- (-2/3,16/3);
+  \draw[li thread accent] (2/3,-10/3) -- (4,0) -- (0,4) -- (-4,0) -- (-2/3,-10/3);
+  \LiLozenge[fill=\fC]{-5/3}{19/3}{0.34}%                          +
+  \draw[color=\fC, line width=\li@linewidth] (4/3,19/3) -- (2,19/3);%      -
+  \draw[li thread] (0,0) circle (4/3);
+  \fill[\fD] (0,0) circle (0.34);
+  \foreach \vx/\vy in {7/0, -7/0, 0/-7} {\LiLozenge[li accent]{\vx}{\vy}{0.34}}}
+
+% Grating coupler: light travelling along a silicon waveguide (on its
+% buried oxide, a dotted fill) meets a grating of teeth and is lifted out
+% into an optical fibre held above at 45 degrees
+\DeclareLiFigure{grating}{%
+  \LiUseThirdColour
+  \LiStitchFill{-7}{7}{-7}{-5}{1}{\fC}{none}%                     oxide
+  \fill[\fB] (-22/3-0.1,-13/3-0.1) rectangle (22/3+0.1,-11/3+0.1);% slab
+  \foreach \tx in {0,2,4,6}
+    {\fill[\fB] ({\tx-1/3-0.1},-10/3-0.1) rectangle ({\tx+1/3+0.1},-8/3+0.1);}
+  \foreach \cx in {-6,-14/3}
+    {\draw[li thread] ({\cx-2/3},-4/3) -- (\cx,-2) -- ({\cx-2/3},-8/3);}
+  \draw[li thread] (4/3,-2/3) -- (22/3,16/3)  (4,-2/3) -- (22/3,8/3)
+                   (4/3,-2/3) -- (4,-2/3);
+  \draw[color=\fD, line width=\li@linewidth] (8/3,-2/3) -- (22/3,4);}
+
+% Wafer: a silicon wafer with its flat, diced into dies in a two-colour
+% checkerboard (filled and outlined), with alignment crosses
+\DeclareLiFigure{wafer}{%
+  \LiUseThirdColour
+  \draw[li thread] (2.98,-19/3) arc[start angle=-64.8, end angle=244.8, radius=7] -- cycle;
+  \foreach \i in {-3,...,3} {
+    \foreach \j in {-3,...,3} {
+      \pgfmathtruncatemacro\inside{((abs(\i)*5/3+0.5)^2+(abs(\j)*5/3+0.5)^2<40)
+                                   && (\j*5/3-0.5>-5.6)}%
+      \ifnum\inside=1
+        \pgfmathtruncatemacro\dieParity{mod(abs(\i+\j),2)}%
+        \ifnum\dieParity=0
+          \fill[\fB] ({\i*5/3-0.43},{\j*5/3-0.43}) rectangle ({\i*5/3+0.43},{\j*5/3+0.43});
+        \else
+          \draw[color=\fC, line width=\li@linewidth]
+            ({\i*5/3-1/3},{\j*5/3-1/3}) rectangle ({\i*5/3+1/3},{\j*5/3+1/3});
+        \fi
+      \fi
+    }
+  }
+  \foreach \mx/\my in {-6/6, 6/6} {
+    \draw[color=\fD, line width=\li@linewidth] ({\mx-2/3},\my) -- ({\mx+2/3},\my)
+                                       (\mx,{\my-2/3}) -- (\mx,{\my+2/3});
+  }}
+
+% Photolithography: ultraviolet light falls like rain on a photomask;
+% where the chrome is open it passes and exposes the resist below
+% (dotted), elsewhere the resist stays whole (solid) on the substrate
+\DeclareLiFigure{litho}{%
+  \LiUseThirdColour
+  \LiStitchFill{-7}{7}{-22/3}{-17/3}{1}{\fC}{none}%               substrate
+  \draw[li thread] (-22/3,-5) -- (22/3,-5);
+  \LiStitchFill{-7}{7}{-14/3}{-10/3}%
+    {(abs(\sx)>0.7) && (abs(abs(\sx)-4)>0.7)}{\fB}{\fB}%           resist
+  \LiStitchFill{-7}{7}{-14/3}{-10/3}%
+    {(abs(\sx)<0.7) || (abs(abs(\sx)-4)<0.7)}{\fD}{none}%          exposed
+  \LiStitchFill{-7}{7}{2/3}{4/3}%
+    {(abs(\sx)>0.7) && (abs(abs(\sx)-4)>0.7)}{\fA}{\fA}%           chrome
+  \draw[li thread accent] (-22/3,5/3) -- (22/3,5/3);%              quartz
+  \draw[li thread] (-22/3,22/3) -- (22/3,22/3);%                   lamp
+  \foreach \rx in {-6,-2,2,6} {\draw[li light] (\rx,20/3) -- (\rx,7/3);}
+  \foreach \rx in {-4,0,4} {
+    \draw[li light] (\rx,20/3) -- (\rx,-7/3);
+    \draw[color=\fC, line width=\li@linewidth] ({\rx-2/3},-5/3) -- (\rx,-7/3) -- ({\rx+2/3},-5/3);
+  }}
+
+% Electron-beam lithography: an electron column whose lens focuses the
+% beam to a point on the resist, steered between the deflector plates;
+% the patterns already written lie on either side
+\DeclareLiFigure{ebeam}{%
+  \LiUseThirdColour
+  \LiStitchFill{-7}{7}{-22/3}{-17/3}{1}{\fC}{none}%               substrate
+  \fill[\fB] (-22/3-0.1,-16/3-0.1) rectangle (22/3+0.1,-5+0.1);%    resist
+  \foreach \wx in {-6,-4,-2,2,4,6} {\fill[\fA] ({\wx-0.43},{-16/3-0.43}) rectangle ({\wx+0.43},{-16/3+0.43});}
+  \draw[li thread] (-11/3,-7/3) -- (-11/3,17/3) -- (-2,22/3) -- (2,22/3)
+                   -- (11/3,17/3) -- (11/3,-7/3);%                 column
+  \LiLozenge[fill=\fD]{0}{19/3}{0.67}%                             gun
+  \draw[li thread accent] (0,10/3) ellipse [x radius=8/3, y radius=2/3];% lens
+  \draw[li thread] (-4/3,-4/3) -- (-4/3,1/3)  (4/3,-4/3) -- (4/3,1/3);% deflectors
+  \draw[color=\fC, line width=\li@linewidth] (0,17/3) -- (-2,10/3) -- (0,-14/3)
+                                     (0,17/3) -- (2,10/3) -- (0,-14/3);
+  \LiLozenge[fill=\fD]{0}{-16/3}{0.34}}
+
+%% ---- Arrays, and figures drawn by formula ---------------------------
+
+% Patch grid: four square patches, two by two, each with its feed point
+% cut into its inner corner, joined by a branching feed to a junction
+% lozenge, and fed from a connector below
+\DeclareLiFigure{patchgrid}{%
+  \LiUseThirdColour
+  \foreach \sx in {-1,1} {
+    \foreach \ya/\yb/\ny in {3/6.333333/3.333333, -4/-0.666667/-1} {
+      \fill[\fB] ({\sx*2.666667},\ya) rectangle ({\sx*6},\yb);
+    }
+    \fill[LiCentre] ({\sx*2.666667},3) rectangle ({\sx*3.333333},3.666667);
+    \fill[LiCentre] ({\sx*2.666667},-1.333333) rectangle ({\sx*3.333333},-0.666667);
+    \draw[color=\fC, line width=\li@linewidth]
+      ({\sx*3},3) -- ({\sx*3},2.333333) -- ({\sx*1.666667},2.333333)
+      -- ({\sx*1.666667},0.333333) -- ({\sx*3},0.333333) -- ({\sx*3},-0.666667);
+  }
+  \draw[li thread accent] (-1.666667,1.333333) -- (1.666667,1.333333)
+    (0,1.333333) -- (0,-6.333333);
+  \LiLozenge[fill=\fC]{0}{1.333333}{0.67}%
+  \LiLozenge[li accent]{0}{-7}{0.67}}
+
+% SRR grid: four square split-ring resonators, two by two: an outer ring
+% split at the top, where a lozenge sits, an inner ring split at the
+% bottom, and a lozenge at the centre
+\DeclareLiFigure{srrgrid}{%
+  \foreach \cx in {-3.666667,3.666667} {
+    \foreach \cy in {-3.666667,3.666667} {
+      \draw[li thread] ({\cx+0.666667},{\cy+2.666667}) -- ({\cx+2.666667},{\cy+2.666667})
+        -- ({\cx+2.666667},{\cy-2.666667}) -- ({\cx-2.666667},{\cy-2.666667})
+        -- ({\cx-2.666667},{\cy+2.666667}) -- ({\cx-0.666667},{\cy+2.666667});
+      \draw[li thread accent] ({\cx-0.666667},{\cy-1.333333}) -- ({\cx-1.333333},{\cy-1.333333})
+        -- ({\cx-1.333333},{\cy+1.333333}) -- ({\cx+1.333333},{\cy+1.333333})
+        -- ({\cx+1.333333},{\cy-1.333333}) -- ({\cx+0.666667},{\cy-1.333333});
+      \LiLozenge[li accent]{\cx}{\cy+2.666667}{0.5}%
+      \LiLozenge[fill=\fA]{\cx}{\cy}{0.34}%
+    }
+  }}
+
+\DeclareLiStyle{nano figures}{figure pool={patch, patcharray, bowtie, lens,
+  prism, metalens, microscope, ringres, phc, srr, grating, wafer, litho,
+  ebeam, patchgrid, srrgrid, zoneplate, sunflower, beam}}
+
+\endinput

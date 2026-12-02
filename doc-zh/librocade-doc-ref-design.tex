@@ -1,0 +1,562 @@
+% librocade-doc-ref-design.tex（中文版）：手册第 4 章（设计）。
+%% --------------------------------------------------------------------
+\section{尺寸与粒度}\label{sec:size}
+
+锦面是由方形针组成的针格。其尺寸以厘米给出并取整到整针；针格给出一针的尺寸。
+锦面的各元素（边框、链纹、边带与分隔行）是针数固定的计数花样，因此针格越粗，
+它们占锦面的比例越大，留给中央图框的越少，而图案按中央图框缩放。
+因此粗针格适合 \keyv{density}{sparse}。
+
+\begin{keydef}{width}{\meta{length}}{初始值 \val{12cm}}
+锦面或边带的宽度，取整到整针。纯数字按厘米读取。
+\end{keydef}
+
+\begin{keydef}{height}{\meta{length}}{初始值 \val{8cm}}
+锦面不含流苏的高度，取整到整针。
+
+\begin{codeexample}[wide]
+\librocade[seed=21, width=16cm, height=6cm, fringe=none,
+  density=sparse, fit-width=\linewidth]
+\end{codeexample}
+\end{keydef}
+
+\begin{keydef}{grid}{\choices{coarse|standard|fine}|\meta{number}}{初始值
+  \val{standard}}
+每厘米的针数：\val{coarse} 为 12，\val{standard} 为 17.5，\val{fine} 为 24；数字直接给出针数。
+
+\begin{valuegrid}{3}{grid}{coarse,standard,fine}
+\librocade[seed=5, grid=\V, density=sparse, fit-width=\linewidth]
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{stitches-per-cm}{\meta{number}}{初始值 \val{17.5}}
+每厘米的针数，以数字给出。
+\end{keydef}
+
+\begin{keydef}{stitch-size}{\meta{length}}{初始值 \val{0.0571429}（cm）}
+一针的边长，以长度或以厘米为单位的纯数字给出。\key{grid}、\key{stitches-per-cm} 与
+\key{stitch-size} 三个键设定同一个量，以最后给出的为准。纱线的特写（如第~\ref{sec:yarns}~节）
+使用大针。
+\end{keydef}
+
+\begin{keydef}{thread-spacing}{\meta{length}}{初始为空}
+为与 \file{li-brocade.tex} 兼容而接受：若给出此键，针的尺寸变为 \key{stitch} 乘以该长度。
+\end{keydef}
+
+\begin{keydef}{fit-width}{\meta{length}}{初始为空}
+在图内把织物缩放到此宽度（第~\ref{sec:tikz}~节）。针数不变，因此设计在任何尺寸下都相同。
+\end{keydef}
+
+\begin{keydef}{fit-height}{\meta{length}}{初始为空}
+缩放织物，使织物及其可能具有的最长流苏达到此高度。同时给出两个键时，取两个缩放比例中较小者，
+使织物适合给定宽度与高度的框。
+
+\begin{codeexample}[]
+\fbox{\librocade[seed=9, fit-width=4cm,
+  fit-height=2cm]}
+
+\fbox{\librocade[seed=9, fit-width=6cm,
+  fit-height=4cm]}
+\end{codeexample}
+\end{keydef}
+
+%% --------------------------------------------------------------------
+\section{锦面的布局与疏密}\label{sec:sparsity}
+
+锦面的布局像织者那样，从每条长边向中心以针行计数。关闭的元素不占用行，中央图框填满剩下的行。
+
+\begin{center}
+\begin{tikzpicture}[x=1cm, y=0.16cm, font=\footnotesize]
+  \def\row#1#2#3#4{% bottom, rows, label, colour
+    \fill[#4] (0,#1) rectangle (4,#1+#2);
+    \draw[black!40] (0,#1) rectangle (4,#1+#2);
+    \node[anchor=west] at (4.2,#1+#2/2) {#3};}
+  \row{0}{2}{留边，2 行}{black!8}
+  \row{2}{6}{边框：第 0、2、4 行，再加 1 行}{red!25}
+  \row{8}{6}{外侧菱形链纹，5 + 1 行（\texttt{chain-rows=both}）}{orange!25}
+  \row{14}{16}{侧边带，15 + 1 行}{teal!25}
+  \row{30}{6}{内侧菱形链纹，5 + 1 行（\texttt{inner}、\texttt{both}）}{orange!25}
+  \row{36}{4}{分隔行：第 0、2 行，再加 1 行}{blue!20}
+  \fill[black!70] (0,40) rectangle (4,48);
+  \node[anchor=west] at (4.2,44) {中央图框：剩下的行};
+  \draw[decorate, decoration={brace, amplitude=4pt, mirror}]
+    (-0.15,48) -- (-0.15,0) node[midway, left=5pt, align=right]
+    {从下边缘\\ 起计数};
+\end{tikzpicture}
+\end{center}
+
+上半部分是下半部分的镜像。默认设置下，高 8\,cm 的锦面的中央图框有 $140-2\times34=72$ 行。
+少于 24 行时宏包给出警告；少于 12 行时中央图框留空。
+
+\begin{keydef}{density}{\choices{sparse|medium|rich}}{初始值 \val{medium}}
+细部的多少。\val{sparse} 没有细部；\val{medium} 在每条侧边带内侧加一条菱形链纹，
+并沿中央图框加阶梯齿；\val{rich} 再加外侧链纹，并在中央图框的空白处加小十字点阵。
+它设定 \key{chain-rows}、\key{pane-edge} 与 \key{pane-seeds}，这些键随后可以调整。
+
+\begin{valuegrid}{3}{density}{sparse,medium,rich}
+\librocade[seed=11, density=\V, fit-width=\linewidth]
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{chain-rows}{\choices{none|inner|both}}{初始值 \val{inner}}
+侧边带旁的菱形链纹：没有、每条边带内侧一条，或两侧各一条。
+
+\begin{valuegrid}{3}{chain-rows}{none,inner,both}
+\librocade[seed=6, chain-rows=\V, pane-edge=none, width=5cm,
+  height=6cm, figures=1, fringe=none, fit-width=\linewidth]
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{pane-edge}{\choices{none|teeth}}{初始值 \val{teeth}}
+沿中央图框长边的阶梯齿。
+
+\begin{valuegrid}{3}{pane-edge}{none,teeth}
+\librocade[seed=6, pane-edge=\V, width=5cm, height=5.6cm,
+  figures=1, fringe=none, fit-width=\linewidth]
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{pane-seeds}{\choices{true|false}}{默认值 \val{true}，
+  初始值 \val{false}}
+在织完图案之后，于中央图框仍然空白之处织出小十字点阵（仅限 \LuaLaTeX）。
+\end{keydef}
+
+\begin{keydef}{seed-spacing}{\meta{stitches}}{初始值 \val{10}}
+该点阵的间距，以针为单位。
+
+\begin{codeexample}[]
+\librocade[seed=11, density=sparse, pane-seeds,
+  seed-spacing=7, fit-width=\linewidth]
+\end{codeexample}
+\end{keydef}
+
+\begin{keydef}{figures}{\meta{number}}{初始值 \val{4}}
+中央图框中的图案数，每个图案位于等宽的单元中。取 \val{0} 时中央图框留空。
+\key{figure-sequence} 优先于此键。
+
+\begin{codeexample}[wide]
+\librocade[seed=13, width=16cm, height=6.5cm, figures=7, density=sparse,
+  fringe=none, fit-width=\linewidth]
+\end{codeexample}
+\end{keydef}
+
+\begin{keydef}{dividers}{\choices{true|false}}{默认值 \val{true}，
+  初始值 \val{true}}
+中央图框两侧各两行针，样式与 \key{border} 相同。
+
+\begin{valuegrid}{3}{dividers}{true,false}
+\librocade[seed=6, dividers=\V, width=5cm, height=5.6cm,
+  figures=1, fringe=none, fit-width=\linewidth]
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{separator}{\choices{diamonds|arrows|stripes|none}}{初始值
+  \val{diamonds}}
+图案之间的标记。\val{stripes} 织出三条三色的点状经向条纹，它们像经向条纹一样贯穿整块织物
+（第~\ref{sec:warp}~节）。两个 \val{blank} 单元之间不织分隔柱，这些单元留给标题。
+
+\begin{valuegrid}{4}{separator}{diamonds,arrows,stripes,none}
+\librocade[seed=2, separator=\V, width=7cm, height=5.6cm,
+  figures=3, density=sparse, bands=none, border=none,
+  fringe=none, fit-width=\linewidth]
+\end{valuegrid}
+\end{keydef}
+
+键 \keyv{border}{none}、\keyv{lower-band}{none} 与 \keyv{upper-band}{none}
+（第~\ref{sec:bands}~节）可使锦面更加疏朗；上面的图集用它们单独展示中央图框。
+
+%% --------------------------------------------------------------------
+\section{对称}\label{sec:symmetry}
+
+\modebadge{\heritagebadge}
+黎族织者对称地构图：上半部分与下半部分关于织物中线相互呼应，边带对边带，边框对边框。
+这是作者从工艺传承人的指导中得到的一条优先的构图原则（附录~\ref{app:provenance}），
+对于面向黎族传统的设计，它比宏包的自由随机选择更为重要。为与早期版本兼容，
+宏包默认绘制上下不对称的锦面；这类锦面仍可用于有意为之的实验性作品，本手册将其标为
+\experimentalbadge。
+
+\begin{keydef}{symmetry}{\choices{none|left-right|top-bottom|both}}{初始值 \val{none}}
+锦面保持哪些反射对称。\val{left-right} 使颜色与图案关于竖直中线重复（键 \key{mirror}）。
+\val{top-bottom} 按 \key{top-bottom} 所述，使锦面的上半部分关于水平中线与下半部分相互呼应。
+\val{both} 两者都保持。名称描述视觉结果：左右对称的锦面在其旁边竖放的镜子中看起来相同，
+上下对称的锦面在沿其中线平放的镜子中看起来相同。
+
+\begin{valuegrid}{2}{symmetry}{none,left-right,top-bottom,both}
+\librocade[seed=7, symmetry=\V, width=8cm, height=6.4cm,
+  fit-width=\linewidth]
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{top-bottom}{\choices{structural|literal}}{初始值 \val{structural}}
+在 \keyv{symmetry}{top-bottom} 或 \keyv{symmetry}{both} 下，上半部分如何与下半部分呼应。
+\begin{values}
+  \item[\val{structural}] 边带、边框、链纹、分隔行、布边、流苏、分隔柱以及中央图框的边缘
+    成对出现并反射，由菱形纹章或满地纹构成的中央图框关于其中心反射，但中央图框中的图案保持直立：
+    动物或人物从不倒置。承载数据或文字的边带（\key{upright-bands}）以直立方式重复。
+  \item[\val{literal}] 上半部分的每一针都是下半部分的反射，图案也不例外。这适合抽象的满地纹与边带；
+    图案会变成反射后的组合，因此很少适合由图案构成的中央图框。
+\end{values}
+
+\begin{valuegrid}{2}{top-bottom}{structural,literal}
+\librocade[seed=7, symmetry=both, top-bottom=\V, width=8cm,
+  height=6.4cm, fit-width=\linewidth]
+\end{valuegrid}
+\end{keydef}
+
+上下对称在两种方式下所配对的内容：
+\begin{itemize}
+  \item 上边带即下边带的反射（不使用 \key{upper-band} 与 \key{upper-band-seed}）；
+  \item 边框、外侧与内侧链纹以及分隔行，各自关于其中心行反射，布局已经把它们放在反射后的位置上；
+  \item 流苏：\keyv{fringe}{bottom} 变为 \val{both}，上流苏重复下流苏；
+  \item 布边条纹（其虚线以锦面中点为中心）、图案之间的分隔柱以及中央图框的边缘，
+    它们关于中央图框的中心对称绘制；
+  \item 调色板、疏密以及每一项随机选择：上半部分的每个元素都重新开始其在下半部分的对应元素的随机流
+    （第~\ref{sec:seeds}~节），因此每项选择只做一次并加以反射，从不重新抽取。
+\end{itemize}
+在织机上，固结点也对称地选取，因此互为镜像的行以同样方式固结，其梭口可以共用一根挑花杆，
+织上半部分时倒序使用（第~\ref{sec:draft}~节）。
+
+\begin{keydef}{upright-bands}{\meta{list of bands}}{初始值
+  \val{memory}、\val{clock}}
+\keyv{top-bottom}{structural} 在上半部分以直立方式重复而不加反射的边带，
+因为它们承载的数据或文字在反射后无法阅读。该列表只增不减；库 \lib{computing}
+中编码文字的两条边带从一开始就在其中。
+\end{keydef}
+
+库 \lib{heritage} 提供样式 \texttt{heritage composition}，即 \keyv{symmetry}{both} 加
+\keyv{top-bottom}{structural}，本手册面向传统的锦面都使用它。待提供指导的工艺传承人认可其结果后，
+它将成为传统预设的默认设置（第~\ref{sec:structures}~节）。
+
+%% --------------------------------------------------------------------
+\section{图案与中央图框}\label{sec:shapes}
+
+中央图框容纳一行图案、一行菱形纹章，或由针迹着色器织出的满地纹。
+图案是图案单位方格上的计数花样，一个单位为整数针（标准针格下为三针），
+因此其斜线每行恰好移动一针。核心的图案见第~\ref{sec:core-motifs}~节，
+各库的图案见第~\ref{ch:libraries}~章。
+
+\begin{keydef}{figure-pool}{\marg{list of figures}}{初始值为 18 个传统图案}
+种子从中为每个单元选择一个图案的图案集合。
+
+\begin{codeexample}[wide]
+\librocade[seed=4, figure-pool={frog, turtle, fish}, figures=5,
+  width=14cm, height=6.5cm, density=sparse, fringe=none,
+  fit-width=\linewidth]
+\end{codeexample}
+\end{keydef}
+
+\begin{keydef}{figure-sequence}{\marg{list of figures}}{初始为空}
+从左到右的固定图案序列；它优先于 \key{figures} 与 \key{figure-pool}。
+图案 \val{blank} 不属于任何集合，它使一个单元留空，例如用于放置标题。
+
+\begin{codeexample}[wide]
+\librocade[seed=4, figure-sequence={deer, blank, blank, deer},
+  separator=arrows, width=14cm, height=6.5cm, density=sparse,
+  fringe=none, fit-width=\linewidth]
+\end{codeexample}
+
+无论是否给出序列，图案的颜色都以同样方式由种子抽取，因此序列改变设计中的图案而不改变其颜色。
+\end{keydef}
+
+\begin{keydef}{figure-scale}{\meta{factor}}{初始值 \val{1}}
+图案的大小。图案单位约为 1.5\,mm，单元较窄或中央图框较矮时减小，然后乘以该因子并取整到整数针。
+
+\begin{valuegrid}{4}{figure-scale}{0.5,0.8,1,1.3}
+\lifigure[seed=6, figure-scale=\V, fit-height=2.4cm]{butterfly}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{fills}{\choices{true|false}}{默认值 \val{true}，初始值
+  \val{true}}
+图案主体（龟甲、蛙、蟹、贴片天线等）中的双色针迹填充，与黎族织者填充其纹样的方式相同。
+
+\begin{valuegrid}{4}{fills}{true,false}
+\lifigure[seed=2, fit-height=2.4cm, fills=\V]{crab}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{mirror}{\choices{true|false}}{默认值 \val{true}，初始值
+  \val{false}}
+左右对称的锦面：颜色与图案关于中心重复，右侧的图案面向左方，边带的颜色关于中点折叠。
+\keyv{mirror}{true} 是 \key{symmetry} 的左右部分（第~\ref{sec:symmetry}~节）；
+它不使锦面的上下部分配对。
+
+\begin{codeexample}[wide]
+\librocade[seed=12, mirror, figures=5, width=14cm, height=6.5cm,
+  density=sparse, fringe=none, fit-width=\linewidth]
+\end{codeexample}
+\end{keydef}
+
+\begin{keydef}[center]{centre}{\choices{figures|medallions|field}}{初始值
+  \val{figures}}
+中央图框的内容：疏朗的图案、一行密集的菱形纹章，或满地纹，即整个中央图框由针迹着色器织出
+（\LuaLaTeX；其他引擎退回为图案）。\key{center} 是同义词。
+
+\begin{codeexample}[wide]
+\librocade[seed=12, centre=medallions, fit-width=0.49\linewidth]\hfill
+\librocade[seed=12, centre=field, field=frets, palette=earth,
+  fit-width=0.49\linewidth]
+\end{codeexample}
+\end{keydef}
+
+\begin{keydef}{field}{\meta{shader}}{初始值 \val{lozenges}}
+\keyv{centre}{field} 所用的着色器。先尝试名称 \texttt{field:}\meta{shader}，然后尝试
+\meta{shader} 本身，因此任何已声明的着色器都可以使用。库 \lib{shaders} 中的内置满地纹为：
+
+\begin{gallery}{6}
+\gitem{lozenges}{\lishader[tile-size=2.2cm, palette=indigo]{field:lozenges}}
+\gitem{frets}{\lishader[tile-size=2.2cm, palette=earth]{field:frets}}
+\gitem{ikat}{\lishader[tile-size=2.2cm, palette=indigo, seed=5]{field:ikat}}
+\gitem{pebbles}{\lishader[tile-size=2.2cm, palette=sea, seed=5]{field:pebbles}}
+\gitem{interference}{\lishader[tile-size=2.2cm, palette=dusk]{field:interference}}
+\gitem{moire}{\lishader[tile-size=2.2cm]{field:moire}}
+\end{gallery}
+库 \lib{heritage} 依据当今织造的黎锦新增三种满地纹（第~\ref{sec:lib-heritage}~节）：
+
+\begin{gallery}{6}
+\gitem{diamonds}{\lishader[tile-size=2.2cm, palette=porcelain]{field:diamonds}}
+\gitem{diamonds}{\lishader[tile-size=2.2cm, palette=vermilion]{field:diamonds}}
+\gitem{crosses}{\lishader[tile-size=2.2cm, palette=ember]{field:crosses}}
+\gitem{crosses}{\lishader[tile-size=2.2cm, palette=orchid]{field:crosses}}
+\gitem{stripes}{\lishader[tile-size=2.2cm, palette=cotton, seed=3]{field:stripes}}
+\gitem{stripes}{\lishader[tile-size=2.2cm, palette=terracotta, seed=3]{field:stripes}}
+\end{gallery}
+前六种的数学原理见第~\ref{ch:math}~章，后三种的见第~\ref{sec:lib-heritage}~节。
+\end{keydef}
+
+\begin{keydef}{line-weight}{\meta{stitches}}{初始值 \val{1}}
+图案线条的宽度，以针为单位。
+
+\begin{valuegrid}{4}{line-weight}{1,2}
+\lifigure[seed=3, line-weight=\V, fit-height=2.4cm]{ancestors}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{tile-size}{\meta{length}}{初始值 \val{3cm}}
+\cs{lifigure} 的方形图块以及 \cs{lishader} 的色样的边长。图块至少有 18 行。
+在同一针格下，图块越大，图案单位越大，图案的针数也就越多。
+
+\begin{valuegrid}{4}{tile-size}{1.5cm,3cm,5cm}
+\lifigure[seed=2, tile-size=\V, fit-height=2.4cm]{bird}
+\end{valuegrid}
+\end{keydef}
+
+%% --------------------------------------------------------------------
+\section{配色方案}\label{sec:colours}
+
+调色板由一种底色和任意多种循环使用的纱线颜色组成。中央图框中的图案使用与其形成对比
+（亮度差大于 0.25）的纱线颜色；若这样的颜色少于两种，则使用全部颜色。
+
+\begin{keydef}{palette}{\meta{name}}{初始值 \val{traditional}}
+内置或已声明的调色板。调色板会清除其前给出的颜色与底色。内置调色板为：
+
+\begin{center}\small
+\begin{tabular}{@{}ll@{\qquad}ll@{}}
+\toprule
+\pal{traditional} & \lipalette{traditional} & \pal{indigo} & \lipalette{indigo} \\
+\pal{madder}      & \lipalette{madder}      & \pal{earth}  & \lipalette{earth} \\
+\pal{sea}         & \lipalette{sea}         & \pal{ink}    & \lipalette{ink} \\
+\pal{navy}        & \lipalette{navy}        & \pal{pcb}    & \lipalette{pcb} \\
+\pal{rainbow}     & \lipalette{rainbow}     & \pal{dusk}   & \lipalette{dusk} \\
+\midrule
+\pal{olive}       & \lipalette{olive}       & \pal{cotton}    & \lipalette{cotton} \\
+\pal{cobalt}      & \lipalette{cobalt}      & \pal{jade}      & \lipalette{jade} \\
+\pal{gilt}        & \lipalette{gilt}        & \pal{peacock}   & \lipalette{peacock} \\
+\pal{ember}       & \lipalette{ember}       & \pal{orchid}    & \lipalette{orchid} \\
+\pal{neon}        & \lipalette{neon}        & \pal{porcelain} & \lipalette{porcelain} \\
+\pal{vermilion}   & \lipalette{vermilion}   & \pal{terracotta} & \lipalette{terracotta} \\
+\bottomrule
+\end{tabular}
+\end{center}
+\pal{rainbow} 与 \pal{dusk} 是余弦调色板（第~\ref{sec:math-colour}~节）。
+线下的十二个调色板取样自当今织造的黎锦照片~\cite{hainanyouli}：\pal{olive} 取自一条织带，
+\pal{cotton} 取自其下的条纹棉布；\pal{cobalt}、\pal{jade} 与 \pal{gilt} 取自织机上的
+靛蓝、墨绿与夜蓝色的筒裙锦面与织带；\pal{peacock} 取自一条蓝绿色围巾；\pal{ember} 与
+\pal{orchid} 取自红黄色以及品红与青绿色的黑底织物；\pal{neon} 取自一块用鲜艳腈纶纱织成的黑底织物；
+\pal{porcelain} 与 \pal{vermilion} 取自白底靛蓝与红底金色的格纹织物；\pal{terracotta}
+取自一块经向条纹织物。\pal{cotton} 与 \pal{porcelain} 的底色较浅，因此其中央图框保持底色，
+纱线为深色。库 \lib{kids} 另增鲜艳的调色板 \pal{crayon} 与 \pal{candy}（第~\ref{sec:lib-kids}~节）。
+
+\begin{valuegrid}{5}{palette}{traditional,indigo,madder,earth,sea,ink,navy,pcb,rainbow,dusk}
+\lifigure[seed=3, palette=\V, fit-height=2cm]{sun}
+\end{valuegrid}
+
+\begin{valuegrid}{6}{palette}{olive,cotton,cobalt,jade,gilt,peacock,ember,orchid,neon,porcelain,vermilion,terracotta}
+\lifigure[seed=3, palette=\V, fit-height=1.9cm]{peacock}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{ground}{\meta{colour}}{初始值取自调色板}
+底色，可为任何 \pkg{xcolor} 表达式。
+\end{keydef}
+
+\begin{keydef}[colors]{colours}{\marg{colour, colour, \dots}}{初始值取自调色板}
+纱线颜色，至少两种，以 \pkg{xcolor} 表达式给出。\key{colors} 是同义词。
+
+\begin{codeexample}[wide]
+\liband[seed=8, ground=black!85,
+  colours={orange, white, teal!70, red!70!black},
+  fit-width=\linewidth]{wave}
+\end{codeexample}
+\end{keydef}
+
+\begin{keydef}[center-ground]{centre-ground}{\val{auto}|\meta{colour}}{初始值
+  \val{auto}}
+中央图框的底色。取 \val{auto} 时，深色调色板给出近黑色的中央图框（底色混合 60\,\% 黑色），
+浅色调色板保持其底色，使深色纱线显现。另一种底色的中央图框作为单独的布条织出并缝入
+（\key{assembly}）。\key{center-ground} 是同义词。
+
+\begin{codeexample}[]
+\lifigure[seed=4, palette=navy,
+  fit-height=2cm]{lizard}
+\lifigure[seed=4, palette=navy,
+  centre-ground=LiGround, fit-height=2cm]{lizard}
+\lifigure[seed=4, palette=navy,
+  centre-ground=red!30!black,
+  fit-height=2cm]{lizard}
+\end{codeexample}
+\texttt{LiGround} 是宏包为当前调色板的底色定义的颜色，因此第二个图案织在调色板本身的底色上。
+\end{keydef}
+
+\begin{keydef}{dye-variation}{\meta{percent}}{初始值 \val{8}}
+对每一股花纬纱线随机加深，最多到给定的百分比，如同手工染色的纱线。无论取值如何都会抽取随机数，
+因此该值不改变其他任何内容。
+
+\begin{valuerows}{dye-variation}{0,8,30}
+\liband[seed=3, dye-variation=\V, width=8cm, fit-width=\linewidth]{frogs}
+\end{valuerows}
+\end{keydef}
+
+%% --------------------------------------------------------------------
+\section{边带、边框与边缘}\label{sec:bands}
+
+\begin{keydef}{lower-band}{\meta{band}|\val{random}|\val{none}}{初始值
+  \val{random}}
+中央图框下方的边带：按名称指定的边带、由种子从 \key{band-pool} 中选出的边带，或者没有。
+核心的边带见第~\ref{sec:core-motifs}~节，各库的边带见第~\ref{ch:libraries}~章。
+\end{keydef}
+
+\begin{keydef}{upper-band}{\meta{band}|\val{random}|\val{none}}{初始值
+  \val{random}}
+中央图框上方的边带。
+\end{keydef}
+
+\begin{keydef}{bands}{\meta{band}|\val{random}|\val{none}}{样式}
+同时设定两条边带。
+
+\begin{codeexample}[wide]
+\librocade[seed=14, lower-band=mountain, upper-band=frogs,
+  width=14cm, height=7cm, fit-width=\linewidth]
+\end{codeexample}
+\end{keydef}
+
+\begin{keydef}{band-pool}{\marg{list of bands}}{初始值 \val{wave,
+  lattice, road, mountain, frogs}}
+\val{random} 从中选择的边带。样式 \styleref{shader-bands} 与 \styleref{all-bands} 设定此键。
+
+\begin{codeexample}[wide]
+\liband[seed=1, band-pool={am, fm}, fit-width=0.5\linewidth]{random}%
+\liband[seed=2, band-pool={am, fm}, fit-width=0.5\linewidth]{random}
+\end{codeexample}
+\end{keydef}
+
+\begin{keydef}{border}{\choices{dotted|dashed|braid|none}}{初始值 \val{dotted}}
+沿每条长边的边框，也是分隔行的样式：三行单针，点状或短划状；或者编织边，
+即许多黎锦在流苏之前收口用的双色绞编头绳，织成五行人字纹；或者没有。
+
+\begin{valuegrid}{4}{border}{dotted,dashed,braid,none}
+\librocade[seed=6, border=\V, width=5cm, height=5.6cm, figures=1,
+  fringe=none, fit-width=\linewidth]
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{selvedge}{\choices{stripes|none}}{初始值 \val{stripes}}
+带条纹的侧边，宽五针，以经向条纹织出。
+
+\begin{valuegrid}{3}{selvedge}{stripes,none}
+\librocade[seed=6, selvedge=\V, width=5cm, height=5.6cm, figures=1,
+  fringe=none, fit-width=\linewidth]
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{fringe}{\choices{none|bottom|both}}{初始值 \val{bottom}}
+织物下方，或下方与上方的松散经纱端头。
+
+\begin{valuegrid}{3}{fringe}{none,bottom,both}
+\librocade[seed=6, fringe=\V, width=5cm, height=5.6cm, figures=1,
+  fit-width=\linewidth]
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{fringe-mode}{\choices{warp|knotted}}{初始值 \val{warp}}
+由经纱端头构成、保持其颜色的流苏（主要是底色，加上布边与经向条纹的颜色），
+或织者事后添加的多色打结流苏。\val{random} 是 \val{knotted} 的同义词。
+\keyv{loom-model}{free} 设定 \val{knotted}。
+
+\begin{valuegrid}{3}{fringe-mode}{warp,knotted}
+\librocade[seed=6, fringe-mode=\V, width=5cm, height=5.6cm,
+  figures=1, separator=stripes, fit-width=\linewidth]
+\end{valuegrid}
+\end{keydef}
+
+%% --------------------------------------------------------------------
+\section{编码内容}\label{sec:encoded}
+
+\modebadge{\experimentalbadge}
+有些花样承载着可以从织物上读回的文字。
+
+\begin{keydef}{message}{\marg{text}}{初始为空}
+以曼彻斯特编码的通断键控织入两条边框中间行的文字：每个字符的每一位为两个码片，
+1 为先断后通，0 为先通后断（IEEE~802.3 的约定），从左读起，每个字符八位，最高有效位在前。
+文字重复以填满该行。信息需要边框（\key{border} 不为 \val{none}）；对该行而言过长的信息会被截断并给出警告。
+\end{keydef}
+
+\begin{keydef}{fringe-coding}{\choices{random|pam4}}{初始值 \val{random}}
+流苏各股的长度：随机，或每股取四种长度之一，以格雷码承载信息的两位（从最短到最长依次为
+00、01、11 与 10），与四电平脉冲幅度调制相同。
+
+\begin{codeexample}[wide]
+\librocade[seed=3018, message={UESTC 3018}, fringe-coding=pam4,
+  width=14cm, height=6cm, figures=3, density=sparse,
+  fit-width=\linewidth]
+\end{codeexample}
+\end{keydef}
+
+\begin{keydef}{code-text}{\marg{text}}{初始值 \val{Hello, world!}}
+库 \lib{computing} 的边带 \band{memory} 与 \band{clock} 织出的字符串：前者为一行字节单元，
+每个单元一个字符，其八位为针，以终止零结束；后者为在时钟上升沿采样的数据波形。
+
+\begin{codeexample}[wide]
+\liband[seed=1, code-text={Li}, fit-width=0.5\linewidth]{memory}%
+\liband[seed=1, code-text={Li}, fit-width=0.5\linewidth]{clock}
+\end{codeexample}
+\end{keydef}
+
+库 \lib{comms} 的边带 \band{am} 与 \band{fm} 以针为单位，严格遵循调幅与调频的公式
+（第~\ref{sec:math-physics}~节）。
+
+%% --------------------------------------------------------------------
+\section{种子与随机流}\label{sec:seeds}
+
+锦面的每个部分都从各自的随机流中抽取随机数，该随机流由种子与该部分的名称导出。
+因此改变装饰性选项（线迹、染色差异、流苏、颜色）永远不会改变所选的纹样，
+而且只要给某个部分指定其自己的种子，就可以从另一个种子的锦面中取用该部分。
+每幅图在结束时恢复 PGF 的随机状态。
+
+\begin{keydef}{seed}{\meta{integer}}{初始值 \val{1}}
+设计。接受不超过 2\,147\,483\,647 的种子。
+\end{keydef}
+
+\begin{keydef}[border-seed,divider-seed,lower-band-seed,upper-band-seed,pane-seed,chain-seed,weave-seed]{fringe-seed}{\meta{integer}}{初始值为种子}
+一个部分的种子，\key{border-seed}、\key{divider-seed}、\key{lower-band-seed}、
+\key{upper-band-seed}、\key{pane-seed}、\key{chain-seed} 与 \key{weave-seed} 同理。
+中央图框的种子选择图案及其颜色，边带的种子选择随机边带及其颜色，织造种子选择经纱的染色色调与扎染错位。
+空值使该部分回到主种子。
+
+\begin{codeexample}[wide]
+\librocade[seed=31, width=7.5cm, height=6cm, fringe=none,
+  fit-width=0.49\linewidth]\hfill
+\librocade[seed=31, pane-seed=32, width=7.5cm, height=6cm,
+  fringe=none, fit-width=0.49\linewidth]
+\end{codeexample}
+\end{keydef}

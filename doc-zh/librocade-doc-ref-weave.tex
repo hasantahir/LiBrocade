@@ -1,0 +1,472 @@
+% librocade-doc-ref-weave.tex（中文版）：手册第 4 章（线迹、光照、织机、可织性筛查与织谱）。
+%% --------------------------------------------------------------------
+\section{线迹与渲染}\label{sec:threads}
+
+在 \LuaLaTeX{} 下，每个设计都被织出：\TikZ{} 绘制的路径被收集，对齐到针格，并织成线迹与纱线。
+织造的模型见第~\ref{ch:loom}~章；本节介绍选择绘制多少细节的键。
+
+\begin{keydef}[loom]{rendering}{\choices{woven|smooth}}{初始值 \val{woven}}
+\val{woven} 把每个纹样织到针格上（仅限 \LuaLaTeX；其他引擎给出警告并使用 \val{smooth}）；
+\val{smooth} 绘制精确的矢量图形。\keyv{loom}{true} 与 \keyv{loom}{false} 是这两个取值的同义词。
+\end{keydef}
+
+\begin{keydef}{threads}{\choices{true|false}}{默认值 \val{true}，初始值
+  \val{true}}
+线迹的纹理：地组织的平纹与花纹的纱线，在平滑渲染下则为精细的平纹纹理。取 \val{false} 时，
+针为平涂的方块，矢量图形为干净的线条。
+
+\begin{codeexample}[wide]
+\lifigure[seed=9, fit-height=2.4cm]{deer}\hfill
+\lifigure[seed=9, fit-height=2.4cm, threads=false]{deer}\hfill
+\lifigure[seed=9, fit-height=2.4cm, rendering=smooth]{deer}\hfill
+\lifigure[seed=9, fit-height=2.4cm, rendering=smooth, threads=false]{deer}
+\end{codeexample}
+\end{keydef}
+
+\begin{keydef}{yarn-detail}{\choices{auto|low|medium|high}}{初始值
+  \val{auto}}
+纱线绘制的细节程度。\val{low} 绘制简单的线迹（1.2 版的渲染）；\val{medium}
+绘制地组织的经纱颗粒、带投影的圆润浮线以及压住它们的纱端；\val{high} 再加上花纬纱线的合股捻向、
+布边处纬纱的回转以及流苏散开的末端。取 \val{auto} 时，织机根据一针在 \key{fit-width}、
+\key{fit-height} 以及图的任何缩放之后的印刷宽度进行选择：0.9\,mm 起为 \val{high}，
+0.45\,mm 起为 \val{medium}，以下为 \val{low}，因此小块织物不带有看不见的细节。
+在 0.45\,mm 以下，\val{auto} 还以精简线迹绘制：每段浮线绘为一段平坦的纱线，
+不画单根线迹的纤维、高光与凹槽（此时它们窄于十分之一毫米），浮雕感的光照分六级而非十二级。
+精简的织物在印刷尺寸下看起来相同，在 PDF 文件中约占三分之一的空间。
+明确给出的 \val{low} 在任何尺寸下都保持 1.2 版的完整线迹。下面的特写中每针宽 1.5\,mm。
+
+\begin{valuegrid}{3}{yarn-detail}{low,medium,high}
+\liband[seed=2, stitch-size=0.15cm, width=5cm, yarn-detail=\V,
+  fit-width=\linewidth]{lattice}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{stitch}{\meta{number}}{初始值 \val{2}}
+一针每边的经纱根数（以及纬数）：线迹的细度。它不改变设计。
+
+\begin{valuegrid}{3}{stitch}{1,2,3}
+\liband[seed=2, stitch-size=0.15cm, width=5cm, stitch=\V,
+  fit-width=\linewidth]{lattice}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{thread-contrast}{\meta{factor}}{初始值 \val{1}}
+纹理的强度，从 0（平涂颜色）到约 2。
+
+\begin{valuegrid}{3}{thread-contrast}{0.3,1,2}
+\liband[seed=2, stitch-size=0.15cm, width=5cm, thread-contrast=\V,
+  fit-width=\linewidth]{lattice}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{twist}{\choices{S|Z}}{初始值 \val{S}}
+花纬纱线合股捻向的方向，在 \keyv{yarn-detail}{high} 下绘为倾斜的凹槽：
+S 捻的倾斜方向与字母 S 的中间笔画相同，Z 捻与字母 Z 的相同。
+
+\begin{valuegrid}{3}{twist}{S,Z}
+\liband[seed=4, palette=ink, stitch-size=0.15cm, width=5cm, twist=\V,
+  light-angle=90, fit-width=\linewidth]{mountain}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}[weft-color]{weft-colour}{\val{auto}|\meta{colour}}{初始值
+  \val{auto}}
+地纬，可在经纱颗粒之间以及布边处的回转中看到。\val{auto} 为底色的较深色调。
+\key{weft-color} 是同义词。
+
+\begin{valuegrid}{3}{weft-colour}{auto,red!70!black}
+\liband[seed=4, palette=ink, stitch-size=0.15cm, width=5cm,
+  weft-colour=\V, fit-width=\linewidth]{mountain}
+\end{valuegrid}
+\end{keydef}
+
+%% --------------------------------------------------------------------
+\section{光照与浮雕感}\label{sec:relief}
+
+有浮雕感时，花纬纱线的浮线高出地组织，在其上投下柔和的阴影，并在朝向光源的一侧受光。
+地组织上的光照由一个小型路径追踪器估计（第~\ref{sec:math-light}~节）。浮雕感需要织造渲染。
+
+\begin{keydef}{relief}{\choices{true|false}}{默认值 \val{true}，初始值
+  \val{true}}
+织物表面的光照。
+\end{keydef}
+
+\begin{keydef}{relief-depth}{\meta{0 to 1}}{初始值 \val{0.45}}
+阴影的强度：地组织变暗 $\text{depth}\times(1-B)$，其中 $B$ 为其亮度。
+\end{keydef}
+
+\begin{keydef}{relief-height}{\meta{stitches}}{初始值 \val{0.6}}
+浮线高出地组织的高度，以针为单位。
+\end{keydef}
+
+\begin{keydef}{relief-samples}{\meta{number}}{初始值 \val{8}}
+每个地组织针的蒙特卡罗样本数。估计的噪声按该数的平方根的倒数下降。
+\end{keydef}
+
+\begin{keydef}{light-angle}{\meta{degrees}}{初始值 \val{135}}
+光线射来的方向，从右方起逆时针计量：135 为左上方。
+\end{keydef}
+
+\begin{keydef}{light-elevation}{\meta{degrees}}{初始值 \val{35}}
+光源高出织物的高度角。
+
+\begin{valuegrid}{4}{relief}{false,true}
+\lifigure[seed=9, palette=ink, figure-scale=1.2, relief=\V,
+  fit-height=2.6cm]{srrgrid}
+\end{valuegrid}
+\begin{valuegrid}{4}{relief-depth}{0.2,0.45,0.7,0.95}
+\lifigure[seed=9, palette=ink, figure-scale=1.2, relief-depth=\V,
+  fit-height=2.6cm]{srrgrid}
+\end{valuegrid}
+\begin{valuegrid}{4}{light-angle}{45,135,225,315}
+\lifigure[seed=9, palette=ink, figure-scale=1.2, relief-depth=0.8,
+  light-angle=\V, fit-height=2.6cm]{srrgrid}
+\end{valuegrid}
+\begin{valuegrid}{4}{light-elevation}{15,35,60}
+\lifigure[seed=9, palette=ink, figure-scale=1.2, relief-depth=0.8,
+  light-elevation=\V, fit-height=2.6cm]{srrgrid}
+\end{valuegrid}
+\end{keydef}
+
+%% --------------------------------------------------------------------
+\section{织机的模型}\label{sec:ref-loom}
+
+\modebadge{\studybadge}
+手工织造的织物受到约束：经纱是连续的，花纬纱线在地组织上浮过一定距离后就必须被压住，
+平纹的地组织不能在织物中途改变。本节的键选择织机如何遵循这些约束；第~\ref{ch:loom}~章对其加以说明。
+
+\begin{keydef}{lattice}{\choices{pinzi|square}}{初始值 \val{pinzi}}
+针格的几何排布。\val{pinzi}（品字斜格）将奇数行向右错开半针，符合踞腰织机经面平纹的
+纱线骨架；居中竖直笔画按 $1$--$2$--$1$ 排布不歪斜，\cs{lidraft} 自动绘制错缝品字织谱纸，
+\cs{liwif} 将奇数花纬移位半针。\val{square} 为正交方格（\keyv{loom-model}{free} 与双面绣默认）。
+\end{keydef}
+
+\begin{keydef}{loom-model}{\choices{physical|free}}{初始值
+  \val{physical}}
+整体设定的织机模型。\val{physical} 设定 \keyv{max-float}{5}、\keyv{tie-pattern}{twill}、
+\keyv{float-direction}{horizontal}、\keyv{fringe-mode}{warp} 与 \keyv{assembly}{auto}。
+\val{free} 设定 \keyv{max-float}{0}、\keyv{float-direction}{vertical}、
+\keyv{fringe-mode}{knotted} 与 \keyv{assembly}{free}：即 1.1 版点阵的自由着色，
+其中每一针都织成单独的方块，条纹与布边是画出来的而不是由经纱构成的。
+
+\begin{valuegrid}{3}{loom-model}{free,physical}
+\librocade[seed=21, palette=ink, loom-model=\V, width=5cm, height=5.6cm,
+  fringe=both, figure-sequence={patchgrid, srrgrid}, separator=stripes,
+  fit-width=\linewidth]
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{max-float}{\meta{stitches}}{初始值 \val{5}}
+浮线在两个固结点之间的最长段。沿一纬相邻的同色针构成一段浮线，至少每 \meta{stitches}
+针就有一根地经提起压住它。取 \val{0} 时每一针都织成单独的方块。
+
+\begin{valuegrid}{4}{max-float}{0,2,5,12}
+\lifigure[seed=3, max-float=\V, stitch-size=0.1cm, tile-size=3cm,
+  fit-height=3cm]{patchgrid}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{tie-pattern}{\choices{twill|satin|tabby|none}}{初始值
+  \val{twill}}
+长浮线的固结点如何错开：沿斜线排列（斜纹）、以 2 或 3 的步长分散（缎纹）、交替排列（平纹），
+或者只在某段浮线否则会过长之处（none）。无论取何值，浮线的任何一段都不超过 \key{max-float} 针。
+规则见第~\ref{sec:floats}~节。
+
+\begin{valuegrid}{4}{tie-pattern}{none,twill,satin,tabby}
+\lifigure[seed=3, max-float=3, tie-pattern=\V, stitch-size=0.1cm,
+  tile-size=3cm, fit-height=3cm]{patchgrid}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{float-direction}{\choices{horizontal|vertical}}{初始值
+  \val{horizontal}}
+浮线的方向：沿纬向（\val{horizontal}，附加纬，与黎锦相同）或沿经向（\val{vertical}，附加经）。
+初始值由 \keyv{loom-model}{physical} 设定。
+
+\begin{valuegrid}{4}{float-direction}{horizontal,vertical}
+\lifigure[seed=5, float-direction=\V, stitch-size=0.1cm,
+  tile-size=3cm, fit-height=3cm]{bird}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{warp-aspect}{\meta{factor}}{初始值 \val{1}}
+经纱间距相对于纬间距的比例。小于 1 时，经纱排得比纬密，如同经面织物：设计仍在方形点阵上计数，
+因此斜线仍是每上一纬横移一根经纱，但每一列绘得更窄，纹样也随之变窄。锦面的宽度保持不变。
+
+\begin{valuegrid}{4}{warp-aspect}{0.6,0.8,1}
+\lifigure[seed=6, warp-aspect=\V, fit-height=2.6cm]{fish}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{assembly}{\choices{auto|single|sewn|free}}{初始值
+  \val{auto}}
+织物的制作方式。平纹不能在织物中途改变底色，因此当中央图框的底色与底色不同时，
+织物由三条分别织成再缝合的布条组成，在它们相接处绘出一道斜向锁边针的接缝。
+\val{auto} 在底色不同时缝合；\val{single} 织成一块单一底色的织物（中央图框取边带的底色）；
+\val{sewn} 总是缝合；\val{free} 按给定的样子绘制中央图框、条纹与布边，而不把它们织入经纱。
+每条布条有各自的经纱，因此经向条纹与扎染错位不跨越接缝。
+
+\begin{valuegrid}{3}{assembly}{single,sewn}
+\librocade[seed=4, assembly=\V, width=6cm, height=5cm, figures=2,
+  separator=stripes, fit-width=\linewidth]
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{slip-probability}{\meta{0 to 0.5}}{初始值 \val{0.22}}
+在经纱扎染中，经纱在织造前染色，在织机上沿其长度略有错位。每根经纱以此概率向上或向下错位一针，
+在其穿过的每条边带与满地纹中错位相同（第~\ref{sec:warp}~节）。
+
+\begin{valuegrid}{4}{slip-probability}{0,0.1,0.22,0.45}
+\lishader[seed=5, palette=indigo, slip-probability=\V,
+  tile-size=2.6cm]{field:ikat}
+\end{valuegrid}
+\end{keydef}
+
+%% --------------------------------------------------------------------
+\section{织物背面与刺绣}\label{sec:ref-back}
+
+\modebadge{\studybadge}
+黎锦有两面。在正面，花纬纱线浮在地组织之上；在背面，同一根纱线在地组织背后从纹样的一部分
+跨到下一部分，在纹样边缘回转，或被剪断。本节的键显示背面，并选择图案是织成的还是绣成的。
+它们需要织造渲染（\LuaLaTeX）；使用其他引擎时绘制正面。第~\ref{ch:loom}~章说明其模型
+（第~\ref{sec:back}~节）。
+
+\begin{keydef}{side}{\choices{face|back}}{初始值 \val{face}}
+绘制织物的哪一面。背面是正面绕竖直轴翻转的结果，因此左右镜像；在正面显示花纹之处显示地组织，
+显示花纬纱线在其各针之间于地组织背后的跨越（背面浮线，过长时被地组织压住），
+并在梭子往返结束之处显示纱线回转进入下一纬或被剪断。光照与纱线捻向与正面相同。
+锚点 \texttt{cell 1} 至 \texttt{cell 8} 与 \texttt{stitch cs} 跟随镜像，因此仍然标出同一个图案与同一针。
+
+\begin{valuegrid}{2}{side}{face,back}
+\liband[seed=2, side=\V, width=6.5cm, palette=madder,
+  fit-width=\linewidth]{road}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{back-carry}{\meta{stitches}}{初始值 \val{12}}
+花纬纱线在其正面两针之间于地组织背后跨越的最长间距。更长的间距结束这次梭子往返：
+纱线回转或被剪断，由另一个梭子织纹样的下一部分（断纬）。该值也决定可织性筛查在何处计入新的梭子往返。
+
+\begin{valuegrid}{3}{back-carry}{2,6,12}
+\liband[seed=4, side=back, back-carry=\V, width=4.4cm,
+  fit-width=\linewidth]{frogs}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{technique}{\choices{brocade|embroidery|double-face embroidery}}{初始值
+  \val{brocade}}
+图案的制作方式。\val{brocade} 以带浮线与固结点的附加纬（或附加经）织出图案。
+\val{embroidery}（或 \val{double-face embroidery}）把图案以每针最多 \key{embroidery-stitch}
+针的短针绣入织好的织物，没有固结点，因此两面看起来相同：\keyv{side}{back} 绘制镜像的正面，
+没有背面浮线。对于刺绣的织物，\cs{liwif} 只写出其地组织。
+
+\begin{valuegrid}{3}{technique}{brocade,embroidery}
+\lifigure[seed=6, technique=\V, palette=madder,
+  tile-size=3cm, fit-height=3.2cm]{human}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{embroidery-stitch}{\meta{stitches}}{初始值 \val{3}}
+最长的绣针。沿浮线方向的 $n$ 针同色段以 $\lceil n/s\rceil$ 个长度几乎相等的绣针绣成，
+其中 $s$ 为该值。
+
+\begin{valuegrid}{4}{embroidery-stitch}{1,2,3,6}
+\lifigure[seed=6, technique=embroidery, embroidery-stitch=\V,
+  palette=madder, tile-size=2.4cm]{turtle}
+\end{valuegrid}
+\end{keydef}
+
+%% --------------------------------------------------------------------
+\section{可织性筛查与织者的织谱}\label{sec:ref-screening}
+
+\modebadge{\studybadge}
+织机在结束时估计其织成的织物对手工织者会有何要求：对每一纬，它统计花纬颜色与梭子往返，
+并记录该纬的花型梭口，包括其浮线、浮线的固结点以及背面浮线的压线点。这些命令报告文档中到目前为止
+最后织成的那块织物；它们需要 \LuaLaTeX。这些数字是在模型局限之内（第~\ref{sec:model-limits}~节）
+用于审阅设计的筛查估计，而不是认证。
+
+\begin{cmddef}{liweavability}{}
+以表格排印最后一块织成的织物的可织性筛查：经纱根数与地纬纬数、花纬行数、不同花型梭口数
+（对挑花杆数的估计）、单纬最多纱线颜色与最多梭子往返、浮线数与固结点数、最长浮线、
+纱线在地组织背后跨越的最大间距，以及织物背面的背面浮线数、其中最长者、纱线回转与剪断的纱头。
+第~\ref{sec:tut-weaver}~节给出了一个示例。
+\end{cmddef}
+
+\begin{cmddef}{liweavabilityvalue}{\marg{key}}
+可织性筛查中的一个数字，供正文中使用。可用的键为：
+
+\begin{center}\small
+\begin{tabular}{@{}>{\ttfamily}l l@{}}
+\toprule
+\normalfont 键 & 数字 \\
+\midrule
+ends & 经纱根数（列数乘以 \key{stitch}） \\
+picks & 地纬纬数（行数乘以 \key{stitch}） \\
+rows & 针行数 \\
+patternrows & 含有花针的针行数 \\
+sheds & 不同花型梭口数，包括其固结点 \\
+colours & 单纬最多纱线颜色 \\
+passes & 单纬最多梭子往返 \\
+worst & 往返最多的那一纬所在的行 \\
+floats & 浮线数 \\
+ties & 固结点数 \\
+longest & 浮线的最长段，以针为单位 \\
+carried & 在地组织背后跨越的最大间距，以针为单位 \\
+backfloats & 在地组织背后跨越的浮线数（第~\ref{sec:back}~节） \\
+backlongest & 背面浮线的最长段，以针为单位 \\
+turns & 在纹样边缘从一纬回转进入下一纬的纱线回转数 \\
+cutends & 花纬纱线剪断的纱头数 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+仅因染色色调而不同的颜色（红、绿、蓝三者合计差异小于 0.12）计为一种纱线。
+只要间距不超过 \key{back-carry} 针（初始值为 12），一种颜色就在地组织背后跨过整纬；
+更长的间距需要另一个梭子。花型梭口为该纬的每一针记录它是地组织、浮线、固结点还是背面浮线的压线点，
+因此花针相同而固结点不同的两纬计为两个梭口。
+
+\begin{codeexample}[]
+\liband[seed=2, width=8cm,
+  fit-width=\linewidth]{road}
+
+The road band has
+\liweavabilityvalue{floats} floats, the longest
+\liweavabilityvalue{longest} stitches, and
+\liweavabilityvalue{sheds} distinct pattern
+sheds.
+\end{codeexample}
+\end{cmddef}
+
+\begin{keydef}{loom-strict}{\choices{off|warn|enforce}}{初始值 \val{off}}
+取 \val{warn} 时，若织物最繁忙的一纬所需花纬颜色多于 \key{pick-colours} 或梭子往返多于
+\key{pick-passes}，则写出一条警告；这是审阅设计时的设置。取 \val{enforce} 时织物会被改变：
+每一纬只保留其最常用的 \key{pick-colours} 种颜色，其他针取其中颜色最接近者；
+所需梭子往返多于 \key{pick-passes} 的纬，还让其纱线在超出限度的间距中最短的那些上于地组织背后跨越，
+并像其他背面浮线一样被压住，直到不再超出（或每种纱线只需一次往返）。第二步不改变织物的正面；
+背面显示更长的浮线，\cs{liweavabilityvalue} 的键 \texttt{carried} 报告其中最长者。
+若仍有某一纬超出限度，警告照样写出。
+\end{keydef}
+
+\begin{keydef}[pick-colors]{pick-colours}{\meta{number}}{初始值 \val{4}}
+在 \key{loom-strict} 起作用之前，一纬中最多的花纬颜色数。\key{pick-colors} 是同义词。
+\end{keydef}
+
+\begin{keydef}{pick-passes}{\meta{number}}{初始值 \val{24}}
+在 \keyv{loom-strict}{warn} 给出警告之前，一纬中最多的梭子往返次数。
+
+\begin{valuegrid}{4}{pick-colours}{1,2,3,6}
+\lishader[seed=3, palette=rainbow, loom-strict=enforce,
+  pick-colours=\V, tile-size=2.4cm]{fig:sunflower}
+\end{valuegrid}
+\end{keydef}
+
+\begin{cmddef}{lidraft}{\oarg{options}}
+绘制最后一块织成的织物的织谱：在方格纸上以纱线颜色画出其花针，并在每一纬旁标出存放其梭口的挑花杆编号。
+挑花杆按其梭口从织物底部起首次出现的顺序编号。织谱是一幅 \TikZ{} 图。
+
+\begin{codeexample}[wide]
+\lifigure[seed=2, tile-size=2cm, fit-height=2.6cm]{frog}\quad
+\lidraft[draft-from=1, draft-to=33, draft-start=1, draft-columns=33,
+  draft-cell=0.8mm]\quad
+\lidraft[draft-from=1, draft-to=33, draft-start=1, draft-columns=33,
+  draft-cell=0.8mm, draft-colour=false]
+\end{codeexample}
+\end{cmddef}
+
+\begin{keydef}{draft-from}{\meta{pick}}{初始值 \val{0}}
+绘制的第一个针行，从织物底部的 0 起计数。
+\end{keydef}
+\begin{keydef}{draft-to}{\meta{pick}}{初始值 \val{-1}，即最后一行}
+绘制的最后一个针行；负值表示最后一行。
+\end{keydef}
+\begin{keydef}{draft-start}{\meta{column}}{初始值 \val{0}}
+绘制的第一列。
+\end{keydef}
+\begin{keydef}{draft-columns}{\meta{number}}{初始值 \val{60}}
+绘制的列数。
+\end{keydef}
+\begin{keydef}{draft-guides}{\meta{number}}{初始值 \val{10}}
+品字织谱纸上蓝色计数基准线的间隔（设为 \val{0} 关闭）。
+\end{keydef}
+
+\begin{keydef}{draft-cell}{\meta{length}}{初始值 \val{1.6mm}}
+织谱中一个方格的边长。
+\end{keydef}
+\begin{keydef}[draft-color]{draft-colour}{\choices{true|false}}{初始值
+  \val{true}}
+使用纱线颜色或黑色。\key{draft-color} 是同义词。
+\end{keydef}
+
+%% --------------------------------------------------------------------
+\section{织出织物：WIF 文件}\label{sec:ref-wif}
+
+\modebadge{\studybadge}
+织造信息文件（WIF，1.1 版）是织造软件（例如 Fiberworks、WeaveIt 与 AdaCAD）交换织谱的格式，
+也用于驱动计算机辅助的多臂织机与提花织机。\lrc{} 把最后一块织成的织物写成 WIF，
+并可绘制任意 WIF 的组织图。两条命令都需要 \LuaLaTeX；第~\ref{sec:wif}~节给出织谱的结构及其检验方法。
+
+\begin{cmddef}{liwif}{\oarg{options}\marg{file}}
+把最后一块织成的织物写入 \meta{file}（名称没有扩展名时加上 \file{.wif}），
+位于 \LaTeX{} 运行所在的文件夹中。经纱为每个针列的每根线各设一根，颜色取该经纱沿织物最常出现的颜色；
+纬纱从底部起，每个针行包含其经面平纹的地纬，以及该行每种纱线各一条花纬。\meta{options} 为：
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily}l X@{}}
+\toprule
+\normalfont 选项 & 含义 \\
+\midrule
+threading=compact & 在每一纬中同起同落的经纱共用一片综框：织出该织物所需的最少综框（初始值） \\
+threading=straight & 每根经纱一片综框，与提花织机相同 \\
+plan=liftplan & 提综图：对每一纬给出提起的综框，用于多臂或提花织机（初始值） \\
+plan=treadles & 纹板图与踏板顺序，每个不同的梭口一块踏板 \\
+title=\meta{text} & 织谱的标题（初始值 \texttt{librocade cloth}） \\
+author=\meta{text} & 作者（初始为空） \\
+max float=\meta{n} & 正面与背面的最长浮线，以针为单位；\texttt{0}（初始值）取织物的
+  \key{max-float}，若其为 0 则取 5 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{codeexample}[wide]
+\liband[seed=2, width=6cm, palette=madder,
+  fit-width=0.44\linewidth]{road}\hfill
+\liwif[title={Road band}]{librocade-doc-road}%
+\lidrawdown[width=0.5\linewidth, ends={1:72},
+  picks={1:36}]{librocade-doc-road}
+
+The draft has \liwifvalue{ends} ends, \liwifvalue{picks}
+picks (\liwifvalue{patternpicks} of pattern), and needs
+\liwifvalue{shafts} shafts with compact threading.
+\end{codeexample}
+\end{cmddef}
+
+\begin{cmddef}{liwifvalue}{\marg{key}}
+最后写出的 WIF 中的一个数字：\texttt{ends}、\texttt{picks}、\texttt{patternpicks}、
+\texttt{shafts}、\texttt{treadles}（提综图时为 0）或 \texttt{colours}。
+\end{cmddef}
+
+\begin{cmddef}{lidrawdown}{\oarg{options}\marg{file}}
+绘制由 \cs{liwif} 或任何织造软件写出的 WIF 的组织图：在每个交织点，经纱提起时显示经纱的颜色，
+否则显示纬纱的颜色，第 1 纬在底部，第 1 根经纱在左侧。它读取穿综、提综图或纹板图与踏板顺序、
+颜色以及梭口的方向。组织图是一幅 \TikZ{} 图。\meta{options} 为：
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily}l X@{}}
+\toprule
+\normalfont 选项 & 含义 \\
+\midrule
+cell=\meta{length} & 一根经纱的宽度（初始值 \texttt{1.2mm}） \\
+width=\meta{length} & 组织图的宽度，代替 \texttt{cell} \\
+aspect=\meta{factor} & 一根经纱的宽度与一纬的高度之比（初始值 1） \\
+ends=\meta{first}:\meta{last} & 绘制的经纱（初始为全部） \\
+picks=\meta{first}:\meta{last} & 绘制的纬（初始为全部） \\
+grid & 在交织点之间画线 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{codeexample}[]
+\lidrawdown[cell=2.4mm, ends={1:24},
+  picks={1:18}, grid]{librocade-doc-road}
+\end{codeexample}
+\end{cmddef}

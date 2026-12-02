@@ -1,0 +1,398 @@
+% librocade-doc-math.tex: chapter 6 of the manual.
+%% ====================================================================
+\chapter{The Mathematics of the Motifs}\label{ch:math}
+
+A woven pattern is a function on a lattice. Number the stitches by their
+column and row, $(i,j)\in\mathbb{Z}^2$, measured from the centre of a
+motif; a design is then a colouring
+\[
+  c:\mathbb{Z}^2\to\{0,1,\dots,n\},
+\]
+where $0$ is the ground and $k\ge1$ the $k$th thread. The weaver
+evaluates $c$ once for every stitch, row by row, which is exactly how a
+fragment shader evaluates a colour once for every pixel; the articles of
+I.~Quilez on drawing with formulas~\cite{iq-sdf,iq-palettes,iq-pt} are
+therefore a natural source of motifs for the loom. This chapter collects
+the formulas behind the motifs of the package, starting with those that
+follow directly from the traditional techniques. The jacquard
+(supplementary weft) brocade gives a free colouring of the lattice,
+constrained only by counting; the dyeing of the warp before weaving gives
+functions of the column alone, displaced along the warp.
+
+The analyses of the traditional bands (their frieze groups, the running
+key, warp ikat) describe heritage material; the motifs built from
+formulas for their own sake, marked \experimentalbadge, are inventions
+of the authors. Every swatch in this chapter is woven by the stated
+formula with \cs{lishader}. The code of the examples is shown in full; the built-in
+shaders are in \file{librocadelibraryshaders.code.tex}.
+
+%% --------------------------------------------------------------------
+\section{The plain weave and the checkerboard}\label{sec:math-plain}
+
+The ground is a plain weave: at stitch $(i,j)$ the warp lies on top when
+$i+j$ is even and the weft when it is odd,
+\[
+  c_{\text{ground}}(i,j)=(i+j)\bmod 2 .
+\]
+The same parity colours the two-colour fills inside figures (the shell of
+the turtle, the body of the frog): a region $R$ is filled with
+$c(i,j)=A$ for $(i,j)\in R$ and $i+j$ even, and $B$ for $i+j$ odd
+(\cs{LiStitchFill}).
+
+%% --------------------------------------------------------------------
+\section{Three metrics, three shapes}\label{sec:math-metrics}
+
+On the lattice there are three natural distances from the centre,
+\[
+  \|p\|_1=|x|+|y|,\qquad \|p\|_\infty=\max(|x|,|y|),\qquad
+  \|p\|_2=\sqrt{x^2+y^2},
+\]
+and their discs $\{\|p\|\le r\}$ are the lozenge, the square and the
+circle. The outline of the $L^1$ disc steps exactly one stitch across for
+each stitch up, the only diagonal that the loom weaves without error.
+This is why the lozenge is the basic motif of Li brocade and of most
+counted textiles, while a circle ($L^2$) becomes a staircase of unequal
+steps. A motif that depends on the distance alone, $c(p)=f(\|p\|)$, is
+made of the level sets of the metric; with $f$ periodic these are the
+nested lozenges, frames and rings of the swatch below.
+
+\begin{codeexample}[wide]
+\DeclareLiShader{doc:norms}{
+  local k = cell(x, 36)
+  if abs(k) > 1 then return 0 end
+  local u = x - 36 * k
+  local d = (k == -1) and l1(u, y) or ((k == 0) and linf(u, y) or l2(u, y))
+  if d > 16 then return 0 end
+  return (mod(round(d), 4) == 0) and (2 + k) or 0
+}
+\lishader[swatch-width=\linewidth, swatch-height=2cm, palette=indigo]{doc:norms}
+\end{codeexample}
+
+The \band{nested} band repeats the $L^1$ rings along the band with the
+centred repetition $\operatorname{rep}(x,p)=x-p\lfloor x/p+\tfrac12\rfloor$
+of~\cite{iq-sdf}: $c=f\bigl(\|(\operatorname{rep}(x,14),y)\|_1\bigr)$.
+
+%% --------------------------------------------------------------------
+\section{Zigzags and the weaver's diagonal}\label{sec:math-zigzag}
+
+A zigzag of period $P$ and amplitude $A$ is the graph of a triangle wave,
+\[
+  y = A\,\operatorname{tri}(x/P),\qquad
+  \operatorname{tri}(t)=4\,\bigl|t-\lfloor t+\tfrac12\rfloor\bigr|-1,
+\]
+whose slope is $\pm4A/P$. With $A=P/4$ the slope is $\pm1$ and every step
+is one stitch across and one up: the zigzags of the \band{wave} and
+\band{mountain} bands, and the diagonal sides of every lozenge, are woven
+without any rounding. In the swatch below the upper strand has $A=3$ and
+$P=12$, so its slope is one; the lower strand has $A=3$ and $P=9$, and
+its steps are unequal.
+
+\begin{codeexample}[wide]
+\DeclareLiShader{doc:zigzag}{
+  local function tri(t) return 4 * abs(t - floor(t + 0.5)) - 1 end
+  if round(3 * tri(x / 12)) + 3 == j then return 1 end
+  if round(3 * tri(x / 9)) - 4 == j then return 2 end
+  return 0
+}
+\lishader[swatch-width=\linewidth, swatch-height=0.9cm, palette=madder]{doc:zigzag}
+\end{codeexample}
+
+%% --------------------------------------------------------------------
+\section{The running key: a square Archimedean spiral}\label{sec:math-spiral}
+
+The square spiral (the running key, or \emph{hui} pattern) is the
+Archimedean spiral $\rho=a\,\theta$ in the max metric. With
+$\theta=\operatorname{atan2}(y,x)$ and $\rho=\|p\|_\infty$, a spiral line
+of pitch $2$ (one stitch of thread, one of ground) is
+\[
+  c(p)=\Bigl[\operatorname{fract}\Bigl(\frac{\|p\|_\infty}{2}-\frac{\theta}{2\pi}\Bigr)<\tfrac12\Bigr].
+\]
+Each quarter turn the spiral moves out by half a stitch, so that after a
+full turn it has moved out by one stitch of thread and one of ground.
+Replacing the max metric by $\|p\|_1$ or $\|p\|_2$ gives a lozenge spiral
+or a round one (\fnref{spiral}).
+
+\begin{codeexample}[wide]
+\DeclareLiShader{doc:spirals}{
+  local k = cell(x, 36)
+  if abs(k) > 1 then return 0 end
+  local u = x - 36 * k
+  local m = (k == -1) and "l1" or ((k == 0) and "linf" or "l2")
+  if norm(u, y, m) > 15 then return 0 end
+  return (spiral(u, y, 2, m) == 1) and (2 + k) or 0
+}
+\lishader[swatch-width=\linewidth, swatch-height=2cm, palette=madder]{doc:spirals}
+\end{codeexample}
+
+%% --------------------------------------------------------------------
+\section{Bands and the seven frieze groups}\label{sec:math-frieze}
+
+A band is periodic in one direction: it is unchanged by the translation
+$x\mapsto x+p$, and possibly by reflections in a vertical line or in the
+middle row, by half turns and by glide reflections. There are exactly
+seven such symmetry groups, the frieze groups~\cite{conway,washburn}, and
+each is obtained from a motif in its fundamental cell by folding the
+coordinates before the motif is evaluated (\fnref{frieze}). With $q=p/2$,
+$k=\lfloor x/q+\tfrac12\rfloor$ and $u=x-kq$:
+
+\begin{center}\small
+\begin{tabular}{@{}lll l@{}}
+\toprule
+Group & Conway's name & Folding $(x,y)\mapsto$ & Built-in bands \\
+\midrule
+\textsf{p1}   & hop           & $(\operatorname{rep}(x,p),\,y)$ & \band{road}, \band{etch} \\
+\textsf{p11m} & jump          & $(\operatorname{rep}(x,p),\,|y|)$ & \\
+\textsf{p1m1} & sidle         & $(|\operatorname{rep}(x,p)|,\,y)$ & \band{metasurface}; \band{ikat} before the slip \\
+\textsf{p2mm} & spinning jump & $(|\operatorname{rep}(x,p)|,\,|y|)$ & \band{lattice}, \band{nested} \\
+\textsf{p11g} & step          & $(u,\,(-1)^k y)$ & \\
+\textsf{p2}   & spinning hop  & $(-1)^k(u,\,y)$ & \band{hui} \\
+\textsf{p2mg} & spinning sidle & $(|u|,\,(-1)^k y)$ & \band{wave}, \band{mountain}, \band{frogs}, \band{fibre}, \band{crystal} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The groups of the built-in bands were found by testing the woven stitches
+(their layout, ignoring colour) against every operation. The shader
+\shader{band:frieze} applies each group to one asymmetric hook, selected
+with \key{shader-parameters}:
+
+\begin{valuerows}{group}{p1,p11m,p1m1,p2mm,p11g,p2,p2mg}
+\lishader[seed=3, swatch-width=\linewidth, swatch-height=0.9cm,
+  shader-parameters={group="\V"}]{band:frieze}
+\end{valuerows}
+
+%% --------------------------------------------------------------------
+\section{Fields and the wallpaper groups}\label{sec:math-wallpaper}
+
+A field is periodic in two directions, and its symmetry is one of the
+seventeen wallpaper groups. On a square lattice only those with rotations
+of order 1, 2 and 4 can be woven exactly; \fnref{wallpaper} folds the
+plane for \textsf{p1}, \textsf{p2}, \textsf{pm}, \textsf{pg},
+\textsf{pmm}, \textsf{cmm}, \textsf{p4} and \textsf{p4m}. One hook in the
+fundamental cell, folded by each group:
+
+\begin{valuegrid}{4}{g}{p1,p2,pm,pg,pmm,cmm,p4,p4m}
+\DeclareLiShader{doc:wall}{
+  local u, v = wallpaper(x + 0.5, y + 0.5, 12, P.g)
+  if u > 1 and u < 5 and v > 0 and v < 2 then return 1 end
+  if u > 3 and u < 5 and v > 0 and v < 5 then return 2 end
+  return 0
+}
+\lishader[tile-size=2.6cm, palette=earth,
+  shader-parameters={g="\V"}]{doc:wall}
+\end{valuegrid}
+
+The \shader{field:lozenges} field places nested lozenges at the points of
+the centred square lattice
+$16\mathbb{Z}^2\cup\bigl(16\mathbb{Z}^2+(8,8)\bigr)$, each the Voronoi
+cell of its centre in the $L^1$ metric; the two sublattices take
+different colours, and the result has the full symmetry of the square,
+\textsf{p4m}. The \shader{field:frets} field takes each stitch to its
+nearest corner $c\in28\mathbb{Z}^2$, turns $p-c$ back into the first
+quadrant by quarter turns, and draws a spiral there; four spirals turn
+about every corner, a pinwheel of group \textsf{p4}.
+
+%% --------------------------------------------------------------------
+\section{Warp ikat: a displacement along the warp}\label{sec:math-ikat}
+
+In warp ikat the warp threads are bound and dyed before weaving, and on
+the loom each thread slips a little along its length, so the edges of the
+dyed shapes feather. If $c_0$ is the intended design, the woven design is
+\[
+  c(x,y)=c_0\bigl(x,\;y+\delta(x)\bigr),\qquad
+  \delta(x)\in\{-1,0,1\},
+\]
+with an independent random slip $\delta$ for each warp thread $x$. This
+is a domain warp, as in~\cite{iq-sdf}, restricted to the direction of the
+warp. In the \band{ikat} band $c_0$ is a set of chevrons, the level sets
+of $|\operatorname{rep}(x,16)|+y$ (group \textsf{p1m1}), and $\delta=\pm1$
+with probability $0.22$ each (\key{slip-probability}); in the
+\shader{field:ikat} field $c_0$ is a lattice of diamonds of group
+\textsf{pmm}. The slip of an end is the same in every band and field it
+crosses, as on a real warp (\fnref{slip}), and a shader declared with the
+layer \val{warp} dyes the warp ends rather than weaving floats.
+
+\begin{codeexample}[wide]
+\DeclareLiShader[warp]{band:arrows}{
+  local yy = y + slip(i, j)
+  local d = abs(rep(x, 20)) + yy
+  if abs(yy) > 6 or mod(d, 6) > 2 then return 0 end
+  return 1 + mod(cell(x, 20), 2)
+}
+\DeclareLiBand[ikat arrows]{ikatarrows}{\LiShade{band:arrows}}
+\liband[seed=7, palette=indigo, fit-width=\linewidth]{ikatarrows}
+\end{codeexample}
+
+%% --------------------------------------------------------------------
+\section{Stones: Voronoi cells}\label{sec:math-voronoi}
+
+\modebadge{\experimentalbadge}
+The \band{pebbles} band and the \shader{field:pebbles} field place one
+jittered point $s_m$ in each cell of a square grid and colour each stitch
+by its nearest point (\fnref{voronoi}). With $d_1$ and $d_2$ the
+distances to the nearest and the second nearest point, the stitch is
+mortar (ground) where $d_2-d_1<w$, and its stone is identified by the
+nearest point. In the $L^1$ metric the cells have straight edges at
+$0^\circ$, $45^\circ$ and $90^\circ$ only, as a weaver would draw them; in
+the $L^2$ metric their edges take every direction.
+
+\begin{codeexample}[]
+\DeclareLiShader{doc:stones}{
+  local d1, d2, id = voronoi(x, y, 9, P.m, 3)
+  if d2 - d1 < 1.5 then return 0 end
+  return 1 + mod(id, 4)
+}
+\lishader[tile-size=2.4cm, palette=sea,
+  shader-parameters={m="l1"}]{doc:stones}
+\lishader[tile-size=2.4cm, palette=sea,
+  shader-parameters={m="l2"}]{doc:stones}
+\end{codeexample}
+
+%% --------------------------------------------------------------------
+\section{Shapes by signed distance}\label{sec:math-sdf}
+
+\modebadge{\experimentalbadge}
+Any shape $S$ can be woven from its signed distance $d_S$, negative
+inside: a stitch belongs to the filled shape when $d_S(i,j)\le0$ and to
+its outline, one stitch wide, when $|d_S(i,j)|\le\tfrac12$. Shapes are
+combined with $\min(d_1,d_2)$ (union), $\max(d_1,d_2)$ (intersection) and
+$\max(d_1,-d_2)$ (subtraction), rounded with $d-r$ and hollowed with
+$|d|-w$ (the onion of~\cite{iq-sdf}). The functions \fnref{sdCircle},
+\fnref{sdBox}, \fnref{sdDiamond}, \fnref{sdSegment}, \fnref{sdTriangle}
+and \fnref{sdRing} follow~\cite{iq-sdf}; Section~\ref{sec:shaderlib}
+shows them combined.
+
+%% --------------------------------------------------------------------
+\section{Figures from physics}\label{sec:math-physics}
+
+\modebadge{\experimentalbadge}
+\paragraph{The Fresnel zone plate.} A flat lens of concentric zones whose
+radii are $r_n=\sqrt{n\lambda f}$ for focal length $f$ and wavelength
+$\lambda$ (when $f\gg n\lambda$). Every zone has the same area
+$\pi\lambda f$, and light through alternate zones arrives at the focus in
+phase. The figure \fig{zoneplate} opens the zones with even
+$n=\lfloor 10\,r^2/R^2\rfloor$ inside the radius $R=r_{10}$.
+
+\paragraph{The sunflower.} Vogel's model~\cite{vogel} of a seed head
+places seed $n$ at
+\[
+  \theta_n=n\,\varphi_g,\qquad r_n=c\sqrt{n},\qquad
+  \varphi_g=2\pi\Bigl(1-\frac{1}{\phi}\Bigr)\approx137.508^\circ ,
+\]
+with $\phi$ the golden ratio. The nearest neighbours of seed $n$ are the
+seeds $n\pm F_k$ for Fibonacci numbers $F_k$, which line up in families
+of $8$, $13$, $21$ and $34$ spirals. In the figure \fig{sunflower} every
+stitch takes the colour of its nearest seed, and seed $n$ is given the
+number $13n \bmod 21$ of its spiral: since $13^2=169\equiv1\pmod{21}$,
+the neighbouring seeds $n$ and $n+13$ receive consecutive numbers, so the
+21 spirals are numbered in order round the head and coloured in three
+threads in turn.
+
+\paragraph{The beam of an array.} The figure \fig{beam} is the radiation
+pattern of $N=8$ elements spaced $d=\lambda/2$ apart, with a progressive
+phase $\beta$ that steers the beam to $\theta_0=60^\circ$:
+\[
+  \mathrm{AF}(\theta)=\left|\frac{\sin(N\psi/2)}{N\sin(\psi/2)}\right|,
+  \qquad \psi=kd\cos\theta+\beta=\pi(\cos\theta-\cos\theta_0).
+\]
+It is woven in polar form on a scale of 30\,dB,
+$\rho(\theta)=R\,\max\bigl(0,\,1+20\log_{10}\mathrm{AF}(\theta)/30\bigr)$,
+with the main beam in one thread and the side lobes in another. A linear
+array is symmetric about its axis, so the main beam is the cone
+$\cos\theta=\cos\theta_0$, which meets the plane of the figure twice.
+
+\paragraph{Interference.} The \shader{field:interference} field adds two
+waves from coherent sources $28$ stitches apart, of wavelength
+$\lambda=7$ stitches, and weaves the sum in five levels. By the sum to
+product formula
+\[
+  \cos kr_1+\cos kr_2
+  =2\cos\frac{k(r_1+r_2)}{2}\,\cos\frac{k(r_1-r_2)}{2},
+\]
+the pattern is a product of two families of curves: ellipses
+($r_1+r_2$ constant) and hyperbolas ($r_1-r_2$ constant), the nodal lines
+being the hyperbolas $r_1-r_2=(m+\tfrac12)\lambda$.
+
+\paragraph{Moir\'e of a twisted bilayer.} The \shader{field:moire} field
+weaves a square lattice of period $a=3$ as small crosses and colours each
+cross by its registry with a second lattice turned by $\alpha=6^\circ$:
+the distance from the nearest site of the turned lattice. The registry
+beats with the superlattice period
+\[
+  L=\frac{a}{2\sin(\alpha/2)}\approx28.7\ \text{stitches},
+\]
+in step at the centres of the disks and out of step at the stars, as in
+twisted bilayer graphene.
+
+\begin{gallery}{5}
+\gitem{fig:zoneplate}{\lishader[tile-size=2.6cm, palette=madder, seed=2]{fig:zoneplate}}
+\gitem{fig:sunflower}{\lishader[tile-size=2.6cm, palette=madder, seed=2]{fig:sunflower}}
+\gitem{fig:beam}{\lishader[tile-size=2.6cm, palette=madder, seed=2]{fig:beam}}
+\gitem{field:interference}{\lishader[tile-size=2.6cm, palette=dusk]{field:interference}}
+\gitem{field:moire}{\lishader[tile-size=2.6cm, palette=traditional]{field:moire}}
+\end{gallery}
+
+\paragraph{Modulation.} The \band{am} and \band{fm} bands weave
+\[
+  s_{\text{AM}}(t)=\bigl[1+\mu\cos\omega_m t\bigr]\cos\omega_c t,\qquad
+  s_{\text{FM}}(t)=\cos\bigl(\omega_c t+\beta\sin\omega_m t\bigr),
+\]
+with $t$ counted in stitches along the band. The \fig{bessel} figure shows
+the spectrum of FM at $\beta=2.405$, the first zero of $J_0$, where the
+carrier vanishes.
+
+%% --------------------------------------------------------------------
+\section{Light: a path-traced relief}\label{sec:math-light}
+
+With \keyv{relief}{true} the pattern stitches are floats of height $h$
+(\key{relief-height}) above the ground, and the light on the cloth is
+estimated as in a simple path tracer~\cite{iq-pt}. For a point $x$ of a
+ground stitch near a float,
+\[
+  B(x)=\frac{k_d\sin\varepsilon\;V_{\text{sun}}(x)+k_a\,V_{\text{sky}}(x)}
+            {k_d\sin\varepsilon+k_a},\qquad k_d=0.65,\ k_a=0.35,
+\]
+where $\varepsilon$ is \key{light-elevation}. $V_{\text{sun}}$ is the
+fraction of shadow rays, towards a sun jittered by $\pm6^\circ$ about
+\key{light-angle} and $\varepsilon$, that escape the height field; it
+gives soft shadows. $V_{\text{sky}}$ is the fraction of rays in
+cosine-weighted directions,
+\[
+  \omega=(\cos\phi\sin\vartheta,\ \sin\phi\sin\vartheta,\ \cos\vartheta),
+  \qquad \sin\vartheta=\sqrt{u},\quad \phi=2\pi v,
+\]
+with $u,v$ uniform on $[0,1)$, that escape. Since these directions have
+the density $\cos\vartheta/\pi$, the plain average of the visibilities
+estimates the cosine-weighted ambient occlusion. Each ray is marched over
+the height field in steps of $0.12$ stitch. With $N$ samples per stitch
+(\key{relief-samples}) the error falls as $1/\sqrt N$; the ground is
+darkened by the factor $1-\text{depth}\,(1-B)$, in steps of $1/12$ (of
+$1/6$ for lean threads). The floats are lit by their side walls: an edge
+with outward normal $\mathbf n$ that borders the ground is lightened when
+$\mathbf n\cdot\mathbf l>0.25$ and darkened when
+$\mathbf n\cdot\mathbf l<-0.25$, with $\mathbf l$ the horizontal
+direction of the light.
+
+%% --------------------------------------------------------------------
+\section{Colour: cosine palettes}\label{sec:math-colour}
+
+\modebadge{\experimentalbadge}
+A cosine palette~\cite{iq-palettes} is the curve
+\[
+  \mathbf c(t)=\mathbf a+\mathbf b\cos\bigl(2\pi(\mathbf c\,t+\mathbf d)\bigr)
+\]
+in colour space, applied to red, green and blue separately, and
+\cs{DeclareLiCosinePalette} takes its threads at $t=k/n$. The palette
+\pal{rainbow} uses $\mathbf a=(0.55,0.55,0.55)$, $\mathbf b=(0.4,0.4,0.4)$,
+$\mathbf c=(1,1,1)$ and $\mathbf d=(0,0.33,0.67)$, a softened version of
+the first example of Quilez; \pal{dusk} uses his
+$\mathbf a=(0.8,0.5,0.4)$, $\mathbf b=(0.2,0.4,0.2)$, $\mathbf c=(2,1,1)$,
+$\mathbf d=(0,0.25,0.25)$.
+
+\begin{codeexample}[wide]
+\librocade[seed=16, palette=dusk, centre=field, field=moire,
+  bands=nested, separator=stripes, fit-width=0.49\linewidth]\hfill
+\librocade[seed=33, palette=rainbow, nano-figures, separator=stripes,
+  figure-sequence={patchgrid, sunflower, srrgrid, zoneplate},
+  fit-width=0.49\linewidth]
+\end{codeexample}

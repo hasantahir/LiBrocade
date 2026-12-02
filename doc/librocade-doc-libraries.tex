@@ -1,0 +1,788 @@
+% librocade-doc-libraries.tex: chapter 5 of the manual.
+%% ====================================================================
+\chapter{Libraries and Motifs}\label{ch:libraries}
+
+This chapter shows every figure, band and field of the package: first
+those of the core, then those of each library. The figures are shown at
+the same size, each with the seed 2 and the default palette unless stated
+otherwise; their colours follow the seed and the palette
+(Section~\ref{sec:colours}). Every library is loaded with the package by
+default, and \cs{uselibrocadelibrary} loads them one by one
+(Section~\ref{sec:tikz}).
+
+The motifs are of the kinds of Section~\ref{sec:modes}, in that order:
+the motifs of the core and of the library \lib{heritage} are heritage
+references, interpretations of documented Li textiles whose sources are
+given in Appendix~\ref{app:provenance}; the libraries \lib{shaders},
+\lib{comms}, \lib{computing}, \lib{nano}, \lib{courses} and \lib{kids}
+are experimental, motifs of the authors' own invention in the idiom of Li
+brocade, which carry no traditional meaning.
+
+%% --------------------------------------------------------------------
+\section{The motifs of the core}\label{sec:core-motifs}
+
+\subsection{Traditional figures}
+
+\modebadge{\heritagebadge}
+The core holds eighteen figures after Li weaving: the figures of people
+and animals of the old skirts, and the freer forms with circles, spirals
+and roads that weavers add. They form the initial \key{figure-pool}.
+
+\begin{gallery}{6}
+\gitem{\fig{human}}{\lifigure[seed=2, fit-height=2.1cm]{human}}
+\gitem{\fig{crab}}{\lifigure[seed=2, fit-height=2.1cm]{crab}}
+\gitem{\fig{frog}}{\lifigure[seed=2, fit-height=2.1cm]{frog}}
+\gitem{\fig{fish}}{\lifigure[seed=2, fit-height=2.1cm]{fish}}
+\gitem{\fig{turtle}}{\lifigure[seed=2, fit-height=2.1cm]{turtle}}
+\gitem{\fig{deer}}{\lifigure[seed=2, fit-height=2.1cm]{deer}}
+\gitem{\fig{bird}}{\lifigure[seed=2, fit-height=2.1cm]{bird}}
+\gitem{\fig{ox}}{\lifigure[seed=2, fit-height=2.1cm]{ox}}
+\gitem{\fig{banyan}}{\lifigure[seed=2, fit-height=2.1cm]{banyan}}
+\gitem{\fig{ancestors}}{\lifigure[seed=2, fit-height=2.1cm]{ancestors}}
+\gitem{\fig{lizard}}{\lifigure[seed=2, fit-height=2.1cm]{lizard}}
+\gitem{\fig{butterfly}}{\lifigure[seed=2, fit-height=2.1cm]{butterfly}}
+\gitem{\fig{pine}}{\lifigure[seed=2, fit-height=2.1cm]{pine}}
+\gitem{\fig{spiralfrog}}{\lifigure[seed=2, fit-height=2.1cm]{spiralfrog}}
+\gitem{\fig{twindiamond}}{\lifigure[seed=2, fit-height=2.1cm]{twindiamond}}
+\gitem{\fig{sun}}{\lifigure[seed=2, fit-height=2.1cm]{sun}}
+\gitem{\fig{moon}}{\lifigure[seed=2, fit-height=2.1cm]{moon}}
+\gitem{\fig{roads}}{\lifigure[seed=2, fit-height=2.1cm]{roads}}
+\end{gallery}
+
+\begin{description}[font=\normalfont\ttfamily, itemsep=0.1ex]
+  \item[human] the Great Strength God, the hero of Li legend who shot down
+    the extra suns, arms raised;
+  \item[crab, frog, turtle, lizard, butterfly, bird] animals of the old
+    skirts, their bodies filled stitch by stitch in two colours;
+  \item[fish] a pair of fish;
+  \item[deer] a deer looking back;
+  \item[ox] the head of an ox with its horns;
+  \item[banyan] the banyan tree with its aerial roots;
+  \item[ancestors] a row of figures holding hands;
+  \item[pine, spiralfrog, twindiamond, sun, moon, roads] freer forms with
+    circles, spirals and roads.
+\end{description}
+
+\subsection{Traditional bands}
+
+\modebadge{\heritagebadge}
+The five traditional bands form the initial \key{band-pool}. Each is a
+counted pattern of 15 rows, repeated along the band.
+
+\begin{tcolorbox}[lidoc out, halign=left]
+\small
+\band{wave}: three zigzag strands with diamonds\par
+\liband[seed=2, fit-width=\linewidth]{wave}\par\medskip
+\band{lattice}: open diamonds and stepped wedges\par
+\liband[seed=2, fit-width=\linewidth]{lattice}\par\medskip
+\band{road}: a road with square spirals, the running key\par
+\liband[seed=2, fit-width=\linewidth]{road}\par\medskip
+\band{mountain}: mountains and their reflections\par
+\liband[seed=2, fit-width=\linewidth]{mountain}\par\medskip
+\band{frogs}: a row of frogs, upright and upside down\par
+\liband[seed=2, fit-width=\linewidth]{frogs}
+\end{tcolorbox}
+
+\subsection{Medallions, chains and borders}
+
+\modebadge{\heritagebadge}
+The core also weaves the lozenge medallions of \keyv{centre}{medallions},
+the diamond chains of \key{chain-rows}, the teeth of \key{pane-edge}, the
+borders and dividers (\key{border}), the separators (\key{separator}),
+the selvedges and the fringe. They are shown with their keys in
+Chapter~\ref{ch:reference} and together in the catalogue
+(Chapter~\ref{ch:libraries}). The messages and codes that may be woven
+into the borders (Section~\ref{sec:encoded}) are experimental.
+
+%% --------------------------------------------------------------------
+\section{Li cloths of today}\label{sec:lib-heritage}
+
+\modebadge{\heritagebadge}
+\begin{libdef}{heritage}
+Figures, bands and fields after photographs of Li cloths woven
+today~\cite{hainanyouli}: skirt panels, belts and scarves in indigo, dark
+green and night blue; black cloths in strong reds, magentas and acrylic
+colours; lattice cloths in indigo on white and gold on red; and cloths of
+warp stripes. The library loads \lib{shaders}. Its colour schemes are the
+twelve palettes of the core from \pal{olive} to \pal{terracotta}
+(Section~\ref{sec:colours}), and its twined heading cord is
+\keyv{border}{braid}.
+\end{libdef}
+
+The cloths repeat a small number of figures, often in facing pairs about a
+central motif, which \key{mirror} reproduces: a figure on the right of a
+mirrored panel faces left. The figures below are each shown in the palette
+of the cloth they come from.
+
+\begin{gallery}{5}
+\gitem{\fig{goat}}{\lifigure[seed=3, palette=cobalt, fit-height=2.4cm]{goat}}
+\gitem{\fig{elk}}{\lifigure[seed=3, palette=gilt, fit-height=2.4cm]{elk}}
+\gitem{\fig{peacock}}{\lifigure[seed=3, palette=gilt, fit-height=2.4cm]{peacock}}
+\gitem{\fig{duck}}{\lifigure[seed=3, palette=jade, fit-height=2.4cm]{duck}}
+\gitem{\fig{kingfisher}}{\lifigure[seed=3, palette=gilt, fit-height=2.4cm]{kingfisher}}
+\gitem{\fig{hill}}{\lifigure[seed=3, palette=gilt, fit-height=2.4cm]{hill}}
+\gitem{\fig{star}}{\lifigure[seed=3, palette=orchid, fit-height=2.4cm]{star}}
+\gitem{\fig{saltire}}{\lifigure[seed=3, palette=ember, fit-height=2.4cm]{saltire}}
+\gitem{\fig{sapling}}{\lifigure[seed=3, palette=gilt, fit-height=2.4cm]{sapling}}
+\end{gallery}
+
+\begin{description}[font=\normalfont\ttfamily, itemsep=0.1ex]
+  \item[goat] a long-horned goat: a solid body on four legs, the neck
+    rising to a head with a lowered muzzle, and two horns swept back over
+    the neck, as on an indigo skirt panel;
+  \item[elk] a walking deer with its antlers raised in an X above the
+    head and its body chequered in two colours, as in the rows of a
+    night-blue panel;
+  \item[peacock] a fan-tailed bird with a lozenge head, a crest and a
+    chequered body, its tail of long feathers raised behind;
+  \item[duck] the duck of a jade-green belt: a boat-shaped chequered body,
+    a crested head with a broad beak, a raised tail and webbed feet;
+  \item[kingfisher] a small bird with a body of two colours, a long
+    straight beak and a short tail, among flowers;
+  \item[hill] the stepped hill, or house, between facing birds: nested
+    triangles in turn of colour above a row of teeth and a row of beads;
+  \item[star] the eight-pointed star of the lattice cloths and the black
+    cloths in magenta and turquoise;
+  \item[saltire] the stepped X cross of the black cloths in red and
+    yellow, with a hollow lozenge at the crossing;
+  \item[sapling] the small branching trees beside the birds of a
+    night-blue panel.
+\end{description}
+
+\begin{tcolorbox}[lidoc out, halign=left]
+\small
+\band{diamondchain}: linked lozenges with inner lozenges and beads, after
+a jade-green belt\par
+\liband[seed=2, palette=jade, fit-width=\linewidth]{diamondchain}\par\medskip
+\band{crosses}: thick crosses and small lozenges in a chain of hexagons,
+after an indigo skirt\par
+\liband[seed=2, palette=cobalt, fit-width=\linewidth]{crosses}\par\medskip
+\band{zigzag}: two parallel zigzags with beads in the bays\par
+\liband[seed=2, palette=gilt, fit-width=\linewidth]{zigzag}\par\medskip
+\band{flowers}: small cross-shaped flowers between rows of beads\par
+\liband[seed=2, palette=jade, fit-width=\linewidth]{flowers}\par\medskip
+\band{chevrons}: three stacked zigzags in three colours, after a teal
+scarf\par
+\liband[seed=2, palette=peacock, fit-width=\linewidth]{chevrons}
+\end{tcolorbox}
+
+The three fields, \shader{field:diamonds}, \shader{field:crosses} and
+\shader{field:stripes}, are shown with the key \key{field}
+(Section~\ref{sec:shapes}).
+\begin{itemize}
+  \item \val{diamonds}, after the lattice cloths in indigo on white and
+    gold on red: a centred lattice of lozenge cells, the Voronoi cells of
+    the $L^1$ metric, each bounded by a double line, with a key fret of
+    alternate bars between two rings, an inner ring and an eight-pointed
+    star at the centre. The fret is folded into one quarter of the cell by
+    quarter turns, so that its bars run square to the sides of the
+    lozenge. On the cloths the cells carry the wan symbol
+    ({\cjkfont 卍}); the field places the eight-pointed star of the same
+    cloths there instead, since the symbol is widely misread outside East
+    Asia. It can be added as a figure of one's own.
+  \item \val{crosses}, after the black cloths: columns of nested lozenges
+    along the warp, and thick X crosses between the columns where the
+    lozenges meet.
+  \item \val{stripes}, after the striped cotton and terracotta cloths:
+    warp stripes of one and two ends, a stripe with a zigzag picked up in
+    the warp and a stripe of small lozenges, repeated every 36 ends. It is
+    a shader of the layer \val{warp}, so every stripe is dyed into the
+    warp ends, flush with the ground, as in warp-faced cloth.
+\end{itemize}
+
+\begin{keydef}{heritage-figures}{}{a style of the library \lib{heritage}}
+Sets \key{figure-pool} to the nine figures above.
+\end{keydef}
+
+\begin{keydef}{heritage-bands}{}{a style of the library \lib{heritage}}
+Sets \key{band-pool} to the five bands above.
+
+\begin{codeexample}[]
+\librocade[seed=21, palette=cobalt,
+  heritage-figures, heritage-bands,
+  mirror, border=braid, assembly=single,
+  fit-width=\linewidth]
+\end{codeexample}
+\end{keydef}
+
+Chapter~\ref{ch:loom} shows designs that follow each photograph.
+
+\subsection{Structures and dialects}\label{sec:structures}
+
+\modebadge{\studybadge\ \heritagebadge}
+The patterns of Li textiles distinguish the five dialect groups of the Li,
+the Ha, Qi, Run, Meifu and Sai~\cite{unesco,ihchina}, and so do the techniques
+that make them. The national listing of the traditional Li textile
+techniques names warp ikat, double-face embroidery and single-face
+weaving with a supplementary weft~\cite{unesco,ihchina}: warp ikat, tied
+and dyed in the warp before weaving, above all in the Meifu dialect area,
+and double-face embroidery above all among the Run of Baisha, on the
+upper garments of women~\cite{ihchina}. The library gives each technique
+as a structural preset: it sets how the cloth is made, its ground, floats
+and stitches, and leaves its motifs and colours to the other keys. The
+presets are simplifications within the model of the loom
+(Section~\ref{sec:model-limits}), not reconstructions of the techniques,
+which differ in practice from weaver to weaver and from place to place.
+
+\begin{keydef}{structure}{\meta{structure}}{a key of the library \lib{heritage}}
+One of:
+\begin{values}
+  \item[\val{backstrap brocade}] the single-face brocade of the backstrap
+    loom: \keyv{loom-model}{physical}, \keyv{technique}{brocade}, a
+    warp-faced ground with \keyv{warp-aspect}{0.78} (within the range of
+    0.75 to 0.80 of a backstrap cloth beaten firmly, in which the ends
+    lie closer than the picks), floats of supplementary weft along the
+    picks, bound in twill every 5 stitches;
+  \item[\val{warp ikat}] the same ground, with the pane a field of warp
+    ikat (\keyv{field}{field:ikat}): the pattern is dyed into the ground
+    warp, flush with it;
+  \item[\val{double-face embroidery}] \keyv{technique}{embroidery} with
+    stitches of up to 3, on a ground with \keyv{warp-aspect}{1}, since the
+    stitches are counted on a square grid; the back is the face mirrored
+    (Section~\ref{sec:ref-back}).
+\end{values}
+\end{keydef}
+
+\begin{keydef}{dialect}{\choices{ha|qi|sai|meifu|run}}{a key of the
+  library \lib{heritage}}
+The structure associated with a dialect group: \val{ha}, \val{qi} and
+\val{sai} give \val{backstrap brocade}, \val{meifu} gives \val{warp ikat}
+and \val{run} gives \val{double-face embroidery}. The presets carry
+structure only. The Ha, Qi and Sai share the structure of the backstrap
+loom and differ in motifs, colours and the cut of garments, which these
+presets do not attempt to reproduce.
+
+\begin{valuegrid}{3}{dialect}{ha,meifu,run}
+\librocade[seed=21, dialect=\V, palette=cobalt, figures=3,
+  heritage composition,
+  width=6cm, height=6.4cm, fit-width=\linewidth]
+\end{valuegrid}
+\end{keydef}
+
+\paragraph{Composition.} The structural presets set how a cloth is made,
+not how it is composed. The style \texttt{heritage composition} composes
+a panel symmetrically from top to bottom and from left to right, with the
+figures upright (\keyv{symmetry}{both}, \keyv{top-bottom}{structural};
+Section~\ref{sec:symmetry}), the principle of the artisan guidance
+recorded in Appendix~\ref{app:provenance}. Until the artisans have approved
+the result it is a separate style, to be combined with the presets; it is
+intended to become their default.
+
+\paragraph{Warp ikat lies flush.} A shader of the layer \val{warp}, such as
+\shader{field:ikat}, \shader{band:ikat} or \shader{field:stripes}, dyes its
+stitches into the ground warp instead of weaving them as floats
+(Section~\ref{sec:warp}). The dyed stitches have no height: they cast no
+shadow and receive none of the relief, while floats of supplementary weft
+stand above the ground. The two bands below are lit alike.
+
+\begin{codeexample}[wide]
+\liband[seed=3, relief-depth=0.9, palette=indigo,
+  fit-width=0.49\linewidth]{ikat}\hfill
+\liband[seed=3, relief-depth=0.9, palette=indigo,
+  fit-width=0.49\linewidth]{mountain}
+\end{codeexample}
+
+%% --------------------------------------------------------------------
+\section{Communications}\label{sec:lib-comms}
+
+\modebadge{\experimentalbadge}
+\begin{libdef}{comms}
+The bands \band{am} and \band{fm}, twelve figures of communications and
+the style \styleref{comms-figures}. The library loads \lib{shaders}.
+\end{libdef}
+
+\begin{tcolorbox}[lidoc out, halign=left]
+\small
+\band{am}: amplitude modulation, a triangle carrier whose peaks touch the
+envelope $1+\mu\cos\omega_m t$\par
+\liband[seed=2, fit-width=\linewidth]{am}\par\medskip
+\band{fm}: frequency modulation, a carrier whose period follows the
+message\par
+\liband[seed=2, fit-width=\linewidth]{fm}
+\end{tcolorbox}
+
+\begin{gallery}{6}
+\gitem{\fig{spectrum}}{\lifigure[seed=2, fit-height=2.1cm]{spectrum}}
+\gitem{\fig{bessel}}{\lifigure[seed=2, fit-height=2.1cm]{bessel}}
+\gitem{\fig{aircraft}}{\lifigure[seed=2, fit-height=2.1cm]{aircraft}}
+\gitem{\fig{mast}}{\lifigure[seed=2, fit-height=2.1cm]{mast}}
+\gitem{\fig{qpsk}}{\lifigure[seed=2, fit-height=2.1cm]{qpsk}}
+\gitem{\fig{qam16}}{\lifigure[seed=2, fit-height=2.1cm]{qam16}}
+\gitem{\fig{eye}}{\lifigure[seed=2, fit-height=2.1cm]{eye}}
+\gitem{\fig{yagi}}{\lifigure[seed=2, fit-height=2.1cm]{yagi}}
+\gitem{\fig{dish}}{\lifigure[seed=2, fit-height=2.1cm]{dish}}
+\gitem{\fig{smith}}{\lifigure[seed=2, fit-height=2.1cm]{smith}}
+\gitem{\fig{phasor}}{\lifigure[seed=2, fit-height=2.1cm]{phasor}}
+\gitem{\fig{satellite}}{\lifigure[seed=2, fit-height=2.1cm]{satellite}}
+\end{gallery}
+
+\begin{description}[font=\normalfont\ttfamily, itemsep=0.1ex]
+  \item[spectrum] the line spectrum of a square wave: odd harmonics $k$
+    with amplitude $1/k$, on both sides of zero frequency;
+  \item[bessel] the spectrum of FM at the first null of the carrier,
+    $\beta=2.405$: line $n$ has a height proportional to $|J_n(\beta)|$, so
+    the carrier (an open lozenge) vanishes while the first two pairs of
+    sidebands dominate;
+  \item[aircraft] an aircraft of the AM airband, seen from above;
+  \item[mast] a lattice transmitter tower radiating wavefronts to both
+    sides;
+  \item[qpsk] four symbols at $45^\circ$ on a ring of constant envelope,
+    each with a few received samples scattered by noise;
+  \item[qam16] the $4\times4$ constellation of 16-QAM;
+  \item[eye] an eye diagram: traces between two logic levels with
+    transitions at $45^\circ$; the inner traces have a reduced swing, as
+    intersymbol interference would cause, so the opening of the eye is the
+    lozenge between them;
+  \item[yagi] a Yagi-Uda antenna: reflector, driven element and three
+    directors, beaming to the right;
+  \item[dish] a prime-focus dish facing right, its struts meeting at the
+    feed;
+  \item[smith] the Smith chart: circles of constant resistance ($r=1$,
+    3) and arcs of constant reactance ($x=\pm1$), all meeting at the open
+    circuit, with the load $z=1+j$ marked at $\Gamma=(1+2j)/5$;
+  \item[phasor] Euler's formula: a point turning on a circle and its
+    height traced against time as a sine wave;
+  \item[satellite] a satellite with its solar panels, antenna and downlink
+    waves.
+\end{description}
+
+\begin{keydef}{comms-figures}{}{a style of the library \lib{comms}}
+Sets \key{figure-pool} to the twelve figures above and the figure
+\fig{beam} of the library \lib{shaders}, thirteen in all.
+
+\begin{codeexample}[]
+\librocade[seed=8, comms-figures,
+  bands=fm, palette=navy,
+  fit-width=\linewidth]
+\end{codeexample}
+\end{keydef}
+
+%% --------------------------------------------------------------------
+\section{Computing}\label{sec:lib-computing}
+
+\modebadge{\experimentalbadge}
+\begin{libdef}{computing}
+The bands \band{memory} and \band{clock}, eleven figures of programming,
+most of them Li motifs read as programs, and the style
+\styleref{c-figures}.
+\end{libdef}
+
+\begin{tcolorbox}[lidoc out, halign=left]
+\small
+\band{memory}: the \key{code-text} as bytes in memory, one character per
+cell of eight bit stitches, ending in its terminating zero\par
+\liband[seed=2, fit-width=\linewidth]{memory}\par\medskip
+\band{clock}: the same bits as a data trace sampled on the rising edges
+of a clock\par
+\liband[seed=2, fit-width=\linewidth]{clock}
+\end{tcolorbox}
+
+\begin{gallery}{6}
+\gitem{\fig{pointer}}{\lifigure[seed=2, fit-height=2.1cm]{pointer}}
+\gitem{\fig{string}}{\lifigure[seed=2, fit-height=2.1cm]{string}}
+\gitem{\fig{linkedlist}}{\lifigure[seed=2, fit-height=2.1cm]{linkedlist}}
+\gitem{\fig{recursion}}{\lifigure[seed=2, fit-height=2.1cm]{recursion}}
+\gitem{\fig{sync}}{\lifigure[seed=2, fit-height=2.1cm]{sync}}
+\gitem{\fig{chip}}{\lifigure[seed=2, fit-height=2.1cm]{chip}}
+\gitem{\fig{led}}{\lifigure[seed=2, fit-height=2.1cm]{led}}
+\gitem{\fig{loom}}{\lifigure[seed=2, fit-height=2.1cm]{loom}}
+\gitem{\fig{house}}{\lifigure[seed=2, fit-height=2.1cm]{house}}
+\gitem{\fig{ring}}{\lifigure[seed=2, fit-height=2.1cm]{ring}}
+\gitem{\fig{spiral}}{\lifigure[seed=2, fit-height=2.1cm]{spiral}}
+\end{gallery}
+
+\begin{description}[font=\normalfont\ttfamily, itemsep=0.1ex]
+  \item[pointer] the Great Strength God draws his bow; the arrow is the
+    pointer and the sun it reaches the object it points to;
+  \item[string] beads (the characters) on a thread, entered by a needle
+    (the pointer) and ending in a knot and a tassel, the terminating zero;
+  \item[linkedlist] fish swimming back and forth as a weft does, each
+    one's next pointer reaching the tail of the next, the last leading to
+    \texttt{NULL};
+  \item[recursion] turtles all the way down: each turtle stands on a
+    larger one, as each call rests on the one that made it, down to the
+    base case;
+  \item[sync] the Li bamboo-pole dance: the dancer may step between the
+    poles only when they open on the beat, a critical section kept in time;
+  \item[chip] the Li frog as a microcontroller, its body the package with
+    pins along each side;
+  \item[led] a firefly, the living light-emitting diode;
+  \item[loom] warp threads side by side like the threads of a program,
+    the shuttle carrying the weft across them all;
+  \item[house] the Li boat-shaped house: one roof over rooms of different
+    sizes, as a structure holds fields of different types;
+  \item[ring] a ring buffer of eight cells holding five items, with the
+    reader at the oldest and the writer at the next free cell;
+  \item[spiral] a loop drawn as a Li road winding inwards, one turn for
+    each pass.
+\end{description}
+
+\begin{keydef}{c-figures}{}{a style of the library \lib{computing}}
+Sets \key{figure-pool} to the eleven figures above and the traditional
+figures \fig{banyan}, \fig{deer}, \fig{bird} and \fig{ancestors}, fifteen
+in all.
+\end{keydef}
+
+%% --------------------------------------------------------------------
+\section{Antennas, optics and nanofabrication}\label{sec:lib-nano}
+
+\modebadge{\experimentalbadge}
+\begin{libdef}{nano}
+The bands \band{fibre}, \band{crystal}, \band{metasurface} and
+\band{etch}, sixteen figures of antennas, optics, nanophotonics and
+nanofabrication (with the arrays \fig{patchgrid} and \fig{srrgrid}), and
+the style \styleref{nano-figures}. The library loads \lib{shaders}.
+\end{libdef}
+
+\begin{tcolorbox}[lidoc out, halign=left]
+\small
+\band{fibre}: rays guided along the core of an optical fibre by total
+internal reflection\par
+\liband[seed=2, fit-width=\linewidth]{fibre}\par\medskip
+\band{crystal}: a photonic crystal waveguide\par
+\liband[seed=2, fit-width=\linewidth]{crystal}\par\medskip
+\band{metasurface}: split rings, each turned a quarter turn from the
+last\par
+\liband[seed=2, fit-width=\linewidth]{metasurface}\par\medskip
+\band{etch}: etched nanopillars on a checkered substrate\par
+\liband[seed=2, fit-width=\linewidth]{etch}
+\end{tcolorbox}
+
+\begin{gallery}{6}
+\gitem{\fig{patch}}{\lifigure[seed=2, fit-height=2.1cm]{patch}}
+\gitem{\fig{patcharray}}{\lifigure[seed=2, fit-height=2.1cm]{patcharray}}
+\gitem{\fig{bowtie}}{\lifigure[seed=2, fit-height=2.1cm]{bowtie}}
+\gitem{\fig{lens}}{\lifigure[seed=2, fit-height=2.1cm]{lens}}
+\gitem{\fig{prism}}{\lifigure[seed=2, fit-height=2.1cm]{prism}}
+\gitem{\fig{metalens}}{\lifigure[seed=2, fit-height=2.1cm]{metalens}}
+\gitem{\fig{microscope}}{\lifigure[seed=2, fit-height=2.1cm]{microscope}}
+\gitem{\fig{ringres}}{\lifigure[seed=2, fit-height=2.1cm]{ringres}}
+\gitem{\fig{phc}}{\lifigure[seed=2, fit-height=2.1cm]{phc}}
+\gitem{\fig{srr}}{\lifigure[seed=2, fit-height=2.1cm]{srr}}
+\gitem{\fig{grating}}{\lifigure[seed=2, fit-height=2.1cm]{grating}}
+\gitem{\fig{wafer}}{\lifigure[seed=2, fit-height=2.1cm]{wafer}}
+\gitem{\fig{litho}}{\lifigure[seed=2, fit-height=2.1cm]{litho}}
+\gitem{\fig{ebeam}}{\lifigure[seed=2, fit-height=2.1cm]{ebeam}}
+\gitem{\fig{patchgrid}}{\lifigure[seed=2, fit-height=2.1cm]{patchgrid}}
+\gitem{\fig{srrgrid}}{\lifigure[seed=2, fit-height=2.1cm]{srrgrid}}
+\end{gallery}
+
+\begin{description}[font=\normalfont\ttfamily, itemsep=0.1ex]
+  \item[patch] an inset-fed microstrip patch antenna, its copper filled
+    stitch by stitch, with the fringing fields at its radiating edges and
+    its broadside beam;
+  \item[patcharray] four patches fed through a branching corporate network,
+    with the plane wavefront they launch;
+  \item[bowtie] a bowtie nanoantenna: two gold triangles tip to tip, the
+    light concentrated in the hot spot between them;
+  \item[lens] a ray diagram of a biconvex lens bringing parallel rays to a
+    focus;
+  \item[prism] white light fanned into colours by a prism;
+  \item[metalens] a flat lens of nanopillars, widest at the centre, bringing
+    light to a focus;
+  \item[microscope] the compound microscope as a ray diagram, from the
+    specimen through the objective and the eyepiece to the eye;
+  \item[ringres] a ring resonator beside a bus waveguide, its mode
+    circulating as beads of light, with its transmission spectrum;
+  \item[phc] a photonic crystal: a triangular lattice of holes with one
+    row left out as a waveguide;
+  \item[srr] a split-ring resonator, the unit cell of a metamaterial;
+  \item[grating] a grating coupler lifting light out of a silicon
+    waveguide into a fibre held at $45^\circ$;
+  \item[wafer] a silicon wafer with its flat, diced into dies;
+  \item[litho] photolithography: ultraviolet light through a photomask
+    exposing the resist below;
+  \item[ebeam] electron-beam lithography: an electron column focusing its
+    beam on the resist;
+  \item[patchgrid] four square patches, two by two, joined by a branching
+    feed;
+  \item[srrgrid] four square split-ring resonators, two by two.
+\end{description}
+
+\begin{keydef}{nano-figures}{}{a style of the library \lib{nano}}
+Sets \key{figure-pool} to the sixteen figures above and the three
+figures drawn by formula of the library \lib{shaders}, nineteen in all.
+\end{keydef}
+
+%% --------------------------------------------------------------------
+\section{Stitch shaders}\label{sec:lib-shaders}
+
+\modebadge{\experimentalbadge}
+\begin{libdef}{shaders}
+The shader bands \band{hui}, \band{nested}, \band{ikat} and
+\band{pebbles}, the six fields, the figures drawn by formula
+\fig{zoneplate}, \fig{sunflower} and \fig{beam}, the demonstration shader
+\shader{band:frieze}, and the styles \styleref{shader-bands} and
+\styleref{all-bands}. Every motif of this library is a stitch shader, and
+needs \LuaLaTeX; with other engines the bands fall back to \band{road},
+\band{lattice}, \band{mountain} and \band{wave}, the fields to figures,
+and the figures to vector drawings.
+\end{libdef}
+
+\begin{tcolorbox}[lidoc out, halign=left]
+\small
+\band{hui}: the running key, square spirals turned by half-turns between
+rails (shader \shader{band:hui})\par
+\liband[seed=2, fit-width=\linewidth]{hui}\par\medskip
+\band{nested}: nested lozenges, the level sets of the $L^1$ norm (shader
+\shader{band:nested})\par
+\liband[seed=2, fit-width=\linewidth]{nested}\par\medskip
+\band{ikat}: warp ikat chevrons with feathered edges, dyed into the warp
+(shader \shader{band:ikat})\par
+\liband[seed=2, fit-width=\linewidth]{ikat}\par\medskip
+\band{pebbles}: a mosaic of stones, Voronoi cells in the $L^1$ metric
+(shader \shader{band:pebbles})\par
+\liband[seed=2, fit-width=\linewidth]{pebbles}
+\end{tcolorbox}
+
+The fields are shown with the key \key{field} (Section~\ref{sec:shapes});
+their shaders are \shader{field:lozenges}, \shader{field:frets},
+\shader{field:ikat}, \shader{field:pebbles}, \shader{field:interference}
+and \shader{field:moire}. The figures drawn by formula, whose shaders are
+\shader{fig:zoneplate}, \shader{fig:sunflower} and \shader{fig:beam}:
+
+\begin{gallery}{6}
+\gitem{\fig{zoneplate}}{\lifigure[seed=2, fit-height=2.1cm]{zoneplate}}
+\gitem{\fig{sunflower}}{\lifigure[seed=2, fit-height=2.1cm]{sunflower}}
+\gitem{\fig{beam}}{\lifigure[seed=2, fit-height=2.1cm]{beam}}
+\gitem{\texttt{zoneplate}, \texttt{madder}}{\lifigure[seed=2, palette=madder, fit-height=2.1cm]{zoneplate}}
+\gitem{\texttt{sunflower}, \texttt{madder}}{\lifigure[seed=2, palette=madder, fit-height=2.1cm]{sunflower}}
+\gitem{\texttt{beam}, \texttt{madder}}{\lifigure[seed=2, palette=madder, fit-height=2.1cm]{beam}}
+\end{gallery}
+
+\begin{description}[font=\normalfont\ttfamily, itemsep=0.1ex]
+  \item[zoneplate] a Fresnel zone plate;
+  \item[sunflower] Vogel's model of the seed head of a sunflower;
+  \item[beam] the radiation pattern of a steered array of eight elements.
+\end{description}
+Their mathematics is given in Section~\ref{sec:math-physics}.
+
+The shader \shader{band:frieze} applies each of the seven frieze groups to
+one asymmetric hook; the group is chosen with
+\keyv{shader-parameters}{\{group="\meta{group}"\}}, and
+Section~\ref{sec:math-frieze} shows all seven.
+
+\begin{codeexample}[wide]
+\lishader[seed=3, swatch-width=\linewidth, swatch-height=0.9cm,
+  shader-parameters={group="p2mg"}]{band:frieze}
+\end{codeexample}
+
+\begin{keydef}{shader-bands}{}{a style of the library \lib{shaders}}
+Sets \key{band-pool} to the four shader bands.
+\end{keydef}
+
+\begin{keydef}{all-bands}{}{a style of the library \lib{shaders}}
+Sets \key{band-pool} to the five traditional bands and the four shader
+bands.
+\end{keydef}
+
+%% --------------------------------------------------------------------
+\section{Course presets}\label{sec:lib-courses}
+
+\modebadge{\experimentalbadge}
+\begin{libdef}{courses}
+Styles for the cover slides of three courses. The library loads
+\lib{comms}, \lib{computing}, \lib{nano} and \lib{shaders}.
+\end{libdef}
+
+\begin{keydef}{comms-course}{}{a style of the library \lib{courses}}
+For \emph{Communication Principles and Systems} (UESTC 3018): the bands
+\band{am} and \band{fm}, arrows between the figures
+(\keyv{separator}{arrows}), the message \texttt{UESTC 3018} woven into the
+borders and, with \keyv{fringe-coding}{pam4}, into the fringe, and the
+figure sequence \fig{mast}, \fig{aircraft}, \fig{dish}, \fig{qpsk}.
+\end{keydef}
+
+\begin{keydef}{c-course}{}{a style of the library \lib{courses}}
+For an introductory course of programming in C (UESTC 1005): the bands
+\band{memory} and \band{clock}, arrows, the message \texttt{UESTC 1005}
+in the borders and the fringe (PAM-4), and the figure sequence
+\fig{pointer}, \fig{string}, \fig{linkedlist}, \fig{chip}.
+\end{keydef}
+
+\begin{keydef}{nanophotonics}{}{a style of the library \lib{courses}}
+For a course on nanophotonics: the style \styleref{nano-figures}, the
+bands \band{etch} and \band{fibre}, arrows, a PAM-4 fringe, and the figure
+sequence \fig{patch}, \fig{lens}, \fig{ringres}, \fig{wafer}.
+
+\begin{codeexample}[wide]
+\librocade[seed=3018, comms-course, fit-width=0.49\linewidth]\hfill
+\librocade[seed=1005, c-course, palette=pcb, fit-width=0.49\linewidth]
+
+\medskip
+\librocade[seed=2019, nanophotonics, palette=dusk, fit-width=0.49\linewidth]
+\end{codeexample}
+\end{keydef}
+
+%% --------------------------------------------------------------------
+\section{For children: dinosaurs, pets and figurines}\label{sec:lib-kids}
+
+\modebadge{\experimentalbadge}
+\begin{libdef}{kids}
+Twenty-one figures for children: eight dinosaurs, the eight pets most
+often kept in Chinese homes and five child figurines; the bands
+\band{dinoprints}, \band{pawprints} and \band{paperdolls}; the palettes
+\pal{crayon} and \pal{candy}; and the styles \styleref{dino-figures},
+\styleref{pet-figures}, \styleref{child-figures},
+\styleref{kids-figures}, \styleref{kids-bands} and \styleref{kids-panel}.
+\end{libdef}
+
+The figures follow the rules of every other figure of the package: they
+are counted on the stitch grid, their lines are one stitch wide, their
+bodies are solid or filled in two colours, and they face right, so that
+in a mirrored panel the figures on the right turn to face them. They are
+the authors' own designs, made for classrooms, teaching materials and
+children's books, and they carry no traditional meaning. They are shown
+here in the palette \pal{crayon}.
+
+\subsection{Dinosaurs}
+
+\begin{gallery}{6}
+\gitem{\fig{trex}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{trex}}
+\gitem{\fig{triceratops}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{triceratops}}
+\gitem{\fig{stegosaurus}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{stegosaurus}}
+\gitem{\fig{brachiosaurus}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{brachiosaurus}}
+\gitem{\fig{pteranodon}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{pteranodon}}
+\gitem{\fig{ankylosaurus}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{ankylosaurus}}
+\gitem{\fig{raptor}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{raptor}}
+\gitem{\fig{dinoegg}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{dinoegg}}
+\end{gallery}
+
+\begin{description}[font=\normalfont\ttfamily, itemsep=0.1ex]
+  \item[trex] a \emph{Tyrannosaurus rex}: a big head with open jaws and
+    teeth, tiny arms, two strong legs and a thick tail;
+  \item[triceratops] a broad frill behind the head, three horns and a
+    beak, on four stumpy legs;
+  \item[stegosaurus] an arched back with a row of plates in two colours,
+    a small low head and a spiked tail;
+  \item[brachiosaurus] a long neck raised high, a small head and a
+    spotted body on four pillar legs;
+  \item[pteranodon] the flying reptile of the same age, its wings
+    spread, with a long beak and a crest;
+  \item[ankylosaurus] a low armoured body studded in the second colour,
+    with spikes along its side and a club at the end of its tail;
+  \item[raptor] a quick two-legged hunter with a long straight tail,
+    small clawed arms and stripes along its back;
+  \item[dinoegg] a baby dinosaur hatching, its head out of a spotted egg
+    with a zigzag crack and a cap of shell on its head.
+\end{description}
+
+\subsection{Pets}
+
+\begin{gallery}{6}
+\gitem{\fig{cat}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{cat}}
+\gitem{\fig{kitten}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{kitten}}
+\gitem{\fig{dog}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{dog}}
+\gitem{\fig{puppy}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{puppy}}
+\gitem{\fig{rabbit}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{rabbit}}
+\gitem{\fig{goldfish}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{goldfish}}
+\gitem{\fig{hamster}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{hamster}}
+\gitem{\fig{budgie}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{budgie}}
+\end{gallery}
+
+\begin{description}[font=\normalfont\ttfamily, itemsep=0.1ex]
+  \item[cat] a cat sitting, seen from the front, with pointed ears,
+    whiskers, a striped chest and its tail curled to one side;
+  \item[kitten] a kitten in profile, its tail up, reaching for a ball of
+    yarn;
+  \item[dog] a dog standing in profile with a floppy ear, a collar with a
+    tag and patches on its back;
+  \item[puppy] a puppy sitting in profile, with a big head, a floppy ear
+    and its tongue out;
+  \item[rabbit] a rabbit sitting in profile, its long ears raised, with a
+    round tail and a big hind foot;
+  \item[goldfish] a fantail goldfish: a round scaled body, a big eye, a
+    double tail with flowing fins, and bubbles rising;
+  \item[hamster] a round hamster with a small ear, a pale belly and
+    cheek, and whiskers, holding a sunflower seed;
+  \item[budgie] a budgerigar on its perch, with a barred head and wing, a
+    hooked beak and a long tail.
+\end{description}
+
+\subsection{Children}
+
+\begin{gallery}{5}
+\gitem{\fig{child}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{child}}
+\gitem{\fig{girl}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{girl}}
+\gitem{\fig{friends}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{friends}}
+\gitem{\fig{kite}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{kite}}
+\gitem{\fig{balloon}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{balloon}}
+\end{gallery}
+
+\begin{description}[font=\normalfont\ttfamily, itemsep=0.1ex]
+  \item[child] a boy waving, with a big head and a shirt in the second
+    colour;
+  \item[girl] a girl with twin buns and a dotted dress, both arms raised;
+  \item[friends] a boy and a girl holding hands;
+  \item[kite] a child flying a diamond kite with a tail of bows;
+  \item[balloon] a girl holding three balloons on their strings.
+\end{description}
+
+\subsection{Bands, palettes and styles}
+
+\begin{tcolorbox}[lidoc out, halign=left]
+\small
+\band{dinoprints}: three-toed dinosaur footprints walking along the band,
+left and right feet in turn\par
+\liband[seed=2, palette=crayon, fit-width=\linewidth]{dinoprints}\par\medskip
+\band{pawprints}: the paw prints of cats and dogs, a pad and four toes\par
+\liband[seed=2, palette=crayon, fit-width=\linewidth]{pawprints}\par\medskip
+\band{paperdolls}: a chain of children holding hands, boys and girls in
+turn, like dolls cut from folded paper\par
+\liband[seed=2, palette=candy, fit-width=\linewidth]{paperdolls}
+\end{tcolorbox}
+
+The palette \pal{crayon} sets bright yarns on a night-blue ground, and
+\pal{candy} strong yarns on a pale ground, whose pane keeps the ground:
+
+\begin{center}\small
+\begin{tabular}{@{}ll@{\qquad}ll@{}}
+\pal{crayon} & \lipalette{crayon} & \pal{candy} & \lipalette{candy}
+\end{tabular}
+\end{center}
+
+The children of \band{paperdolls} would stand on their heads if the band
+were reflected, so the library adds it to \key{upright-bands}: under
+\keyv{top-bottom}{structural} it is repeated upright above the pane.
+
+\begin{keydef}{dino-figures}{}{a style of the library \lib{kids}}
+Sets \key{figure-pool} to the eight dinosaurs.
+\end{keydef}
+
+\begin{keydef}{pet-figures}{}{a style of the library \lib{kids}}
+Sets \key{figure-pool} to the eight pets.
+\end{keydef}
+
+\begin{keydef}{child-figures}{}{a style of the library \lib{kids}}
+Sets \key{figure-pool} to the five child figurines.
+\end{keydef}
+
+\begin{keydef}{kids-figures}{}{a style of the library \lib{kids}}
+Sets \key{figure-pool} to all twenty-one figures of the library.
+\end{keydef}
+
+\begin{keydef}{kids-bands}{}{a style of the library \lib{kids}}
+Sets \key{band-pool} to the three bands of the library.
+\end{keydef}
+
+\begin{keydef}{kids-panel}{}{a style of the library \lib{kids}}
+A ready-made panel for children: the palette \pal{crayon}, the styles
+\styleref{kids-figures} and \styleref{kids-bands}, and a symmetric
+composition (\keyv{symmetry}{both}, \keyv{top-bottom}{structural}). Each
+seed gives another panel.
+
+\begin{codeexample}[]
+\librocade[seed=3, kids-panel,
+  fit-width=\linewidth]
+\end{codeexample}
+
+The figures can be chosen in order, and the colours and bands changed:
+
+\begin{codeexample}[]
+\librocade[seed=5, palette=candy,
+  figure-sequence={trex, stegosaurus,
+    triceratops, brachiosaurus},
+  bands=dinoprints, fringe=both,
+  fit-width=\linewidth]
+\end{codeexample}
+\end{keydef}

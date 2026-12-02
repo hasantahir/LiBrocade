@@ -1,0 +1,127 @@
+% librocade-doc-export.tex: Export Suite, Slides & Performance.
+%% ====================================================================
+\chapter{Export Suite, Slides and Performance}\label{ch:export}\label{ch:performance}\label{ch:gallery}
+
+\modebadge{\studybadge}
+
+Every cloth woven under \LuaLaTeX{} keeps its complete stitch grid, yarn
+colours, binding points, pattern rods, and weavability screening in memory
+until the next cloth is woven. Six native Lua exporters write the cloth
+directly to standard craft, vector, raster, spreadsheet, and web formats
+during compilation---with no external converters and no \texttt{-shell-escape}.
+
+\section{Summary of export formats}\label{sec:export-summary}
+
+\begin{table}[ht]\centering\small
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+Command & Format & Best use \\
+\midrule
+\cs{liwif} & \val{.wif} (WIF 1.1) & Weaving software (Fiberworks, WeaveIt, AdaCAD) and dobby/Jacquard looms \\
+\cs{lisvg} & \val{.svg} (Vector) & Web pages, Slidev, Inkscape, Illustrator, laser/print scaling \\
+\cs{lipng} & \val{.png} (Raster) & Ready-to-share PNG via Lua\TeX's built-in \texttt{zlib} (no \texttt{pdftoppm}) \\
+\cs{lichart} & \val{.txt} / \val{.csv} & Printable ASCII stitch charts with rod numbers; CSV matrices for Python/MATLAB/Excel \\
+\cs{lijson} & \val{.json} & Structured textile record (palette, RLE rows, rods, screening) for apps \& archives \\
+\cs{liexportall} & All 6 files & One-line bundle writing \val{.wif}, \val{.svg}, \val{.png}, \val{.txt}, \val{.csv}, and \val{.json} \\
+\bottomrule
+\end{tabularx}
+\caption{Native export commands of \lrc{} v3.0 (\LuaLaTeX{}).}\label{tab:exports}
+\end{table}
+
+\section{Weaving Information Files (\val{.wif}) and drawdowns}\label{sec:export-wif}
+
+\cs{liwif}\oarg{options}\marg{file} (defined in Section~\ref{sec:ref-wif})
+exports a valid WIF~1.1 draft with warp-faced plain-weave ground picks and
+one supplementary pattern pick per yarn colour. Under \keyv{lattice}{pinzi},
+odd pattern rows shift by $\lfloor b/2\rfloor$ warp ends ($1$ end at
+\keyv{stitch}{2}) so weaving software reproduces the staggered brick
+interlacement accurately. \cs{lidrawdown} reads any WIF file back into
+\LaTeX{} to verify the woven structure visually.
+
+\begin{codeexample}[wide]
+\liband[seed=2, palette=cobalt, width=7cm, fit-width=0.45\linewidth]{lattice}\hfill
+\liwif[title={Pinzi lattice band}]{librocade-doc-v3-lattice}%
+\lidrawdown[width=0.5\linewidth, ends={1:84}, picks={1:36}]{librocade-doc-v3-lattice}
+\smallskip\footnotesize
+WIF 1.1: \liwifvalue{ends} ends, \liwifvalue{picks} picks
+(\liwifvalue{patternpicks} pattern picks) on \liwifvalue{shafts} compact shafts.
+\end{codeexample}
+
+\section{Standalone vector SVG and native PNG}\label{sec:export-img}
+
+\begin{cmddef}{lisvg}{\oarg{options}\marg{file}}
+Writes a standalone vector SVG of the last woven cloth (appending \val{.svg}
+if omitted), preserving \key{lattice}, \key{warp-aspect}, warp beads,
+rounded floats, binding ends, and \keyv{side}{back} mirroring. Options:
+\val{scale} (pixels per stitch height, initially \val{12}), \val{padding}
+(initially \val{8}), \val{title}, and \val{threads=true|false} (initially
+\val{true}).
+\end{cmddef}
+
+\begin{cmddef}{lipng}{\oarg{options}\marg{file}}
+Writes a compressed 8-bit RGB PNG directly using Lua\TeX's built-in
+\texttt{zlib}, requiring no external tools. Options: \val{scale} (pixels per
+stitch height, initially \val{8}) and \val{threads=true|false} (initially
+\val{true}).
+\end{cmddef}
+
+\section{Counted stitch charts (\val{.txt}, \val{.csv}) and JSON}\label{sec:export-data}
+
+\begin{cmddef}{lichart}{\oarg{options}\marg{file}}
+Writes the counted stitch grid of the last woven cloth as a plain-text ASCII
+chart (\val{format=txt}, default, with palette hex legend and per-row
+pattern rod numbers) or as a numeric matrix (\val{format=csv}). Options:
+\val{format=txt|csv}, \val{header=true|false} (initially \val{true}), and
+\val{rods=true|false} (initially \val{true}). Both formats import directly
+into the companion WeChat Mini Program (\emph{织锦小工坊}).
+\end{cmddef}
+
+\begin{cmddef}{lijson}{\oarg{options}\marg{file}}
+Writes a structured JSON file holding dimensions (\val{w}, \val{h}),
+\val{lattice}, \val{warp\_aspect}, \val{palette}, run-length-encoded
+\val{rows}, per-row \val{rods}, and the complete \val{screening} metrics.
+Option: \val{title}.
+\end{cmddef}
+
+\begin{cmddef}{liexportall}{\oarg{title}\marg{prefix}}
+Writes all six files at once: \file{\meta{prefix}.wif}, \val{.svg},
+\val{.png}, \val{.txt}, \val{.csv}, and \val{.json}.
+\end{cmddef}
+
+\begin{codeonly}
+\lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.08cm]{coconut}
+\liexportall[Hainan Coconut Palm]{coconut-pinzi}
+\end{codeonly}
+
+See \file{examples/librocade-export.tex} for a complete working example
+producing all six output files.
+
+\section{Slides, inline symbols and performance}\label{sec:beamer}
+
+\paragraph{Beamer cover slides.} Match the panel to the slide aspect ratio
+and leave the middle cells \val{blank} for the title (see
+\file{examples/librocade-cover.tex}):
+
+\begin{codeonly}
+\documentclass[aspectratio=169]{beamer}
+\usepackage{librocade}
+\setbeamertemplate{background}{%
+  \begin{brocade}[seed=3018, comms-course, width=16cm, height=9cm,
+      fringe=none, figure-sequence={mast, blank, blank, qpsk},
+      separator=none, fit-width=\paperwidth, fit-height=\paperheight]
+    \node[white, font=\Large\bfseries, align=center] at (brocade.pane center)
+      {Communication Principles and Systems};
+  \end{brocade}}
+\end{codeonly}
+
+\paragraph{Inline symbols.} Combine \key{fit-height} with
+\keyv{baseline}{(brocade.center)} to sit a woven motif on a line of text or
+table row: \lifigure[fit-height=1.2em, baseline=(brocade.center), seed=3]{frog}\enspace
+\lifigure[fit-height=1.2em, baseline=(brocade.center), seed=21, palette=cobalt]{coconut}.
+
+\paragraph{Speed and PDF size.} A default $12\times 8$\,cm panel weaves in
+$\approx 2.5$\,s under \LuaLaTeX{} and adds $60$--$200$\,KB to the PDF
+(\keyv{yarn-detail}{auto} switches to lean threads below $0.45$\,mm per
+stitch). For large documents, use \csx{usetikzlibrary}\texttt{\{external\}}
+with \csx{tikzexternalize}, or draft with \keyv{relief}{false} and re-enable
+relief for the final pass.

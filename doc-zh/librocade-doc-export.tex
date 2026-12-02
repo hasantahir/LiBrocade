@@ -1,0 +1,19 @@
+% doc-zh/librocade-doc-export.tex：原生导出套件、幻灯片与性能。
+%% ====================================================================
+\chapter{原生导出套件、幻灯片与性能}\label{ch:export}\label{ch:performance}\label{ch:gallery}
+
+\modebadge{\studybadge}
+
+在 \LuaLaTeX{} 下，最后织出的一块织物完整保留了针格、纱色、固结点、挑花杆序与可织性数据。
+3.0 版提供六种零外部依赖、无需 \texttt{-shell-escape} 的原生导出命令：
+\cs{liwif}（WIF~1.1 织机文件）、\cs{lisvg}（独立矢量 SVG）、\cs{lipng}（内置 \texttt{zlib}
+压缩 PNG）、\cs{lichart}（ASCII \val{.txt} 或数值 \val{.csv} 计数织稿）、\cs{lijson}
+（结构化 JSON，含调色板、RLE 针格、挑花杆与筛查指标）以及一键全导出的 \cs{liexportall}。
+
+\begin{codeonly}
+\lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.08cm]{coconut}
+\liexportall[海南椰树品字织稿]{coconut-pinzi}
+\end{codeonly}
+
+完整示例见 \file{examples/librocade-export.tex}；Beamer 封面示例见
+\file{examples/librocade-cover.tex}。大文档可使用 \csx{tikzexternalize} 缓存锦面。

@@ -1,0 +1,364 @@
+%% librocadelibraryheritage.code.tex: a library of the librocade package.
+%% Copyright (C) 2026 Hasan T Abbas and Guiying (Sarah) Fu
+%% SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial
+%%
+%% Dual-licensed under the GNU Affero General Public License v3.0 or later
+%% (free for personal, academic, open-source, and artisan weaving use) or a
+%% separate Commercial License for proprietary integration. See LICENSE and
+%% COMMERCIAL-LICENSE.md.
+%% panels, belts and scarves (goats and elk, peacocks, ducks and
+%% kingfishers), the stepped hill, the eight-pointed star and the saltire
+%% cross of the lattice cloths, and the sapling; bands of linked lozenges,
+%% crosses in hexagons, double zigzags, rows of flowers and coloured
+%% chevrons; and three fields: the lattice of diamonds with key frets,
+%% columns of lozenges with crosses, and warp stripes. The palettes of the
+%% same cloths (olive, cotton, cobalt, jade, gilt, peacock, ember, orchid,
+%% neon, porcelain, vermilion, terracotta) are in the core, and the twined
+%% heading cord is border=braid. Version 2.4 adds structural presets: the
+%% keys structure and dialect (at the end of this file).
+\uselibrocadelibrary{shaders}
+
+%% ---------------------------------------------------------------------
+%% Figures. Each faces right; in a mirrored panel the figures on the
+%% right face left, so that pairs face each other as on the cloths.
+%% ---------------------------------------------------------------------
+
+% Goat: a long-horned goat of the indigo skirt panels: a solid body on
+% four legs, the neck rising to a head with a lowered muzzle, and two
+% horns swept back over the neck
+\DeclareLiFigure{goat}{%
+  \fill[\fA] (-5.2,-0.8) rectangle (3.0,1.0);%                      body
+  \fill[\fA] (1.8,0.6) -- (3.0,0.6) -- (5.0,4.0) -- (3.8,4.0) -- cycle;% neck
+  \fill[\fA] (3.6,3.8) -- (5.6,3.8) -- (6.8,2.6) -- (7.4,3.2)
+             -- (6.0,5.0) -- (3.6,5.0) -- cycle;%                    head
+  \foreach \x in {-5.0,-3.4,0.9,2.3}
+    {\fill[\fA] (\x,-0.8) rectangle ++(0.8,-5.4);%                    legs
+     \fill[\fA] (\x,-6.2) rectangle ++(1.3,0.6);}%                    hooves
+  \draw[li thread] (3.8,5.0) -- (2.2,6.6) -- (-0.4,6.6)%            horns
+                   (4.6,5.0) -- (3.0,7.2) -- (0.4,7.2)
+                   (-5.2,1.0) -- (-6.4,2.2) -- (-6.4,3.0);%          tail
+  \LiLozenge[li accent]{4.8}{4.4}{0.35}%                            eye
+  \foreach \x in {-3.6,-1.6,0.4} {\LiLozenge[li accent]{\x}{0.1}{0.45}}}
+
+% Elk: the walking deer of the night-blue panels, its antlers raised in
+% an X above the head, its body chequered in two colours
+\DeclareLiFigure{elk}{%
+  \fill[\fA] (-5.6,-1.2) rectangle (2.4,1.0);%                      body
+  \LiStitchFill{-5.4}{2.2}{-1.0}{0.8}{1}{\fB}{none}%
+  \fill[\fA] (1.4,0.6) rectangle (2.6,3.4);%                         neck
+  \fill[\fA] (1.4,3.0) -- (4.2,3.0) -- (5.2,2.2) -- (5.2,3.4)
+             -- (4.2,4.2) -- (1.4,4.2) -- cycle;%                   head
+  \foreach \x in {-5.4,-3.8,0.0,1.4}
+    {\fill[\fA] (\x,-1.2) rectangle ++(0.8,-5.2);}%                   legs
+  \draw[li thread] (0.6,3.6) -- (4.4,7.4)  (4.4,3.6) -- (0.6,7.4)%  antlers
+                   (1.6,4.6) -- (0.2,5.0)  (3.4,4.6) -- (4.8,5.0)
+                   (-5.6,1.0) -- (-6.8,2.4);%                         tail
+  \LiLozenge[li accent]{3.4}{3.6}{0.3}}
+
+% Peacock: the fan-tailed bird of the scarves and skirt panels: a lozenge
+% head with its crest and beak, a chequered body and a tail of long
+% feathers raised behind, every other feather in the second colour
+\DeclareLiFigure{peacock}{%
+  \fill[\fA] (3.4,3.4) -- (4.4,3.0) -- (2.8,0.6) -- (1.8,1.2) -- cycle;% neck
+  \LiLozenge[fill=\fA]{4.4}{4.2}{1.3}%                               head
+  \LiLozenge[li accent]{4.4}{4.2}{0.4}%                              eye
+  \draw[li thread] (4.4,5.5) -- (4.4,6.6)  (3.6,6.6) -- (4.4,5.5) -- (5.2,6.6)% crest
+                   (5.7,4.2) -- (7.2,3.6);%                           beak
+  \fill[\fA] (-3.2,0.4) -- (0,2.4) -- (3.4,1.2) -- (2.4,-1.8)
+             -- (-0.8,-2.4) -- cycle;%                                body
+  \LiStitchFill{-2.4}{2.6}{-1.8}{1.8}
+    {((\sx-0.2)/2.6)^2+((\sy)/1.7)^2<1}{\fB}{none}%
+  \foreach \ax/\ay/\ex/\ey [count=\k] in
+      {-2.8/0.6/-7.2/4.0, -2.0/1.1/-6.6/5.2, -1.2/1.6/-5.8/6.4,
+       -0.4/2.0/-4.6/7.3, 0.4/2.3/-3.0/7.4}
+    {\ifodd\k \draw[li thread] (\ax,\ay) -- (\ex,\ey);
+     \else \draw[li thread accent] (\ax,\ay) -- (\ex,\ey);\fi
+     \LiLozenge[fill=\fB]{\ex}{\ey}{0.45}}%                          tail
+  \draw[li thread] (0,-2.2) -- (0,-5.6) -- (1.2,-6.4)%               legs
+                   (1.4,-2.0) -- (1.4,-5.6) -- (2.6,-6.4);}
+
+% Duck: the facing ducks of the jade-green belt: a boat-shaped chequered
+% body, a crested head with a broad beak, a raised tail and webbed feet
+\DeclareLiFigure{duck}{%
+  \fill[\fA] (-5.0,1.4) -- (-3.6,-1.6) -- (-1.4,-3.0) -- (2.4,-3.0)
+             -- (4.2,-1.0) -- (3.4,0.6) -- (0.0,1.0) -- cycle;%      body
+  \LiStitchFill{-3.6}{3.4}{-2.6}{0.4}
+    {((\sx+0.2)/3.6)^2+((\sy+1.1)/1.6)^2<1}{\fB}{none}%
+  \fill[\fA] (2.6,0.2) -- (3.8,0.2) -- (4.4,3.4) -- (3.2,3.4) -- cycle;% neck
+  \LiLozenge[fill=\fA]{3.8}{4.4}{1.3}%                               head
+  \LiLozenge[li accent]{4.0}{4.6}{0.35}%                             eye
+  \fill[\fA] (5.0,4.8) -- (7.2,4.0) -- (5.0,3.8) -- cycle;%          beak
+  \draw[li thread] (3.4,5.6) -- (2.4,6.8) -- (1.2,6.8)%              crest
+                   (-5.0,1.4) -- (-6.8,3.6)  (-5.0,1.4) -- (-7.2,1.8)% tail
+                   (-1.0,-3.0) -- (-1.0,-5.2) -- (0.4,-5.2)%         feet
+                   (1.6,-3.0) -- (1.6,-5.2) -- (3.0,-5.2);}
+
+% Kingfisher: the small birds of the night-blue panels, with a body of
+% two colours, a long straight beak and a short tail, among flowers
+\DeclareLiFigure{kingfisher}{%
+  \begin{scope}[scale=1.35]
+    \fill[\fA] (-4.0,0.4) -- (-3.0,1.6) -- (-1.2,2.3) -- (0.8,2.3)
+               -- (2.4,1.6) -- (3.0,0.4) -- cycle;%                 back
+    \fill[\fB] (-4.0,0.4) -- (3.0,0.4) -- (2.2,-0.8) -- (0.6,-1.4)
+               -- (-1.6,-1.4) -- (-3.2,-0.6) -- cycle;%             breast
+    \LiLozenge[fill=\fA]{2.6}{2.4}{1.0}%                             head
+    \LiLozenge[li accent]{2.8}{2.6}{0.3}%
+    \fill[\fA] (3.4,2.7) -- (5.4,2.0) -- (3.4,2.1) -- cycle;%       beak
+    \fill[\fA] (-4.0,0.4) -- (-5.4,1.6) -- (-5.4,0.2) -- cycle;%     tail
+    \draw[li thread] (-0.6,-1.4) -- (-0.6,-3.2) -- (0.2,-3.2)%       legs
+                     (0.8,-1.4) -- (0.8,-3.2) -- (1.6,-3.2);
+  \end{scope}
+  \foreach \x/\y in {-6.4/-4.6, 6.2/-3.8, -6.6/4.6}
+    {\LiLozenge[li thread accent]{\x}{\y}{0.7}}}
+
+% Hill: the stepped hill (or house) between facing birds on the skirt
+% panels: nested triangles in turn of colour above a row of teeth and a
+% row of beads
+\DeclareLiFigure{hill}{%
+  \LiUseThirdColour
+  \LiTriangle[fill=\fA]{0}{7.2}{7.4}{-1}%
+  \LiTriangle[fill=\fB]{0}{5.2}{5.4}{-1}%
+  \LiTriangle[fill=\fC]{0}{3.4}{3.6}{-1}%
+  \LiTriangle[fill=\fA]{0}{1.8}{2.0}{-1}%
+  \foreach \x in {-6,-3,0,3,6} {\LiTriangle[li accent]{\x}{-3.6}{1.4}{1}}%
+  \foreach \x in {-6,-4,...,6} {\LiLozenge[fill=\fA]{\x}{-5.4}{0.45}}}
+
+% Star: the eight-pointed star of the lattice cloths: four petals on the
+% axes, four on the diagonals and a lozenge at the centre
+\DeclareLiFigure{star}{%
+  \LiUseThirdColour
+  \foreach \a in {0,90,180,270} {
+    \begin{scope}[rotate=\a]
+      \fill[\fA] (0,1.2) -- (1.6,3.6) -- (0,7.0) -- (-1.6,3.6) -- cycle;
+      \fill[\fB] (1.0,1.0) -- (4.2,1.8) -- (5.2,5.2) -- (1.8,4.2) -- cycle;
+    \end{scope}}
+  \LiLozenge[fill=\fC]{0}{0}{1.2}}
+
+% Saltire: the stepped X cross of the black cloths in red and yellow,
+% with a hollow lozenge at the crossing and a bead at each tip
+\DeclareLiFigure{saltire}{%
+  \foreach \a in {0,90,180,270} {
+    \begin{scope}[rotate=\a]
+      \fill[\fA] (0,-1.1) -- (5.4,4.3) -- (4.3,5.4) -- (-1.1,0) -- cycle;
+      \LiLozenge[fill=\fB]{6.1}{6.1}{0.7}
+    \end{scope}}
+  \LiLozenge[fill=\fB]{0}{0}{2.0}%
+  \LiLozenge[fill=\fA]{0}{0}{0.8}}
+
+% Sapling: the small branching trees beside the birds of the night-blue
+% panels: a stem with three pairs of branches, each tipped with a bud
+\DeclareLiFigure{sapling}{%
+  \draw[li thread] (0,-6.6) -- (0,5.0);
+  \foreach \y in {-4,-1,2} {
+    \draw[li thread] (0,\y) -- (-2.6,\y+2.6)  (0,\y) -- (2.6,\y+2.6);
+    \LiLozenge[li accent]{-2.9}{\y+2.9}{0.5}%
+    \LiLozenge[li accent]{2.9}{\y+2.9}{0.5}}%
+  \LiLozenge[fill=\fA]{0}{5.8}{1.0}%
+  \draw[li thread] (-1.6,-6.6) -- (1.6,-6.6);}
+
+% Coconut: Hainan coconut palm (椰树), centred on x = 0 so that on the
+% pinzi lattice its trunk alternates 1 and 2 bricks (品) and stands straight
+\DeclareLiFigure{coconut}{%
+  \LiUseThirdColour
+  \draw[li thread] (0,-7.0) -- (0,2.6);%                          trunk
+  \draw[li thread] (-2.0,-7.0) -- (2.0,-7.0);%                    base
+  \foreach \side in {-1,1} {
+    \begin{scope}[xscale=\side]
+      \draw[li thread accent] (0,2.6) -- (2.2,5.6) -- (4.4,6.4) -- (5.6,5.2);
+      \draw[li thread accent] (0,2.2) -- (3.4,3.8) -- (6.0,3.2) -- (7.0,1.6);
+      \draw[li thread accent] (0,1.6) -- (3.0,1.6) -- (5.2,0.2) -- (6.2,-1.2);
+    \end{scope}}
+  \LiLozenge[fill=\fC]{-1.1}{1.2}{0.6}%                           coconuts
+  \LiLozenge[fill=\fC]{1.1}{1.2}{0.6}%
+  \LiLozenge[fill=\fC]{0}{0.4}{0.6}}
+
+%% ---------------------------------------------------------------------
+%% Bands
+%% ---------------------------------------------------------------------
+
+% diamondchain: lozenges touching tip to tip, each with a lozenge inside
+% and a bead at the centre, the colours alternating along the band
+\DeclareLiBand[linked lozenges with inner lozenges, after a jade belt]{diamondchain}{%
+  \pgfmathtruncatemacro\last{\LiColumns/14+1}%
+  \LiPickColour\d{\LiOffset+2}%
+  \foreach \i in {0,...,\last} {
+    \LiFold\k{\i}{\last}%
+    \LiPickColour\c{\LiOffset+mod(\k,2)}%
+    \draw[li line=\c] (14*\i-7,0) -- (14*\i,7) -- (14*\i+7,0) -- (14*\i,-7) -- cycle;
+    \draw[li line=\d] (14*\i-4,0) -- (14*\i,4) -- (14*\i+4,0) -- (14*\i,-4) -- cycle;
+    \fill[\c] (14*\i-1.6,0) -- (14*\i,1.6) -- (14*\i+1.6,0) -- (14*\i,-1.6) -- cycle;
+    \LiStitch{14*\i+7}{4}{\d}\LiStitch{14*\i+7}{-4}{\d}}}
+
+% crosses: hexagons sharing their side corners, with a thick X in every
+% other one and a small lozenge in the rest, after an indigo skirt panel
+\DeclareLiBand[crosses in a chain of hexagons, after an indigo skirt]{crosses}{%
+  \pgfmathtruncatemacro\last{\LiColumns/14+1}%
+  \LiPickColour\w{\LiOffset}%
+  \foreach \i in {0,...,\last} {
+    \LiFold\k{\i}{\last}%
+    \LiPickColour\c{\LiOffset+1+mod(\k,2)}%
+    \draw[li line=\w] (14*\i-7,0) -- (14*\i-4,6) -- (14*\i+4,6) -- (14*\i+7,0)
+                      -- (14*\i+4,-6) -- (14*\i-4,-6) -- cycle;
+    \ifodd\i
+      \fill[\c] (14*\i-1.5,0) -- (14*\i,1.5) -- (14*\i+1.5,0) -- (14*\i,-1.5) -- cycle;
+      \LiStitch{14*\i}{3}{\c}\LiStitch{14*\i}{-3}{\c}%
+    \else
+      \fill[\c] (14*\i-4.2,-3.4) -- (14*\i-3.4,-4.2) -- (14*\i+4.2,3.4)
+                -- (14*\i+3.4,4.2) -- cycle;
+      \fill[\c] (14*\i-4.2,3.4) -- (14*\i-3.4,4.2) -- (14*\i+4.2,-3.4)
+                -- (14*\i+3.4,-4.2) -- cycle;
+    \fi}}
+
+% zigzag: two parallel zigzags of slope one in two colours, with beads in
+% the bays, after a belt and the zigzag rows of many skirts
+\DeclareLiBand[two parallel zigzags with beads in the bays]{zigzag}{%
+  \pgfmathtruncatemacro\last{\LiColumns/12+1}%
+  \LiPickColour\a{\LiOffset}\LiPickColour\b{\LiOffset+1}\LiPickColour\e{\LiOffset+2}%
+  \foreach \i in {0,...,\last} {
+    \draw[li line=\a] (12*\i-6,-1) -- (12*\i,5) -- (12*\i+6,-1);
+    \draw[li line=\b] (12*\i-6,-5) -- (12*\i,1) -- (12*\i+6,-5);
+    \LiStitch{12*\i+6}{4}{\e}\LiStitch{12*\i}{-5}{\e}}}
+
+% flowers: a row of small cross-shaped flowers between rows of beads,
+% after the dotted rows of a jade belt and an indigo skirt
+\DeclareLiBand[small flowers between rows of beads]{flowers}{%
+  \pgfmathtruncatemacro\last{\LiColumns/8+1}%
+  \LiPickColour\d{\LiOffset+2}%
+  \foreach \i in {0,...,\last} {
+    \LiFold\k{\i}{\last}%
+    \LiPickColour\c{\LiOffset+mod(\k,2)}%
+    \draw[li line=\c] (8*\i-2,0) -- (8*\i+2,0)  (8*\i,-2) -- (8*\i,2);
+    \LiStitch{8*\i}{0}{\d}%
+    \foreach \u in {0,2,4,6} {\LiStitch{8*\i+\u}{6}{\d}\LiStitch{8*\i+\u}{-6}{\d}}}}
+
+% chevrons: three zigzags of slope one stacked three rows apart, each in
+% its own colour, after the chevron columns of a teal scarf
+\DeclareLiBand[three stacked zigzags in three colours]{chevrons}{%
+  \pgfmathtruncatemacro\last{\LiColumns/12+1}%
+  \foreach \r in {0,1,2} {
+    \LiPickColour\c{\LiOffset+\r}%
+    \foreach \i in {0,...,\last}
+      {\draw[li line=\c] (12*\i-6,3*\r-6) -- (12*\i,3*\r-3) -- (12*\i+6,3*\r-6);}}}
+
+%% ---------------------------------------------------------------------
+%% Fields (centre=field, field=<name>): origin at the centre of the pane
+%% ---------------------------------------------------------------------
+
+% diamonds: the lattice cloths in indigo on white and gold on red: a
+% centred lattice of lozenge cells (Voronoi cells of the L1 metric),
+% each bounded by a double line, with a key fret of alternate bars
+% between two rings, an inner ring and an eight-pointed star at the
+% centre. The fret is folded into the first quadrant of the cell by
+% quarter turns, so its bars run square to the sides of the lozenge.
+\DeclareLiShader{field:diamonds}{
+  local p = 36
+  local u1, v1 = rep(x, p), rep(y, p)
+  local u2, v2 = rep(x + p / 2, p), rep(y + p / 2, p)
+  local u, v = u1, v1
+  if l1(u2, v2) < l1(u1, v1) then u, v = u2, v2 end
+  local d = l1(u, v)
+  if d >= 16 then return (d >= 17) and 1 or 0 end
+  if d == 15 or d == 11 then return 2 end
+  if d > 11 and d < 15 then
+    local k = (u >= 0 and v >= 0) and 0 or ((u < 0 and v >= 0) and 1
+              or ((u < 0) and 2 or 3))
+    local a, b = rot90(u, v, -k)
+    local s = mod(a - b, 8)
+    if s == 0 and d <= 14 then return 2 end
+    if s == 4 and d >= 12 then return 2 end
+    return 0
+  end
+  if d == 8 or d == 6 then return 3 end
+  if l1(u, v) <= 3 or linf(u, v) <= 2 then return 1 end
+  return 0
+}
+
+% crosses: the black cloths in red and yellow, magenta and turquoise:
+% columns of nested lozenges along the warp, and between the columns
+% thick X crosses where the lozenges meet
+\DeclareLiShader{field:crosses}{
+  local u, v = rep(x, 22), rep(y, 12)
+  local d = l1(u, v)
+  if d == 6 or d == 3 then return 1 end
+  if d <= 1 then return 3 end
+  local w, z = rep(x + 11, 22), rep(y + 6, 12)
+  if linf(w, z) <= 4 and abs(abs(w) - abs(z)) <= 1 then return 2 end
+  if l1(w, z) == 6 then return 3 end
+  return 0
+}
+
+% stripes: a cloth of warp stripes, after a striped cotton cloth and a
+% terracotta cloth: solid stripes of one and two ends, a stripe with a
+% zigzag picked up in the warp, and a stripe of small lozenges, repeated
+% every 36 ends and dyed into the warp
+\DeclareLiShader[warp]{field:stripes}{
+  local c = mod(i + P.seed, 36)
+  if c <= 1 then return 1 end
+  if c == 3 then return 2 end
+  if c >= 6 and c <= 12 then
+    local t = 4 * abs(fract(y / 12) - 0.5) - 1
+    if c == 9 + round(3 * t) then return 3 end
+    if c == 6 or c == 12 then return 4 end
+    return 0
+  end
+  if c == 15 then return 4 end
+  if c >= 18 and c <= 19 then return 5 end
+  if c >= 22 and c <= 28 then
+    local e = l1(c - 25, rep(y, 8))
+    if e == 3 then return 6 end
+    if e == 0 then return 1 end
+    return 0
+  end
+  if c == 31 then return 2 end
+  if c >= 33 and c <= 34 then return (mod(j, 2) == 0) and 3 or 1 end
+  return 0
+}
+
+%% ---------------------------------------------------------------------
+%% Styles
+%% ---------------------------------------------------------------------
+\DeclareLiStyle{heritage figures}{figure pool={goat, elk, peacock, duck,
+  kingfisher, hill, star, saltire, sapling, coconut}}
+\DeclareLiStyle{heritage bands}{band pool={diamondchain, crosses, zigzag,
+  flowers, chevrons}}
+%% A panel composed symmetrically from top to bottom and from left to
+%% right, figures upright (version 2.6): the composition principle of
+%% artisan guidance. Intended to become the default of the heritage
+%% presets once the artisans approve it.
+\DeclareLiStyle{heritage composition}{symmetry=both, top-bottom=structural}
+
+%% ---------------------------------------------------------------------
+%% Structures (version 2.4): how the cloth is made, after the techniques
+%% the listing of Li textile techniques as intangible cultural heritage
+%% names: single-face weaving with a supplementary weft on the backstrap
+%% loom, warp ikat (tied and dyed before weaving, above all among the
+%% Meifu) and double-face embroidery (above all among the Run of
+%% Baisha). The presets set the structure only, not motifs or colours.
+%%   structure=backstrap brocade: warp-faced ground (warp aspect 0.78,
+%%     within the 0.75 to 0.80 of a backstrap cloth beaten hard), floats
+%%     of supplementary weft along the picks, bound every 5 stitches
+%%   structure=warp ikat: the same ground, the pane a field dyed into the
+%%     warp (flush: no floats, no relief, no shadows)
+%%   structure=double-face embroidery: the pattern sewn into the cloth in
+%%     short counted stitches that look the same from both sides
+%%   dialect=ha, qi, sai (backstrap brocade), meifu (warp ikat), run
+%%     (double-face embroidery)
+%% ---------------------------------------------------------------------
+\pgfqkeys{/li brocade}{
+  structure/.is choice,
+  structure/backstrap brocade/.style = {loom model=physical,
+    technique=brocade, lattice=pinzi, warp aspect=0.78, max float=5,
+    tie pattern=twill, float direction=horizontal},
+  structure/warp ikat/.style = {structure=backstrap brocade, centre=field,
+    field=field:ikat},
+  structure/double-face embroidery/.style = {loom model=physical,
+    technique=embroidery, lattice=square, embroidery stitch=3, warp aspect=1,
+    float direction=horizontal},
+  dialect/.is choice,
+  dialect/ha/.style    = {structure=backstrap brocade},
+  dialect/qi/.style    = {structure=backstrap brocade},
+  dialect/sai/.style   = {structure=backstrap brocade},
+  dialect/meifu/.style = {structure=warp ikat},
+  dialect/run/.style   = {structure=double-face embroidery},
+}
+\endinput

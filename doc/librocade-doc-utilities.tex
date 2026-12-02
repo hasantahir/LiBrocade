@@ -1,0 +1,217 @@
+% librocade-doc-utilities.tex: chapter 10 of the manual.
+%% ====================================================================
+\chapter{Utilities and the Lua Interface}\label{ch:utilities}
+
+This chapter is for writers of libraries and extensions. It describes how
+a library is written, the colour names that the package defines while a
+cloth is drawn, and the Lua interface of the loom.
+
+\section{Writing a library}\label{sec:writing-libraries}
+
+A library \meta{name} is a file \file{librocadelibrary\meta{name}.code.tex}
+installed beside \file{librocade.sty}. It is read by
+\cs{uselibrocadelibrary} with \texttt{@} as a letter, once, and may load
+the libraries it needs at its beginning. It declares figures, bands,
+shaders, palettes and styles with the commands of
+Section~\ref{sec:extending}.
+
+\begin{codeonly}
+% librocadelibrarytextiles.code.tex: a library of the librocade package
+\uselibrocadelibrary{shaders}            % the libraries it needs
+
+\DeclareLiPalette{batik}{2E1A12}{D9A441,8C3B2A,E8DCC4,3E5F6E}
+
+\DeclareLiFigure{spindle}{%
+  \draw[li thread] (0,-7) -- (0,7);
+  \LiLozenge[li accent]{0}{0}{3}}
+
+\DeclareLiStyle{textile figures}{figure pool={spindle, loom, frog}}
+\endinput
+\end{codeonly}
+
+After \code|\uselibrocadelibrary{textiles}| the palette, the figure and the
+style are used as any built-in ones, and appear in \cs{licatalogue}.
+
+\section{Colours defined while a cloth is drawn}\label{sec:colour-names}
+
+While a cloth is drawn the package defines the following colours of
+\pkg{xcolor}, which the code of figures and bands may use.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily}l X@{}}
+\toprule
+\normalfont Colour & Meaning \\
+\midrule
+LiGround & the ground of the palette (or of \key{ground}) \\
+LiCentre & the ground of the pane (\key{centre-ground}) \\
+LiPal0, LiPal1, \dots & the thread colours, in order \\
+LiFig0, LiFig1, \dots & the thread colours that stand out against the
+  pane \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\cs{LiPickColour} and \cs{LiPickFigureColour} (Section~\ref{sec:extending})
+choose among them with the dye variation; \cs{fA} to \cs{fD} are the
+colours chosen for a figure.
+
+\section{The Lua interface}\label{sec:lua}
+
+Under \LuaLaTeX{} the loom is the Lua table \texttt{librocade}. Its
+functions are called by the package; the following are also useful to
+extensions, from \csx{directlua}.
+
+\begin{luafndef}{librocade.shaderlib}{}
+The table of the functions visible inside shaders
+(Section~\ref{sec:shaderlib}). A function added to it is visible in every
+shader declared afterwards, without a prefix.
+
+\begin{codeexample}[]
+\directlua{
+  librocade.shaderlib.band = function(t, w)
+    return math.floor(t / w)
+  end}
+\DeclareLiShader{doc:own}{
+  1 + mod(band(x + 2 * abs(y), 5), 3)
+}
+\lishader[tile-size=2.2cm]{doc:own}
+\end{codeexample}
+\end{luafndef}
+
+\begin{luafndef}{librocade.defshader}{name, code, layer}
+Declares a shader from a string of Lua code, as \cs{DeclareLiShader}
+does; \texttt{layer} is \texttt{"warp"} or \texttt{nil}.
+\end{luafndef}
+
+\begin{luafndef}{librocade.lastdetail}{}
+A number, not a function: the level of detail with which the last cloth
+was drawn, 0 (no threads), 1 (low), 2 (medium) or 3 (high).
+\texttt{librocade.lastlean} is \texttt{true} when it was drawn lean.
+
+\begin{codeexample}[]
+\newcommand\detail{\directlua{
+  tex.sprint(librocade.lastdetail)}}
+\newcommand\lean{\directlua{
+  tex.sprint(tostring(librocade.lastlean))}}
+\lifigure[fit-height=1cm]{frog}
+detail \detail, lean \lean
+
+\lifigure[fit-height=3cm]{frog}
+detail \detail, lean \lean
+\end{codeexample}
+\end{luafndef}
+
+\begin{luafndef}{librocade.screening}{}
+A table, not a function: the weavability screening of the last woven
+cloth, with the fields of \cs{liweavabilityvalue} (\texttt{ends}, \texttt{picks},
+\texttt{rows}, \texttt{patternrows}, \texttt{sheds}, \texttt{colours},
+\texttt{passes}, \texttt{worst}, \texttt{floats}, \texttt{ties},
+\texttt{longest}, \texttt{carried}, \texttt{backfloats}, \texttt{backlongest},
+\texttt{turns}, \texttt{cutends}) and \texttt{axis}, the direction of the
+floats (\texttt{"h"} or \texttt{"v"}).
+\end{luafndef}
+
+\begin{luafndef}{librocade.screeningtable}{lang}
+Typesets the table of the weavability screening (what \cs{liweavability}
+calls). \texttt{lang} is \texttt{"en"} or \texttt{"zh"}; without it,
+\texttt{librocade.lang} is used (initially \texttt{"en"}).
+\end{luafndef}
+
+\begin{luafndef}{librocade.last}{}
+A table, not a function: the grid of the last woven cloth, with the
+fields \texttt{nc} and \texttt{nr} (columns and rows), \texttt{P} (the
+stitch, in centimetres), \texttt{x0} and \texttt{y0} (its lower left
+corner, in centimetres, in the coordinates of the design), \texttt{grid}
+(the colour index of the stitch in column $c$ and row $r$ at
+\texttt{grid[c * nr + r]}), \texttt{colours} (the colours as red, green
+and blue triples) and \texttt{isground} (which colour indices are
+grounds). From version 2.4 it also has \texttt{b} (threads per stitch),
+\texttt{p} (the thread spacing, in centimetres), \texttt{aspect},
+\texttt{axis}, \texttt{L} (the longest float), \texttt{tie},
+\texttt{carry}, \texttt{pcarry} (the carry of each pick, a number or a
+table), \texttt{shedkey} (the pattern shed of each pick, as a string of
+\texttt{0}, \texttt{1}, \texttt{2} and \texttt{3}), \texttt{faceties} and
+\texttt{backties} (the binding points and back tie-downs, by cell),
+\texttt{technique}, \texttt{side}, \texttt{yarn} (the
+yarn of each pattern colour index) and \texttt{reps} (the first colour of
+each yarn), \texttt{weft} (the colour of the ground weft),
+\texttt{dyed} (whether any column carries warp ikat) and the function
+\texttt{endcolour(c, j, r)}, the colour of thread $j$ of column $c$ at row
+$r$.
+\end{luafndef}
+
+\begin{luafndef}{librocade.wif}{path, options}
+Writes the last woven cloth as a WIF (what \cs{liwif} calls). The options
+are a table with the fields \texttt{threading} (\texttt{"compact"} or
+\texttt{"straight"}), \texttt{plan} (\texttt{"liftplan"} or
+\texttt{"treadles"}), \texttt{title}, \texttt{author} and
+\texttt{maxfloat}. Afterwards \texttt{librocade.lastwif} holds the fields
+of \cs{liwifvalue}.
+\end{luafndef}
+
+\begin{luafndef}{librocade.drawdown}{path, options}
+Typesets the drawdown of a WIF as a \TikZ{} picture (what
+\cs{lidrawdown} calls). The options are a table with the fields
+\texttt{cell} and \texttt{width} (\TeX{} dimensions as strings),
+\texttt{aspect}, \texttt{e0}, \texttt{e1}, \texttt{p0}, \texttt{p1} (the
+first and last ends and picks, 0 for the last) and \texttt{grid}.
+\end{luafndef}
+
+\begin{luafndef}{librocade.svg}{path, options}
+Writes a standalone vector SVG of the last woven cloth (what \cs{lisvg}
+calls). Options: \val{scale}, \val{padding}, \val{title}, \val{threads}.
+\end{luafndef}
+
+\begin{luafndef}{librocade.png}{path, options}
+Writes a native compressed RGB PNG via Lua\TeX's \texttt{zlib} (what
+\cs{lipng} calls). Options: \val{scale}, \val{threads}.
+\end{luafndef}
+
+\begin{luafndef}{librocade.chart}{path, options}
+Writes a counted ASCII (\val{format="txt"}) or numeric (\val{format="csv"})
+stitch chart (what \cs{lichart} calls). Options: \val{format}, \val{header},
+\val{rods}.
+\end{luafndef}
+
+\begin{luafndef}{librocade.json}{path, options}
+Writes a structured JSON textile record (what \cs{lijson} calls). Option:
+\val{title}.
+\end{luafndef}
+
+\begin{luafndef}{librocade.probe}{x, y}
+The colour, as a red, green and blue triple, of the stitch at the point
+$(x,y)$, in centimetres in the coordinates of the design, of the last
+woven cloth, or \texttt{nil}.
+\end{luafndef}
+
+\begin{luafndef}{librocade.hasshader}{name}
+Typesets \texttt{1} if the shader is declared and \texttt{0} otherwise.
+\end{luafndef}
+
+\section{Internals}\label{sec:internals}
+
+The macros whose names contain \texttt{@} are internal and may change.
+The design of the package, for those who read its source:
+\begin{itemize}
+  \item \file{librocade.sty} is divided into numbered parts: the geometry
+    of a panel, the palettes, the options, the seeded random streams, the
+    capture of paths for the loom, the geometric primitives, the fringe
+    and the borders, the bands, the shaders, the figures, the panes, the
+    defaults and the document commands, the integration with \TikZ{} and
+    the catalogue.
+  \item Each part of a panel is drawn in a scope with its own random
+    stream (\texttt{\textbackslash li@stream}), derived from the seed and
+    the number of the part.
+  \item Between the beginning and the end of a woven region,
+    \csx{pgfusepath} is redefined to hand each path to the loom with its
+    colour and line width; the loom (\texttt{librocade.begin},
+    \texttt{librocade.capture} and \texttt{librocade.finish}) rasterises
+    the paths, weaves the cloth and writes it as one PDF literal under the
+    transformation of the region.
+  \item The node of a cloth has the shape \texttt{li brocade}, whose
+    anchors are computed from the extent of the cloth saved when it is
+    drawn.
+  \item The English and Chinese texts typeset by the package are defined
+    with \texttt{\textbackslash li@deftext} and chosen by \key{language}
+    through \texttt{\textbackslash li@t} (Section~\ref{sec:language}).
+\end{itemize}

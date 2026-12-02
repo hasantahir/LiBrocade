@@ -1,0 +1,472 @@
+% librocade-doc-preamble.tex: the layout and the macros of the manual of
+% the librocade package. Loaded by librocade-doc.tex and by the Chinese
+% manual librocade-doc-zh.tex; compile with lualatex. The definition
+% boxes, the live examples and the index follow the manuals of PGF/TikZ
+% and pgfplots.
+%
+% The words that the layout itself typesets (index entries, badges, the
+% note of a library heading) go through \lidocw{<English>}, which prints
+% its argument; the Chinese manual defines \lidocw before loading this
+% file, to translate them.
+\providecommand\lidocw[1]{#1}
+\providecommand\lidocpreamblenote{\LaTeX\ preamble}
+\usepackage[a4paper, top=2.7cm, bottom=2.9cm, inner=2.4cm, outer=2.4cm,
+  headheight=14pt, headsep=18pt]{geometry}
+\usepackage{fontspec}
+\usepackage[verbose=silent]{microtype}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs, tabularx, array, multicol}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{needspace}
+\usepackage[most]{tcolorbox}
+\usepackage{librocade}
+\usetikzlibrary{arrows.meta, calc, decorations.pathreplacing, positioning}
+\usepackage{imakeidx}
+\makeindex[columns=2, intoc, title=\lidocw{Index}, options={-s doc/librocade-doc.ist}]
+\usepackage[colorlinks, linkcolor=LiDocLink, urlcolor=LiDocLink,
+  citecolor=LiDocLink, bookmarksnumbered, bookmarksopen,
+  pdftitle={Manual for package librocade},
+  pdfauthor={Hasan T Abbas and Guiying (Sarah) Fu (符桂英)},
+  pdfsubject={Procedural Li brocade patterns for LaTeX},
+  pdfkeywords={librocade, Li brocade, TikZ, LuaLaTeX, weaving}]{hyperref}
+\usepackage{xurl}
+\usepackage{bookmark}
+
+%% ---------------------------------------------------------------------
+%% Colours
+%% ---------------------------------------------------------------------
+\definecolor{LiDocRed}{HTML}{A3261A}    % defined names (madder)
+\definecolor{LiDocLink}{HTML}{1F4E9A}   % links and keys (indigo)
+\definecolor{LiDocTeal}{HTML}{1D6B5F}   % environments and values in code
+\definecolor{LiDocGray}{gray}{0.42}
+\definecolor{LiDocCode}{HTML}{E2E5F2}   % code background
+\definecolor{LiDocOut}{HTML}{F8F3E3}    % output background
+\definecolor{LiDocNote}{HTML}{FBF7EC}
+
+%% ---------------------------------------------------------------------
+%% Fonts: Latin Modern, and a CJK serif for the name of the second author
+%% ---------------------------------------------------------------------
+\makeatletter
+\def\lidoc@cjkfonts{{Noto Serif CJK SC},{Source Han Serif SC},{Songti SC},
+  {STSong},{SimSun},{FandolSong-Regular.otf},{Noto Sans CJK SC}}
+\let\cjkfont\relax
+\@for\lidoc@f:=\lidoc@cjkfonts\do{%
+  \ifx\cjkfont\relax
+    \expandafter\IfFontExistsTF\expandafter{\lidoc@f}{%
+      \expandafter\newfontfamily\expandafter\cjkfont\expandafter{\lidoc@f}}{}%
+  \fi}
+\ifx\cjkfont\relax
+  \PackageWarning{librocade-doc}{No CJK font found; the Chinese name of the
+    second author is left out}%
+  \def\cjkfont#1{}% swallow the characters
+\fi
+\makeatother
+
+%% ---------------------------------------------------------------------
+%% Page style: chapters with running heads, as in the pgfplots manual
+%% ---------------------------------------------------------------------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[LE,RO]{\thepage}
+\fancyhead[RE]{\slshape\nouppercase{\leftmark}}
+\fancyhead[LO]{\slshape\nouppercase{\rightmark}}
+\renewcommand\headrulewidth{0pt}
+\renewcommand\chaptermark[1]{\markboth{\chaptername\ \thechapter.\ #1}{}}
+\renewcommand\sectionmark[1]{\markright{\thesection.\ #1}}
+\setcounter{tocdepth}{1}
+\setcounter{secnumdepth}{3}
+\setlength\parindent{0pt}
+\setlength\parskip{0.55ex plus 0.25ex}
+\setlist{itemsep=0.25ex, topsep=0.6ex, parsep=0.3ex}
+\setlist[itemize]{leftmargin=1.6em}
+\setlist[enumerate]{leftmargin=1.8em}
+\renewcommand\arraystretch{1.12}
+\emergencystretch=1.5em
+\raggedbottom
+\clubpenalty=8000 \widowpenalty=8000
+
+%% ---------------------------------------------------------------------
+%% Typesetting names
+%% ---------------------------------------------------------------------
+\newcommand\meta[1]{\ensuremath{\langle}\textit{#1}\ensuremath{\rangle}}
+\newcommand\marg[1]{\texttt{\{}\meta{#1}\texttt{\}}}
+\newcommand\oarg[1]{\texttt{[}\meta{#1}\texttt{]}}
+\newcommand\parg[1]{\texttt{(}\meta{#1}\texttt{)}}
+\newcommand\val[1]{\texttt{#1}}
+\newcommand\file[1]{\texttt{#1}}
+\newcommand\pkg[1]{\textsc{#1}}
+\newcommand\lib[1]{\texttt{#1}}
+\newcommand\lrc{\textsc{librocade}}
+\newcommand\TikZ{Ti\emph{k}Z}
+\newcommand\LuaLaTeX{Lua\LaTeX}
+\newcommand\pdfLaTeX{pdf\LaTeX}
+\newcommand\XeLaTeX{Xe\LaTeX}
+\newcommand\csx[1]{\texttt{\textbackslash#1}}   % a command not of this package
+\makeatletter
+\newcommand\choices[1]{\lidoc@choices#1|\@nil}
+\def\lidoc@choices#1|#2\@nil{\texttt{#1}%
+  \def\lidoc@rest{#2}\ifx\lidoc@rest\@empty\else
+  \textcolor{LiDocGray}{\,|\,}\lidoc@choices#2\@nil\fi}
+
+%% ---------------------------------------------------------------------
+%% Definitions, links and the index
+%% ---------------------------------------------------------------------
+%% Every definition box records its identifier in the aux file; references
+%% (\key, \cs, \envref, \picref, ...) become links once the definition is
+%% known, and plain text otherwise.
+\newcommand\lidoc@known[1]{\global\@namedef{lidoc@k@#1}{}}
+\newcommand\lidoc@target[1]{%
+  \protected@write\@auxout{}{\string\lidoc@known{#1}}%
+  \Hy@raisedlink{\hypertarget{#1}{}}}
+\newcommand\lidoc@link[2]{%
+  \ifcsname lidoc@k@#1\endcsname\hyperlink{#1}{#2}\else#2\fi}
+
+\newcommand\key[1]{\lidoc@link{key:#1}{\texttt{\textcolor{LiDocLink}{#1}}}}
+\newcommand\keyv[2]{\lidoc@link{key:#1}{\texttt{\textcolor{LiDocLink}{#1}}}\texttt{=#2}}
+\newcommand\cs[1]{\lidoc@link{cmd:#1}{\texttt{\textcolor{LiDocLink}{\textbackslash#1}}}}
+\newcommand\envref[1]{\lidoc@link{env:#1}{\texttt{\textcolor{LiDocLink}{#1}}}}
+\newcommand\picref[1]{\lidoc@link{pic:#1}{\texttt{\textcolor{LiDocLink}{#1}}}}
+\newcommand\fnref[1]{\lidoc@link{fn:#1}{\texttt{\textcolor{LiDocLink}{#1}}}}
+\newcommand\styleref[1]{\lidoc@link{key:#1}{\texttt{\textcolor{LiDocLink}{#1}}}}
+\newcommand\anchorref[1]{\texttt{#1}}
+
+%% index entries
+\newcommand\idxkey[1]{\index{#1@\texttt{#1} \lidocw{key}}}
+\newcommand\idxcmd[1]{\index{#1@\texttt{\textbackslash#1}}}
+\newcommand\idxenv[1]{\index{#1@\texttt{#1} \lidocw{environment}}}
+\newcommand\idxpic[1]{\index{#1@\texttt{#1} \lidocw{pic}}}
+\newcommand\idxfig[1]{\index{#1@\texttt{#1} \lidocw{figure}}}
+\newcommand\idxband[1]{\index{#1@\texttt{#1} \lidocw{band}}}
+\newcommand\idxpal[1]{\index{#1@\texttt{#1} \lidocw{palette}}}
+\newcommand\idxshader[1]{\index{#1@\texttt{#1} \lidocw{shader}}}
+\newcommand\idxfield[1]{\index{#1@\texttt{#1} \lidocw{field}}}
+\newcommand\idxlib[1]{\index{#1@\texttt{#1} \lidocw{library}}}
+\newcommand\idxstyle[1]{\index{#1@\texttt{#1} \lidocw{style}}}
+\newcommand\idxfn[1]{\index{#1@\texttt{#1} \lidocw{(shader function)}}}
+\newcommand\idxlua[1]{\index{#1@\texttt{#1} \lidocw{(Lua)}}}
+
+%% names that are indexed where they are shown
+\newcommand\fig[1]{\texttt{#1}\idxfig{#1}}
+\newcommand\band[1]{\texttt{#1}\idxband{#1}}
+\newcommand\pal[1]{\texttt{#1}\idxpal{#1}}
+\newcommand\shader[1]{\texttt{#1}\idxshader{#1}}
+\newcommand\libref[1]{\lidoc@link{lib:#1}{\texttt{\textcolor{LiDocLink}{#1}}}}
+
+%% The frame of a definition: the header line (with an annotation set
+%% flush right, as in the manuals of PGF), then the description, indented.
+\newcommand\lidoc@header[2]{%
+  \par\addvspace{1.5ex plus 0.5ex}\needspace{4\baselineskip}%
+  \noindent{\rightskip=0pt plus 4em\relax\hangindent=2em\hangafter=1
+    #1\def\lidoc@tmp{#2}\ifx\lidoc@tmp\@empty\par\else
+    \unskip\nobreak\hfil\penalty50\hskip2em\hbox{}\nobreak\hfil
+    \normalfont(#2)\parfillskip=0pt\finalhyphendemerits=0\par\fi}%
+  \nopagebreak[4]\vspace{0.3ex}}
+\newenvironment{lidoc@body}
+  {\list{}{\leftmargin=2em\rightmargin=0pt\topsep=0pt\partopsep=0pt
+     \parsep=0.55ex plus 0.25ex\itemsep=0pt\listparindent=0pt}\item\relax}
+  {\endlist\par\addvspace{1ex plus 0.3ex}}
+\newcommand\lidoc@defname[1]{\textcolor{LiDocRed}{\texttt{#1}}}
+
+%% \begin{keydef}[<more names>]{<name>}{<value>}{<annotation>}
+%%   <name> is written as in a document (hyphenated); <value> is the
+%%   syntax of its value (empty for none); <annotation> is set flush right
+%%   in parentheses (initially ..., default ...). The optional argument
+%%   lists further names (aliases) that link and are indexed here.
+\NewDocumentEnvironment{keydef}{O{} m m m}
+  {\lidoc@header{%
+     \lidoc@target{key:#2}\idxkey{#2}%
+     \@for\lidoc@a:=#1\do{\ifx\lidoc@a\@empty\else
+       \lidoc@target{key:\lidoc@a}\expandafter\idxkey\expandafter{\lidoc@a}\fi}%
+     \lidoc@defname{#2}\def\lidoc@tmp{#3}\ifx\lidoc@tmp\@empty\else
+       \texttt{=}#3\fi}{#4}%
+   \begin{lidoc@body}}
+  {\end{lidoc@body}}
+%% \begin{styledef}{<name>}{<name with spaces>}{<annotation>}: a style hook,
+%% set with the handlers of pgfkeys (which need the name with spaces)
+\NewDocumentEnvironment{styledef}{m m m}
+  {\lidoc@header{\lidoc@target{key:#1}\idxkey{#1}%
+     \lidoc@defname{#2}\texttt{/.style=}\marg{options}}{#3}%
+   \begin{lidoc@body}}
+  {\end{lidoc@body}}
+%% \begin{cmddef}{<name without backslash>}{<arguments>}
+\NewDocumentEnvironment{cmddef}{m m}
+  {\lidoc@header{\lidoc@target{cmd:#1}\idxcmd{#1}%
+     \lidoc@defname{\textbackslash#1}#2}{}%
+   \begin{lidoc@body}}
+  {\end{lidoc@body}}
+%% \begin{envdef}{<name>}{<arguments>}{<contents>}
+\NewDocumentEnvironment{envdef}{m m m}
+  {\lidoc@header{\lidoc@target{env:#1}\idxenv{#1}%
+     \texttt{\textbackslash begin\{}\lidoc@defname{#1}\texttt{\}}#2\\
+     \hspace*{1.2em}#3\\
+     \texttt{\textbackslash end\{}\lidoc@defname{#1}\texttt{\}}\hangindent=0pt}{}%
+   \begin{lidoc@body}}
+  {\end{lidoc@body}}
+%% \begin{picdef}{<name>}{<value>}
+\NewDocumentEnvironment{picdef}{m m}
+  {\lidoc@header{\lidoc@target{pic:#1}\idxpic{#1}%
+     \texttt{\textbackslash pic\,}\oarg{options}\texttt{\,(}\meta{name}\texttt{) at
+     (}\meta{point}\texttt{) \{}\lidoc@defname{#1}#2\texttt{\};}}{}%
+   \begin{lidoc@body}}
+  {\end{lidoc@body}}
+%% \begin{coorddef}{<name>}{<keys>}
+\NewDocumentEnvironment{coorddef}{m m}
+  {\lidoc@header{\lidoc@target{cs:#1}\index{#1@\texttt{#1 cs} \lidocw{coordinate system}}%
+     \texttt{(}\lidoc@defname{#1 cs:}#2\texttt{)}}{}%
+   \begin{lidoc@body}}
+  {\end{lidoc@body}}
+\newcommand\lidoc@parens[1]{\def\lidoc@tmp{#1}%
+  \ifx\lidoc@tmp\@empty\else\texttt{(#1)}\fi}
+%% \begin{fndef}{<name>}{<arguments>}{<returns>}
+\NewDocumentEnvironment{fndef}{m m m}
+  {\lidoc@header{\lidoc@target{fn:#1}\idxfn{#1}%
+     \lidoc@defname{#1}\lidoc@parens{#2}}{#3}%
+   \begin{lidoc@body}}
+  {\end{lidoc@body}}
+%% \begin{luafndef}{<name>}{<arguments>}
+\NewDocumentEnvironment{luafndef}{m m}
+  {\lidoc@header{\lidoc@target{lua:#1}\idxlua{#1}%
+     \lidoc@defname{#1}\lidoc@parens{#2}}{}%
+   \begin{lidoc@body}}
+  {\end{lidoc@body}}
+%% \begin{libdef}{<name>}: the heading of a library
+\NewDocumentEnvironment{libdef}{m}
+  {\lidoc@header{\lidoc@target{lib:#1}\idxlib{#1}%
+     \texttt{\textbackslash uselibrocadelibrary\{}\lidoc@defname{#1}\texttt{\}}%
+     \quad\textcolor{LiDocGray}{\% \lidocpreamblenote}}{}%
+   \begin{lidoc@body}}
+  {\end{lidoc@body}}
+%% \begin{msgdef}{<text>}: an error or warning message
+\NewDocumentEnvironment{msgdef}{m}
+  {\lidoc@header{\texttt{\small #1}}{}\begin{lidoc@body}}
+  {\end{lidoc@body}}
+
+%% \begin{sampledef}{<header>}{<annotation>}: a definition shown as an
+%% example of the layout (no link, no index entry)
+\newenvironment{sampledef}[2]
+  {\lidoc@header{#1}{#2}\begin{lidoc@body}}{\end{lidoc@body}}
+\newcommand\defname[1]{\lidoc@defname{#1}}
+
+%% a list of the values of a choice key: \item[\val{...}] ...
+\newenvironment{values}
+  {\list{}{\leftmargin=1.5em\labelwidth=0pt\labelsep=0pt\itemindent=-1.5em
+     \topsep=0.4ex\itemsep=0.3ex\parsep=0.3ex
+     \def\makelabel##1{\hspace\labelsep\normalfont##1\enspace}}}
+  {\endlist}
+
+%% The three kinds of material (Section 2.1): a badge at the head of each
+%% section, gallery entry or library that belongs to one of them.
+\definecolor{LiDocHeritage}{HTML}{1D6B5F}
+\definecolor{LiDocStudy}{HTML}{1F4E9A}
+\definecolor{LiDocExperimental}{HTML}{8A4A1C}
+\newtcbox{\lidoc@badge}[1]{on line, colback=#1!8, colframe=#1, boxrule=0.6pt,
+  arc=1.5pt, outer arc=1.5pt, left=2.5pt, right=2.5pt, top=0.6pt,
+  bottom=0.6pt, boxsep=0pt, fontupper=\sffamily\scriptsize\bfseries\color{#1}}
+\newcommand\heritagebadge{\lidoc@badge{LiDocHeritage}{\lidocw{heritage reference}}}
+\newcommand\studybadge{\lidoc@badge{LiDocStudy}{\lidocw{weave study}}}
+\newcommand\experimentalbadge{\lidoc@badge{LiDocExperimental}{\lidocw{experimental}}}
+%% \begin{sourcecard}{<title>} \srcfield{<field>}{<text>} ... \end{sourcecard}:
+%% a record of one source of heritage material (Appendix B)
+\newtcolorbox{sourcecard}[1]{enhanced, breakable, colback=white,
+  colframe=LiDocHeritage, boxrule=0.6pt, arc=1pt, outer arc=1pt,
+  colbacktitle=LiDocHeritage!10, coltitle=LiDocHeritage, fonttitle=\bfseries\small,
+  title={#1}, left=5pt, right=5pt, top=3pt, bottom=3pt, before skip=1.2ex,
+  after skip=1.2ex, fontupper=\small}
+\newcommand\srcfield[2]{\par\noindent\hangindent=8.2em\hangafter=1
+  \makebox[8.2em][l]{\textsf{\footnotesize #1}}#2\par}
+%% \modebadge{<badges>}: a line of badges before the text of a section
+\newcommand\modebadge[1]{\par\addvspace{0.3ex}\noindent#1\par\nopagebreak
+  \vspace{0.6ex}}
+
+%% notes and remarks, as the boxed remarks of the pgfplots manual
+\newtcolorbox{remark}[1][\lidocw{Remark}]{enhanced, breakable, colback=LiDocNote,
+  colframe=LiDocRed!50, boxrule=0pt, leftrule=2pt, arc=0pt, outer arc=0pt,
+  left=6pt, right=6pt, top=3pt, bottom=3pt, before skip=1.2ex, after skip=1.2ex,
+  fontupper=\small, before upper={\textbf{#1.}\ }}
+
+%% ---------------------------------------------------------------------
+%% Code listings and live examples
+%% ---------------------------------------------------------------------
+\lstdefinelanguage{lidoc}{
+  alsoletter={\\-},
+  morecomment=[l]\%,
+  sensitive=true,
+  % the commands and environments of the package
+  morekeywords=[1]{\\librocade,\\lifigure,\\liband,\\lipalette,\\lishader,
+    \\lidraft,\\licatalogue,\\lisetup,\\liweavability,\\liweavabilityvalue,
+    \\uselibrocadelibrary,\\DeclareLiPalette,\\DeclareLiCosinePalette,
+    \\DeclareLiFigure,\\DeclareLiBand,\\DeclareLiStyle,\\DeclareLiShader,
+    \\LiShade,\\LiUseThirdColour,\\LiLozenge,\\LiTriangle,\\LiChevron,
+    \\LiStitchFill,\\LiStitch,\\LiPickColour,\\LiPickFigureColour,\\LiFold,
+    \\LiColumns,\\LiOffset,\\fA,\\fB,\\fC,\\fD,\\LiBrocade,\\LiCatalogue,
+    \\LiDefinePalette,\\LiDefineFigure,brocade,lishadercode,\\liwif,
+    \\liwifvalue,\\lidrawdown,\\lisvg,\\lipng,\\lichart,\\lijson,\\liexportall},
+  % TikZ
+  morekeywords=[3]{\\begin,\\end,\\draw,\\fill,\\node,\\path,\\pic,
+    \\foreach,\\tikz,\\usetikzlibrary,\\shade,\\clip,\\coordinate,
+    tikzpicture,scope,frame,\\usepackage,\\documentclass,axis,\\addplot,
+    \\addplot3,\\pgfplotsset},
+  % the keys of the package
+  morekeywords=[2]{seed,chain-seed,fringe-seed,border-seed,divider-seed,
+    lower-band-seed,upper-band-seed,pane-seed,weave-seed,palette,ground,
+    centre-ground,center-ground,colours,colors,dye-variation,centre,center,
+    field,line-weight,figures,figure-pool,figure-sequence,figure-scale,fills,
+    mirror,tile-size,swatch-width,swatch-height,swatch-colours,
+    shader-parameters,density,chain-rows,pane-edge,pane-seeds,seed-spacing,lattice,draft-guides,
+    dividers,separator,lower-band,upper-band,bands,band-pool,border,selvedge,
+    fringe,fringe-coding,message,code-text,loom,rendering,threads,stitch,
+    thread-contrast,float-direction,thread-spacing,relief,relief-depth,
+    relief-height,relief-samples,light-angle,light-elevation,loom-model,
+    max-float,tie-pattern,warp-aspect,fringe-mode,assembly,loom-strict,
+    pick-colours,pick-colors,pick-passes,yarn-detail,twist,weft-colour,
+    weft-color,slip-probability,stitch-size,stitches-per-cm,grid,width,height,
+    fit-width,fit-height,name,every-panel,every-figure,every-band,every-swatch,
+    draft-from,draft-to,draft-start,draft-columns,draft-cell,draft-colour,
+    libraries,li,col,row,comms-course,c-course,nanophotonics,comms-figures,
+    c-figures,nano-figures,shader-bands,all-bands,remember-picture,side,
+    back-carry,technique,embroidery-stitch,colormap,colormap-samples,
+    colormap-range,colormap-ground,cycle-list,with-ground,structure,dialect,
+    threading,plan,title,author,cell,aspect,ends,picks,symmetry,top-bottom,
+    upright-bands,language,dino-figures,pet-figures,child-figures,
+    kids-figures,kids-bands,kids-panel},
+}
+\lstdefinestyle{lidoc}{
+  language=lidoc,
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=[1]{\color{LiDocRed}},
+  keywordstyle=[2]{\color{LiDocLink}},
+  keywordstyle=[3]{\color{LiDocTeal}},
+  commentstyle={\color{LiDocGray}},
+  columns=fullflexible, keepspaces=true, showstringspaces=false,
+  breaklines=true, breakatwhitespace=false, breakindent=1.5em,
+  postbreak={\mbox{\textcolor{LiDocGray}{$\hookrightarrow$}\space}},
+  upquote=true, tabsize=2, aboveskip=0pt, belowskip=0pt,
+  literate={\\V}{{\textcolor{LiDocTeal}{\normalfont\meta{value}}}}2,
+}
+\lstset{style=lidoc}
+\newcommand\code{\lstinline[style=lidoc]}
+
+\tcbset{
+  lidoc/.style={enhanced, arc=0pt, outer arc=0pt, boxrule=0pt, frame hidden,
+    colback=LiDocOut, coltext=black, left=5pt, right=5pt, top=5pt, bottom=5pt,
+    boxsep=0pt, before skip=0pt, after skip=0pt},
+  lidoc out/.style={lidoc, colback=LiDocOut, halign=center},
+  lidoc code/.style={lidoc, colback=LiDocCode, left=4pt, right=4pt, top=4pt,
+    bottom=4pt},
+}
+%% \begin{codeexample}[<options>] <code> \end{codeexample}
+%%   The code is written to a file, run in a box of the colour of the page
+%%   of output, and listed in a box of the colour of code: beside it (the
+%%   default), below it (wide), or alone (code only). Options: wide,
+%%   code only, ratio=<fraction of the width for the output>, left (output
+%%   set flush left instead of centred).
+\pgfqkeys{/lidoc/ex}{
+  wide/.code={\def\lidoc@exmode{w}}, code only/.code={\def\lidoc@exmode{c}},
+  side/.code={\def\lidoc@exmode{s}}, ratio/.store in=\lidoc@exratio,
+  left/.code={\def\lidoc@exhalign{left}}, center/.code={\def\lidoc@exhalign{center}},
+}
+\newcommand\lidoc@exreset{\def\lidoc@exmode{s}\def\lidoc@exratio{0.5}%
+  \def\lidoc@exhalign{center}}
+\newcommand\lidoc@listing{%
+  \begin{tcolorbox}[lidoc code]\lstinputlisting[style=lidoc]{\kvtcb@tempfile}\end{tcolorbox}}
+\newcommand\lidoc@output{%
+  \begin{tcolorbox}[lidoc out, halign=\lidoc@exhalign]\tcbusetemp\end{tcolorbox}}
+\newcommand\lidoc@showexample{%
+  \par\addvspace{1.6ex plus 0.4ex}\noindent
+  \if s\lidoc@exmode
+    \begin{minipage}[t]{\lidoc@exratio\linewidth}\vspace{0pt}\lidoc@output\end{minipage}%
+    \hfill
+    \begin{minipage}[t]{\dimexpr\linewidth-\lidoc@exratio\linewidth-8pt\relax}%
+      \vspace{0pt}\lidoc@listing\end{minipage}%
+  \else\if w\lidoc@exmode
+    \begin{minipage}{\linewidth}\lidoc@output\par\vspace{2pt}\lidoc@listing\end{minipage}%
+  \else
+    \begin{minipage}{\linewidth}\lidoc@listing\end{minipage}%
+  \fi\fi
+  \par\addvspace{1.6ex plus 0.4ex}}
+\newenvironment{codeexample}[1][]
+  {\lidoc@exreset\pgfqkeys{/lidoc/ex}{#1}\tcbwritetemp}
+  {\endtcbwritetemp\lidoc@showexample}
+%% \begin{codeonly} <code> \end{codeonly}
+\newenvironment{codeonly}
+  {\lidoc@exreset\def\lidoc@exmode{c}\tcbwritetemp}
+  {\endtcbwritetemp\lidoc@showexample}
+
+%% \begin{valuerows}{<key>}{<values>} <template> \end{valuerows}
+%%   The template, with \V standing for each value, then for each value a
+%%   row: the option, flush right, and what the template draws with it.
+%% \begin{valuegrid}{<columns>}{<key>}{<values>} ... \end{valuegrid}
+%%   The same, as a grid of cells captioned with the option.
+% the template is read as tokens and every \V replaced by the value, so
+% that keys that compare their values (such as weft-colour=auto) see it
+\ExplSyntaxOn
+\tl_new:N \l__lidoc_tmpl_tl
+\tl_new:N \l__lidoc_val_tl
+\cs_new_protected:Npn \lidoc@runtemplate #1
+  {
+    \group_begin:
+    \file_get:nnN { \kvtcb@tempfile } { } \l__lidoc_tmpl_tl
+    \tl_set:Nn \l__lidoc_val_tl { #1 }
+    % a regular expression replaces \V also inside braces
+    \regex_replace_all:nnN { \c{V} } { \u{l__lidoc_val_tl} } \l__lidoc_tmpl_tl
+    \tl_use:N \l__lidoc_tmpl_tl
+    \group_end:
+  }
+\ExplSyntaxOff
+\newcommand\lidoc@rows[2]{%
+  \begin{tcolorbox}[lidoc out, halign=left, top=6pt, bottom=1pt]
+  \@for\lidoc@v:=#2\do{%
+    \noindent
+    \begin{minipage}[c]{0.3\linewidth}\raggedleft\ttfamily\small
+      \textcolor{LiDocLink}{#1}=\lidoc@v\end{minipage}\hfill
+    \begin{minipage}[c]{0.66\linewidth}%
+      \expandafter\lidoc@runtemplate\expandafter{\lidoc@v}\end{minipage}\par
+    \vspace{5pt}}%
+  \end{tcolorbox}}
+\newcount\lidoc@n
+\newcommand\lidoc@grid[3]{%
+  \begin{tcolorbox}[lidoc out, top=6pt, bottom=4pt]
+  \lidoc@n=0
+  \dimen@=\linewidth \advance\dimen@ by -#1\dimexpr 6pt\relax
+  \dimen@=\dimexpr\dimen@/#1\relax
+  \edef\lidoc@cellw{\the\dimen@}%
+  \@for\lidoc@v:=#3\do{%
+    \ifnum\lidoc@n=#1\relax \par\vspace{4pt}\lidoc@n=0 \fi
+    \advance\lidoc@n by 1
+    \begin{minipage}[b]{\lidoc@cellw}\centering
+      \expandafter\lidoc@runtemplate\expandafter{\lidoc@v}\par\vspace{2pt}
+      {\ttfamily\ifnum#1>5 \tiny\else\scriptsize\fi
+       \textcolor{LiDocLink}{#2}=\lidoc@v}\end{minipage}%
+    \hspace{3pt}\hspace{3pt}}%
+  \par\end{tcolorbox}}
+\newenvironment{valuerows}[2]
+  {\def\lidoc@gkey{#1}\def\lidoc@gvals{#2}\tcbwritetemp}
+  {\endtcbwritetemp
+   \par\addvspace{1.6ex plus 0.4ex}\noindent
+   \begin{minipage}{\linewidth}\lidoc@listing\par\vspace{2pt}%
+     \lidoc@rows{\lidoc@gkey}{\lidoc@gvals}\end{minipage}%
+   \par\addvspace{1.6ex plus 0.4ex}}
+\newenvironment{valuegrid}[3]
+  {\def\lidoc@gcols{#1}\def\lidoc@gkey{#2}\def\lidoc@gvals{#3}\tcbwritetemp}
+  {\endtcbwritetemp
+   \par\addvspace{1.6ex plus 0.4ex}\noindent
+   \begin{minipage}{\linewidth}\lidoc@listing\par\vspace{2pt}%
+     \lidoc@grid{\lidoc@gcols}{\lidoc@gkey}{\lidoc@gvals}\end{minipage}%
+   \par\addvspace{1.6ex plus 0.4ex}}
+
+%% \begin{gallery}{<columns>} \gitem{<label>}{<code>} ... \end{gallery}:
+%%   a grid of components with their names (the library chapters)
+\newenvironment{gallery}[1]
+  {\par\addvspace{1.6ex plus 0.4ex}%
+   \begin{tcolorbox}[lidoc out, top=6pt, bottom=4pt]%
+   \lidoc@n=0 \def\lidoc@gcols{#1}%
+   \dimen@=\linewidth \advance\dimen@ by -#1\dimexpr 6pt\relax
+   \dimen@=\dimexpr\dimen@/#1\relax \edef\lidoc@cellw{\the\dimen@}}
+  {\par\end{tcolorbox}\par\addvspace{1.6ex plus 0.4ex}}
+\newcommand\gitem[2]{%
+  \ifnum\lidoc@n=\lidoc@gcols\relax \par\vspace{4pt}\lidoc@n=0 \fi
+  \advance\lidoc@n by 1
+  \begin{minipage}[b]{\lidoc@cellw}\centering #2\par\vspace{2pt}
+    {\ttfamily\scriptsize #1}\end{minipage}\hspace{3pt}\hspace{3pt}\ignorespaces}
+\makeatother

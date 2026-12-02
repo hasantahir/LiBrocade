@@ -1,0 +1,577 @@
+% librocade-doc-ref-weave.tex: chapter 4 of the manual (threads, light,
+% the loom, the weavability screening and the draft).
+%% --------------------------------------------------------------------
+\section{Threads and rendering}\label{sec:threads}
+
+Under \LuaLaTeX{} every design is woven: the paths drawn by \TikZ{} are
+captured, snapped to the grid of stitches and woven as threads and yarns.
+The model of the weave is explained in Chapter~\ref{ch:loom}; this section
+describes the keys that choose how much of it is drawn.
+
+\begin{keydef}[loom]{rendering}{\choices{woven|smooth}}{initially \val{woven}}
+\val{woven} weaves every motif onto the stitch grid (\LuaLaTeX{} only;
+other engines use \val{smooth} with a warning); \val{smooth} draws the
+exact vector shapes. \keyv{loom}{true} and \keyv{loom}{false} are
+synonyms of the two values.
+\end{keydef}
+
+\begin{keydef}{threads}{\choices{true|false}}{default \val{true}, initially
+  \val{true}}
+The texture of the threads: the plain weave of the ground and the yarns of
+the pattern, or, in smooth rendering, a fine plain-weave texture. With
+\val{false} the stitches are flat squares, or the vector shapes clean
+lines.
+
+\begin{codeexample}[wide]
+\lifigure[seed=9, fit-height=2.4cm]{deer}\hfill
+\lifigure[seed=9, fit-height=2.4cm, threads=false]{deer}\hfill
+\lifigure[seed=9, fit-height=2.4cm, rendering=smooth]{deer}\hfill
+\lifigure[seed=9, fit-height=2.4cm, rendering=smooth, threads=false]{deer}
+\end{codeexample}
+\end{keydef}
+
+\begin{keydef}{yarn-detail}{\choices{auto|low|medium|high}}{initially
+  \val{auto}}
+How much of the yarns is drawn. \val{low} draws plain threads (the
+rendering of version 1.2); \val{medium} draws the warp beads of the
+ground, the rounded floats with their cast shadows and the ends that bind
+them; \val{high} adds the ply twist of the pattern yarns, the loops of the
+weft at the selvedges and the frayed tips of the fringe. With \val{auto}
+the loom chooses from the width of a stitch as printed, after
+\key{fit-width}, \key{fit-height} and any scaling of the picture:
+\val{high} from 0.9\,mm, \val{medium} from 0.45\,mm and \val{low} below,
+so that a small cloth carries no detail that could not be seen. Below
+0.45\,mm \val{auto} also draws the threads lean: each float as one flat
+run of yarn, without the fibres, highlights and grooves of single threads
+(which are then narrower than a tenth of a millimetre), and the light of
+the relief in six steps instead of twelve. A lean cloth looks the same at
+its printed size and takes about a third of the space in the PDF file.
+An explicit \val{low} keeps the full threads of version~1.2 at every size.
+The close views below have stitches 1.5\,mm wide.
+
+\begin{valuegrid}{3}{yarn-detail}{low,medium,high}
+\liband[seed=2, stitch-size=0.15cm, width=5cm, yarn-detail=\V,
+  fit-width=\linewidth]{lattice}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{stitch}{\meta{number}}{initially \val{2}}
+The number of warp ends (and of picks) along each side of a stitch: the
+fineness of the threads. It does not change the design.
+
+\begin{valuegrid}{3}{stitch}{1,2,3}
+\liband[seed=2, stitch-size=0.15cm, width=5cm, stitch=\V,
+  fit-width=\linewidth]{lattice}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{thread-contrast}{\meta{factor}}{initially \val{1}}
+The strength of the texture, from 0 (flat colours) to about 2.
+
+\begin{valuegrid}{3}{thread-contrast}{0.3,1,2}
+\liband[seed=2, stitch-size=0.15cm, width=5cm, thread-contrast=\V,
+  fit-width=\linewidth]{lattice}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{twist}{\choices{S|Z}}{initially \val{S}}
+The direction of the ply twist of the pattern yarns, drawn as slanting
+grooves at \keyv{yarn-detail}{high}: an S twist slants like the middle
+stroke of the letter S, a Z twist like that of the Z.
+
+\begin{valuegrid}{3}{twist}{S,Z}
+\liband[seed=4, palette=ink, stitch-size=0.15cm, width=5cm, twist=\V,
+  light-angle=90, fit-width=\linewidth]{mountain}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}[weft-color]{weft-colour}{\val{auto}|\meta{colour}}{initially
+  \val{auto}}
+The ground weft, seen between the warp beads and in the loops at the
+selvedges. \val{auto} is a darker shade of the ground. \key{weft-color} is
+a synonym.
+
+\begin{valuegrid}{3}{weft-colour}{auto,red!70!black}
+\liband[seed=4, palette=ink, stitch-size=0.15cm, width=5cm,
+  weft-colour=\V, fit-width=\linewidth]{mountain}
+\end{valuegrid}
+\end{keydef}
+
+%% --------------------------------------------------------------------
+\section{Light and relief}\label{sec:relief}
+
+With relief, the floats of pattern yarn stand above the ground, cast
+soft shadows on it and catch the light on the side that faces it. The
+light on the ground is estimated by a small path tracer
+(Section~\ref{sec:math-light}). Relief needs woven rendering.
+
+\begin{keydef}{relief}{\choices{true|false}}{default \val{true}, initially
+  \val{true}}
+Light on the woven surface.
+\end{keydef}
+
+\begin{keydef}{relief-depth}{\meta{0 to 1}}{initially \val{0.45}}
+The strength of the shadows: the ground is darkened by
+$\text{depth}\times(1-B)$, where $B$ is its brightness.
+\end{keydef}
+
+\begin{keydef}{relief-height}{\meta{stitches}}{initially \val{0.6}}
+The height of a float above the ground, in stitches.
+\end{keydef}
+
+\begin{keydef}{relief-samples}{\meta{number}}{initially \val{8}}
+The number of Monte Carlo samples for each ground stitch. The noise of the
+estimate falls as the inverse square root of the number.
+\end{keydef}
+
+\begin{keydef}{light-angle}{\meta{degrees}}{initially \val{135}}
+The direction from which the light comes, anticlockwise from the right:
+135 is the upper left.
+\end{keydef}
+
+\begin{keydef}{light-elevation}{\meta{degrees}}{initially \val{35}}
+The height of the light above the cloth.
+
+\begin{valuegrid}{4}{relief}{false,true}
+\lifigure[seed=9, palette=ink, figure-scale=1.2, relief=\V,
+  fit-height=2.6cm]{srrgrid}
+\end{valuegrid}
+\begin{valuegrid}{4}{relief-depth}{0.2,0.45,0.7,0.95}
+\lifigure[seed=9, palette=ink, figure-scale=1.2, relief-depth=\V,
+  fit-height=2.6cm]{srrgrid}
+\end{valuegrid}
+\begin{valuegrid}{4}{light-angle}{45,135,225,315}
+\lifigure[seed=9, palette=ink, figure-scale=1.2, relief-depth=0.8,
+  light-angle=\V, fit-height=2.6cm]{srrgrid}
+\end{valuegrid}
+\begin{valuegrid}{4}{light-elevation}{15,35,60}
+\lifigure[seed=9, palette=ink, figure-scale=1.2, relief-depth=0.8,
+  light-elevation=\V, fit-height=2.6cm]{srrgrid}
+\end{valuegrid}
+\end{keydef}
+
+%% --------------------------------------------------------------------
+\section{The model of the loom}\label{sec:ref-loom}
+
+\modebadge{\studybadge}
+A cloth woven by hand is constrained: the warp is continuous, a pattern
+yarn floats over the ground only so far before it must be bound down, and
+the ground of a plain weave cannot change in the middle of the cloth. The
+keys of this section choose how the loom follows these constraints;
+Chapter~\ref{ch:loom} explains them.
+
+\begin{keydef}{lattice}{\choices{pinzi|square}}{initially \val{pinzi}}
+The geometry of the stitch lattice. \val{pinzi} (\emph{品字斜格}) staggers
+odd stitch rows by half a stitch, matching the running-bond plain-weave
+skeleton of a Hainan backstrap loom; centred vertical strokes alternate
+$1$--$2$--$1$ bricks so motifs never lean, \cs{lidraft} draws staggered
+brick drafting paper, and \cs{liwif} shifts odd pattern picks by half a
+stitch (one warp end when \keyv{stitch}{2}). \val{square} uses an orthogonal
+grid (set automatically by \keyv{loom-model}{free} and
+\keyv{structure}{double-face embroidery}).
+
+\begin{codeexample}[wide]
+\lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.08cm,
+  lattice=pinzi, warp-aspect=0.78, fit-height=2.8cm]{coconut}\hfill
+\lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.08cm,
+  lattice=square, fit-height=2.8cm]{coconut}
+\end{codeexample}
+\end{keydef}
+
+\begin{keydef}{loom-model}{\choices{physical|free}}{initially
+  \val{physical}}
+A model of the loom, set as a whole. \val{physical} sets
+\keyv{max-float}{5}, \keyv{tie-pattern}{twill},
+\keyv{float-direction}{horizontal}, \keyv{fringe-mode}{warp} and
+\keyv{assembly}{auto}. \val{free} sets \keyv{max-float}{0},
+\keyv{float-direction}{vertical}, \keyv{fringe-mode}{knotted} and
+\keyv{assembly}{free}: the free colouring of the lattice of version~1.1,
+in which every stitch is woven as a separate square and stripes and
+selvedges are drawn rather than warped.
+
+\begin{valuegrid}{3}{loom-model}{free,physical}
+\librocade[seed=21, palette=ink, loom-model=\V, width=5cm, height=5.6cm,
+  fringe=both, figure-sequence={patchgrid, srrgrid}, separator=stripes,
+  fit-width=\linewidth]
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{max-float}{\meta{stitches}}{initially \val{5}}
+The longest stretch of a float between two binding points. The stitches
+of one colour that are adjacent along a pick form one float, and a
+ground end is raised over it at least every \meta{stitches} stitches.
+With \val{0} every stitch is woven as a separate square.
+
+\begin{valuegrid}{4}{max-float}{0,2,5,12}
+\lifigure[seed=3, max-float=\V, stitch-size=0.1cm, tile-size=3cm,
+  fit-height=3cm]{patchgrid}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{tie-pattern}{\choices{twill|satin|tabby|none}}{initially
+  \val{twill}}
+How the binding points of long floats are staggered: in diagonal lines
+(twill), scattered with a step of 2 or 3 (satin), alternately (tabby), or
+only where a stretch would otherwise be too long (none). With every
+value no stretch of a float exceeds \key{max-float} stitches. The rules are
+given in Section~\ref{sec:floats}.
+
+\begin{valuegrid}{4}{tie-pattern}{none,twill,satin,tabby}
+\lifigure[seed=3, max-float=3, tie-pattern=\V, stitch-size=0.1cm,
+  tile-size=3cm, fit-height=3cm]{patchgrid}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{float-direction}{\choices{horizontal|vertical}}{initially
+  \val{horizontal}}
+The direction of the floats: along the weft (\val{horizontal}, a
+supplementary weft, as in Li brocade) or along the warp (\val{vertical},
+a supplementary warp). The initial value is set by
+\keyv{loom-model}{physical}.
+
+\begin{valuegrid}{4}{float-direction}{horizontal,vertical}
+\lifigure[seed=5, float-direction=\V, stitch-size=0.1cm,
+  tile-size=3cm, fit-height=3cm]{bird}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{warp-aspect}{\meta{factor}}{initially \val{1}}
+The spacing of the warp ends relative to the picks. Below 1 the ends lie
+closer than the picks, as in warp-faced cloth: the design is still
+counted on the square lattice, so a diagonal still steps one end across
+for one pick up, but each column is drawn narrower and the motifs become
+narrower. The width of a panel is kept.
+
+\begin{valuegrid}{4}{warp-aspect}{0.6,0.8,1}
+\lifigure[seed=6, warp-aspect=\V, fit-height=2.6cm]{fish}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{assembly}{\choices{auto|single|sewn|free}}{initially
+  \val{auto}}
+How the cloth is made. A plain weave cannot change its ground in the
+middle of the cloth, so when the pane ground differs from the ground the
+cloth is made of three strips, woven separately and sewn together, and a
+seam of slanting whip stitches is drawn where they meet. \val{auto} sews
+when the grounds differ; \val{single} weaves one cloth with one ground
+(the pane takes the ground of the bands); \val{sewn} always sews; and
+\val{free} draws the pane, the stripes and the selvedges as they are
+given, without weaving them into the warp. Each strip has its own warp,
+so warp stripes and ikat slips do not cross the seams.
+
+\begin{valuegrid}{3}{assembly}{single,sewn}
+\librocade[seed=4, assembly=\V, width=6cm, height=5cm, figures=2,
+  separator=stripes, fit-width=\linewidth]
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{slip-probability}{\meta{0 to 0.5}}{initially \val{0.22}}
+In warp ikat the warp threads are dyed before weaving and slip a little
+along their length on the loom. Each warp end slips by one stitch up or
+down with this probability each way, by the same amount in every band and
+field it crosses (Section~\ref{sec:warp}).
+
+\begin{valuegrid}{4}{slip-probability}{0,0.1,0.22,0.45}
+\lishader[seed=5, palette=indigo, slip-probability=\V,
+  tile-size=2.6cm]{field:ikat}
+\end{valuegrid}
+\end{keydef}
+
+%% --------------------------------------------------------------------
+\section{The back of the cloth and embroidery}\label{sec:ref-back}
+
+\modebadge{\studybadge}
+A brocade has two faces. On the face the pattern yarn floats over the
+ground; on the back the same yarn is carried behind the ground from one
+part of the motif to the next, turns at the edges of the motif, or is cut.
+The keys of this section show the back, and choose whether the pattern is
+woven or embroidered. They need woven rendering (\LuaLaTeX); with other
+engines the face is drawn. Chapter~\ref{ch:loom} explains the model
+(Section~\ref{sec:back}).
+
+\begin{keydef}{side}{\choices{face|back}}{initially \val{face}}
+The side of the cloth that is drawn. The back is the face turned over
+about a vertical axis, so it is mirrored from left to right; it shows the
+ground where the face shows pattern, the pattern yarns carried behind the
+ground between their stitches (back floats, tied down by the ground when
+they are long), and, where a bobbin pass ends, the yarn turning into the
+next pick or cut. The light and the twist of the yarns are those of the
+face. The anchors \texttt{cell 1} to \texttt{cell 8} and \texttt{stitch
+cs} follow the mirroring, so they still mark the same figure and stitch.
+
+\begin{valuegrid}{2}{side}{face,back}
+\liband[seed=2, side=\V, width=6.5cm, palette=madder,
+  fit-width=\linewidth]{road}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{back-carry}{\meta{stitches}}{initially \val{12}}
+The longest gap over which a pattern yarn is carried behind the ground
+between two of its stitches on the face. A longer gap ends the bobbin pass:
+the yarn turns or is cut, and another bobbin weaves the next part of the
+motif (a discontinuous supplementary weft). The value also sets where the
+weavability screening counts a new bobbin pass.
+
+\begin{valuegrid}{3}{back-carry}{2,6,12}
+\liband[seed=4, side=back, back-carry=\V, width=4.4cm,
+  fit-width=\linewidth]{frogs}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{technique}{\choices{brocade|embroidery|double-face embroidery}}{initially
+  \val{brocade}}
+How the pattern is made. \val{brocade} weaves it as a supplementary weft
+(or warp) with floats and binding points. \val{embroidery} (or
+\val{double-face embroidery}) sews it into the finished cloth in short
+stitches of at most \key{embroidery-stitch} stitches each, with no binding
+point, so that it looks the same from both sides: \keyv{side}{back} draws
+the face mirrored, with no back floats. \cs{liwif} writes only the ground
+of an embroidered cloth.
+
+\begin{valuegrid}{3}{technique}{brocade,embroidery}
+\lifigure[seed=6, technique=\V, palette=madder,
+  tile-size=3cm, fit-height=3.2cm]{human}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{embroidery-stitch}{\meta{stitches}}{initially \val{3}}
+The longest embroidery stitch. A run of $n$ stitches of one colour along
+the float direction is sewn in $\lceil n/s\rceil$ stitches of nearly equal
+length, where $s$ is this value.
+
+\begin{valuegrid}{4}{embroidery-stitch}{1,2,3,6}
+\lifigure[seed=6, technique=embroidery, embroidery-stitch=\V,
+  palette=madder, tile-size=2.4cm]{turtle}
+\end{valuegrid}
+\end{keydef}
+
+%% --------------------------------------------------------------------
+\section{The weavability screening and the weaver's draft}\label{sec:ref-screening}
+
+\modebadge{\studybadge}
+When it closes, the loom estimates what the cloth it has woven would ask
+of a hand weaver: for every pick it counts the pattern colours and the
+bobbin passes, and it records the pattern shed of the pick, with its
+floats, the binding points of the floats and the tie-downs of the back
+floats. These commands report on the last cloth woven in the document so
+far; they need \LuaLaTeX. The numbers are a screening estimate for
+reviewing a design, within the limits of the model
+(Section~\ref{sec:model-limits}), not a certification.
+
+\begin{cmddef}{liweavability}{}
+Typesets the weavability screening of the last woven cloth as a table: the
+warp ends and the ground picks, the pattern picks, the distinct pattern
+sheds (an estimate of the pattern rods), the most yarn colours and the
+most bobbin passes in a pick, the number of floats and of binding points,
+the longest float, the longest gap over which a yarn is carried behind the
+ground, and, for the back of the cloth, the back floats, the longest of
+them, the yarn turns and the cut ends. Section~\ref{sec:tut-weaver} shows
+an example.
+\end{cmddef}
+
+\begin{cmddef}{liweavabilityvalue}{\marg{key}}
+One number of the weavability screening, for use in text. The keys are:
+
+\begin{center}\small
+\begin{tabular}{@{}>{\ttfamily}l l@{}}
+\toprule
+\normalfont Key & Number \\
+\midrule
+ends & warp ends (columns times \key{stitch}) \\
+picks & ground picks (rows times \key{stitch}) \\
+rows & stitch rows \\
+patternrows & stitch rows with pattern stitches \\
+sheds & distinct pattern sheds, with their binding points \\
+colours & the most yarn colours in a pick \\
+passes & the most bobbin passes in a pick \\
+worst & the row of the pick with the most passes \\
+floats & floats \\
+ties & binding points \\
+longest & the longest stretch of a float, in stitches \\
+carried & the longest gap carried behind the ground, in stitches \\
+backfloats & floats carried behind the ground (Section~\ref{sec:back}) \\
+backlongest & the longest stretch of a back float, in stitches \\
+turns & yarn turns from one pick into the next at the edges of motifs \\
+cutends & cut ends of pattern yarn \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Colours that differ only by dye tone (by less than 0.12 in red, green and
+blue together) count as one yarn. A colour is carried across a pick behind
+the ground while its gaps are at most \key{back-carry} stitches (12
+initially); a longer gap needs another bobbin. A pattern shed records, for
+each stitch of the pick, whether it is ground, a float, a binding point or
+a tie-down of a back float, so two picks with the same pattern stitches
+but different binding points count as two sheds.
+
+\begin{codeexample}[]
+\liband[seed=2, width=8cm,
+  fit-width=\linewidth]{road}
+
+The road band has
+\liweavabilityvalue{floats} floats, the longest
+\liweavabilityvalue{longest} stitches, and
+\liweavabilityvalue{sheds} distinct pattern
+sheds.
+\end{codeexample}
+\end{cmddef}
+
+\begin{keydef}{loom-strict}{\choices{off|warn|enforce}}{initially \val{off}}
+With \val{warn}, a warning is written when the busiest pick of a cloth
+needs more pattern colours than \key{pick-colours} or more bobbin passes
+than \key{pick-passes}; this is the setting for reviewing a design. With
+\val{enforce} the cloth is changed: each pick keeps only its
+\key{pick-colours} most used colours, the other stitches taking the
+nearest of them in colour, and a pick that needs more bobbin passes than
+\key{pick-passes} carries its yarns behind the ground over its shortest
+longer gaps as well, tied down like other back floats, until it needs no
+more (or one pass for each yarn). The face of the cloth is unchanged by
+the second step; the back shows the longer floats, and the key
+\texttt{carried} of \cs{liweavabilityvalue} reports the longest. The warning
+is still written if a pick remains above a limit.
+\end{keydef}
+
+\begin{keydef}[pick-colors]{pick-colours}{\meta{number}}{initially \val{4}}
+The most pattern colours in a pick before \key{loom-strict} acts.
+\key{pick-colors} is a synonym.
+\end{keydef}
+
+\begin{keydef}{pick-passes}{\meta{number}}{initially \val{24}}
+The most bobbin passes in a pick before \keyv{loom-strict}{warn} warns.
+
+\begin{valuegrid}{4}{pick-colours}{1,2,3,6}
+\lishader[seed=3, palette=rainbow, loom-strict=enforce,
+  pick-colours=\V, tile-size=2.4cm]{fig:sunflower}
+\end{valuegrid}
+\end{keydef}
+
+\begin{cmddef}{lidraft}{\oarg{options}}
+Draws the weaver's draft of the last woven cloth: its pattern stitches on
+squared paper, in their yarn colours, and beside each pick the number of
+the pattern rod that stores its shed. The rods are numbered in the order
+in which their sheds first appear, from the bottom of the cloth. The draft
+is a \TikZ{} picture.
+
+\begin{codeexample}[wide]
+\lifigure[seed=2, tile-size=2cm, fit-height=2.6cm]{frog}\quad
+\lidraft[draft-from=1, draft-to=33, draft-start=1, draft-columns=33,
+  draft-cell=0.8mm]\quad
+\lidraft[draft-from=1, draft-to=33, draft-start=1, draft-columns=33,
+  draft-cell=0.8mm, draft-colour=false]
+\end{codeexample}
+\end{cmddef}
+
+\begin{keydef}{draft-from}{\meta{pick}}{initially \val{0}}
+The first stitch row drawn, counted from 0 at the bottom of the cloth.
+\end{keydef}
+\begin{keydef}{draft-to}{\meta{pick}}{initially \val{-1}, the last}
+The last stitch row drawn; a negative value means the last row.
+\end{keydef}
+\begin{keydef}{draft-start}{\meta{column}}{initially \val{0}}
+The first column drawn.
+\end{keydef}
+\begin{keydef}{draft-columns}{\meta{number}}{initially \val{60}}
+The number of columns drawn.
+\end{keydef}
+\begin{keydef}{draft-guides}{\meta{number}}{initially \val{10}}
+Interval of the blue macro counting guide lines drawn on staggered \val{pinzi} drafting paper (\val{0} disables them).
+\end{keydef}
+
+\begin{keydef}{draft-cell}{\meta{length}}{initially \val{1.6mm}}
+The side of a square of the draft.
+\end{keydef}
+\begin{keydef}[draft-color]{draft-colour}{\choices{true|false}}{initially
+  \val{true}}
+The yarn colours, or black. \key{draft-color} is a synonym.
+\end{keydef}
+
+%% --------------------------------------------------------------------
+\section{Weaving the cloth: WIF files}\label{sec:ref-wif}
+
+\modebadge{\studybadge}
+The Weaving Information File (WIF, version 1.1) is the format in which
+weaving programs, for example Fiberworks, WeaveIt and AdaCAD, exchange
+drafts, and from which computer-assisted dobby and Jacquard looms are
+driven. \lrc{} writes the last woven cloth as a WIF, and draws the
+drawdown of any WIF. Both commands need \LuaLaTeX; Section~\ref{sec:wif}
+gives the structure of the draft and how it was checked.
+
+\begin{cmddef}{liwif}{\oarg{options}\marg{file}}
+Writes the last woven cloth to \meta{file} (the extension \file{.wif} is
+added when the name has none), in the folder in which \LaTeX{} runs. The
+warp has one end for each thread of each stitch column, in the colour that
+end has most often along the cloth; the weft, from the bottom, has for
+each stitch row its ground picks of warp-faced plain weave and one pattern
+pick for each yarn of the row. The \meta{options} are:
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily}l X@{}}
+\toprule
+\normalfont Option & Meaning \\
+\midrule
+threading=compact & ends that rise and fall together in every pick share
+  a shaft: the fewest shafts that weave the cloth (initially) \\
+threading=straight & one shaft for each end, as on a Jacquard loom \\
+plan=liftplan & a lift plan: for each pick, the shafts raised, for a dobby
+  or Jacquard loom (initially) \\
+plan=treadles & a tie-up and a treadling, one treadle for each distinct
+  shed \\
+title=\meta{text} & the title of the draft (initially \texttt{librocade
+  cloth}) \\
+author=\meta{text} & its author (initially none) \\
+max float=\meta{n} & the longest float on the face and on the back, in
+  stitches; \texttt{0} (initially) takes the \key{max-float} of the cloth,
+  or 5 when it is 0 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{codeexample}[wide]
+\liband[seed=2, width=6cm, palette=madder,
+  fit-width=0.44\linewidth]{road}\hfill
+\liwif[title={Road band}]{librocade-doc-road}%
+\lidrawdown[width=0.5\linewidth, ends={1:72},
+  picks={1:36}]{librocade-doc-road}
+
+The draft has \liwifvalue{ends} ends, \liwifvalue{picks}
+picks (\liwifvalue{patternpicks} of pattern), and needs
+\liwifvalue{shafts} shafts with compact threading.
+\end{codeexample}
+\end{cmddef}
+
+\begin{cmddef}{liwifvalue}{\marg{key}}
+One number of the last WIF written: \texttt{ends}, \texttt{picks},
+\texttt{patternpicks}, \texttt{shafts}, \texttt{treadles} (0 for a lift
+plan) or \texttt{colours}.
+\end{cmddef}
+
+\begin{cmddef}{lidrawdown}{\oarg{options}\marg{file}}
+Draws the drawdown of a WIF, written by \cs{liwif} or by any weaving
+program: at each crossing the colour of the warp end if it is raised,
+of the pick otherwise, with pick 1 at the bottom and end 1 at the left. It
+reads the threading, the lift plan or the tie-up and the treadling, the
+colours and the direction of the shed. The drawdown is a \TikZ{} picture.
+The \meta{options} are:
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily}l X@{}}
+\toprule
+\normalfont Option & Meaning \\
+\midrule
+cell=\meta{length} & the width of an end (initially \texttt{1.2mm}) \\
+width=\meta{length} & the width of the drawdown, instead of \texttt{cell} \\
+aspect=\meta{factor} & the width of an end over the height of a pick
+  (initially 1) \\
+ends=\meta{first}:\meta{last} & the ends drawn (initially all) \\
+picks=\meta{first}:\meta{last} & the picks drawn (initially all) \\
+grid & lines between the crossings \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{codeexample}[]
+\lidrawdown[cell=2.4mm, ends={1:24},
+  picks={1:18}, grid]{librocade-doc-road}
+\end{codeexample}
+\end{cmddef}

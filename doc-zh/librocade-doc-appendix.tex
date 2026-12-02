@@ -1,0 +1,239 @@
+% librocade-doc-appendix.tex（中文版）：手册的附录。
+%% ====================================================================
+\chapter{传统素材的来源}\label{app:provenance}
+
+\modebadge{\heritagebadge}
+本附录记录宏包中传统素材的出处、在每个来源中观察到的内容，以及每个纹样与来源的关系。
+这些纹样是在针格上的诠释。它们既不声称再现某件特定的织物，也不声称对纹样在其织者心中的含义具有权威；
+这些含义可能专属于某个家庭、村落或方言群体，本附录不加记录。
+
+组件与其来源的关系有三种：
+\begin{description}[font=\normalfont\itshape, itemsep=0.2ex]
+  \item[转录] 从来源测得并原样使用的属性（仅限从照片取样的调色板颜色）；
+  \item[抽象] 在来源中看到的纹样类型，在针格上以较少的针、简化的比例和宏包自己的着色重新绘制；
+  \item[新构图] 作者以来源的语汇创作的设计，并非取自其中任何一个来源。
+\end{description}
+
+\section{来源}
+
+\begin{sourcecard}{当今织造的黎锦照片}
+\srcfield{来源}{海南有黎（小红书号 \texttt{lixiuqingjin888}）在小红书上发布的帖子~\cite{hainanyouli}。}
+\srcfield{来源类型}{当代织物的照片：筒裙锦面、织带、围巾与织物，部分在织机上。}
+\srcfield{日期}{发布于 2026 年 11 月之前；2026 年 11 月与作者分享了十张照片。}
+\srcfield{许可}{已授权作者在宏包与本手册中使用。其中一张照片在第~\ref{sec:validation}~节中注明出处转载；
+  其余照片未转载。}
+\srcfield{观察内容}{底色与纱线颜色；图案类型及其相向成对的排列；边带类型；格纹与条纹满地纹；
+  绞编头绳与流苏。}
+\srcfield{用途}{从 \pal{olive} 到 \pal{terracotta} 的十二个调色板、库 \lib{heritage} 以及
+  \keyv{border}{braid}。}
+\end{sourcecard}
+
+\begin{sourcecard}{工艺传承人关于构图的指导}
+\srcfield{来源}{作者咨询的黎族工艺传承人。}
+\srcfield{来源类型}{个人交流。}
+\srcfield{日期}{2026 年 11 月。}
+\srcfield{许可}{该原则以作者的话转述；未转载工艺传承人的姓名、话语或图像。}
+\srcfield{观察内容}{黎锦锦面对称地构图：上半部分与下半部分关于织物中线相互呼应，边带对边带，边框对边框。}
+\srcfield{用途}{键 \key{symmetry}、\key{top-bottom} 与样式 \texttt{heritage composition}
+  （第~\ref{sec:symmetry}~节）。\keyv{top-bottom}{structural} 是否按工艺传承人的本意体现了这一原则，
+  尚待他们审阅。}
+\end{sourcecard}
+
+\begin{sourcecard}{博物馆藏黎族织物}
+\srcfield{来源}{康奈尔大学赫伯特·F·约翰逊艺术博物馆~\cite{cornell}；鲍尔斯博物馆~\cite{bowers}；
+  不列颠哥伦比亚大学人类学博物馆~\cite{moa}。}
+\srcfield{来源类型}{黎族筒裙与筒裙布的在线藏品记录，附照片与说明。}
+\srcfield{日期}{2026 年查阅。}
+\srcfield{许可}{引用了藏品信息；未转载这些记录中的任何图像。}
+\srcfield{观察内容}{古老筒裙上的纹样类型（人物、蛙、鹿、鱼、龟及其他动物），以及附加纬起花与经纱扎染、
+  刺绣的结合。}
+\srcfield{用途}{核心的传统图案与边带。}
+\end{sourcecard}
+
+\begin{sourcecard}{关于黎族纺织技艺的描述}
+\srcfield{来源}{联合国教科文组织关于黎族传统纺染织绣技艺的名录~\cite{unesco}；中国非物质文化遗产网
+  ~\cite{ihchina}；Y.~Yan~\cite{yan2025}。}
+\srcfield{来源类型}{已发表的文本。}
+\srcfield{日期}{2026 年 11 月查阅。}
+\srcfield{许可}{已引用；除简短的事实陈述外，未转载任何文本或图像。}
+\srcfield{观察内容}{各项技艺（经纱扎染、双面绣、以附加纬织造的单面提花）；五个方言群体；
+  美孚方言区的经纱扎染与白沙润方言区的双面绣；复杂花样使用大量综杆。}
+\srcfield{用途}{键 \key{structure} 与 \key{dialect}，以及本手册中对各项技艺的描述。}
+\end{sourcecard}
+
+\section{逐项说明}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{3.6cm} >{\raggedright}X
+  >{\raggedright\arraybackslash}p{2.3cm}@{}}
+\toprule
+组件 & 来源及观察内容 & 关系 \\
+\midrule
+图案 \fig{human}、\fig{crab}、\fig{frog}、\fig{fish}、\fig{turtle}、
+  \fig{deer}、\fig{bird}、\fig{ox}、\fig{banyan}、\fig{ancestors}、
+  \fig{lizard}、\fig{butterfly}
+  & 博物馆记录与已发表的描述：古老筒裙上的纹样类型 & 抽象 \\
+图案 \fig{pine}、\fig{spiralfrog}、\fig{twindiamond}、\fig{sun}、
+  \fig{moon}、\fig{roads}
+  & 织者加入的含有圆、螺旋与道路的较自由的形式，作为一般性概念 & 新构图 \\
+边带 \band{wave}、\band{lattice}、\band{road}、\band{mountain}、\band{frogs}
+  & 博物馆记录中的边带类型 & 抽象 \\
+菱形纹章、链纹、边框、分隔柱
+  & 无特定来源 & 新构图 \\
+调色板 \pal{olive} 至 \pal{terracotta}
+  & 照片：底色与纱线颜色，通过对每张照片的颜色聚类取样 & 转录 \\
+图案 \fig{goat}、\fig{hill}；边带 \band{crosses}、\band{diamondchain}
+  & 一块靛蓝筒裙锦面（第~\ref{sec:validation}~节）与一条翠绿织带的照片 & 抽象 \\
+图案 \fig{elk}、\fig{peacock}、\fig{duck}、\fig{kingfisher}、\fig{sapling}
+  & 一块夜蓝锦面、一条翠绿织带与一条蓝绿色围巾的照片 & 抽象 \\
+图案 \fig{star}、\fig{saltire}；满地纹 \val{diamonds}、\val{crosses}
+  & 格纹织物与黑底织物的照片；在 \val{diamonds} 中，织物上的卍字符号以星形代替
+  （第~\ref{sec:lib-heritage}~节） & 抽象 \\
+边带 \band{zigzag}、\band{flowers}、\band{chevrons}
+  & 多张照片中的边带类型；\band{chevrons} 依据一条蓝绿色围巾 & 抽象 \\
+满地纹 \val{stripes}
+  & 一块条纹棉布与一块赤陶色织物的照片 & 抽象 \\
+\keyv{border}{braid}
+  & 多块拍摄织物上的绞编头绳 & 抽象 \\
+键 \key{structure}、\key{dialect}
+  & 已发表的技艺描述 & 仅为结构的抽象 \\
+库 \lib{kids}
+  & 无：作者自行设计的儿童图案，并非传统素材 & 新构图 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+%% ====================================================================
+\chapter{版本历史}\label{app:history}
+
+\begin{description}[font=\normalfont\itshape, before=\raggedright]
+  \item[3.0 (2026-11-30)] 原生导出套件与精简手册：新增 \cs{lisvg}、\cs{lipng}、
+    \cs{lichart}（\val{.txt}/\val{.csv}）、\cs{lijson} 与 \cs{liexportall}；
+    \keyv{lattice}{pinzi}（品字斜格）成为默认，新增椰树纹样 \fig{coconut} 与
+    \key{draft-guides}；去除手册中冗余的 \pkg{pgfplots} 坐标轴与重复章节。
+
+  \item[2.8 (2026-11-29)] 儿童图案。默认载入的库 \lib{kids}：恐龙 \fig{trex}、\fig{triceratops}、
+    \fig{stegosaurus}、\fig{brachiosaurus}、\fig{pteranodon}、\fig{ankylosaurus}、\fig{raptor}
+    与 \fig{dinoegg}；宠物 \fig{cat}、\fig{kitten}、\fig{dog}、\fig{puppy}、\fig{rabbit}、
+    \fig{goldfish}、\fig{hamster} 与 \fig{budgie}；儿童小人偶 \fig{child}、\fig{girl}、
+    \fig{friends}、\fig{kite} 与 \fig{balloon}；边带 \band{dinoprints}、\band{pawprints} 与
+    \band{paperdolls}（后者在 \keyv{top-bottom}{structural} 下保持直立）；调色板 \pal{crayon} 与
+    \pal{candy}；以及样式 \styleref{dino-figures}、\styleref{pet-figures}、
+    \styleref{child-figures}、\styleref{kids-figures}、\styleref{kids-bands} 与
+    \styleref{kids-panel}。任何已有设计都不改变。
+  \item[2.7 (2026-11-28)] 两种语言的文字与手册。键 \key{language}（\val{english} 或 \val{chinese}）
+    选择宏包排印的文字的语言：组件目录中的标题与说明、边带说明、可织性筛查表以及 \cs{lidraft} 的说明；
+    \texttt{librocade.screeningtable} 接受语言参数。新增本简体中文手册（\file{librocade-doc-zh.tex}、
+    \file{doc-zh/}、\file{librocade-doc-zh.pdf}）与中文说明 \file{README-zh.md}。任何设计都不改变。
+  \item[2.6 (2026-11-27)] 对称作为构图原则。\key{symmetry} 与 \key{top-bottom}：锦面的上半部分由下半部分的
+    随机选择（边框、链纹、边带、流苏、布边虚线）反射而成，图案保持直立（\val{structural}）或每一针都反射
+    （\val{literal}）；在织机上，镜像的行以同样方式固结，使其梭口共用一根杆。\key{upright-bands}；
+    样式 \texttt{heritage composition}；着色器在上半部分反射其行（\texttt{flipy}），或关于中心折叠满地纹
+    （\texttt{foldy}）。手册新增“对称”一节、随机锦面与对称锦面的图集对照、工艺传承人指导的来源卡片，
+    以及对称的传统示例。
+  \item[2.5 (2026-11-27)] 对织机模型的更正与更审慎的表述。\keyv{tie-pattern}{none} 在需要之处固结浮线，
+    以保持 \key{max-float}；花型梭口在筛查与 \cs{lidraft} 中都包括固结点与背面压线点，\cs{lidraft}
+    标出它们；\keyv{loom-strict}{enforce} 还限制梭子往返，取值 \texttt{carried} 报告最长的跨越。
+    可织性筛查由 \cs{liweavability} 与 \cs{liweavabilityvalue} 报告。手册新增“从这里开始”一章、
+    传统参照、织造研究与实验性素材的标记、关于模型局限的一节、关于传统素材来源的附录，
+    以及一块拍摄的织物与其诠释的对照。
+  \item[2.4 (2026-11-27)] 真实织机、织物背面与 \pkg{pgfplots}。\cs{liwif} 把最后一块织成的织物写成
+    织造信息文件（WIF 1.1），采用紧凑或顺穿穿综以及提综图或踏板；\cs{liwifvalue} 报告其信息；
+    \cs{lidrawdown} 绘制任意 WIF 的组织图。\keyv{side}{back} 绘制织物背面：跨越至多 \key{back-carry}
+    针并被压住的背面浮线、断纬的回转及其剪断的纱头，像正面一样镜像并受光，并由可织性筛查统计。
+    \keyv{technique}{embroidery} 以至多 \key{embroidery-stitch} 针的绣针把花纹绣成双面绣。
+    库 \lib{heritage} 新增结构预设 \key{structure} 与 \key{dialect}。对于 \pkg{pgfplots}：
+    取自颜色映射的调色板（\key{colormap}、\key{colormap-samples}、\key{colormap-range}、
+    \key{colormap-ground}）与循环列表（\key{cycle-list}），以及把调色板作为颜色映射、循环列表与具名颜色
+    交给 \pkg{pgfplots} 的 \cs{lipalettetopgfplots}。图中的 \envref{brocade} 环境接受 \texttt{shift}
+    等 \TikZ{} 选项，从背面看到的织物的锚点与 \texttt{stitch cs} 跟随其镜像。手册新增关于织物背面、
+    WIF 文件、\pkg{pgfplots} 与结构预设的各节。
+  \item[2.3 (2026-11-27)] 依据当今织造的黎锦照片的颜色与纹样：十二个调色板（\pal{olive}、\pal{cotton}、
+    \pal{cobalt}、\pal{jade}、\pal{gilt}、\pal{peacock}、\pal{ember}、\pal{orchid}、\pal{neon}、
+    \pal{porcelain}、\pal{vermilion} 与 \pal{terracotta}）；绞编头绳 \keyv{border}{braid}；
+    以及默认载入的库 \lib{heritage}，含图案 \fig{goat}、\fig{elk}、\fig{peacock}、\fig{duck}、
+    \fig{kingfisher}、\fig{hill}、\fig{star}、\fig{saltire} 与 \fig{sapling}，边带
+    \band{diamondchain}、\band{crosses}、\band{zigzag}、\band{flowers} 与 \band{chevrons}，
+    满地纹 \val{diamonds}、\val{crosses} 与 \val{stripes}，以及样式 \styleref{heritage-figures} 与
+    \styleref{heritage-bands}。手册新增一节库的介绍与依据照片的设计图集。
+  \item[2.2 (2026-11-27)] 参照 \pkg{pgfplots} 的手册重写本手册：教程、每条命令、环境、pic 与键都有定义
+    与示例的参考部分、每个取值与纹样的图集、设计图集、关于库、性能与导出的各章、Lua 接口以及索引。
+    精简线迹：印刷针宽在 0.45\,mm 以下时，\keyv{yarn-detail}{auto} 把每段浮线绘为一段平坦的纱线，
+    浮雕感分六级，使小块织物的文件约缩小为三分之一。在织物选项中给出的 \TikZ{} 选项
+    （\texttt{baseline}、\texttt{remember picture} 等）重新传给其图；此前它们会丢失。
+  \item[2.1 (2026-11-26)] 恢复组件目录中的流苏，其分隔柱显示 \val{stripes}；计算库的边带辅助命令移入核心，
+    使每个库都可单独载入；无浮雕感时不投下阴影；以 \val{pam4} 编码的流苏的边界框；\key{li}
+    追加到先前的选项上；\keyv{yarn-detail}{auto} 根据一针的印刷尺寸确定，浮线绘为圆头描线；
+    经纱扎染染入经纱颗粒（\cs{DeclareLiShader}\texttt{[warp]}）；固结纱端位于其所在列中提起的经纱上；
+    带 \texttt{name=} 的 \texttt{stitch cs} 根据节点的锚点求得；\texttt{tikzpicture} 中的
+    \envref{brocade} 环境。
+  \item[2.0 (2026-11-26)] 纱线：经面地组织绘为经纱颗粒，浮线绘为带高光的圆润合股纱线（参照 Kajiya 与 Kay），
+    合股捻向（\key{twist}），投影与固结纱端，布边处的纬纱回转，带捻且散开的流苏（\key{yarn-detail}、
+    \key{weft-colour}）；带挑花杆的织者织谱（\cs{lidraft}）。\TikZ{} 的架构：库
+    （\cs{uselibrocadelibrary}、宏包选项 \key{libraries}）；\envref{brocade} 环境；pic
+    \picref{li panel}、\picref{li figure}、\picref{li band} 与 \picref{li swatch}；每块织物带具名锚点的节点；
+    \texttt{stitch cs}；钩子 \styleref{every-panel}、\styleref{every-figure}、\styleref{every-band}、
+    \styleref{every-swatch}；传给图的 \TikZ{} 选项；不依赖 \pkg{pgfkeys} 内部的样式；绘制时解析的颜色；
+    通过在图内缩放实现的 \key{fit-width} 与 \key{fit-height}；在其区域的变换下绘制的织成的织物。
+  \item[1.2 (2026-11-26)] 织机模型：带各自颜色、染色色调与扎染错位的连续经纱（着色器中的 \fnref{slip}）；
+    由经纱织成的经向条纹、布边与流苏；沿浮线方向合并并被压住的浮线（\key{max-float}、\key{tie-pattern}）；
+    浮雕感中的拱起纱线；中央图框底色不同时缝合的布条（\key{assembly}）；经面比例（\key{warp-aspect}）；
+    可织性筛查（现为 \cs{liweavability}，以及 \key{loom-strict}）；用于 1.1 版行为的
+    \keyv{loom-model}{free}。着色器直接写入织机，并可在 \envref{lishadercode} 中按原样书写；
+    图不改变 PGF 的随机状态；相邻的地组织色段相互重叠，消除了细线接缝。
+  \item[1.1 (2026-11-24)] 针迹着色器（\cs{DeclareLiShader}、\cs{LiShade}、\cs{lishader}），
+    附有度量、有向距离、饰带与壁纸折叠、螺线、Voronoi 单元与噪声的函数库；着色器边带 \band{hui}、
+    \band{nested}、\band{ikat} 与 \band{pebbles}；满地纹（\keyv{centre}{field}）；图案
+    \fig{patchgrid}、\fig{srrgrid}、\fig{zoneplate}、\fig{sunflower} 与 \fig{beam}；
+    默认开启的路径追踪浮雕感；余弦调色板以及调色板 \pal{rainbow} 与 \pal{dusk}；\key{line-weight}；
+    \keyv{separator}{stripes}；以及关于纹样数学的一章。
+  \item[1.0 (2026-11-24)] 作为宏包首次发布，带有 \cs{lisetup} 接口；命令 \cs{lifigure}、\cs{liband} 与
+    \cs{lipalette}；边带与样式的声明；以 \key{grid}、\key{width} 与 \key{height} 计数的布局；
+    带连字符的选项名称；以及空白的中央图框与单元。
+\end{description}
+
+%% ====================================================================
+\begingroup\raggedright
+\begin{thebibliography}{99}
+\addcontentsline{toc}{chapter}{参考文献}
+\bibitem{unesco} UNESCO, \emph{Traditional Li textile techniques:
+  spinning, dyeing, weaving and embroidering}, inscribed in 2009 on the
+  List of Intangible Cultural Heritage in Need of Urgent Safeguarding and
+  in 2024 (19.COM) on the Representative List.
+  \url{https://ich.unesco.org/en/RL/traditional-li-textile-techniques-spinning-dyeing-weaving-and-embroidering-02153}
+\bibitem{iq-pt} I.~Quilez, \emph{Simple path tracing}.
+  \url{https://iquilezles.org/articles/simplepathtracing/}
+\bibitem{iq-sdf} I.~Quilez, \emph{2D distance functions}.
+  \url{https://iquilezles.org/articles/distfunctions2d/}
+\bibitem{iq-palettes} I.~Quilez, \emph{Palettes}.
+  \url{https://iquilezles.org/articles/palettes/}
+\bibitem{conway} J.~H. Conway, H.~Burgiel and C.~Goodman-Strauss,
+  \emph{The Symmetries of Things}, A K Peters, 2008.
+\bibitem{washburn} D.~K. Washburn and D.~W. Crowe, \emph{Symmetries of
+  Culture: Theory and Practice of Plane Pattern Analysis}, University of
+  Washington Press, 1988.
+\bibitem{vogel} H.~Vogel, A better way to construct the sunflower head,
+  \emph{Mathematical Biosciences} 44 (1979) 179--189.
+\bibitem{cornell} Herbert F. Johnson Museum of Art, Cornell University,
+  \emph{Woman's ceremonial tubular skirt-cloth}, Li people, Hainan,
+  object 2008.005.005.
+  \url{https://emuseum.cornell.edu/objects/42106/womans-ceremonial-tubular-skirtcloth}
+\bibitem{bowers} Bowers Museum, \emph{Tube skirt}, Li culture, Hainan,
+  object 2019.23.35. \url{https://collections.bowers.org/objects/133830/skirt}
+\bibitem{kajiya} J.~T. Kajiya and T.~L. Kay, Rendering fur with three
+  dimensional textures, \emph{Computer Graphics (SIGGRAPH '89
+  Proceedings)} 23(3) (1989) 271--280.
+\bibitem{hainanyouli} 海南有黎（小红书号 \texttt{lixiuqingjin888}），黎锦照片，小红书，2026。
+\bibitem{moa} Museum of Anthropology, University of British Columbia,
+  \emph{Skirt}, item 2787/5, through the Reciprocal Research Network.
+  \url{https://www.rrncommunity.org/items/302771/print}
+\bibitem{ihchina} 中国非物质文化遗产网，\emph{黎族传统纺染织绣技艺}：关于美孚方言区的经纱扎染
+  与白沙润方言区的双面绣。\url{https://www.ihchina.cn/project_details/11282/} 与
+  \url{https://www.ihchina.cn/project_details/14287/}
+\bibitem{yan2025} Y.~Yan, \emph{Becoming Through Li}, PolyU Institutional
+  Research Archive, The Hong Kong Polytechnic University.
+  \url{https://ira.lib.polyu.edu.hk/bitstream/10397/118637/1/Yan_Becoming_Through_Li.pdf}
+\bibitem{wif} \emph{WIF: Weaving Information File}, version 1.1, 1997.
+  \url{http://www.mhsoft.com/wif/wif.html}
+\end{thebibliography}
+\endgroup

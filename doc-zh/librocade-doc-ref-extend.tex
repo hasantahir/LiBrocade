@@ -1,0 +1,595 @@
+% librocade-doc-ref-extend.tex（中文版）：手册第 4 章（着色器与扩展宏包的声明命令）。
+%% --------------------------------------------------------------------
+\section{针迹着色器}\label{sec:shaders}
+
+\modebadge{\experimentalbadge}
+针迹着色器是以公式写成的纹样。它是一针位置的函数，返回该针的颜色；织机在边带、图案、
+满地纹或色样的每一针处对它求值，就像片元着色器在每个像素处求值一样。着色器用 Lua 编写，
+需要 \LuaLaTeX；使用其他引擎时，内置的着色器纹样退回为传统边带与矢量绘图，
+自定义的着色器则被略去并给出警告。
+
+\subsection{声明与使用着色器}
+
+\begin{cmddef}{DeclareLiShader}{\oarg{layer}\marg{name}\marg{Lua code}}
+声明一个着色器。代码是一个 Lua 表达式，或以 \texttt{return} 结尾的 Lua 语句，
+使用下文所述的变量与函数。其针织成花纬纱线的浮线；若层为 \val{warp}，则染入经纱，
+与地组织齐平，如同经纱扎染（第~\ref{sec:warp}~节）。
+
+由于代码由 \TeX{} 读取并以一行传给 Lua，其中不能含有 \texttt{\%}、\texttt{\#}、反斜杠或 Lua 注释；
+$a \bmod b$ 请写作 \texttt{mod(a, b)}。\texttt{\textasciitilde=} 中的波浪号可以使用。
+
+\begin{codeexample}[]
+\DeclareLiShader{doc:checks}{
+  (mod(i + j, 2) == 0 and abs(y) <= 9)
+    and 1 + mod(cell(x, 8), 3) or 0
+}
+\lishader[tile-size=2.4cm]{doc:checks}
+\end{codeexample}
+\end{cmddef}
+
+\begin{envdef}{lishadercode}{\oarg{layer}\marg{name}}{\meta{Lua code}}
+声明一个代码按原样读取的着色器，因此可以使用任何 Lua：\texttt{\%}、\texttt{\#}、\texttt{//}、
+含反斜杠的字符串以及 \texttt{-{}-} 注释。与其他按原样读取的环境一样，它不能用在命令的参数中。
+没有 \LuaLaTeX{} 时其内容被跳过。
+
+\begin{codeonly}
+\begin{lishadercode}{band:checks}
+-- a checkerboard of three colours, nine stitches high
+if (i + j) % 2 == 0 and math.abs(y) <= 4 then
+  return 1 + (i // 8) % 3
+end
+return 0
+\end{lishadercode}
+\end{codeonly}
+\end{envdef}
+
+\begin{cmddef}{LiShade}{\marg{shader}}
+在 \cs{DeclareLiFigure} 或 \cs{DeclareLiBand} 的代码中，以该着色器填充图案或边带：
+图案在其中心周围 $\pm7.6$ 个图案单位的方形范围内填充，原点在中心；边带在其 15 行上填充，
+原点在第一列的中心与中间行。满地纹（\keyv{centre}{field}）在整个中央图框上填充，
+原点在最接近中央图框中点的那一针。在其他地方使用 \cs{LiShade} 是错误。
+\end{cmddef}
+
+\paragraph{名称。} 按照惯例，着色器的名称根据其预定用途以 \texttt{band:}、\texttt{fig:} 或
+\texttt{field:} 开头；\keyv{field}{\meta{name}} 在 \texttt{field:}\meta{name} 存在时使用它。
+
+\paragraph{变量。} 代码可以使用五个变量：
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily}l X@{}}
+\toprule
+\normalfont 变量 & 含义 \\
+\midrule
+x, y & 这一针的位置，以针为单位，从纹样的原点算起；针的中心位于整数上。
+  在镜像的图案中 \texttt{x} 取相反数。 \\
+i, j & 同上，取整为整数 \\
+P & 参数表（见下文） \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily}l X@{}}
+\toprule
+\normalfont 字段 & 含义 \\
+\midrule
+P.n & 可用颜色的数目 \\
+P.W, P.H & 区域的宽度与高度，以针为单位 \\
+P.u & 每个图案单位的针数（图案与色样） \\
+P.flip & 在面向左方的图案中为 \texttt{true}（\key{mirror}） \\
+P.mirror & 在镜像锦面的边带中为 \texttt{true} \\
+P.seed & 从该部分的种子抽取的 1 到 999\,999 之间的随机数 \\
+P.warpseed, P.slipprob & 经纱的种子与 \key{slip-probability}，供 \fnref{slip} 使用 \\
+P.aspect & \key{warp-aspect} \\
+\meta{name} & 由 \key{shader-parameters} 给出的字段 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\paragraph{结果。} 着色器返回这一针的颜色：
+\begin{center}\small
+\begin{tabular}{@{}>{\ttfamily}l l@{}}
+\toprule
+\normalfont 值 & 颜色 \\
+\midrule
+0 或 nil & 无针：显示底色 \\
+$k\geq1$ & 第 $k$ 种纱线颜色，循环使用 \\
+-1 & 底色 \\
+-2 & 中央图框的底色 \\
+\bottomrule
+\end{tabular}
+\end{center}
+小数向下取整。在图案中，颜色为 \cs{fA}、\cs{fB}、\cs{fC} 与 \cs{fD}；在边带、满地纹或色样中，
+为调色板的纱线颜色，从一个随机偏移开始（在色样中从 \key{swatch-colours} 开始）。
+
+\subsection{着色器与色样的键}
+
+\begin{keydef}{shader-parameters}{\marg{Lua fields}}{初始为空}
+供每个着色器使用的额外参数，以 Lua 表的字段给出，例如 \texttt{\{group="p2mg", k=3\}}；
+着色器以 \texttt{P.group} 与 \texttt{P.k} 读取它们。
+\end{keydef}
+
+\begin{keydef}{swatch-width}{\meta{length}}{初始值为图块尺寸}
+\cs{lishader} 色样的宽度。
+\end{keydef}
+
+\begin{keydef}{swatch-height}{\meta{length}}{初始值为色样宽度}
+其高度。
+\end{keydef}
+
+\begin{keydef}{swatch-colours}{\meta{offset}}{初始值 \val{0}}
+色样的第一种纱线颜色：着色器的颜色 1 为调色板的第 \meta{offset} 种纱线颜色（从 0 起计数）。
+\end{keydef}
+
+\subsection{着色器函数库}\label{sec:shaderlib}
+
+除整个 Lua（\texttt{math}、\texttt{string}、\texttt{table}）之外，以下函数可在着色器中不加前缀直接使用。
+距离以针为单位。其中大多数参照 I.~Quilez 关于用公式作图的文章~\cite{iq-sdf}。
+
+\subsubsection{算术}
+
+\texttt{abs}、\texttt{floor}、\texttt{ceil}、\texttt{sqrt}、\texttt{sin}、\texttt{cos}、
+\texttt{exp}、\texttt{log}、\texttt{min}、\texttt{max}、\texttt{pi} 与 \texttt{huge}
+即 Lua \texttt{math} 库中的同名函数与常数。
+
+\begin{fndef}{atan2}{y, x}{$(-\pi,\pi]$ 中的角}
+点 $(x,y)$ 的角，带符号的零被视为正，因此原点在旋转半周后角度不变。
+\end{fndef}
+\begin{fndef}{tau}{}{一个数}
+$2\pi$（一个数，而非函数）。
+\end{fndef}
+\begin{fndef}{mod}{a, b}{$[0,b)$ 中的数}
+$a-b\lfloor a/b\rfloor$，即符号与 $b$ 相同的余数。
+\end{fndef}
+\begin{fndef}{fract}{a}{$[0,1)$ 中的数}
+$a-\lfloor a\rfloor$。
+\end{fndef}
+\begin{fndef}{round}{a}{一个整数}
+$\lfloor a+\frac12\rfloor$。
+\end{fndef}
+\begin{fndef}{clamp}{v, a, b}{一个数}
+限制在 $[a,b]$ 中的 $v$。
+\end{fndef}
+\begin{fndef}{mix}{a, b, t}{一个数}
+$a+(b-a)\,t$。
+\end{fndef}
+\begin{fndef}{step}{e, x}{0 或 1}
+$x<e$ 时为 0，否则为 1。
+\end{fndef}
+\begin{fndef}{smoothstep}{a, b, x}{$[0,1]$ 中的数}
+$t^2(3-2t)$，其中 $t=\operatorname{clamp}((x-a)/(b-a),0,1)$。
+\end{fndef}
+\begin{fndef}{sign}{x}{$-1$、0 或 1}
+$x$ 的符号。
+\end{fndef}
+\begin{fndef}{odd}{n}{布尔值}
+$\lfloor n\rfloor$ 为奇数时为真；\fnref{even} 与之相反。
+\end{fndef}
+\begin{fndef}{even}{n}{布尔值}
+$\lfloor n\rfloor$ 为偶数时为真。
+\end{fndef}
+
+\subsubsection{度量}
+
+\begin{fndef}{l1}{x, y}{一个距离}
+$|x|+|y|$：其圆盘为菱形。
+\end{fndef}
+\begin{fndef}{linf}{x, y}{一个距离}
+$\max(|x|,|y|)$：其圆盘为正方形。
+\end{fndef}
+\begin{fndef}{l2}{x, y}{一个距离}
+$\sqrt{x^2+y^2}$：其圆盘为圆。\texttt{length} 是同义词。
+\end{fndef}
+\begin{fndef}{norm}{x, y, p}{一个距离}
+三者之一：\texttt{p} 为 \texttt{"l1"}（或 1）、\texttt{"l2"}（或 2）或 \texttt{"linf"}（其他任何值）。
+
+\begin{codeexample}[]
+\DeclareLiShader{doc:discs}{
+  local k = cell(x, 22)
+  local m = ({"l1", "linf", "l2"})[k + 2]
+  if not m then return 0 end
+  return norm(rep(x, 22), y, m) <= 9
+    and k + 2 or 0
+}
+\lishader[swatch-width=3.6cm,
+  swatch-height=1.3cm]{doc:discs}
+\end{codeexample}
+\end{fndef}
+
+\subsubsection{有向距离}
+
+有向距离在形状内部为负，在其轮廓上为零，在外部为正。距离不大于 0 的针属于填充的形状；
+绝对值不大于 $\frac12$ 的针属于其一针宽的轮廓。
+
+\begin{fndef}{sdCircle}{x, y, r}{一个距离}
+以原点为中心、半径为 $r$ 的圆。
+\end{fndef}
+\begin{fndef}{sdBox}{x, y, bx, by}{一个距离}
+半边长为 $b_x$ 与 $b_y$ 的矩形。
+\end{fndef}
+\begin{fndef}{sdDiamond}{x, y, r}{一个距离}
+半对角线为 $r$ 的菱形。
+\end{fndef}
+\begin{fndef}{sdSegment}{x, y, ax, ay, bx, by}{一个距离}
+到从 $(a_x,a_y)$ 到 $(b_x,b_y)$ 的线段的距离（从不为负）。
+\end{fndef}
+\begin{fndef}{sdTriangle}{x, y, r}{一个距离}
+外接圆半径约为 $r$、顶点朝上的等边三角形。
+\end{fndef}
+\begin{fndef}{sdRing}{x, y, r, w}{一个距离}
+半径为 $r$、宽度为 $w$ 的圆环。
+\end{fndef}
+
+\subsubsection{距离的运算}
+
+\begin{fndef}{union}{a, b}{一个距离}
+$\min(a,b)$。
+\end{fndef}
+\begin{fndef}{intersect}{a, b}{一个距离}
+$\max(a,b)$。
+\end{fndef}
+\begin{fndef}{subtract}{a, b}{一个距离}
+$\max(a,-b)$：第一个形状去掉第二个形状。
+\end{fndef}
+\begin{fndef}{smin}{a, b, k}{一个距离}
+平滑并集，在宽度 $k$ 内圆滑过渡。
+\end{fndef}
+\begin{fndef}{onion}{d, w}{一个距离}
+$|d|-w$：沿轮廓、半宽为 $w$ 的壳。
+\end{fndef}
+\begin{fndef}{inside}{d}{布尔值}
+$d\leq\frac12$ 时为真，因此形状织到其轮廓针的中线。
+
+\begin{codeexample}[]
+\DeclareLiShader{doc:sdf}{
+  local a = sdBox(x + 4, y, 7, 5)
+  local b = sdCircle(x - 5, y, 7)
+  if inside(onion(subtract(a, b), 0.5))
+    then return 1 end
+  if inside(intersect(a, b)) then
+    return 2 end
+  return 0
+}
+\lishader[tile-size=2.4cm]{doc:sdf}
+\end{codeexample}
+\end{fndef}
+
+\subsubsection{定义域运算}
+
+这些函数返回新的坐标，使为一个单元编写的纹样得以重复、转动或折叠。
+
+\begin{fndef}{rep}{x, p}{一个坐标}
+居中的重复 $x-p\lfloor x/p+\frac12\rfloor$，取值于 $[-p/2,p/2)$。
+\end{fndef}
+\begin{fndef}{cell}{x, p}{一个整数}
+该重复的序号 $\lfloor x/p+\frac12\rfloor$。
+\end{fndef}
+\begin{fndef}{rot90}{x, y, k}{两个坐标}
+把 $(x,y)$ 逆时针转动 $k$ 个四分之一周。
+\end{fndef}
+\begin{fndef}{polar}{x, y, n}{两个坐标}
+把点折叠到正 $x$ 轴周围角度为 $2\pi/n$ 的扇区中，使为该扇区编写的纹样绕原点重复 $n$ 次。
+
+\begin{codeexample}[]
+\DeclareLiShader{doc:star}{
+  local u, v = polar(x, y, 8)
+  if u > 16 then return 0 end
+  return inside(abs(v) - 0.12 * u)
+    and 1 + mod(round(u / 4), 3) or 0
+}
+\lishader[tile-size=2.4cm, palette=sea]{doc:star}
+\end{codeexample}
+\end{fndef}
+
+\subsubsection{花样}
+
+\begin{fndef}{spiral}{x, y, pitch, metric, turn}{0 或 1}
+在某一度量（初始值 \texttt{"linf"}）下、给定螺距（初始值 2）的阿基米德螺线：
+在螺线上为 1，其间为 0。在最大值度量下螺距为 2 时，即为回纹的方形螺线（第~\ref{sec:math-spiral}~节）。
+\texttt{turn} 使螺臂的数目成倍增加。
+\end{fndef}
+\begin{fndef}{frieze}{x, y, p, g}{两个坐标}
+\setlength\emergencystretch{8em}% 引号内的群名之间伸缩有限
+把点折叠到沿 $x$ 方向周期为 $p$ 的饰带群 \texttt{g} 的基本单元中：\texttt{"p1"}、\hspace{0pt}\texttt{"p11m"}、\hspace{0pt}
+\texttt{"p1m1"}、\hspace{0pt}\texttt{"p2mm"}、\hspace{0pt}\texttt{"p11g"}、\hspace{0pt}\texttt{"p2"} 或 \texttt{"p2mg"}
+（第~\ref{sec:math-frieze}~节）。
+\end{fndef}
+\begin{fndef}{wallpaper}{x, y, p, g}{两个坐标}
+同上，针对周期为 $p$ 的正方形点阵的壁纸群：\texttt{"p1"}、\hspace{0pt}\texttt{"p2"}、\hspace{0pt}\texttt{"pm"}、\hspace{0pt}
+\texttt{"pg"}、\hspace{0pt}\texttt{"pmm"}、\hspace{0pt}\texttt{"cmm"}、\hspace{0pt}\texttt{"p4"} 与 \texttt{"p4m"}
+（第~\ref{sec:math-wallpaper}~节）。
+
+\begin{codeexample}[]
+\DeclareLiShader{doc:hook}{
+  local u, v = wallpaper(x, y, 14, P.g)
+  if u > 0 and u < 6 and v > 0 and v < 2
+    then return 1 end
+  if u > 4 and u < 6 and v > 0 and v < 6
+    then return 2 end
+  return 0
+}
+\lishader[tile-size=2cm,
+  shader-parameters={g="p4"}]{doc:hook}
+\lishader[tile-size=2cm,
+  shader-parameters={g="p4m"}]{doc:hook}
+\end{codeexample}
+\end{fndef}
+\begin{fndef}{hash}{i, j, s}{$[0,1)$ 中的数}
+整数点 $(i,j)$ 与种子 $s$ 对应的确定性伪随机数。
+\end{fndef}
+\begin{fndef}{noise}{x, y, s}{$[0,1]$ 中的数}
+值噪声：周围四个整数点的哈希值经平滑混合。
+\end{fndef}
+\begin{fndef}{fbm}{x, y, octaves, s}{$[0,1)$ 中的数}
+分形布朗运动：\texttt{octaves} 层噪声（初始值 4），每层的频率是上一层的两倍，振幅是其一半。
+
+\begin{codeexample}[]
+\DeclareLiShader{doc:clouds}{
+  local v = fbm(x / 9, y / 9, 4, P.seed)
+  return 1 + floor(v * 4)
+}
+\lishader[tile-size=2.4cm, palette=sea,
+  seed=4]{doc:clouds}
+\end{codeexample}
+\end{fndef}
+\begin{fndef}{voronoi}{x, y, p, metric, s}{三个数}
+在某一度量（初始值 \texttt{"l1"}）下，边长为 $p$ 的每个方格中一个抖动点所构成的 Voronoi 单元：
+到最近点的距离、到次近点的距离，以及最近点所在单元的标识。两个距离接近之处，
+这一针位于单元之间的边上（第~\ref{sec:math-voronoi}~节）。
+\end{fndef}
+
+\subsubsection{织机}
+
+\begin{fndef}{slip}{i, j}{$-1$、0 或 1}
+正在织造的纹样中针 $(i,j)$ 下方那根经纱的扎染错位，对织物每条布条的每根经纱固定不变，
+因此一根经纱在其穿过的每条边带与满地纹中错位相同。经纱扎染的着色器在
+$(x, y+\operatorname{slip}(i,j))$ 处对其设计求值。
+\end{fndef}
+
+%% --------------------------------------------------------------------
+\section{扩展宏包}\label{sec:extending}
+
+新的调色板、图案、边带与样式只需声明一次（通常在导言区），之后的用法与内置的完全相同。
+它们自动出现在 \cs{licatalogue} 中。
+
+\subsection{调色板}
+
+\begin{cmddef}{DeclareLiPalette}{\marg{name}\marg{ground}\marg{colour,
+  colour, \dots}}
+以不带 \texttt{\#} 的 HTML 颜色代码声明调色板：底色与纱线颜色。若颜色以 \pkg{xcolor}
+表达式给出，请改为声明一个含 \key{ground} 与 \key{colours} 的样式。
+
+\begin{codeexample}[]
+\DeclareLiPalette{saffron}{2B1B17}
+  {F4A300,E8E1D5,9C2C2C,4F7CAC}
+\lifigure[seed=7, palette=saffron,
+  fit-height=2.2cm]{pine}
+\lipalette{saffron}
+\end{codeexample}
+\end{cmddef}
+
+\begin{cmddef}{DeclareLiCosinePalette}{\marg{name}\marg{ground}\marg{a}\marg{b}\marg{c}\marg{d}\marg{n}}
+声明一个含 \meta{n} 种纱线颜色的调色板，这些颜色在 $t=k/n$（$k=0,\dots,n-1$）处从余弦调色板
+$\mathbf a+\mathbf b\cos 2\pi(\mathbf c\,t+\mathbf d)$ 取样（第~\ref{sec:math-colour}~节）。
+\meta{a} 至 \meta{d} 是红、绿、蓝三元组，底色为 HTML 代码。
+
+\begin{codeexample}[]
+\DeclareLiCosinePalette{lagoon}{0F1D24}
+  {0.5,0.5,0.5}{0.5,0.5,0.5}
+  {1,1,0.5}{0.8,0.9,0.3}{5}
+\lipalette[fit-height=0.8cm]{lagoon}
+
+\liband[seed=21, palette=lagoon,
+  fit-width=\linewidth]{lattice}
+\end{codeexample}
+\end{cmddef}
+
+\subsection{图案}
+
+\begin{cmddef}{DeclareLiFigure}{\marg{name}\marg{\TikZ{} code}}
+声明一个图案。代码在以图案为中心、每个方向约 $\pm7.5$ 单位范围内的图案单位方格上绘制；
+一个单位为整数针。在织机上，每个顶点对齐到一针，每条线变为一针宽（或 \key{line-weight} 针），
+图案关于其中心保持对称，因此斜率为一的斜线织出时没有误差，而圆、螺线与曲线变为阶梯状轮廓，
+与织者的表现方式相同。图案绘制为面向右方；在镜像的锦面中，右侧的图案被反射。
+
+\begin{codeexample}[]
+\DeclareLiFigure{flag}{%
+  \draw[li thread] (-4,-7) -- (-4,7);
+  \fill[li accent] (-4,7) -- (5,4) -- (-4,1)
+    -- cycle;
+  \LiLozenge[li thread]{0}{-3}{2}}
+\lifigure[seed=1, fit-height=2.2cm]{flag}
+\lifigure[seed=6, fit-height=2.2cm,
+  rendering=smooth]{flag}
+\end{codeexample}
+\end{cmddef}
+
+以下命令与样式可在图案的代码中使用。
+
+\begin{cmddef}{fA}{}
+为图案选取的第一种颜色，由样式 \texttt{li thread} 使用。第二种颜色 \cs{fB} 由
+\texttt{li thread accent} 与 \texttt{li accent} 使用。两者都是颜色名称。
+\end{cmddef}
+\begin{cmddef}{fB}{}
+图案的第二种颜色。
+\end{cmddef}
+\begin{cmddef}{LiUseThirdColour}{}
+为需要两种以上颜色的图案定义 \cs{fC} 与 \cs{fD}，即其后的两种图案颜色。
+\cs{fC} 由样式 \texttt{li light} 使用。
+\end{cmddef}
+\begin{cmddef}{fC}{}
+第三种颜色，在 \cs{LiUseThirdColour} 之后可用。
+\end{cmddef}
+\begin{cmddef}{fD}{}
+第四种颜色，在 \cs{LiUseThirdColour} 之后可用。
+\end{cmddef}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily}l X@{}}
+\toprule
+\normalfont 样式 & 绘制 \\
+\midrule
+li thread & 以 \cs{fA} 绘制一针宽的线 \\
+li thread accent & 以 \cs{fB} 绘制一针宽的线 \\
+li accent & 以 \cs{fB} 填充 \\
+li light & 以 \cs{fC} 绘制点线（在 \cs{LiUseThirdColour} 之后） \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{cmddef}{LiLozenge}{\oarg{style}\marg{cx}\marg{cy}\marg{r}}
+以 $(c_x,c_y)$ 为中心、半宽为 $r$、半高为 $r$ 乘以 \cs{LiSlope}（在图案中为 1）的菱形。
+参数可以是表达式。
+\end{cmddef}
+\begin{cmddef}{LiTriangle}{\oarg{style}\marg{x}\marg{y}\marg{r}\marg{$\pm1$}}
+顶点在 $(x,y)$、半宽为 $r$ 的等腰三角形，其底边在顶点上方（$+1$）或下方（$-1$）。
+\end{cmddef}
+\begin{cmddef}{LiChevron}{\oarg{style}\marg{x}\marg{y}\marg{r}\marg{$\pm1$}}
+顶点在 $(x,y)$ 的开口 V 形，其两臂半宽为 $r$，离开顶点后上升（$+1$）或下降（$-1$）。
+
+\begin{codeexample}[]
+\DeclareLiFigure{shapes}{%
+  \LiLozenge[li thread]{-3.5}{3.5}{3}
+  \LiTriangle[li accent]{3.5}{1}{3}{1}
+  \LiChevron[li thread]{-3.5}{-6}{3}{1}
+  \LiChevron[li thread accent]{3.5}{-2}{3}{-1}}
+\lifigure[seed=2, fit-height=2.4cm]{shapes}
+\end{codeexample}
+\end{cmddef}
+
+\begin{cmddef}{LiStitchFill}{\marg{x0}\marg{x1}\marg{y0}\marg{y1}\marg{test}\marg{colour A}\marg{colour B}}
+以两色棋盘格逐针填充一个区域，与黎族织者填充纹样的方式相同。中心 $(\cs{sx},\cs{sy})$ 位于框
+$[x_0,x_1]\times[y_0,y_1]$（图案单位）之内并满足 \texttt{pgfmath} 条件 \meta{test}
+（整个框取 \val{1}）的每一针都被填充，颜色 A 与颜色 B 交替。颜色 B 可以为 \val{none}，
+此时每隔一针留空。在 \keyv{fills}{false} 下不填充任何内容。
+
+\begin{codeexample}[]
+\DeclareLiFigure{disc}{%
+  \LiUseThirdColour
+  \draw[li thread] (0,0) circle (6);
+  \LiStitchFill{-5}{5}{-5}{5}
+    {(\sx)^2+(\sy)^2<22}{\fB}{\fC}%
+  \LiStitchFill{-5}{5}{-5}{5}
+    {(\sx)^2+(\sy)^2>=22 && (\sx)^2+(\sy)^2<30}
+    {\fD}{none}}
+\lifigure[seed=3, fit-height=2.4cm]{disc}
+\end{codeexample}
+\end{cmddef}
+
+\subsection{边带}
+
+\begin{cmddef}{DeclareLiBand}{\oarg{description}\marg{name}\marg{\TikZ{} code}}
+声明一条侧边带。代码以边带坐标绘制：一个单位为一针，$x=0$ 为第一列的中心，$y=0$ 为中心行，
+边带可以使用第 $-7$ 至 $7$ 行。说明出现在组件目录中（初始值 \val{user band}）。
+以下内容可在代码中使用。
+
+\begin{codeexample}[wide]
+\DeclareLiBand[steps and lozenges]{steps}{%
+  \pgfmathtruncatemacro\last{\LiColumns/12}%
+  \foreach \i in {0,...,\last} {
+    \LiFold\k{\i}{\last}%
+    \LiPickColour\c{\LiOffset+\k}%
+    \draw[li line=\c] (12*\i-6,-5) -- (12*\i-6,-2) -- (12*\i-3,-2)
+      -- (12*\i-3,2) -- (12*\i+3,2) -- (12*\i+3,-2) -- (12*\i+6,-2)
+      -- (12*\i+6,-5);
+    \LiStitch{12*\i}{5}{LiPal2}}}
+\liband[seed=5, fit-width=\linewidth]{steps}
+\liband[seed=5, mirror, fit-width=\linewidth]{steps}
+\end{codeexample}
+\end{cmddef}
+
+\begin{cmddef}{LiColumns}{}
+边带的列数。
+\end{cmddef}
+\begin{cmddef}{LiOffset}{}
+由边带的种子选择的纱线颜色随机偏移。
+\end{cmddef}
+\begin{cmddef}{LiPickColour}{\meta{macro}\marg{index}}
+把位于 \meta{index}（对调色板大小取模）处的纱线颜色存入 \meta{macro}，并随机加深，
+最多到 \key{dye-variation}。总是抽取一个随机数，因此染色差异不改变其他任何内容。
+\end{cmddef}
+\begin{cmddef}{LiPickFigureColour}{\meta{macro}\marg{index}}
+同上，但在图案颜色（与中央图框形成对比的颜色）中选取。
+\end{cmddef}
+\begin{cmddef}{LiFold}{\meta{macro}\marg{i}\marg{last}}
+在 \key{mirror} 下，把关于 $0,\dots,\meta{last}$ 中点折叠后的序号 \meta{i} 存入 \meta{macro}，
+使颜色与纹样对称重复；否则存入 \meta{i} 本身。
+\end{cmddef}
+\begin{cmddef}{LiStitch}{\marg{x}\marg{y}\marg{colour}}
+以 $(x,y)$ 为中心的一针。
+\end{cmddef}
+
+样式 \texttt{li line=\meta{colour}} 以该颜色绘制一针宽的线，\texttt{LiPal0}、\texttt{LiPal1}
+等以及 \texttt{LiGround} 是调色板的纱线颜色与底色。
+
+\subsection{样式}
+
+\begin{cmddef}{DeclareLiStyle}{\marg{name}\marg{options}}
+声明一组具名的选项，其用法与其他选项相同。样式可以引用其他样式，其后还可以跟随进一步的选项来调整它。
+其名称可以含有空格，此时也接受以连字符书写的名称。样式是全局的。
+
+\begin{codeexample}[]
+\DeclareLiStyle{night}{palette=ink,
+  ground=black!90, centre-ground=black,
+  relief-depth=0.7}
+\lifigure[seed=2, night, fit-height=2.2cm]{moon}
+\lifigure[seed=3, night, fit-height=2.2cm]{sun}
+\end{codeexample}
+\end{cmddef}
+
+%% --------------------------------------------------------------------
+\section{提供的样式}\label{sec:styles}
+
+各库提供十六个样式，在第~\ref{ch:libraries}~章中随各库一起介绍。
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+样式 & 库 & 设置 \\
+\midrule
+\styleref{comms-course} & \lib{courses} & 调幅与调频边带、箭头、边框与流苏中的信息 UESTC 3018，
+  以及四个通信图案 \\
+\styleref{c-course} & \lib{courses} & 存储器与时钟边带、箭头、边框与流苏中的信息 UESTC 1005，
+  以及四个编程图案 \\
+\styleref{nanophotonics} & \lib{courses} & 刻蚀与光纤边带、箭头、编码流苏，以及四个纳米光子学图案 \\
+\styleref{comms-figures} & \lib{comms} & 通信图案集合 \\
+\styleref{c-figures} & \lib{computing} & 编程图案集合 \\
+\styleref{nano-figures} & \lib{nano} & 天线、光学与纳米加工图案集合 \\
+\styleref{shader-bands} & \lib{shaders} & 由四条着色器边带组成的边带集合 \\
+\styleref{all-bands} & \lib{shaders} & 由五条传统边带与四条着色器边带组成的边带集合 \\
+\styleref{heritage-figures} & \lib{heritage} & 依据当今黎锦的九个图案组成的集合 \\
+\styleref{heritage-bands} & \lib{heritage} & 由其五条边带组成的边带集合 \\
+\styleref{dino-figures} & \lib{kids} & 八种恐龙组成的图案集合 \\
+\styleref{pet-figures} & \lib{kids} & 八种宠物组成的图案集合 \\
+\styleref{child-figures} & \lib{kids} & 五个儿童小人偶组成的图案集合 \\
+\styleref{kids-figures} & \lib{kids} & 全部二十一个儿童图案组成的集合 \\
+\styleref{kids-bands} & \lib{kids} & 由其三条边带组成的边带集合 \\
+\styleref{kids-panel} & \lib{kids} & 调色板 crayon、本库的图案与边带集合以及对称的构图 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+%% --------------------------------------------------------------------
+\section{兼容性}\label{sec:compat}
+
+以下命令与键为 \file{li-brocade.tex} 以及本宏包早期版本编写的文档而保留。
+
+\begin{cmddef}{LiBrocade}{\oarg{options}}
+\cs{librocade} 的同义词。
+\end{cmddef}
+\begin{cmddef}{LiCatalogue}{\oarg{options}}
+\cs{licatalogue} 的同义词。
+\end{cmddef}
+\begin{cmddef}{LiDefinePalette}{\marg{name}\marg{ground}\marg{colours}}
+\cs{DeclareLiPalette} 的同义词。
+\end{cmddef}
+\begin{cmddef}{LiDefineFigure}{\marg{name}\marg{\TikZ{} code}}
+\cs{DeclareLiFigure} 的同义词。
+\end{cmddef}
+
+\begin{keydef}[weave]{float-length}{\meta{anything}}{忽略}
+接受但忽略，\key{weave} 亦然；浮线的长度现在由织机决定（\key{max-float}）。
+\end{keydef}
+
+每个键都可以用空格代替连字符书写；\key{center}、\key{center-ground}、\key{colors}、
+\key{weft-color}、\key{pick-colors} 与 \key{draft-color} 是英式拼写的同义词。

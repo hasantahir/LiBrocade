@@ -1,0 +1,3617 @@
+%% librocade.sty
+%% Procedural Li brocade patterns (Hainan) for LaTeX, woven on a square
+%% stitch grid with TikZ and LuaTeX.
+%%
+%% Copyright (C) 2026 Hasan T Abbas and Guiying (Sarah) Fu
+%% SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial
+%%
+%% Dual-licensed under the GNU Affero General Public License v3.0 or later
+%% (free for personal, academic, open-source, and artisan weaving use) or a
+%% separate Commercial License for proprietary integration. See LICENSE and
+%% COMMERCIAL-LICENSE.md.
+%%
+%% The documentation is librocade-doc.pdf. In brief:
+%%   \usepackage[<options>]{librocade}
+%%   \lisetup{<options>}                    settings for what follows
+%%   \librocade[<options>]                  a whole panel of brocade
+%%   \lifigure[<options>]{<figure>}         one figure on a square tile
+%%   \liband[<options>]{<band>}             one side band as a strip
+%%   \lipalette[<options>]{<palette>}       swatches of a palette
+%%   \licatalogue[<options>]                every component, labelled
+%%   \DeclareLiPalette{<name>}{<ground>}{<colours>}
+%%   \DeclareLiFigure{<name>}{<TikZ code>}
+%%   \DeclareLiBand[<description>]{<name>}{<TikZ code>}
+%%   \DeclareLiStyle{<name>}{<options>}
+%% Woven rendering needs LuaLaTeX and librocade.lua; with any other
+%% engine the same designs are drawn as smooth vector shapes.
+\NeedsTeXFormat{LaTeX2e}[2020/10/01]
+\ProvidesPackage{librocade}[2026/11/30 v3.0 Procedural Li brocade patterns]
+\RequirePackage{tikz}
+\RequirePackage{pgfopts}
+\RequirePackage{graphicx}
+
+%% ---------------------------------------------------------------------
+%% 1. Panel geometry: a counted layout on the stitch grid
+%% ---------------------------------------------------------------------
+%% The panel is width x height (12 x 8 cm by default), rounded to whole
+%% stitches, from x = 0 and y = 1 (the fringe hangs below y = 1). Its
+%% elements are counted in stitch rows from each long edge towards the
+%% centre, as a weaver counts them:
+%%   2 rows of margin;
+%%   a border of three single-stitch rows, two apart (rows 0, 2, 4),
+%%     then one row of ground;
+%%   an outer diamond chain, 5 rows, then one row (chain-rows=both);
+%%   the side band, 15 rows, then one row;
+%%   an inner diamond chain, 5 rows, then one row (chain-rows=inner, both);
+%%   two divider rows, two apart, then one row.
+%% Whatever is switched off takes no rows. The central pane fills the rows
+%% that remain, so a coarser grid (fewer, larger stitches) leaves less of
+%% the panel to the pane and a finer grid leaves more.
+\newcount\li@r
+\def\li@noneword{none}
+\def\li@randomword{random}
+
+%% \li@rowy{<macro>}{<row>}: y of the centre of stitch row <row>.
+\newcommand\li@rowy[2]{\pgfmathsetmacro#1{\li@bottom+((#2)+0.5)*\li@stc}}
+
+%% \li@layoutside{<band name>}: rows counted from one long edge; sets
+%% \li@sBorder, \li@sChainOuter, \li@sBand (centre row), \li@sChainInner,
+%% \li@sDivider (first row) and \li@sUsed. Absent elements give -1.
+\newcommand\li@layoutside[1]{%
+  \li@r=2
+  \ifnum\li@borderstyle<3
+    \edef\li@sBorder{\the\li@r}\advance\li@r by 6
+  \else \def\li@sBorder{-1}\fi
+  \ifnum\li@chainrows>1
+    \edef\li@sChainOuter{\the\numexpr\li@r+2\relax}\advance\li@r by 6
+  \else \def\li@sChainOuter{-1}\fi
+  \edef\li@tmpname{#1}%
+  \ifx\li@tmpname\li@noneword \def\li@sBand{-1}%
+  \else \edef\li@sBand{\the\numexpr\li@r+7\relax}\advance\li@r by 16 \fi
+  \ifnum\li@chainrows>0
+    \edef\li@sChainInner{\the\numexpr\li@r+2\relax}\advance\li@r by 6
+  \else \def\li@sChainInner{-1}\fi
+  \ifli@dividers
+    \edef\li@sDivider{\the\li@r}\advance\li@r by 4
+  \else \def\li@sDivider{-1}\fi
+  \edef\li@sUsed{\the\li@r}}
+
+%% \li@layout: the panel in whole stitches and the y of every element.
+\newcommand\li@layout{%
+  \pgfmathtruncatemacro\li@ncols{max(20,round(\li@panelwidth/(\li@stc*\li@aspect)))}%
+  \pgfmathtruncatemacro\li@nrows{max(20,round(\li@panelheight/\li@stc))}%
+  \pgfmathsetmacro\li@width{\li@ncols*\li@stc}%
+  \def\li@bottom{1}%
+  \pgfmathsetmacro\li@top{1+\li@nrows*\li@stc}%
+  % lower half, counted up from the bottom edge
+  \li@layoutside{\li@lowerband}%
+  \li@rowy\li@yBorderLow{\li@sBorder}%
+  \li@rowy\li@yChainLowOuter{\li@sChainOuter}%
+  \li@rowy\li@yBandLow{\li@sBand}%
+  \li@rowy\li@yChainLowInner{\li@sChainInner}%
+  \li@rowy\li@yDividerLow{\li@sDivider}%
+  \edef\li@paneLowRow{\li@sUsed}%
+  % upper half, counted down from the top edge (row r mirrors nrows-1-r)
+  \li@layoutside{\li@upperband}%
+  \li@rowy\li@yBorderHigh{\li@nrows-1-(\li@sBorder+4)}%
+  \li@rowy\li@yChainHighOuter{\li@nrows-1-\li@sChainOuter}%
+  \li@rowy\li@yBandHigh{\li@nrows-1-\li@sBand}%
+  \li@rowy\li@yChainHighInner{\li@nrows-1-\li@sChainInner}%
+  \li@rowy\li@yDividerHigh{\li@nrows-1-(\li@sDivider+2)}%
+  \edef\li@paneHighRow{\the\numexpr\li@nrows-1-\li@sUsed\relax}%
+  % the central pane takes the rows that remain
+  \pgfmathtruncatemacro\li@panerows{\li@paneHighRow-\li@paneLowRow+1}%
+  \pgfmathsetmacro\li@yPaneLow{\li@bottom+\li@paneLowRow*\li@stc}%
+  \pgfmathsetmacro\li@yPaneHigh{\li@bottom+(\li@paneHighRow+1)*\li@stc}%
+  \pgfmathsetmacro\li@yCentre{(\li@yPaneLow+\li@yPaneHigh)/2}%
+  \pgfmathsetmacro\li@sepreach{max(0,(\li@panerows/2-7)*\li@stc)}%
+  \ifnum\li@panerows<24
+    \PackageWarning{librocade}{The central pane has only \li@panerows\space
+      stitch rows. Use a finer grid, a taller panel or density=sparse}%
+  \fi}
+
+%% ---------------------------------------------------------------------
+%% 2. Colour palettes
+%% ---------------------------------------------------------------------
+%% A palette is a ground (background) colour plus any number of thread
+%% colours. Threads are named LiPal0, LiPal1, ... and used cyclically.
+\newcount\li@n
+\newcount\li@m
+
+%% Every palette name is also recorded in \li@palettelist for \licatalogue.
+\def\li@palettelist{}
+\def\li@npalettes{0}
+\newcommand\DeclareLiPalette[3]{%
+  \ifcsname li@palette@#1\endcsname\else
+    \ifx\li@palettelist\@empty \gdef\li@palettelist{#1}%
+    \else \xdef\li@palettelist{\li@palettelist,#1}\fi
+    \xdef\li@npalettes{\the\numexpr\li@npalettes+1\relax}%
+  \fi
+  \expandafter\gdef\csname li@palette@#1\endcsname{\li@loadpalette{#2}{#3}}}
+
+\newcommand\li@loadpalette[2]{%
+  \definecolor{LiGround}{HTML}{#1}%
+  \li@n=0
+  \pgfqkeys{/li brocade/@html entry}{#2}%
+  \edef\li@ncolours{\the\li@n}}
+
+%                 name          ground   thread colours
+\DeclareLiPalette{traditional} {14141E} {C13020,D99A1C,317887,E5D3C1}
+\DeclareLiPalette{indigo}      {1C2541} {E8DCC4,C9472E,5B8DB8,E0B44A,2E8B7A}
+\DeclareLiPalette{madder}      {5E1712} {E5D3C1,E0A82E,1E1B24,3F7F6B}
+\DeclareLiPalette{earth}       {2A2119} {B4562E,CDA54E,6E7D45,E4D6B9}
+\DeclareLiPalette{sea}         {0E2D35} {E07A5F,F2CC8F,3DA5A0,F4F1DE}
+\DeclareLiPalette{ink}         {F3EEE4} {1E1E1E,7A7A7A,B23A2E,4A4A4A}
+\DeclareLiPalette{navy}        {093867} {FFFCEE,E0A82E,C9472E,4FA3A5,8FB8DE}
+\DeclareLiPalette{pcb}         {0D3B2E} {C8873A,E8E4D8,D9B44A,6FB08F,D2483F}
+% Palettes sampled from photographs of Li cloths woven today: an olive
+% belt and the striped cotton under it; indigo, jade green and night-blue
+% skirt panels; a teal scarf; black cloths in red and yellow, magenta and
+% turquoise, and bright acrylic yarns; indigo on white and gold on red
+% lattices; and a terracotta cloth of warp stripes.
+\DeclareLiPalette{olive}       {8E8A62} {D2914A,A94B33,4C6F98,E8D7B2,A8C3D6}
+\DeclareLiPalette{cotton}      {EFEFE8} {34506E,B5533E,CC8C50,8DAFD3,E3B597,6E8A9E}
+\DeclareLiPalette{cobalt}      {2C5A80} {E8DFB8,C6834B,B7473A,D6C98A,7D8A4C}
+\DeclareLiPalette{jade}        {1E4744} {D2577D,DE843F,C2352D,EDEAE0,D7A75A}
+\DeclareLiPalette{gilt}        {1D3047} {DCBA6C,A8452F,C47F45,A9BED0}
+\DeclareLiPalette{peacock}     {1E6990} {E35B3C,ECC1A5,F1ECE2,667A3D,9DC6DE,C97D8F}
+\DeclareLiPalette{ember}       {171214} {C81F2C,E7D24B,7E1C24}
+\DeclareLiPalette{orchid}      {161B30} {D2267F,3CC8C0,E66BB0}
+\DeclareLiPalette{neon}        {151515} {E6218B,8FDC3D,F2552C,E9E33B,2F9BE0,F4A3C8,F29A3B}
+\DeclareLiPalette{porcelain}   {EEEAE1} {24325C,4A5784,7C84A3}
+\DeclareLiPalette{vermilion}   {B3381F} {E9C07D,F4DFB4,7C2010}
+\DeclareLiPalette{terracotta}  {A65F4B} {EAD7A9,3F4F8C,6F7A3F,D99B46,4B2B21,C9443A}
+
+%% \DeclareLiCosinePalette{<name>}{<ground>}{<a>}{<b>}{<c>}{<d>}{<n>}
+%%   n thread colours sampled from the cosine palette of I. Quilez,
+%%   colour(t) = a + b cos(2 pi (c t + d)), at t = k/n for k = 0 .. n-1;
+%%   a, b, c and d are r,g,b triples and the ground is an HTML code.
+\def\li@splitthree#1,#2,#3\@nil{\def\li@vR{#1}\def\li@vG{#2}\def\li@vB{#3}}
+\newcommand\DeclareLiCosinePalette[7]{%
+  \ifcsname li@palette@#1\endcsname\else
+    \ifx\li@palettelist\@empty \gdef\li@palettelist{#1}%
+    \else \xdef\li@palettelist{\li@palettelist,#1}\fi
+    \xdef\li@npalettes{\the\numexpr\li@npalettes+1\relax}%
+  \fi
+  \expandafter\gdef\csname li@palette@#1\endcsname
+    {\li@loadcosine{#2}{#3}{#4}{#5}{#6}{#7}}}
+\newcommand\li@loadcosine[6]{%
+  \definecolor{LiGround}{HTML}{#1}%
+  \li@splitthree#2\@nil \let\li@aR\li@vR \let\li@aG\li@vG \let\li@aB\li@vB
+  \li@splitthree#3\@nil \let\li@bR\li@vR \let\li@bG\li@vG \let\li@bB\li@vB
+  \li@splitthree#4\@nil \let\li@cR\li@vR \let\li@cG\li@vG \let\li@cB\li@vB
+  \li@splitthree#5\@nil \let\li@dR\li@vR \let\li@dG\li@vG \let\li@dB\li@vB
+  \li@n=0
+  \loop\ifnum\li@n<#6\relax
+    \pgfmathsetmacro\li@cost{\the\li@n/(#6)}%
+    \pgfmathsetmacro\li@cosr{min(1,max(0,\li@aR+\li@bR*cos(360*(\li@cR*\li@cost+\li@dR))))}%
+    \pgfmathsetmacro\li@cosg{min(1,max(0,\li@aG+\li@bG*cos(360*(\li@cG*\li@cost+\li@dG))))}%
+    \pgfmathsetmacro\li@cosb{min(1,max(0,\li@aB+\li@bB*cos(360*(\li@cB*\li@cost+\li@dB))))}%
+    \definecolor{LiPal\the\li@n}{rgb}{\li@cosr,\li@cosg,\li@cosb}%
+    \advance\li@n by 1
+  \repeat
+  \edef\li@ncolours{\the\li@n}}
+%                       name      ground  a            b            c      d             n
+\DeclareLiCosinePalette{rainbow} {12121C}{0.55,0.55,0.55}{0.4,0.4,0.4}{1,1,1}{0,0.33,0.67}{6}
+\DeclareLiCosinePalette{dusk}    {1A1424}{0.8,0.5,0.4}{0.2,0.4,0.2}{2,1,1}{0,0.25,0.25}{5}
+
+
+%% \li@gray{<colour>}{<macro>}: lightness of <colour>, 0 (black) to 1.
+\newcommand\li@gray[2]{%
+  \extractcolorspecs{#1}{\li@model}{\li@spec}%
+  \convertcolorspec{\li@model}{\li@spec}{gray}#2}
+
+%% \li@setcentreground: resolves centre ground=auto. Dark palettes get a
+%% near-black pane; pale palettes keep their ground so dark threads show.
+%% \li@resolvecolours: defines LiGround and LiPal0, LiPal1, ... from the
+%% palette, colours and ground options.
+\def\li@palettename{traditional}\def\li@colourlist{}\def\li@groundcolour{}
+\newcommand\li@resolvecolours{%
+  \ifcsname li@palette@\li@palettename\endcsname
+    \csname li@palette@\li@palettename\endcsname
+  \else
+    \PackageError{librocade}{Unknown palette `\li@palettename'}%
+      {Declare it first with \string\DeclareLiPalette.}%
+  \fi
+  \ifx\li@colourlist\@empty
+  \else\ifx\li@colourlist\li@cyclemark
+    \li@loadcyclelist
+  \else
+    \li@n=0
+    \def\li@tmp{\pgfqkeys{/li brocade/@colour entry}}%
+    \expandafter\li@tmp\expandafter{\li@colourlist}%
+    \edef\li@ncolours{\the\li@n}%
+  \fi\fi
+  \ifx\li@groundcolour\@empty\else \colorlet{LiGround}{\li@groundcolour}\fi}
+\newcommand\li@setcentreground{%
+  \li@resolvecolours
+  \ifx\li@centreground\li@auto
+    \li@gray{LiGround}\li@groundgray
+    \pgfmathtruncatemacro\li@isdark{\li@groundgray<0.5}%
+    \ifnum\li@isdark=1
+      \colorlet{LiCentre}{LiGround!40!black}%
+    \else
+      \colorlet{LiCentre}{LiGround}%
+    \fi
+  \else
+    \colorlet{LiCentre}{\li@centreground}%
+  \fi}
+\def\li@auto{auto}
+
+%% ---------------------------------------------------------------------
+%% 2b. pgfplots: colormaps and cycle lists (version 2.4)
+%% ---------------------------------------------------------------------
+%% colormap=<name>: a palette sampled from the pgfplots colormap <name>
+%% (active: the colormap in force, as inside an axis): the ground at
+%% colormap ground (a position from 0 to 1) and colormap samples thread
+%% colours spread evenly over colormap range={<from>:<to>}.
+%% cycle list=<name>: the thread colours of a pgfplots cycle list (active:
+%% the one in force), with the ground of the palette.
+%% \lipalettetopgfplots[<options>]{<palette>}: the palette as the pgfplots
+%% colormap and cycle list `li <palette>', and as the colours
+%% li-<palette>-ground and li-<palette>-1, -2, ... (with ground: the
+%% colormap starts at the ground).
+\def\li@activeword{active}
+\def\li@backword{back}
+\def\li@cyclemark{@cycle list}
+\def\li@cmrange#1:#2\@nil{\edef\li@cmlo{#1}\edef\li@cmhi{#2}}
+\newif\ifli@withground
+\pgfqkeys{/li brocade}{
+  colormap/.code            = {\def\li@palettename{@colormap}\edef\li@cmname{#1}%
+                               \def\li@colourlist{}\def\li@groundcolour{}},
+  colormap samples/.store in = \li@cmsamples,
+  colormap range/.code      = {\li@cmrange#1\@nil},
+  colormap ground/.store in = \li@cmground,
+  cycle list/.code          = {\edef\li@cyclelist{#1}\let\li@colourlist\li@cyclemark},
+  with ground/.is if        = li@withground,
+}
+\newcommand\li@needpgfplots[1]{%
+  \ifdefined\pgfplotscolormapaccess\else
+    \PackageError{librocade}{#1 needs pgfplots}
+      {Load pgfplots (\string\usepackage{pgfplots}) before librocade
+       draws with this option.}%
+  \fi}
+%% \li@cmsample{<colour>}{<position>}: the colour of the colormap \li@cm
+%% at <position> (0 to 1).
+\newcommand\li@cmsample[2]{%
+  \pgfmathsetmacro\li@cmpos{1000*(#2)}%
+  \pgfplotscolormapaccess[0:1000]{\li@cmpos}{\li@cm}%
+  \edef\li@tmp{\noexpand\definecolor{#1}%
+    {\csname pgfpl@cm@\li@cm @colspace\endcsname}{\pgfmathresult}}%
+  \li@tmp}
+\expandafter\def\csname li@palette@@colormap\endcsname{\li@loadcolormap}
+\newcommand\li@loadcolormap{%
+  \li@needpgfplots{colormap}%
+  \ifdefined\pgfplotscolormapaccess
+    \edef\li@cm{\li@cmname}%
+    \ifx\li@cm\li@activeword \edef\li@cm{\pgfkeysvalueof{/pgfplots/colormap name}}\fi
+    % colormaps that pgfplots makes on demand (colormap/jet, /cool, ...)
+    \pgfplotscolormapifdefined{\li@cm}{}{%
+      \pgfkeysifdefined{/pgfplots/colormap/\li@cm/.@cmd}
+        {\pgfplotsset{colormap/\li@cm}}{}}%
+    \pgfplotscolormapifdefined{\li@cm}{%
+      \li@cmsample{LiGround}{\li@cmground}%
+      \li@n=0
+      \loop\ifnum\li@n<\li@cmsamples\relax
+        \ifnum\li@cmsamples=1
+          \let\li@cmt\li@cmhi
+        \else
+          \pgfmathsetmacro\li@cmt{\li@cmlo+(\li@cmhi-\li@cmlo)*\the\li@n/(\li@cmsamples-1)}%
+        \fi
+        \li@cmsample{LiPal\the\li@n}{\li@cmt}%
+        \advance\li@n by 1
+      \repeat
+      \edef\li@ncolours{\the\li@n}%
+    }{%
+      \PackageError{librocade}{Unknown colormap `\li@cm'}
+        {Define it with \string\pgfplotsset{colormap={\li@cm}{...}} or load
+         the pgfplots library that has it.}%
+      \csname li@palette@traditional\endcsname
+    }%
+  \else
+    \csname li@palette@traditional\endcsname
+  \fi}
+\newcommand\li@loadcyclelist{%
+  \li@needpgfplots{cycle list}%
+  \ifdefined\pgfplotscolormapaccess
+    \let\li@clist\relax
+    \ifx\li@cyclelist\li@activeword
+      \let\li@clist\autoplotspeclist
+    \else
+      % cycle lists that pgfplots makes on demand (cycle list/Dark2, ...)
+      \ifcsname pgfp@cyclist@\li@cyclelist @\endcsname\else
+        \pgfkeysifdefined{/pgfplots/cycle list/\li@cyclelist/.@cmd}
+          {\pgfplotsset{cycle list/\li@cyclelist}}{}%
+      \fi
+      \ifcsname pgfp@cyclist@\li@cyclelist @\endcsname
+        \expandafter\let\expandafter\li@clist
+          \csname pgfp@cyclist@\li@cyclelist @\endcsname
+      \else
+        \PackageError{librocade}{Unknown cycle list `\li@cyclelist'}
+          {Define it with \string\pgfplotscreateplotcyclelist.}%
+      \fi
+    \fi
+    \ifx\li@clist\relax\else
+      \pgfplotslistsize\li@clist\to\@tempcnta
+      \li@n=0 \li@m=0
+      \loop\ifnum\li@m<\@tempcnta
+        \pgfplotslistselect\li@m\of\li@clist\to\li@clentry
+        % the colour of the entry: its draw colour, or its colour
+        \begingroup
+          \let\tikz@textcolor\pgfutil@empty
+          \let\tikz@strokecolor\pgfutil@empty
+          \pgfkeys{/pgfplots/.search also={/tikz}}%
+          \expandafter\pgfplotsset\expandafter{\li@clentry}%
+          \ifx\tikz@strokecolor\pgfutil@empty \let\tikz@strokecolor\tikz@textcolor\fi
+          \ifx\tikz@strokecolor\pgfutil@empty \global\let\li@clok\@empty
+          \else \xglobal\colorlet{li@clcolour}{\tikz@strokecolor}\gdef\li@clok{1}\fi
+        \endgroup
+        \ifx\li@clok\@empty\else
+          \colorlet{LiPal\the\li@n}{li@clcolour}%
+          \advance\li@n by 1
+        \fi
+        \advance\li@m by 1
+      \repeat
+      \ifnum\li@n>0 \edef\li@ncolours{\the\li@n}\fi
+    \fi
+  \fi}
+\newcommand\lipalettetopgfplots[2][]{%
+  \li@needpgfplots{\string\lipalettetopgfplots}%
+  \ifdefined\pgfplotscolormapaccess
+    \begingroup
+      \li@withgroundfalse
+      \pgfqkeys{/li brocade}{palette=#2, #1}%
+      \li@resolvecolours
+      \xglobal\colorlet{li-#2-ground}{LiGround}%
+      \def\li@cmspec{}\def\li@clspec{}%
+      \ifli@withground \def\li@cmspec{color=(li-#2-ground) }\fi
+      \li@n=0
+      \loop\ifnum\li@n<\li@ncolours\relax
+        \@tempcnta=\li@n \advance\@tempcnta by 1
+        \xglobal\colorlet{li-#2-\the\@tempcnta}{LiPal\the\li@n}%
+        \pgfmathtruncatemacro\li@mk{mod(\the\li@n,6)}%
+        \edef\li@mark{\ifcase\li@mk *\or square*\or triangle*\or diamond*\or
+          pentagon*\or otimes*\fi}%
+        \edef\li@cmspec{\li@cmspec color=(li-#2-\the\@tempcnta) }%
+        \edef\li@clspec{\li@clspec\ifnum\li@n>0 ,\fi
+          {li-#2-\the\@tempcnta, mark=\li@mark,
+           every mark/.append style={fill=li-#2-\the\@tempcnta!80!black}}}%
+        \advance\li@n by 1
+      \repeat
+      \xdef\li@tmp{\noexpand\pgfplotsset{colormap={li #2}{\li@cmspec}}%
+        \noexpand\pgfplotscreateplotcyclelist{li #2}{\li@clspec}}%
+    \endgroup
+    \li@tmp
+  \fi}
+
+%% \li@setassembly: how the cloth is made. free: as drawn (the pane ground
+%% may differ; warp stripes and selvedges are drawn, not warped); single:
+%% one cloth, so the pane has the ground of the bands; sewn: three strips
+%% (lower, pane, upper) woven apart and sewn together; auto: sewn when the
+%% pane ground differs from the ground, otherwise single.
+\newif\ifli@physical
+\newif\ifli@sewn
+\newcommand\li@setassembly{%
+  \li@physicalfalse \li@sewnfalse
+  \ifcase\li@assembly\relax
+  \or
+    \li@physicaltrue
+    \li@rgbof{LiGround}\li@asA \li@rgbof{LiCentre}\li@asB
+    \ifx\li@asA\li@asB\else \li@sewntrue \fi
+  \or
+    \li@physicaltrue \colorlet{LiCentre}{LiGround}%
+  \or
+    \li@physicaltrue \li@sewntrue
+  \fi}
+
+%% \li@figurecolours: copies the thread colours that stand out against
+%% the central pane (lightness difference > 0.25) into LiFig0, LiFig1, ...
+%% If fewer than two qualify, all thread colours are used.
+\newcommand\li@figurecolours{%
+  \li@gray{LiCentre}\li@centregray
+  \li@m=0 \@tempcnta=0
+  \loop\ifnum\@tempcnta<\li@ncolours
+    \li@gray{LiPal\the\@tempcnta}\li@threadgray
+    \pgfmathtruncatemacro\li@visible{abs(\li@threadgray-\li@centregray)>0.25}%
+    \ifnum\li@visible=1
+      \colorlet{LiFig\the\li@m}{LiPal\the\@tempcnta}%
+      \advance\li@m by 1
+    \fi
+    \advance\@tempcnta by 1
+  \repeat
+  \ifnum\li@m<2
+    \li@m=0
+    \loop\ifnum\li@m<\li@ncolours
+      \colorlet{LiFig\the\li@m}{LiPal\the\li@m}%
+      \advance\li@m by 1
+    \repeat
+  \fi
+  \edef\li@nfigcolours{\the\li@m}}
+
+%% \LiPickColour{<macro>}{<index expression>}
+%%   Stores in <macro> the thread colour at position <index> (mod the
+%%   palette size), darkened by a random amount up to the dye variation.
+%%   One random number is always consumed, so the dye variation setting
+%%   does not alter the rest of the pattern.
+\newcommand\LiPickColour[2]{%
+  \pgfmathtruncatemacro\li@idx{mod(#2,\li@ncolours)}%
+  \pgfmathtruncatemacro\li@tone{100-\li@dyevariation*rnd}%
+  \edef#1{LiPal\li@idx!\li@tone!black}}
+
+%% \LiPickFigureColour: the same, restricted to the figure colours.
+\newcommand\LiPickFigureColour[2]{%
+  \pgfmathtruncatemacro\li@idx{mod(#2,\li@nfigcolours)}%
+  \pgfmathtruncatemacro\li@tone{100-\li@dyevariation*rnd}%
+  \edef#1{LiFig\li@idx!\li@tone!black}}
+
+%% ---------------------------------------------------------------------
+%% 3. Options
+%% ---------------------------------------------------------------------
+%% Every option is a key of /li brocade. Key names may be written with
+%% hyphens or with spaces (figure-scale or figure scale): an unknown key
+%% is retried with its hyphens read as spaces.
+\newif\ifli@threads
+\newif\ifli@mirror
+\def\li@language{en}
+%% \li@t{<id>}: a text that the package typesets, in the language of the
+%% key language; \li@deftext{<id>}{<English>}{<Chinese>} defines one.
+\newcommand\li@t[1]{\csname li@t@\li@language @#1\endcsname}
+\newcommand\li@deftext[3]{%
+  \expandafter\def\csname li@t@en@#1\endcsname{#2}%
+  \expandafter\def\csname li@t@zh@#1\endcsname{#3}}
+\li@deftext{catA}{librocade: components}{librocade：组件}
+\li@deftext{catAnote}{Each label is the option value that selects the component.}
+  {每个标签即选用该组件的选项值。}
+\li@deftext{palettes}{Palettes}{调色板}
+\li@deftext{bands}{Side bands}{边带}
+\li@deftext{borders}{Borders and dividers}{边框与分隔行}
+\li@deftext{selvedge}{selvedge=stripes|none (shown at both ends), with the dotted dividers}
+  {selvedge=stripes|none（两端均示），附点状分隔行}
+\li@deftext{fringes}{Fringes}{流苏}
+\li@deftext{separators}{Separators}{分隔柱}
+\li@deftext{catB}{librocade: the central pane}{librocade：中央图框}
+\li@deftext{catBnote}{Figures combine freely in any order: traditional, communications,
+  programming and nanoscience alike.}{图案可按任意顺序自由组合：传统、通信、编程与纳米科学图案皆然。}
+\li@deftext{figures}{Figures}{图案}
+\li@deftext{medallions}{Medallions}{菱形纹章}
+\li@deftext{detail}{Fine detail}{细部}
+\li@deftext{paneedge}{pane-edge=teeth, with the diamond column used between figures}
+  {pane-edge=teeth，图案之间为菱形柱}
+\li@deftext{noscreening}{(the weavability screening needs LuaLaTeX)}{（可织性筛查需要 LuaLaTeX）}
+\li@deftext{nodraft}{(the draft needs LuaLaTeX)}{（织谱需要 LuaLaTeX）}
+\li@deftext{nodrawdown}{(the drawdown needs LuaLaTeX)}{（组织图需要 LuaLaTeX）}
+%% the descriptions of the bands, in Chinese (English: \li@registerband)
+\def\li@zhbanddesc#1#2{\expandafter\def\csname li@banddesc@zh@#1\endcsname{#2}}
+\li@zhbanddesc{wave}{三条带菱形的折线}
+\li@zhbanddesc{lattice}{空心菱形与阶梯楔形}
+\li@zhbanddesc{road}{方形回纹之路（回纹带）}
+\li@zhbanddesc{mountain}{山形及其倒影}
+\li@zhbanddesc{frogs}{一行蛙纹，正倒相间}
+\li@zhbanddesc{am}{幅度调制}
+\li@zhbanddesc{fm}{频率调制}
+\li@zhbanddesc{memory}{以字节表示的编码文本，以终止符结尾}
+\li@zhbanddesc{clock}{编码文本的时钟与数据波形}
+\li@zhbanddesc{hui}{方形回纹；着色器}
+\li@zhbanddesc{nested}{嵌套菱形，L1 范数的等值线；着色器}
+\li@zhbanddesc{ikat}{羽状边缘的经纱扎染人字纹；着色器}
+\li@zhbanddesc{pebbles}{Voronoi 卵石镶嵌；着色器}
+\li@zhbanddesc{fibre}{全内反射引导的光线}
+\li@zhbanddesc{crystal}{光子晶体波导}
+\li@zhbanddesc{metasurface}{开口谐振环，逐个旋转四分之一周}
+\li@zhbanddesc{etch}{棋盘衬底上刻蚀的纳米柱}
+\li@zhbanddesc{diamondchain}{内含小菱形的相连菱形，仿自一条翡翠绿腰带}
+\li@zhbanddesc{crosses}{六边形链中的十字，仿自一条靛蓝筒裙}
+\li@zhbanddesc{zigzag}{两条平行折线，凹处缀珠}
+\li@zhbanddesc{flowers}{珠行之间的小花}
+\li@zhbanddesc{chevrons}{三色三层叠折线}
+%% \li@banddescription{<band>}: its description in the current language
+\newcommand\li@banddescription[1]{%
+  \ifcsname li@banddesc@\li@language @#1\endcsname
+    \csname li@banddesc@\li@language @#1\endcsname
+  \else
+    \csname li@banddesc@#1\endcsname
+  \fi}
+\newif\ifli@tb        % top-bottom symmetry (symmetry=top-bottom, both)
+\newif\ifli@flipy     % inside a reflection about a horizontal line
+\newif\ifli@upright
+\newif\ifli@bandreflect
+\def\li@uprightbands{memory,clock}
+\newif\ifli@loom
+\newif\ifli@loomavailable
+\newif\ifli@paneseeds
+\newif\ifli@fills
+\newif\ifli@dividers
+\newif\ifli@relief
+\ifdefined\directlua
+  \directlua{
+    if not librocade then
+      local f = kpse.find_file("librocade.lua", "lua")
+                or kpse.find_file("librocade.lua")
+      if f then dofile(f) end
+    end
+    if librocade then tex.sprint("\string\\li@loomavailabletrue") end}
+  \ifli@loomavailable\else
+    \PackageWarning{librocade}{librocade.lua was not found; woven rendering
+      is not available, and smooth rendering is used instead}%
+  \fi
+\fi
+
+%% \li@tocm{<macro>}{<value>}: a length (12cm, \paperwidth) or a plain
+%% number of centimetres, as a number of centimetres.
+\newcommand\li@tocm[2]{%
+  \pgfmathparse{#2}%
+  \ifpgfmathunitsdeclared
+    \pgfmathsetmacro#1{\pgfmathresult/28.452756}%
+  \else
+    \let#1\pgfmathresult
+  \fi}
+
+%% \li@setband{<macro>}{<name>}: a band by name, random or none.
+\newcommand\li@setband[2]{%
+  \edef\li@tmpname{#2}%
+  \ifx\li@tmpname\li@randomword \let#1\li@tmpname
+  \else\ifx\li@tmpname\li@noneword \let#1\li@tmpname
+  \else\ifcsname li@band@\li@tmpname\endcsname \let#1\li@tmpname
+  \else
+    \PackageError{librocade}{Unknown band `\li@tmpname'}%
+      {Declare it first with \string\DeclareLiBand.}%
+  \fi\fi\fi}
+
+\def\li@grid@coarse{12}
+\def\li@grid@standard{17.5}
+\def\li@grid@fine{24}
+
+\pgfqkeys{/li brocade}{
+  % --- seeds ---
+  seed/.store in            = \li@seed,
+  chain seed/.store in      = \li@seed@chain,
+  fringe seed/.store in     = \li@seed@fringe,
+  border seed/.store in     = \li@seed@border,
+  divider seed/.store in    = \li@seed@divider,
+  lower band seed/.store in = \li@seed@lowerband,
+  upper band seed/.store in = \li@seed@upperband,
+  pane seed/.store in       = \li@seed@pane,
+  weave seed/.store in      = \li@seed@weave,
+  % --- colour schemes ---
+  % colours are recorded here and resolved when a picture is drawn
+  % (\li@resolvecolours), so their order in a list of options is that of
+  % the list: palette clears the colours and ground given before it
+  palette/.code             = {\def\li@palettename{#1}\def\li@colourlist{}%
+    \def\li@groundcolour{}},
+  ground/.code              = {\def\li@groundcolour{#1}},
+  centre ground/.store in   = \li@centreground,
+  center ground/.forward to = /li brocade/centre ground,
+  colours/.code             = {\def\li@colourlist{#1}},
+  colors/.forward to        = /li brocade/colours,
+  dye variation/.store in   = \li@dyevariation,
+  % --- shapes ---
+  centre/.is choice,
+  centre/figures/.code      = {\def\li@centre{0}},
+  centre/medallions/.code   = {\def\li@centre{1}},
+  centre/field/.code        = {\def\li@centre{2}},
+  field/.store in           = \li@field,
+  line weight/.store in     = \li@lineweight,
+  center/.forward to        = /li brocade/centre,
+  figures/.store in         = \li@figures,
+  figure pool/.code         = {%
+    \li@n=0
+    \pgfqkeys{/li brocade/@pool entry}{#1}%
+    \edef\li@npool{\the\li@n}},
+  figure sequence/.code     = {%
+    \li@n=0
+    \pgfqkeys{/li brocade/@sequence entry}{#1}%
+    \edef\li@nsequence{\the\li@n}},
+  figure scale/.store in    = \li@figurescale,
+  fills/.is if              = li@fills,
+  fills/.default            = true,
+  % the language of the text that the package itself typesets (the
+  % weavability screening, the catalogue, notes); version 2.7
+  language/.is choice,
+  language/english/.code    = {\def\li@language{en}},
+  language/en/.code         = {\def\li@language{en}},
+  language/chinese/.code    = {\def\li@language{zh}},
+  language/zh/.code         = {\def\li@language{zh}},
+  mirror/.is if             = li@mirror,
+  mirror/.default           = true,
+  % symmetry of a panel (version 2.6): left-right is mirror; top-bottom
+  % pairs the upper half with the lower half, structurally (figures stay
+  % upright) or literally (every stitch reflected)
+  symmetry/.is choice,
+  symmetry/none/.code       = {\li@mirrorfalse\li@tbfalse},
+  symmetry/left-right/.code = {\li@mirrortrue\li@tbfalse},
+  symmetry/top-bottom/.code = {\li@mirrorfalse\li@tbtrue},
+  symmetry/both/.code       = {\li@mirrortrue\li@tbtrue},
+  top-bottom/.is choice,
+  top-bottom/structural/.code = {\def\li@tbmode{0}},
+  top-bottom/literal/.code  = {\def\li@tbmode{1}},
+  upright bands/.code       = {\edef\li@uprightbands{\li@uprightbands,#1}},
+  tile size/.code           = {\li@tocm\li@tilesize{#1}},
+  swatch width/.code        = {\def\li@tmp{#1}\ifx\li@tmp\@empty
+    \let\li@swatchwidth\@empty\else\li@tocm\li@swatchwidth{#1}\fi},
+  swatch height/.code       = {\def\li@tmp{#1}\ifx\li@tmp\@empty
+    \let\li@swatchheight\@empty\else\li@tocm\li@swatchheight{#1}\fi},
+  swatch colours/.store in  = \li@swatchoffset,
+  shader parameters/.store in = \li@shparams,
+  % --- sparsity ---
+  density/.is choice,
+  density/sparse/.style     = {chain rows=none,  pane edge=none,  pane seeds=false,
+                               @density=0},
+  density/medium/.style     = {chain rows=inner, pane edge=teeth, pane seeds=false,
+                               @density=1},
+  density/rich/.style       = {chain rows=both,  pane edge=teeth, pane seeds=true,
+                               @density=2},
+  @density/.store in        = \li@density,
+  chain rows/.is choice,
+  chain rows/none/.code     = {\def\li@chainrows{0}},
+  chain rows/inner/.code    = {\def\li@chainrows{1}},
+  chain rows/both/.code     = {\def\li@chainrows{2}},
+  pane edge/.is choice,
+  pane edge/none/.code      = {\def\li@paneedge{0}},
+  pane edge/teeth/.code     = {\def\li@paneedge{1}},
+  pane seeds/.is if         = li@paneseeds,
+  pane seeds/.default       = true,
+  seed spacing/.store in    = \li@seedspacing,
+  dividers/.is if           = li@dividers,
+  dividers/.default         = true,
+  separator/.is choice,
+  separator/diamonds/.code  = {\def\li@separatorstyle{0}},
+  separator/arrows/.code    = {\def\li@separatorstyle{1}},
+  separator/none/.code      = {\def\li@separatorstyle{2}},
+  separator/stripes/.code   = {\def\li@separatorstyle{3}},
+  % --- motifs ---
+  lower band/.code          = {\li@setband\li@lowerband{#1}},
+  upper band/.code          = {\li@setband\li@upperband{#1}},
+  bands/.style              = {lower band=#1, upper band=#1},
+  band pool/.code           = {%
+    \li@n=0
+    \pgfqkeys{/li brocade/@band entry}{#1}%
+    \edef\li@nbandpool{\the\li@n}},
+  border/.is choice,
+  border/dotted/.code       = {\def\li@borderstyle{0}},
+  border/dashed/.code       = {\def\li@borderstyle{1}},
+  border/braid/.code        = {\def\li@borderstyle{2}},
+  border/none/.code         = {\def\li@borderstyle{3}},
+  selvedge/.is choice,
+  selvedge/stripes/.code    = {\def\li@selvedge{1}},
+  selvedge/none/.code       = {\def\li@selvedge{0}},
+  fringe/.is choice,
+  fringe/none/.code         = {\def\li@fringe{0}},
+  fringe/bottom/.code       = {\def\li@fringe{1}},
+  fringe/both/.code         = {\def\li@fringe{2}},
+  fringe coding/.is choice,
+  fringe coding/random/.code = {\def\li@fringecoding{0}},
+  fringe coding/pam4/.code  = {\def\li@fringecoding{1}},
+  message/.store in         = \li@message,
+  code text/.store in       = \li@codetext,
+  % --- threads and rendering ---
+  loom/.code                = {%
+    \csname li@loom#1\endcsname
+    \ifli@loom\ifli@loomavailable\else
+      \li@loomfalse
+      \PackageWarning{librocade}{Woven rendering needs LuaLaTeX; using
+        smooth rendering instead}%
+    \fi\fi},
+  loom/.default             = true,
+  rendering/.is choice,
+  rendering/woven/.style    = {loom=true},
+  rendering/smooth/.style   = {loom=false},
+  threads/.is if            = li@threads,
+  threads/.default          = true,
+  stitch/.store in          = \li@stitch,
+  thread contrast/.store in = \li@threadcontrast,
+  float direction/.is choice,
+  float direction/vertical/.code   = {\def\li@floatdir{v}},
+  float direction/horizontal/.code = {\def\li@floatdir{h}},
+  thread spacing/.store in  = \li@threadspacingopt,
+  relief/.is if             = li@relief,
+  relief/.default           = true,
+  relief depth/.store in    = \li@reliefdepth,
+  relief height/.store in   = \li@reliefheight,
+  relief samples/.store in  = \li@reliefsamples,
+  light angle/.store in     = \li@lightangle,
+  light elevation/.store in = \li@lightelevation,
+  % --- the loom: warp, floats and binding ---
+  loom model/.is choice,
+  loom model/physical/.code = {\pgfqkeys{/li brocade}{max float=5,
+    tie pattern=twill, float direction=horizontal, fringe mode=warp,
+    assembly=auto, lattice=pinzi}},
+  loom model/free/.code     = {\pgfqkeys{/li brocade}{max float=0,
+    float direction=vertical, fringe mode=random, assembly=free,
+    lattice=square}},
+  lattice/.is choice,
+  lattice/square/.code      = {\def\li@lattice{square}},
+  lattice/pinzi/.code       = {\def\li@lattice{pinzi}},
+  max float/.store in       = \li@maxfloat,
+  tie pattern/.is choice,
+  tie pattern/twill/.code   = {\def\li@tiepattern{twill}},
+  tie pattern/satin/.code   = {\def\li@tiepattern{satin}},
+  tie pattern/tabby/.code   = {\def\li@tiepattern{tabby}},
+  tie pattern/none/.code    = {\def\li@tiepattern{none}},
+  warp aspect/.store in     = \li@aspect,
+  fringe mode/.is choice,
+  fringe mode/warp/.code    = {\def\li@fringemode{0}},
+  fringe mode/knotted/.code = {\def\li@fringemode{1}},
+  fringe mode/random/.code  = {\def\li@fringemode{1}},
+  assembly/.is choice,
+  assembly/free/.code       = {\def\li@assembly{0}},
+  assembly/auto/.code       = {\def\li@assembly{1}},
+  assembly/single/.code     = {\def\li@assembly{2}},
+  assembly/sewn/.code       = {\def\li@assembly{3}},
+  loom strict/.is choice,
+  loom strict/off/.code     = {\def\li@loomstrict{off}},
+  loom strict/warn/.code    = {\def\li@loomstrict{warn}},
+  loom strict/enforce/.code = {\def\li@loomstrict{enforce}},
+  pick colours/.store in    = \li@pickcolours,
+  pick colors/.forward to   = /li brocade/pick colours,
+  pick passes/.store in     = \li@pickpasses,
+  yarn detail/.is choice,
+  yarn detail/auto/.code    = {\def\li@yarndetail{0}},
+  yarn detail/low/.code     = {\def\li@yarndetail{1}},
+  yarn detail/medium/.code  = {\def\li@yarndetail{2}},
+  yarn detail/high/.code    = {\def\li@yarndetail{3}},
+  twist/.is choice,
+  twist/S/.code             = {\def\li@twist{S}},
+  twist/Z/.code             = {\def\li@twist{Z}},
+  weft colour/.store in     = \li@weftcolour,
+  % the side of the cloth shown, the carry limit of the pattern yarn on
+  % the back, and the technique of the pattern (version 2.4)
+  side/.is choice,
+  side/face/.code           = {\def\li@side{face}},
+  side/back/.code           = {\def\li@side{back}},
+  back carry/.store in      = \li@backcarry,
+  technique/.is choice,
+  technique/brocade/.code   = {\def\li@technique{brocade}},
+  technique/embroidery/.code = {\def\li@technique{embroidery}},
+  technique/double-face embroidery/.code = {\def\li@technique{embroidery}},
+  embroidery stitch/.store in = \li@embstitch,
+  weft color/.forward to    = /li brocade/weft colour,
+  slip probability/.store in = \li@slipprob,
+  % --- granularity: the grid and the panel ---
+  stitch size/.code         = {\li@tocm\li@stitchsize{#1}\def\li@threadspacingopt{}},
+  stitches per cm/.code     = {\pgfmathsetmacro\li@stitchsize{1/(#1)}%
+                               \def\li@threadspacingopt{}},
+  grid/.code                = {%
+    \ifcsname li@grid@#1\endcsname
+      \pgfkeysalso{stitches per cm=\csname li@grid@#1\endcsname}%
+    \else
+      \pgfkeysalso{stitches per cm=#1}%
+    \fi},
+  width/.code               = {\li@tocm\li@panelwidth{#1}},
+  height/.code              = {\li@tocm\li@panelheight{#1}},
+  % --- output size ---
+  fit width/.store in       = \li@fitwidth,
+  fit height/.store in      = \li@fitheight,
+  % accepted for compatibility with earlier versions; no longer used
+  float length/.code        = {},
+  weave/.code               = {},
+  % hooks, as every axis in pgfplots: applied before the options of each
+  % \librocade (or librocade environment or li panel pic), \lifigure (or
+  % li figure pic), \liband (li band), \lishader (li swatch)
+  every panel/.style        = {},
+  every figure/.style       = {},
+  every band/.style         = {},
+  every swatch/.style       = {},
+  name/.store in            = \li@name,
+  % hyphenated key names, styles and TikZ keys
+  .unknown/.code            = {\li@unknownkey{\pgfkeyscurrentname}{#1}},
+  % internal: each list entry becomes the next colour, figure or band
+  @html entry/.unknown/.code   = {%
+    \definecolor{LiPal\the\li@n}{HTML}{\pgfkeyscurrentname}%
+    \advance\li@n by 1\relax},
+  @colour entry/.unknown/.code = {%
+    \colorlet{LiPal\the\li@n}{\pgfkeyscurrentname}%
+    \advance\li@n by 1\relax},
+  @pool entry/.unknown/.code   = {%
+    \ifcsname li@fig@\pgfkeyscurrentname\endcsname
+      \expandafter\edef\csname li@pool@\the\li@n\endcsname{\pgfkeyscurrentname}%
+      \advance\li@n by 1\relax
+    \else
+      \PackageError{librocade}{Unknown figure `\pgfkeyscurrentname'}%
+        {Declare it first with \string\DeclareLiFigure.}%
+    \fi},
+  @sequence entry/.unknown/.code = {%
+    \ifcsname li@fig@\pgfkeyscurrentname\endcsname
+      \expandafter\edef\csname li@seq@\the\li@n\endcsname{\pgfkeyscurrentname}%
+      \advance\li@n by 1\relax
+    \else
+      \PackageError{librocade}{Unknown figure `\pgfkeyscurrentname'}%
+        {Declare it first with \string\DeclareLiFigure.}%
+    \fi},
+  @band entry/.unknown/.code = {%
+    \ifcsname li@band@\pgfkeyscurrentname\endcsname
+      \expandafter\edef\csname li@bandpool@\the\li@n\endcsname{\pgfkeyscurrentname}%
+      \advance\li@n by 1\relax
+    \else
+      \PackageError{librocade}{Unknown band `\pgfkeyscurrentname'}%
+        {Declare it first with \string\DeclareLiBand.}%
+    \fi},
+}
+
+%% \li@unknownkey{<name>}{<value>}: retries an unknown key with its
+%% hyphens read as spaces, or reports it.
+\def\li@tikzoptions{}
+\ExplSyntaxOn
+\tl_new:N \l__librocade_key_tl
+\cs_new_protected:Npn \li@unknownkey #1 #2
+  {
+    \tl_set:Nx \l__librocade_key_tl { #1 }
+    \tl_if_in:NnTF \l__librocade_key_tl { - }
+      {
+        \tl_replace_all:Nnn \l__librocade_key_tl { - } { ~ }
+        \tl_if_eq:nnTF { #2 } { \pgfkeysnovalue }
+          { \exp_args:Nnx \pgfqkeys { /li~brocade } { \l__librocade_key_tl } }
+          {
+            \exp_args:Nnx \pgfqkeys { /li~brocade }
+              { \exp_not:V \l__librocade_key_tl = \exp_not:n { {#2} } }
+          }
+      }
+      {
+        % a style declared with \DeclareLiStyle
+        \cs_if_exist:cTF { li@style@ #1 }
+          { \exp_args:Nnv \pgfqkeys { /li~brocade } { li@style@ #1 } }
+          {
+            % a key of TikZ: passed on to the picture (baseline, rotate,
+            % remember picture, ...)
+            \bool_lazy_or:nnTF
+              { \cs_if_exist_p:c { pgfk@/tikz/#1/.@cmd } }
+              { \cs_if_exist_p:c { pgfk@/tikz/#1 } }
+              {
+                \tl_if_eq:nnTF { #2 } { \pgfkeysnovalue }
+                  { \tl_put_right:Nx \li@tikzoptions { \l__librocade_key_tl , } }
+                  {
+                    \tl_put_right:Nx \li@tikzoptions
+                      { \l__librocade_key_tl = { \exp_not:n {#2} } , }
+                  }
+              }
+              {
+                \PackageError { librocade } { Unknown~option~`#1' }
+                  { See~the~list~of~options~in~librocade-doc.pdf. }
+              }
+          }
+      }
+  }
+\ExplSyntaxOff
+
+%% ---------------------------------------------------------------------
+%% 4. Seeded random streams
+%% ---------------------------------------------------------------------
+%% \li@stream[<section seed>]{<k>} restarts pgf's random generator from a
+%% state derived from the seed and the section number <k>. An empty
+%% section seed falls back to the main seed. Seeds up to 2147483647 are
+%% accepted (pgf's own \pgfmathsetseed is limited to 16383).
+\newcommand\li@stream[2][]{%
+  \edef\li@sectionseed{#1}%
+  \ifx\li@sectionseed\@empty \let\li@sectionseed\li@seed \fi
+  \@tempcnta=\li@sectionseed\relax
+  \ifnum\@tempcnta<0 \@tempcnta=-\@tempcnta\fi
+  \@tempcntb=\@tempcnta
+  \divide\@tempcntb by 100000
+  \multiply\@tempcntb by 100000
+  \advance\@tempcnta by -\@tempcntb             % |seed| mod 100000
+  \multiply\@tempcnta by 20011
+  \advance\@tempcnta by \numexpr 7919*(#2)+1\relax
+  \xdef\pgfmath@rnd@z{\the\@tempcnta}%          % generator state
+  \pgfmathrnd\pgfmathrnd\pgfmathrnd}            % discard warm-up values
+
+%% \li@fold{<macro>}{<index>}{<last>}
+%%   With mirror=true, folds <index> about the centre of 0..<last>, so
+%%   colours and motifs repeat symmetrically from left to right.
+\newcommand\li@fold[3]{%
+  \ifli@mirror
+    % (an index beyond <last>, as at the closing element of a row, folds
+    % to 0 rather than to a negative index)
+    \pgfmathtruncatemacro#1{max(0,min(#2,#3-#2))}%
+  \else
+    \pgfmathtruncatemacro#1{#2}%
+  \fi}
+
+%% Top-bottom symmetry (symmetry=top-bottom or both). The upper half of a
+%% panel is made from the random choices of the lower half: each element
+%% of the upper half (border, chains, band, fringe) restarts the random
+%% stream of its lower partner and is reflected about its own centre row,
+%% which the layout places in the reflected position. The upper band is
+%% the lower band. With top-bottom=structural the figures of the pane keep
+%% their upright orientation, and bands that carry data or text (upright
+%% bands: memory, clock) are repeated upright rather than reflected; the
+%% pane of medallions or of a field is reflected about its centre. With
+%% top-bottom=literal every stitch of the upper half is the reflection of
+%% the lower half.
+%% \li@applysymmetry: the options that top-bottom symmetry implies.
+\newcommand\li@applysymmetry{%
+  \ifli@tb
+    \let\li@upperband\li@lowerband
+    \let\li@seed@upperband\li@seed@lowerband
+    \ifnum\li@fringe=1 \def\li@fringe{2}\fi
+  \fi}
+%% \li@reflectabout{<y>}{<code>}: <code> reflected about the line at <y>
+%% (cm); shaders inside are told to reflect their rows (flipy).
+\newcommand\li@reflectabout[2]{%
+  \pgfmathsetmacro\li@refl{2*(#1)}%
+  \begin{scope}[yshift=\li@refl cm, yscale=-1]\li@flipytrue #2\end{scope}}
+%% \li@ifupright{<band>}: \ifli@upright, whether the band is repeated
+%% upright in the upper half (structural symmetry and an upright band).
+\newcommand\li@ifupright[1]{%
+  \li@uprightfalse
+  \ifnum\li@tbmode=0
+    \edef\li@tmp{\noexpand\in@{,#1,}{,\li@uprightbands,}}\li@tmp
+    \ifin@ \li@uprighttrue \fi
+  \fi}
+
+%% ---------------------------------------------------------------------
+%% 4b. Loom capture
+%% ---------------------------------------------------------------------
+%% Between \li@loom@begin and \li@loom@end every TikZ path is handed to
+%% Lua instead of being drawn: its soft path, fill or stroke colour (as
+%% rgb), line width and dash pattern. Clipping paths are ignored, since
+%% the loom region itself bounds the weaving. A figure sets
+%% \li@loom@centre to its axis so that it snaps symmetrically.
+\def\li@loom@seed{1}
+\def\li@loom@centre{}
+\def\li@loom@spec#1#2#3#4#5{\convertcolorspec{#4}{#5}{rgb}\li@loom@rgb}
+\def\li@loom@usepath#1{%
+  \let\pgf@up@stroke\pgfutil@empty
+  \let\pgf@up@fill\pgfutil@empty
+  \let\pgf@up@clip\pgfutil@empty
+  \let\pgf@up@bb\pgfutil@empty
+  \pgfset{#1}%
+  \ifx\pgf@up@clip\pgfutil@empty
+    \pgfsyssoftpath@getcurrentpath\li@loom@path
+    \ifx\pgf@up@fill\pgfutil@empty\else
+      \expandafter\li@loom@spec\pgf@fillcolor@global
+      \directlua{librocade.capture("fill")}%
+    \fi
+    \ifx\pgf@up@stroke\pgfutil@empty\else
+      \expandafter\li@loom@spec\pgf@strokecolor@global
+      \edef\li@loom@lw{\the\pgflinewidth}%
+      \directlua{librocade.capture("stroke")}%
+    \fi
+  \fi
+  \pgfsyssoftpath@setcurrentpath\pgfutil@empty
+  \pgf@resetpathsizes
+  \ignorespaces}
+
+%% \li@rgbof{<colour>}{<macro>}: the colour as "r,g,b".
+\newcommand\li@rgbof[2]{%
+  \extractcolorspecs{#1}{\li@model}{\li@spec}%
+  \convertcolorspec{\li@model}{\li@spec}{rgb}#2}
+
+%% \li@loom@open{<x0>}{<y0>}{<x1>}{<y1>}: starts a region in Lua. The
+%% ground and the pane ground are woven as plain weave; every other
+%% colour as pattern stitches.
+\def\li@loom@extra{}
+\newcommand\li@loom@open[4]{%
+  \li@rgbof{LiGround}\li@groundrgb
+  \li@rgbof{LiCentre}\li@centrergb
+  % the transformation of the region, so that the woven cloth follows any
+  % scaling, rotation or shift of the picture, scope or pic
+  \pgfgettransformentries\li@cmA\li@cmB\li@cmC\li@cmD\li@cmE\li@cmF
+  \pgfmathsetmacro\li@cmE{\li@cmE}\pgfmathsetmacro\li@cmF{\li@cmF}%
+  \ifx\li@weftcolour\li@auto \def\li@weftrgb{nil}%
+  \else \li@rgbof{\li@weftcolour}\li@weftrgb \edef\li@weftrgb{{\li@weftrgb}}\fi
+  \directlua{librocade.begin(#1, #2, #3, #4, \li@threadspacing, \li@stitch,
+    {{\li@groundrgb}, {\li@centrergb}},
+    {aspect = \li@aspect, warpseed = \li@seed,
+     cm = {\li@cmA, \li@cmB, \li@cmC, \li@cmD, \li@cmE, \li@cmF},
+     detail = \li@yarndetail, twist = "\li@twist", weft = \li@weftrgb,
+     pagescale = \li@s, lattice = "\li@lattice",
+     \li@loom@extra})}}
+
+%% \li@loom@begin{<x0>}{<y0>}{<x1>}{<y1>}: open a loom region (cm).
+\newif\ifli@loomopen
+\newcommand\li@loom@begin[4]{%
+  \li@loom@open{#1}{#2}{#3}{#4}%
+  \li@loomopentrue
+  \let\pgfusepath\li@loom@usepath
+  \def\pgfsys@setdash##1##2{\edef\li@loom@dash{##1}\edef\li@loom@dashphase{##2}}%
+  \def\li@loom@dash{}\def\li@loom@dashphase{0pt}\def\li@loom@centre{}}
+
+%% \li@loom@end: weave the captured paths into square stitches.
+\def\li@s{1}
+\newcommand\li@loom@end{%
+  \li@loomopenfalse
+  \directlua{librocade.finish(\li@threadcontrast,
+    \ifli@threads true\else false\fi, \li@loom@seed, "\li@floatdir",
+    \ifli@relief {depth = \li@reliefdepth, height = \li@reliefheight,
+      azimuth = \li@lightangle, elevation = \li@lightelevation,
+      samples = \li@reliefsamples}\else nil\fi,
+    {maxfloat = \li@maxfloat, tie = "\li@tiepattern",
+     strict = "\li@loomstrict", pickcolours = \li@pickcolours,
+     pickpasses = \li@pickpasses, side = "\li@side",
+     technique = "\li@technique", backfloat = \li@backcarry,
+     stitchlen = \li@embstitch, \li@loom@sym})}}
+\def\li@loom@sym{}
+
+%% Shadow capture (smooth rendering under LuaLaTeX): paths are drawn as
+%% usual and also handed to Lua, so that the seed lattice can find the
+%% empty cloth exactly as it does on the loom.
+\newif\ifli@shadow
+\let\li@orig@pgfusepath\pgfusepath
+\def\li@shadow@usepath#1{%
+  \let\pgf@up@stroke\pgfutil@empty
+  \let\pgf@up@fill\pgfutil@empty
+  \let\pgf@up@clip\pgfutil@empty
+  \let\pgf@up@bb\pgfutil@empty
+  \pgfset{#1}%
+  \ifx\pgf@up@clip\pgfutil@empty
+    \pgfsyssoftpath@getcurrentpath\li@loom@path
+    \ifx\pgf@up@fill\pgfutil@empty\else
+      \expandafter\li@loom@spec\pgf@fillcolor@global
+      \directlua{librocade.capture("fill")}%
+    \fi
+    \ifx\pgf@up@stroke\pgfutil@empty\else
+      \expandafter\li@loom@spec\pgf@strokecolor@global
+      \edef\li@loom@lw{\the\pgflinewidth}%
+      \directlua{librocade.capture("stroke")}%
+    \fi
+  \fi
+  \li@orig@pgfusepath{#1}}
+\newcommand\li@shadow@begin[4]{%
+  \begingroup
+    \edef\li@loom@extra{\li@loom@extra shadow = true,}%
+    \li@loom@open{#1}{#2}{#3}{#4}%
+  \endgroup
+  \li@shadowtrue
+  \let\pgfusepath\li@shadow@usepath
+  \let\li@orig@setdash\pgfsys@setdash
+  \def\pgfsys@setdash##1##2{%
+    \edef\li@loom@dash{##1}\edef\li@loom@dashphase{##2}\li@orig@setdash{##1}{##2}}%
+  \def\li@loom@dash{}\def\li@loom@dashphase{0pt}\def\li@loom@centre{}}
+\newcommand\li@shadow@end{%
+  \directlua{librocade.discard()}%
+  \let\pgfusepath\li@orig@pgfusepath
+  \li@shadowfalse}
+
+%% \li@setstitch: the stitch size \li@stc and the thread width
+%% \li@threadspacing (cm), and the selvedge width \li@xs (cm). A thread
+%% spacing, if given, fixes the stitch size as <stitch> threads;
+%% otherwise the stitch size is given and divided into <stitch> threads.
+\newcommand\li@setstitch{%
+  \ifx\li@threadspacingopt\@empty
+    \let\li@stc\li@stitchsize
+    \pgfmathsetmacro\li@threadspacing{\li@stc/\li@stitch}%
+  \else
+    \let\li@threadspacing\li@threadspacingopt
+    \pgfmathsetmacro\li@stc{\li@threadspacing*\li@stitch}%
+  \fi
+  \ifnum\li@selvedge=1 \pgfmathsetmacro\li@xs{5*\li@stc}\else \def\li@xs{0}\fi
+  % the lines of figures: 1.6pt (one stitch) or a number of stitches
+  \pgfmathtruncatemacro\li@lwn{round(\li@lineweight)}%
+  \ifnum\li@lwn>1
+    \pgfmathsetmacro\li@lwcm{\li@lwn*\li@stc}\edef\li@linewidth{\li@lwcm cm}%
+  \else
+    \def\li@linewidth{1.6pt}%
+  \fi}
+\def\li@linewidth{1.6pt}
+
+%% \li@warpstripe{<x>}{<y0>}{<y1>}{<colours>}: the warp ends of the
+%% stitch column at x, from y0 to y1, take the <colours> in turn (colour
+%% names, or ground), so {A} is a solid stripe, {A,ground} a dotted one
+%% and {A,B} alternates from pick to pick (woven rendering).
+\def\li@groundword{ground}
+\newcommand\li@warpstripe[4]{%
+  \begingroup
+    \def\li@wsp{}%
+    \edef\li@wslist{#4}%
+    \@for\li@wsc:=\li@wslist\do{%
+      \ifx\li@wsc\li@groundword \edef\li@wsp{\li@wsp false,}%
+      \else \li@rgbof{\li@wsc}\li@wsrgb \edef\li@wsp{\li@wsp{\li@wsrgb},}\fi}%
+    \directlua{librocade.warpstripe(#1, #2, #3, {\li@wsp})}%
+  \endgroup}
+
+%% \li@onestitch{<x>}{<y>}{<colour>}: one square stitch centred on (x, y).
+\newcommand\li@onestitch[3]{%
+  \fill[#3] ({#1-0.5*\li@stc},{#2-0.5*\li@stc}) rectangle ++(\li@stc,\li@stc);}
+
+%% \li@stitchrow{<y>}{<colour>}{<on>}{<off>}{<phase>}: a row one stitch
+%%   tall across the panel, on and off in whole stitches, the pattern
+%%   shifted by <phase> stitches.
+\newcommand\li@stitchrow[5]{%
+  \pgfmathsetmacro\li@dOn{(#3)*\li@stc}%
+  \pgfmathsetmacro\li@dOff{(#4)*\li@stc}%
+  \pgfmathsetmacro\li@dPhase{(#5)*\li@stc}%
+  \draw[color=#2, line width=\li@stc cm,
+        dash pattern=on \li@dOn cm off \li@dOff cm, dash phase=\li@dPhase cm]
+    (0,#1) -- (\li@width,#1);}
+
+%% \LiSeedStitch{<colour>}{<x>}{<y>}{<size>}: a seed of the pane lattice
+%% in smooth rendering (written by Lua): a diamond one stitch across
+%% (size 0) or three (size 1), centred on a stitch.
+\newcommand\LiSeedStitch[4]{%
+  \LiLozenge[fill=#1]{#2}{#3}{(#4+0.5)*\li@stc}}
+
+%% \li@woven{<x0>}{<y0>}{<x1>}{<y1>}{<drawing>}: <drawing> woven onto
+%% the stitch grid of that rectangle in loom mode, drawn as vectors
+%% otherwise. The corners must be plain numbers.
+\newcommand\li@woven[5]{%
+  \begin{scope}
+    \ifli@loom \li@loom@begin{#1}{#2}{#3}{#4}\fi
+    #5%
+    \ifli@loom \li@loom@end \fi
+  \end{scope}}
+
+%% \li@textbits{<prefix>}{<count>}{<text>}
+%%   Converts <text> to 8-bit ASCII, most significant bit first, storing
+%%   bit n in \<prefix>@<n> and the number of bits in \<count>.
+%% \li@messagebits{<text>}: the border message, in \li@bit@<n>, \li@nbits.
+%% \li@codebits{<text>}: the code text, in \li@cbit@<n>, \li@ncbits.
+\ExplSyntaxOn
+\int_new:N \g__librocade_nbits_int
+\str_new:N \l__librocade_message_str
+\cs_new_protected:Npn \li@textbits #1 #2 #3
+  {
+    \str_set:Nx \l__librocade_message_str {#3}
+    \int_gzero:N \g__librocade_nbits_int
+    \str_map_inline:Nn \l__librocade_message_str
+      {
+        \int_step_inline:nnnn { 7 } { -1 } { 0 }
+          {
+            \cs_gset:cpx { #1 @ \int_use:N \g__librocade_nbits_int }
+              {
+                \int_mod:nn
+                  { \int_div_truncate:nn { `##1 } { \fp_to_int:n { 2 ^ ####1 } } }
+                  { 2 }
+              }
+            \int_gincr:N \g__librocade_nbits_int
+          }
+      }
+    \cs_gset:cpx { #2 } { \int_use:N \g__librocade_nbits_int }
+  }
+\cs_new_protected:Npn \li@messagebits #1 { \li@textbits {li@bit} {li@nbits} {#1} }
+\cs_new_protected:Npn \li@codebits #1 { \li@textbits {li@cbit} {li@ncbits} {#1} }
+\ExplSyntaxOff
+
+%% ---------------------------------------------------------------------
+%% 5. Geometric primitives
+%% ---------------------------------------------------------------------
+%% All diagonals within a band share one slope, \LiSlope (rise/run), so
+%% every edge in the band is parallel to every other. Arguments may be
+%% expressions such as \cx+0.26 or \cy+(\dy).
+\def\LiSlope{1.5}
+
+%% \LiLozenge[<style>]{<cx>}{<cy>}{<half-width>}
+%%   Diamond centred on (cx,cy) with half-height = \LiSlope x half-width.
+\newcommand\LiLozenge[4][]{%
+  \path[#1] ({#2},{#3+\LiSlope*(#4)}) -- ({#2+(#4)},{#3})
+         -- ({#2},{#3-\LiSlope*(#4)}) -- ({#2-(#4)},{#3}) -- cycle;}
+
+%% \LiTriangle[<style>]{<apex x>}{<apex y>}{<half-width>}{<+1|-1>}
+%%   Isosceles triangle whose base lies above (+1) or below (-1) the apex.
+\newcommand\LiTriangle[5][]{%
+  \path[#1] ({#2},{#3}) -- ({#2+(#4)},{#3+(#5)*\LiSlope*(#4)})
+         -- ({#2-(#4)},{#3+(#5)*\LiSlope*(#4)}) -- cycle;}
+
+%% \LiChevron[<style>]{<apex x>}{<apex y>}{<half-width>}{<+1|-1>}
+%%   Open V shape; its arms rise (+1) or fall (-1) away from the apex.
+\newcommand\LiChevron[5][]{%
+  \path[#1] ({#2-(#4)},{#3+(#5)*\LiSlope*(#4)}) -- ({#2},{#3})
+         -- ({#2+(#4)},{#3+(#5)*\LiSlope*(#4)});}
+
+%% ---------------------------------------------------------------------
+%% 6. Fringe, borders and dividers
+%% ---------------------------------------------------------------------
+%% \li@drawfringe{<edge y>}{<+1 up | -1 down>}
+%%   Loose warp ends of random length with a slight sway. With threads on,
+%%   a fine dash pattern suggests the twist of a plied yarn.
+%%   With fringe coding=pam4 and a message, thread i (from the left) has
+%%   one of four lengths carrying message bits 2(i-1) and 2(i-1)+1, Gray
+%%   coded: 00 -> 0.28 cm, 01 -> 0.44, 11 -> 0.60, 10 -> 0.76. The message
+%%   repeats across the fringe.
+%%   Strands are the ends of the warp: each is one stitch column wide and
+%%   centred on it, one strand about every 0.1 cm (every second column
+%%   at the default stitch size).
+\newcommand\li@drawfringe[2]{%
+  \pgfmathtruncatemacro\offset{random(0,3)}%
+  \pgfmathtruncatemacro\fringeStep{max(1,round(0.1/\li@stc))}%
+  \pgfmathsetmacro\fringePitch{\fringeStep*\li@stc}%
+  \pgfmathtruncatemacro\nStrands{\li@width/\fringePitch+0.001}%
+  \pgfmathsetmacro\strandWidth{0.95*\li@stc}%
+  \foreach \i in {1,...,\nStrands} {
+    \li@fold\k{\i}{\nStrands+1}%
+    \LiPickColour\strand{\offset+\k+random(0,1)}%
+    \pgfmathsetmacro\xEnd{(\i-1)*\fringePitch+0.5*\li@stc}%
+    \pgfmathsetmacro\len{random(25,85)/100}%
+    \pgfmathsetmacro\sway{0.08*(rnd-0.5)}%
+    \ifnum\li@fringecoding=1 \ifx\li@message\@empty\else
+      \pgfmathtruncatemacro\nHi{mod(2*(\i-1),\li@nbits)}%
+      \pgfmathtruncatemacro\nLo{mod(2*(\i-1)+1,\li@nbits)}%
+      \pgfmathtruncatemacro\bitHi{\csname li@bit@\nHi\endcsname}%
+      \pgfmathtruncatemacro\bitLo{\csname li@bit@\nLo\endcsname}%
+      \pgfmathtruncatemacro\level{2*\bitHi+mod(\bitHi+\bitLo,2)}% Gray code
+      \pgfmathsetmacro\len{0.28+0.16*\level}%
+    \fi\fi
+    \li@fringeextent{#2}%
+    \def\strandpath{(\xEnd,#1)
+      .. controls (\xEnd,{#1+0.5*(#2)*\len}) .. ({\xEnd+\sway},{#1+(#2)*\len})}%
+    \ifnum\li@fringemode=0
+      % the ends of the warp keep its colours: drawn by the loom, which
+      % knows the colour of every end; otherwise the ground warp
+      \ifli@loomopen
+        \directlua{librocade.strand(\xEnd, #1, 0#2, \len, \sway, \strandWidth)}%
+        \path \strandpath;
+      \else
+        \li@drawstrand{LiGround}%
+      \fi
+    \else
+      \li@drawstrand{\strand}%
+    \fi
+  }}
+%% the longest strand below and above the cloth, for the bounding box
+\def\li@fringelo{0}\def\li@fringehi{0}
+\newcommand\li@fringeextent[1]{%
+  \ifnum#1<0
+    \pgfmathsetmacro\li@tmp{max(\li@fringelo,\len)}\xdef\li@fringelo{\li@tmp}%
+  \else
+    \pgfmathsetmacro\li@tmp{max(\li@fringehi,\len)}\xdef\li@fringehi{\li@tmp}%
+  \fi}
+\newcommand\li@drawstrand[1]{%
+  \draw[color=#1, line width=\strandWidth cm, line cap=round] \strandpath;
+  \ifli@threads
+    \draw[black, opacity=0.35, line width=\strandWidth cm,
+          dash pattern=on 0.5pt off 0.9pt] \strandpath;
+  \fi}
+
+%% \li@border{<lowest row y>}
+%%   Three rows of single stitches, two stitches apart.
+%%   border=dotted: the outer rows have a stitch on every other place,
+%%     staggered between the two rows, and the middle row alternates two
+%%     colours in pairs of stitches;
+%%   border=dashed: three rows of dashes of random length;
+%%   border=braid: a twined cord (see \li@braid).
+%%   With a message, the middle row carries it instead (see \li@messagerow).
+\newcommand\li@border[1]{%
+  \pgfmathtruncatemacro\offset{random(0,3)}%
+  \ifnum\li@borderstyle=2 \li@braid{#1}\else
+  \foreach \j in {0,1,2} {
+    \LiPickColour\strand{\offset+\j}%
+    \LiPickColour\strandB{\offset+\j+2}%
+    \pgfmathtruncatemacro\dashOn{random(2,4)}%
+    \pgfmathtruncatemacro\dashOff{random(1,2)}%
+    \pgfmathsetmacro\yRow{#1+2*\j*\li@stc}%
+    \ifnum\j=1
+      \ifx\li@message\@empty \li@borderrow \else \li@messagerow{\yRow}{\strand}\fi
+    \else
+      \li@borderrow
+    \fi
+  }\fi}
+%% \li@braid{<lowest row y>}
+%%   border=braid: the twined heading cord of two colours that closes many
+%%   Li cloths before the fringe. Five rows: in row r the first colour
+%%   takes two stitches in four, shifted by |r-2|, and the second colour
+%%   the other two, so that the stitches form chevrons along the cord.
+%%   With a message the middle row carries it.
+\newcommand\li@braid[1]{%
+  \LiPickColour\strand{\offset}%
+  \LiPickColour\strandB{\offset+1}%
+  \foreach \r in {0,...,4} {
+    \pgfmathsetmacro\yRow{#1+\r*\li@stc}%
+    \pgfmathtruncatemacro\shift{abs(\r-2)}%
+    \def\li@tmp{0}%
+    \ifnum\r=2 \ifx\li@message\@empty\else \def\li@tmp{1}\fi\fi
+    \if1\li@tmp
+      \li@messagerow{\yRow}{\strand}%
+    \else
+      \li@stitchrow{\yRow}{\strand}{2}{2}{\shift}%
+      \li@stitchrow{\yRow}{\strandB}{2}{2}{\shift+2}%
+    \fi}}
+\newcommand\li@borderrow{%
+  \ifcase\li@borderstyle\relax
+    \ifnum\j=1
+      \li@stitchrow{\yRow}{\strand}{2}{2}{0}%
+      \li@stitchrow{\yRow}{\strandB}{2}{2}{2}%
+    \else
+      \li@stitchrow{\yRow}{\strand}{1}{1}{\j/2}%
+    \fi
+  \or
+    \li@stitchrow{\yRow}{\strand}{\dashOn}{\dashOff}{0}%
+  \fi}
+
+%% \li@messagerow{<y>}{<colour>}
+%%   The message as Manchester-coded on-off keying, read from the left,
+%%   starting just inside the selvedge. Each bit occupies two chips (IEEE
+%%   802.3 convention): 1 = off then on, 0 = on then off. A chip is a
+%%   whole number of stitches (as many as fit), and the message repeats to
+%%   fill the width. Both borders carry the same message.
+\newcommand\li@messagerow[2]{%
+  \pgfmathtruncatemacro\nAvail{(\li@width-2*\li@xs)/\li@stc+0.001}%
+  \pgfmathtruncatemacro\chipStitches{max(1,\nAvail/(2*\li@nbits)+0.001)}%
+  \pgfmathsetmacro\chip{\chipStitches*\li@stc}%
+  \pgfmathtruncatemacro\nBitsShown{\nAvail/(2*\chipStitches)+0.001}%
+  \ifnum\nBitsShown<\li@nbits\relax
+    \PackageWarning{librocade}{Message too long for the border: only
+      \nBitsShown\space of \li@nbits\space bits fit}%
+  \fi
+  \pgfmathtruncatemacro\lastBit{\nBitsShown-1}%
+  \foreach \n in {0,...,\lastBit} {
+    \pgfmathtruncatemacro\bitIndex{mod(\n,\li@nbits)}%
+    \pgfmathsetmacro\xOn{\li@xs+(2*\n+\csname li@bit@\bitIndex\endcsname)*\chip}%
+    \fill[#2] ({\xOn-0.002},{#1-0.5*\li@stc})
+      rectangle ({\xOn+\chip+0.002},{#1+0.5*\li@stc});% overlap hides seams
+  }}
+
+%% \li@dividers
+%%   Two rows of single stitches on each side of the central pane, two
+%%   stitches apart and mirrored about the pane. border=dashed: dashes of
+%%   two stitches; otherwise two colours alternate stitch by stitch,
+%%   swapped from one row to the next.
+\newcommand\li@dividers{%
+  \pgfmathtruncatemacro\offset{random(0,3)}%
+  \foreach \j in {0,1} {
+    \LiPickColour\cA{\offset+\j}%
+    \LiPickColour\cB{\offset+\j+1}%
+    \pgfmathsetmacro\yLow{\li@yDividerLow+2*\j*\li@stc}%
+    \pgfmathsetmacro\yHigh{\li@yDividerHigh+2*(1-\j)*\li@stc}%
+    \foreach \yRow in {\yLow,\yHigh} {
+      \ifnum\li@borderstyle=1
+        \li@stitchrow{\yRow}{\cA}{2}{1}{0}%
+      \else
+        \li@stitchrow{\yRow}{\cA}{1}{1}{\j}%
+        \li@stitchrow{\yRow}{\cB}{1}{1}{1-\j}%
+      \fi
+    }
+  }}
+
+%% \li@selvedgestripes
+%%   The side edges of the cloth, five stitches wide, running the full
+%%   height like the warp: a solid stripe at the second stitch from the
+%%   edge and, at the fourth, a stripe that changes colour every three
+%%   stitches. The bands are woven up to it.
+\newcommand\li@selvedgestripes{%
+  \pgfmathtruncatemacro\offset{random(0,3)}%
+  \LiPickColour\cA{\offset}%
+  \LiPickColour\cB{\offset+1}%
+  \LiPickColour\cC{\offset+2}%
+  \pgfmathsetmacro\dOn{3*\li@stc}%
+  \foreach \xEdge/\dir in {0/1, \li@width/-1} {
+    \fill[LiGround] (\xEdge,\li@bottom) rectangle ({\xEdge+5*\dir*\li@stc},\li@top);
+    \pgfmathsetmacro\xOuter{\xEdge+1.5*\dir*\li@stc}%
+    \pgfmathsetmacro\xInner{\xEdge+3.5*\dir*\li@stc}%
+    \li@selvedgewarp
+  }}
+%% the selvedge as coloured warp ends: a solid stripe, and one whose two
+%% colours alternate from pick to pick
+\newcommand\li@selvedgewarp{%
+  \ifli@physical\ifli@loom
+    \li@warpstripe{\xOuter}{\li@bottom}{\li@top}{\cA}%
+    \li@warpstripe{\xInner}{\li@bottom}{\li@top}{\cB,\cC}%
+  \else \li@selvedgedrawn \fi\else \li@selvedgedrawn \fi}
+\newcommand\li@selvedgedrawn{%
+    % with top-bottom symmetry a dash is centred on the middle of the panel
+    \def\li@selphase{0}%
+    \ifli@tb
+      \pgfmathsetmacro\li@selphase{mod(mod(0.5*\dOn-0.5*(\li@top-\li@bottom),
+        2*\dOn)+2*\dOn,2*\dOn)}%
+    \fi
+    \draw[color=\cA, line width=\li@stc cm] (\xOuter,\li@bottom) -- (\xOuter,\li@top);
+    \draw[color=\cB, line width=\li@stc cm, dash pattern=on \dOn cm off \dOn cm,
+          dash phase=\li@selphase cm]
+      (\xInner,\li@bottom) -- (\xInner,\li@top);
+    \draw[color=\cC, line width=\li@stc cm, dash pattern=on \dOn cm off \dOn cm,
+          dash phase=\li@selphase cm+\dOn cm]
+      (\xInner,\li@bottom) -- (\xInner,\li@top);}
+
+%% ---------------------------------------------------------------------
+%% 7. Side bands (15 stitch rows tall, most with a period of 14 stitches)
+%% ---------------------------------------------------------------------
+%% Each band is drawn about its centre row y and works in whole stitches:
+%% \stc is one stitch, and column c of the panel is centred on
+%% x = (c + 1/2) \stc. Lines are one stitch wide; diagonals run at 45
+%% degrees, one stitch across for each stitch up.
+
+%% \li@bandcolumns{<period>}: the number of whole periods that fit
+%%   between the selvedges (\nUnits) and the first column used
+%%   (\colStart), centring them.
+\newcommand\li@bandcolumns[1]{%
+  \pgfmathtruncatemacro\nAvail{(\li@width-2*\li@xs)/\li@stc+0.001}%
+  \pgfmathtruncatemacro\nUnits{\nAvail/(#1)}%
+  \pgfmathtruncatemacro\colStart{round(\li@xs/\li@stc)+floor((\nAvail-(#1)*\nUnits)/2)}}
+
+%% \li@periods: \lastPeriod, the index of the last 14-stitch period that
+%% starts inside the panel (14 at the default stitch size), and
+%% \lastPeriodB = \lastPeriod + 1.
+\newcommand\li@periods{%
+  \pgfmathtruncatemacro\lastPeriod{ceil(\li@width/(14*\li@stc)-0.001)-1}%
+  \pgfmathtruncatemacro\lastPeriodB{\lastPeriod+1}}
+
+%% \li@waveband{<centre y>}{<colour offset>}
+%%   Three stacked zigzag strands, one stitch apart, with a small diamond
+%%   tucked under each peak and inside each trough.
+\newcommand\li@waveband[2]{%
+  \def\LiSlope{1}%
+  \pgfmathsetmacro\stc{\li@stc}%
+  \li@periods
+  \foreach \layer in {0,1,2} {
+    \LiPickColour\strand{#2+\layer}%
+    \pgfmathsetmacro\yRow{#1+(2*\layer-6)*\stc}%
+    \pgfmathsetmacro\yPeak{\yRow+7*\stc}%
+    \draw[color=\strand, line width=\stc cm]
+      ({0.5*\stc},\yRow) \foreach \i in {0,...,\lastPeriod} {
+        -- ({(14*\i+7.5)*\stc},\yPeak) -- ({(14*\i+14.5)*\stc},\yRow)};
+  }
+  \foreach \i in {0,...,\lastPeriodB} {
+    \li@fold\kPeak{\i}{\lastPeriod}%
+    \li@fold\kTrough{\i}{\lastPeriodB}%
+    \LiPickColour\cA{#2+\kPeak}%
+    \LiPickColour\cB{#2+\kTrough+2}%
+    \LiLozenge[fill=\cA]{(14*\i+7.5)*\stc}{#1-3*\stc}{2*\stc}%   under each peak
+    \LiLozenge[fill=\cB]{(14*\i+0.5)*\stc}{#1+2*\stc}{2*\stc}%   inside each trough
+  }}
+
+%% \li@latticeband{<centre y>}{<colour offset>}
+%%   Open diamonds, each holding a filled one with a single-stitch eye,
+%%   alternating with pairs of stepped wedges pointing at the centre row.
+\newcommand\li@latticeband[2]{%
+  \def\LiSlope{1}%
+  \pgfmathsetmacro\stc{\li@stc}%
+  \li@periods
+  \foreach \i in {0,...,\lastPeriodB} {
+    \li@fold\kPeak{\i}{\lastPeriod}%
+    \li@fold\kTrough{\i}{\lastPeriodB}%
+    \LiPickColour\cA{#2+\kPeak}%
+    \LiPickColour\cB{#2+\kPeak+2}%
+    \LiPickColour\cC{#2+\kTrough+3}%
+    \pgfmathsetmacro\xPeak{(14*\i+7.5)*\stc}%
+    \pgfmathsetmacro\xTrough{(14*\i+0.5)*\stc}%
+    \LiLozenge[draw=\cA, line width=\stc cm]{\xPeak}{#1}{6*\stc}%
+    \LiLozenge[fill=\cB]{\xPeak}{#1}{3*\stc}%
+    \li@onestitch{\xPeak}{#1}{\cA}%
+    \LiTriangle[fill=\cC]{\xTrough}{#1+2*\stc}{4*\stc}{+1}%
+    \LiTriangle[fill=\cC]{\xTrough}{#1-2*\stc}{4*\stc}{-1}%
+  }}
+
+%% \li@roadband{<centre y>}{<colour offset>}
+%%   Roads: a road along the foot of the band, and from it, in each period,
+%%   a square spiral winding inwards, one stitch wide with one stitch
+%%   between its turns (the running key or "hui" fret). With mirror=true
+%%   the spirals of the right half wind the other way.
+\newcommand\li@roadband[2]{%
+  \pgfmathsetmacro\stc{\li@stc}%
+  \LiPickColour\roadColour{#2}%
+  \li@periods
+  \draw[color=\roadColour, line width=\stc cm]
+    ({0.5*\stc},{#1-6*\stc}) -- ({\li@width-0.5*\stc},{#1-6*\stc});
+  \foreach \i in {0,...,\lastPeriod} {
+    \li@fold\k{\i}{\lastPeriod}%
+    \LiPickColour\spiralColour{#2+1+mod(\k,2)}%
+    \ifnum\i>\k\relax \def\flip{-1}\def\xFrom{12.5}\else \def\flip{1}\def\xFrom{0.5}\fi
+    \begin{scope}[shift={({(14*\i+\xFrom)*\stc},#1)}, x=\stc cm, y=\stc cm,
+                  xscale=\flip]
+      \draw[color=\spiralColour, line width=\stc cm]
+        (0,-6) -- (0,6) -- (12,6) -- (12,-4) -- (2,-4) -- (2,4) -- (10,4)
+        -- (10,-2) -- (4,-2) -- (4,2) -- (8,2) -- (8,0) -- (6,0);
+    \end{scope}
+  }}
+
+%% \li@mountainband{<centre y>}{<colour offset>}
+%%   Mountains and their reflections: in each period a stepped mountain of
+%%   two nested ridges round a solid peak, and between the mountains the
+%%   same shape hanging from the top, so the two ranges interlock.
+\newcommand\li@mountainband[2]{%
+  \pgfmathsetmacro\stc{\li@stc}%
+  \li@periods
+  \foreach \i in {-1,...,\lastPeriod} {
+    \li@fold\k{max(0,\i)}{\lastPeriod}%
+    \LiPickColour\cA{#2+\k}%
+    \LiPickColour\cB{#2+\k+1}%
+    \LiPickColour\cC{#2+\k+2}%
+    \begin{scope}[shift={({(14*\i+6.5)*\stc},#1)}, x=\stc cm, y=\stc cm]
+      \foreach \sgn/\xc in {1/0, -1/7} {
+        \draw[color=\cA, line width=\stc cm]
+          ({\xc-6},{-6*\sgn}) -- (\xc,0) -- ({\xc+6},{-6*\sgn});
+        \draw[color=\cB, line width=\stc cm]
+          ({\xc-4},{-6*\sgn}) -- (\xc,{-2*\sgn}) -- ({\xc+4},{-6*\sgn});
+        \fill[\cC] ({\xc-2},{-6*\sgn}) -- (\xc,{-4*\sgn}) -- ({\xc+2},{-6*\sgn}) -- cycle;
+      }
+    \end{scope}
+  }}
+
+%% \li@frogband{<centre y>}{<colour offset>}
+%%   A row of small frogs, each 11 stitches wide and 13 tall, alternately
+%%   upright and upside down: a diamond body with an eye, a cross for the
+%%   head and limbs bent at 45 degrees.
+\newcommand\li@smallfrog{%
+  \fill[\cA] (0,2) -- (2,0) -- (0,-2) -- (-2,0) -- cycle;
+  \fill[\cA] (0,5) -- (1,4) -- (0,3) -- (-1,4) -- cycle;
+  \fill[\cB] (-0.5,-0.5) rectangle (0.5,0.5);
+  \foreach \side in {-1,1} {
+    \draw[color=\cA, line width=\li@stc cm]
+      ({2*\side},1) -- ({4*\side},3) -- ({4*\side},5)
+      ({3*\side},6) -- ({4*\side},5) -- ({5*\side},6)
+      ({2*\side},-1) -- ({5*\side},-4) -- ({3*\side},-6) -- ({2*\side},-6);
+  }}
+\newcommand\li@frogband[2]{%
+  \pgfmathsetmacro\stc{\li@stc}%
+  \li@periods
+  \foreach \i in {0,...,\lastPeriod} {
+    \li@fold\k{\i}{\lastPeriod}%
+    \LiPickColour\cA{#2+\k}%
+    \LiPickColour\cB{#2+\k+2}%
+    \pgfmathsetmacro\yUnit{(1-2*mod(\i,2))*\stc}%
+    \begin{scope}[shift={({(14*\i+6.5)*\stc},#1)}, x=\stc cm, y=\yUnit cm]
+      \li@smallfrog
+    \end{scope}
+  }}
+
+%% ---------------------------------------------------------------------
+%% 7a. The band registry
+%% ---------------------------------------------------------------------
+%% Bands are drawn by name. \li@registerband{<name>}{<command>}{<description>}
+%% records a band whose <command> takes {<centre y>}{<colour offset>};
+%% \DeclareLiBand records a band written in band coordinates (see below).
+%% The names are listed in \li@bandlist for \licatalogue.
+\def\li@bandlist{}
+\def\li@nbands{0}
+\newcommand\li@registerband[3]{%
+  \ifcsname li@band@#1\endcsname\else
+    \ifx\li@bandlist\@empty \gdef\li@bandlist{#1}%
+    \else \xdef\li@bandlist{\li@bandlist,#1}\fi
+    \xdef\li@nbands{\the\numexpr\li@nbands+1\relax}%
+  \fi
+  \expandafter\gdef\csname li@band@#1\endcsname{#2}%
+  \expandafter\gdef\csname li@banddesc@#1\endcsname{#3}}
+
+%% \DeclareLiBand[<description>]{<name>}{<code>}
+%%   A new side band. <code> is TikZ code in band coordinates: one unit is
+%%   one stitch, x = 0 is the centre of the first column and y = 0 the
+%%   centre row; the band may use rows -7 to 7. Available inside:
+%%   \LiColumns (number of columns), \LiOffset (a random colour offset),
+%%   \LiPickColour\macro{<index>} (a thread colour), \LiFold\macro{<i>}{<last>}
+%%   (mirror folding), \LiStitch{<x>}{<y>}{<colour>} (one stitch) and the
+%%   TikZ style li line=<colour> (a line one stitch wide).
+\newcommand\DeclareLiBand[3][user band]{%
+  \expandafter\gdef\csname li@bandcode@#2\endcsname{#3}%
+  \li@registerband{#2}{\li@userband{#2}}{#1}}
+\newcommand\li@userband[3]{%
+  \pgfmathtruncatemacro\LiColumns{round(\li@width/\li@stc)}%
+  \edef\LiOffset{#3}%
+  \li@bandshadecontext{#2}{#3}%
+  \begin{scope}[shift={({0.5*\li@stc},#2)}, x=\li@stc cm, y=\li@stc cm]
+    \csname li@bandcode@#1\endcsname
+  \end{scope}}
+\newcommand\LiStitch[3]{\fill[#3] ({(#1)-0.5},{(#2)-0.5}) rectangle ++(1,1);}
+\newcommand\LiFold[3]{\li@fold{#1}{#2}{#3}}
+\tikzset{li line/.style={draw=#1, line width=\li@stc cm}}
+
+%% \li@band{<name, random or none>}{<centre y>}
+%%   Draws a band about its centre row. A random band is drawn from the
+%%   band pool (by default the five traditional bands); one random number
+%%   is always used for that choice, so naming a band does not change the
+%%   colours that follow.
+\newcommand\li@band[2]{%
+  \pgfmathtruncatemacro\li@pick{random(0,\li@nbandpool-1)}%
+  \edef\li@bandname{#1}%
+  \ifx\li@bandname\li@randomword
+    \edef\li@bandname{\csname li@bandpool@\li@pick\endcsname}%
+  \fi
+  \pgfmathtruncatemacro\offset{random(0,3)}%
+  \ifx\li@bandname\li@noneword\else
+    \ifli@bandreflect
+      \li@ifupright{\li@bandname}%
+      \ifli@upright
+        \csname li@band@\li@bandname\endcsname{#2}{\offset}%
+      \else
+        \li@reflectabout{#2}{\csname li@band@\li@bandname\endcsname{#2}{\offset}}%
+      \fi
+    \else
+      \csname li@band@\li@bandname\endcsname{#2}{\offset}%
+    \fi
+  \fi}
+
+%           name         command              description
+\li@registerband{wave}       {\li@waveband}       {three zigzag strands with diamonds}
+\li@registerband{lattice}    {\li@latticeband}    {open diamonds and stepped wedges}
+\li@registerband{road}       {\li@roadband}       {a road with square spirals, the running key}
+\li@registerband{mountain}   {\li@mountainband}   {mountains and their reflections}
+\li@registerband{frogs}      {\li@frogband}       {a row of frogs, upright and upside down}
+
+%% ---------------------------------------------------------------------
+%% 7c. Stitch shaders
+%% ---------------------------------------------------------------------
+%% A stitch shader is a motif written as a formula: a function of the
+%% stitch position that gives the colour of each stitch, evaluated at
+%% every stitch as a fragment shader is evaluated at every pixel
+%% (LuaLaTeX). The functions available inside a shader are listed in
+%% librocade.lua and in the manual.
+%%
+%% \DeclareLiShader{<name>}{<Lua code>}
+%%   <Lua code> is an expression, or statements ending in return, in x, y
+%%   (stitch units from the origin), i, j (the same, rounded) and P (the
+%%   parameters: P.n colours, P.W x P.H stitches, P.seed, P.u stitches per
+%%   figure unit). It gives 0 (no stitch), k >= 1 (thread colour k,
+%%   cyclically), -1 (the ground) or -2 (the pane ground). As TeX reads
+%%   the code, use mod(a, b) rather than a % b, and no Lua comments.
+\newif\ifli@shadewarned
+%% \DeclareLiShader[warp]{<name>}{<code>}: a shader whose colours are dyed
+%% into the warp (warp ikat), flush with the ground, instead of woven as
+%% floats of pattern yarn.
+\newcommand\DeclareLiShader[3][]{%
+  \ifli@loomavailable
+    \directlua{librocade.defshader("\luaescapestring{#2}",
+      "\luaescapestring{\detokenize{#3}}", "\luaescapestring{#1}")}%
+  \fi}
+
+%% \begin{lishadercode}{<name>} <Lua code> \end{lishadercode}: the same,
+%% with the code read verbatim, so that any Lua may be written (%, #,
+%% backslashes in strings, -- comments). Not inside the argument of a
+%% command.
+\ifli@loomavailable
+  \newenvironment{lishadercode}[2][]
+    {\directlua{librocade.collect("\luaescapestring{#2}", "\luaescapestring{#1}")}}{}
+\else
+  \RequirePackage{verbatim}
+  \newenvironment{lishadercode}[2][]{\comment}{\endcomment}
+\fi
+
+%% \liweavability: the weavability screening of the last woven cloth as a
+%% table, an estimate of what the cloth asks of a hand weaver (not a
+%% certification); \liweavabilityvalue{<key>}: one number of it (ends,
+%% picks, rows, patternrows, sheds, colours, passes, worst, floats, ties,
+%% longest, carried, backfloats, backlongest, turns, cutends).
+\newcommand\liweavability{%
+  \ifli@loomavailable \directlua{librocade.screeningtable("\li@language")}\else
+    \li@t{noscreening}\fi}
+\newcommand\liweavabilityvalue[1]{%
+  \ifli@loomavailable \directlua{librocade.screeningvalue("\luaescapestring{#1}")}\else
+    ?\fi}
+
+%% \lidraft[<options>]: the weaver's draft of the last woven cloth: its
+%% pattern stitches on squared paper, picks from draft from to draft to
+%% (counted from 0 at the bottom; all by default), columns from draft
+%% start, draft columns wide, squares of draft cell, in the yarn colours
+%% (draft colour=true) or black; beside each pick, the number of the
+%% pattern rod that stores its shed.
+\newif\ifli@draftcolour
+\pgfqkeys{/li brocade}{
+  draft from/.store in = \li@draftfrom, draft to/.store in = \li@draftto,
+  draft start/.store in = \li@draftstart, draft columns/.store in = \li@draftcols,
+  draft cell/.store in = \li@draftcell,
+  draft guides/.store in = \li@draftguides,
+  draft colour/.is if = li@draftcolour, draft color/.forward to = /li brocade/draft colour,
+  draft from=0, draft to=-1, draft start=0, draft columns=60, draft cell=1.6mm,
+  draft guides=10, draft colour=true}
+\newcommand\lidraft[1][]{%
+  \begingroup
+    \pgfqkeys{/li brocade}{#1}%
+    \ifli@loomavailable
+      \directlua{librocade.draft(\li@draftfrom, \li@draftto, \li@draftcols,
+        "\luaescapestring{\li@draftcell}", \ifli@draftcolour true\else false\fi,
+        \li@draftstart, "\li@language", \li@draftguides)}%
+    \else \li@t{nodraft}\fi
+  \endgroup}
+
+%% \liwif[<options>]{<file>}: the last woven cloth as a Weaving Information
+%% File (WIF 1.1), for weaving software and dobby or Jacquard looms; the
+%% extension .wif is added when the name has none. Options: threading
+%% (compact: ends that rise and fall together share a shaft; straight: a
+%% shaft per end), plan (liftplan, or treadles: a tie-up and a
+%% treadling), title, author, max float (0: that of the cloth).
+%% \liwifvalue{<key>}: ends, picks, patternpicks, shafts, treadles,
+%% colours of the last file written.
+\pgfqkeys{/li wif}{
+  threading/.is choice,
+  threading/compact/.code = {\def\li@wifthreading{compact}},
+  threading/straight/.code = {\def\li@wifthreading{straight}},
+  plan/.is choice,
+  plan/liftplan/.code = {\def\li@wifplan{liftplan}},
+  plan/treadles/.code = {\def\li@wifplan{treadles}},
+  title/.store in = \li@wiftitle,
+  author/.store in = \li@wifauthor,
+  max float/.store in = \li@wifmaxfloat,
+  max-float/.forward to = /li wif/max float,
+  threading=compact, plan=liftplan, title={librocade cloth}, author={},
+  max float=0}
+\newcommand\liwif[2][]{%
+  \begingroup
+    \pgfqkeys{/li wif}{#1}%
+    \filename@parse{#2}%
+    \ifx\filename@ext\relax \edef\li@wiffile{#2.wif}\else \edef\li@wiffile{#2}\fi
+    \ifli@loomavailable
+      \directlua{librocade.wif("\luaescapestring{\li@wiffile}",
+        {threading = "\li@wifthreading", plan = "\li@wifplan",
+         title = "\luaescapestring{\li@wiftitle}",
+         author = "\luaescapestring{\li@wifauthor}",
+         maxfloat = \li@wifmaxfloat})}%
+    \else
+      \PackageWarning{librocade}{\string\liwif\space needs LuaLaTeX and woven
+        rendering; \li@wiffile\space was not written}%
+    \fi
+  \endgroup}
+\newcommand\liwifvalue[1]{%
+  \ifli@loomavailable \directlua{librocade.wifvalue("\luaescapestring{#1}")}\else ?\fi}
+
+%% \lisvg[<options>]{<file>}: standalone vector SVG of the last woven cloth.
+\newif\ifli@svgthreads
+\pgfqkeys{/li svg}{
+  scale/.store in = \li@svgscale,
+  padding/.store in = \li@svgpad,
+  title/.store in = \li@svgtitle,
+  threads/.is if = li@svgthreads,
+  scale=12, padding=8, title={librocade cloth}, threads=true}
+\newcommand\lisvg[2][]{%
+  \begingroup
+    \pgfqkeys{/li svg}{#1}%
+    \filename@parse{#2}%
+    \ifx\filename@ext\relax \edef\li@svgfile{#2.svg}\else \edef\li@svgfile{#2}\fi
+    \ifli@loomavailable
+      \directlua{librocade.svg("\luaescapestring{\li@svgfile}",
+        {scale = \li@svgscale, padding = \li@svgpad,
+         title = "\luaescapestring{\li@svgtitle}",
+         threads = \ifli@svgthreads true\else false\fi})}%
+    \else
+      \PackageWarning{librocade}{\string\lisvg\space needs LuaLaTeX; \li@svgfile\space was not written}%
+    \fi
+  \endgroup}
+
+%% \lipng[<options>]{<file>}: native compressed PNG of the last woven cloth (via LuaTeX zlib).
+\newif\ifli@pngthreads
+\pgfqkeys{/li png}{
+  scale/.store in = \li@pngscale,
+  threads/.is if = li@pngthreads,
+  scale=8, threads=true}
+\newcommand\lipng[2][]{%
+  \begingroup
+    \pgfqkeys{/li png}{#1}%
+    \filename@parse{#2}%
+    \ifx\filename@ext\relax \edef\li@pngfile{#2.png}\else \edef\li@pngfile{#2}\fi
+    \ifli@loomavailable
+      \directlua{librocade.png("\luaescapestring{\li@pngfile}",
+        {scale = \li@pngscale, threads = \ifli@pngthreads true\else false\fi})}%
+    \else
+      \PackageWarning{librocade}{\string\lipng\space needs LuaLaTeX; \li@pngfile\space was not written}%
+    \fi
+  \endgroup}
+
+%% \lichart[<options>]{<file>}: counted stitch chart (.txt ASCII or .csv numeric).
+\newif\ifli@chartheader
+\newif\ifli@chartrods
+\pgfqkeys{/li chart}{
+  format/.is choice,
+  format/txt/.code = {\def\li@chartfmt{txt}},
+  format/csv/.code = {\def\li@chartfmt{csv}},
+  header/.is if = li@chartheader,
+  rods/.is if = li@chartrods,
+  format=txt, header=true, rods=true}
+\newcommand\lichart[2][]{%
+  \begingroup
+    \pgfqkeys{/li chart}{#1}%
+    \filename@parse{#2}%
+    \ifx\filename@ext\relax \edef\li@chartfile{#2.\li@chartfmt}\else \edef\li@chartfile{#2}\fi
+    \ifli@loomavailable
+      \directlua{librocade.chart("\luaescapestring{\li@chartfile}",
+        {format = "\li@chartfmt", header = \ifli@chartheader true\else false\fi,
+         rods = \ifli@chartrods true\else false\fi})}%
+    \else
+      \PackageWarning{librocade}{\string\lichart\space needs LuaLaTeX; \li@chartfile\space was not written}%
+    \fi
+  \endgroup}
+
+%% \lijson[<options>]{<file>}: structured JSON (palette, RLE stitch grid, rods, screening).
+\pgfqkeys{/li json}{title/.store in = \li@jsontitle, title={librocade cloth}}
+\newcommand\lijson[2][]{%
+  \begingroup
+    \pgfqkeys{/li json}{#1}%
+    \filename@parse{#2}%
+    \ifx\filename@ext\relax \edef\li@jsonfile{#2.json}\else \edef\li@jsonfile{#2}\fi
+    \ifli@loomavailable
+      \directlua{librocade.json("\luaescapestring{\li@jsonfile}",
+        {title = "\luaescapestring{\li@jsontitle}"})}%
+    \else
+      \PackageWarning{librocade}{\string\lijson\space needs LuaLaTeX; \li@jsonfile\space was not written}%
+    \fi
+  \endgroup}
+
+%% \liexportall[<title>]{<prefix>}: writes .wif, .svg, .png, .txt, .csv, and .json at once.
+\newcommand\liexportall[2][librocade cloth]{%
+  \liwif[title={#1}]{#2}%
+  \lisvg[title={#1}]{#2}%
+  \lipng{#2}%
+  \lichart[format=txt]{#2}%
+  \lichart[format=csv]{#2}%
+  \lijson[title={#1}]{#2}}
+
+
+%% \lidrawdown[<options>]{<file>}: the drawdown of a WIF, from \liwif or
+%% from any weaving program: the warp where an end is raised, the weft
+%% elsewhere; pick 1 at the bottom, end 1 at the left. Options: cell (the
+%% width of an end), width (of the drawdown, instead of cell), aspect (the
+%% width of an end over the height of a pick), ends={<first>:<last>},
+%% picks={<first>:<last>}, grid.
+\newif\ifli@ddgrid
+\def\li@ddrange#1:#2\@nil#3#4{\edef#3{#1}\edef#4{#2}}
+\pgfqkeys{/li drawdown}{
+  cell/.store in = \li@ddcell,
+  width/.store in = \li@ddwidth,
+  aspect/.store in = \li@ddaspect,
+  ends/.code = {\li@ddrange#1\@nil\li@ddeA\li@ddeB},
+  picks/.code = {\li@ddrange#1\@nil\li@ddpA\li@ddpB},
+  grid/.is if = li@ddgrid,
+  cell=1.2mm, width={}, aspect=1, ends={1:0}, picks={1:0}, grid=false}
+\newcommand\lidrawdown[2][]{%
+  \begingroup
+    \pgfqkeys{/li drawdown}{#1}%
+    % lengths such as \linewidth, as points for Lua
+    \edef\li@ddcell{\the\dimexpr\li@ddcell\relax}%
+    \ifx\li@ddwidth\@empty\else
+      \edef\li@ddwidth{\the\dimexpr\li@ddwidth\relax}%
+    \fi
+    \filename@parse{#2}%
+    \ifx\filename@ext\relax \edef\li@wiffile{#2.wif}\else \edef\li@wiffile{#2}\fi
+    \ifli@loomavailable
+      \directlua{librocade.drawdown("\luaescapestring{\li@wiffile}",
+        {cell = "\luaescapestring{\li@ddcell}",
+         width = "\luaescapestring{\li@ddwidth}", aspect = "\li@ddaspect",
+         e0 = tonumber("\li@ddeA") or 1, e1 = tonumber("\li@ddeB") or 0,
+         p0 = tonumber("\li@ddpA") or 1, p1 = tonumber("\li@ddpB") or 0,
+         grid = \ifli@ddgrid true\else false\fi})}%
+    \else \li@t{nodrawdown}\fi
+  \endgroup}
+
+%% \li@shade{<shader>}{<x0>}{<y0>}{<x1>}{<y1>}{<ox>}{<oy>}{<colours>}{<params>}
+%%   <colours>: a comma list of colour names. In an open loom the shader
+%%   writes its stitches straight into the cloth; otherwise TikZ fills.
+\def\li@shpanes{}
+\newcommand\li@shcolours[1]{%
+  \def\li@shnames{}\def\li@shrgbs{}%
+  \edef\li@shlist{#1}%
+  \@for\li@shc:=\li@shlist\do{%
+    \ifx\li@shc\@empty\else
+      \li@rgbof{\li@shc}\li@shcrgb
+      \edef\li@shnames{\li@shnames"\li@shc",}%
+      \edef\li@shrgbs{\li@shrgbs{\li@shcrgb},}%
+    \fi}}
+\newcommand\li@shade[9]{%
+  \ifli@loomavailable
+    \pgfmathtruncatemacro\li@shseed{random(1,999999)}%
+    \begingroup
+      \def\li@loom@centre{}% the shaded stitches lie on the grid already
+      \li@shcolours{#8}%
+      \li@rgbof{LiGround}\li@shgrgb
+      \li@rgbof{LiCentre}\li@shprgb
+      \directlua{librocade.shade("\luaescapestring{#1}", #2, #3, #4, #5, #6, #7,
+        0, \li@bottom, \li@stc, {\li@shnames}, {\li@shrgbs}, "LiGround",
+        "LiCentre", {\li@shgrgb}, {\li@shprgb},
+        {seed = \li@shseed, warpseed = \li@seed, aspect = \li@aspect,
+         slipprob = \li@slipprob, lattice = "\li@lattice", \li@shpanes #9})}%
+    \endgroup
+  \else
+    \ifli@shadewarned\else
+      \PackageWarning{librocade}{Stitch shaders need LuaLaTeX; the shaded
+        motifs are left out}%
+      \global\li@shadewarnedtrue
+    \fi
+  \fi}
+
+%% \LiShade{<shader>}: inside the code of a band, a figure or a field,
+%% fills that band, figure or field with the shader.
+\def\li@shadecontext#1{%
+  \PackageError{librocade}{\string\LiShade\space is only available in
+    bands, figures and fields}{}}
+\newcommand\LiShade[1]{\li@shadecontext{#1}}
+
+%% the thread colours as a comma list, starting at <offset>
+\newcommand\li@palnamesfrom[1]{%
+  \gdef\li@palnames{}%
+  \pgfmathtruncatemacro\li@lastc{\li@ncolours-1}%
+  \foreach \c in {0,...,\li@lastc} {%
+    \pgfmathtruncatemacro\li@cc{mod(\c+#1,\li@ncolours)}%
+    \xdef\li@palnames{\li@palnames LiPal\li@cc,}}}
+%% the figure colours (those that stand out on the pane), likewise
+\newcommand\li@fignamesfrom[1]{%
+  \gdef\li@fignames{}%
+  \pgfmathtruncatemacro\li@lastc{\li@nfigcolours-1}%
+  \foreach \c in {0,...,\li@lastc} {%
+    \pgfmathtruncatemacro\li@cc{mod(\c+#1,\li@nfigcolours)}%
+    \xdef\li@fignames{\li@fignames LiFig\li@cc,}}}
+
+%% contexts: what \LiShade covers
+\newcommand\li@bandshadecontext[2]{% centre y, colour offset
+  \pgfmathsetmacro\li@shyA{#1-7.5*\li@stc}%
+  \pgfmathsetmacro\li@shyB{#1+7.5*\li@stc}%
+  \pgfmathsetmacro\li@shox{0.5*\li@stc}%
+  \edef\li@shoy{#1}%
+  \li@palnamesfrom{#2}%
+  \def\li@shadecontext##1{%
+    \li@shade{##1}{0}{\li@shyA}{\li@width}{\li@shyB}{\li@shox}{\li@shoy}%
+      {\li@palnames}{mirror = \ifli@mirror true\else false\fi,
+       flipy = \ifli@flipy true\else false\fi, \li@shparams}}}
+\newcommand\li@figshadecontext[4]{% centre x, centre y, unit (cm), flip
+  \edef\li@shcx{#1}\edef\li@shcy{#2}\edef\li@shu{#3}\edef\li@shflip{#4}%
+  \def\li@shadecontext##1{%
+    \LiUseThirdColour
+    \pgfmathsetmacro\li@shxA{\li@shcx-7.6*\li@shu}%
+    \pgfmathsetmacro\li@shxB{\li@shcx+7.6*\li@shu}%
+    \pgfmathsetmacro\li@shyA{\li@shcy-7.6*\li@shu}%
+    \pgfmathsetmacro\li@shyB{\li@shcy+7.6*\li@shu}%
+    \pgfmathsetmacro\li@shus{\li@shu/\li@stc}%
+    \li@shade{##1}{\li@shxA}{\li@shyA}{\li@shxB}{\li@shyB}{\li@shcx}{\li@shcy}%
+      {\fA,\fB,\fC,\fD}%
+      {u = \li@shus, flip = \ifnum\li@shflip<0 true\else false\fi,
+       flipy = \ifli@flipy true\else false\fi, \li@shparams}}}
+
+%% \li@shaderband[<fallback>]{<shader>}{<centre y>}{<colour offset>}: a
+%% band drawn by a shader over its 15 rows; without Lua, the <fallback>
+%% band (a traditional band of the same family) is drawn instead
+\newcommand\li@shaderband[4][lattice]{%
+  \ifli@loomavailable
+    \li@bandshadecontext{#3}{#4}%
+    \LiShade{#2}%
+  \else
+    \csname li@band@#1\endcsname{#3}{#4}%
+  \fi}
+
+%% \li@fieldpane: the central pane filled by the shader named by field
+%% (field:<name> if that exists), with its origin at the centre of the pane
+\newcommand\li@fieldpane{%
+  \ifli@loomavailable \expandafter\li@fieldpane@lua
+  \else \expandafter\li@figurepane \fi}
+\newcommand\li@fieldpane@lua{%
+  \li@figurecolours
+  \def\LiSlope{1}%
+  \edef\li@fieldshader{\directlua{librocade.shaderfor("field:",
+    "\luaescapestring{\li@field}")}}%
+  \pgfmathsetmacro\li@shxA{\li@xs}%
+  \pgfmathsetmacro\li@shxB{\li@width-\li@xs}%
+  \pgfmathsetmacro\li@shox{(floor(\li@width/(2*\li@stc))+0.5)*\li@stc}%
+  \pgfmathsetmacro\li@shoy{\li@bottom+(floor((\li@yCentre-\li@bottom)/\li@stc)+0.5)*\li@stc}%
+  \pgfmathtruncatemacro\offset{random(0,9)}%
+  \li@fignamesfrom{\offset}%
+  \li@shade{\li@fieldshader}{\li@shxA}{\li@yPaneLow}{\li@shxB}{\li@yPaneHigh}%
+    {\li@shox}{\li@shoy}{\li@fignames}%
+    {\ifli@tb foldy = \li@yCentre,\fi \li@shparams}%
+  \ifnum\li@paneedge>0
+    \li@stream[\li@seed@pane]{15}\li@paneedgerow
+  \fi
+  \ifli@paneseeds \li@paneseedlattice \fi}
+
+%% ---------------------------------------------------------------------
+%% 7b. Fine detail (density)
+%% ---------------------------------------------------------------------
+%% Small motifs sized in whole stitches, the smallest unit on the loom:
+%% a single stitch, a cross of five stitches, and diamonds two stitches
+%% from centre to tip.
+
+%% \li@chainrow{<centre y>}: diamonds five stitches across, each with an
+%% eye, every eight stitches, with a single stitch between neighbours.
+\newcommand\li@chainrow[1]{%
+  \def\LiSlope{1}%
+  \pgfmathsetmacro\stc{\li@stc}%
+  \pgfmathtruncatemacro\lastLink{\li@width/(8*\stc)-0.999}%
+  \pgfmathtruncatemacro\offset{random(0,3)}%
+  \LiPickColour\dotColour{\offset+3}%
+  \li@onestitch{0.5*\stc}{#1}{\dotColour}%
+  \foreach \i in {0,...,\lastLink} {
+    \li@fold\k{\i}{\lastLink}%
+    \LiPickColour\linkColour{\offset+\k}%
+    \pgfmathsetmacro\xLink{(8*\i+4.5)*\stc}%
+    \LiLozenge[fill=\linkColour]{\xLink}{#1}{2*\stc}%
+    \li@onestitch{\xLink}{#1}{\dotColour}%
+    \li@onestitch{\xLink+4*\stc}{#1}{\dotColour}%
+  }}
+
+%% \li@paneedgerow: a line of single stitches just inside each long edge
+%% of the central pane, carrying stepped teeth seven stitches wide and
+%% three tall that point into the pane.
+\newcommand\li@paneedgerow{%
+  \def\LiSlope{1}%
+  \pgfmathsetmacro\stc{\li@stc}%
+  \pgfmathtruncatemacro\lastTooth{\li@width/(12*\stc)-1}%
+  \pgfmathtruncatemacro\offset{random(0,9)}%
+  \LiPickFigureColour\edgeColour{\offset}%
+  \pgfmathsetmacro\yLowEdge{\li@yPaneLow+1.5*\stc}%
+  \pgfmathsetmacro\yHighEdge{\li@yPaneHigh-1.5*\stc}%
+  \draw[color=\edgeColour, line width=\stc cm]
+    (0,\yLowEdge) -- (\li@width,\yLowEdge)
+    (0,\yHighEdge) -- (\li@width,\yHighEdge);
+  \foreach \i in {0,...,\lastTooth} {
+    \li@fold\k{\i}{\lastTooth}%
+    \LiPickFigureColour\toothColour{\offset+1+mod(\k,2)}%
+    \pgfmathsetmacro\xTooth{(12*\i+9.5)*\stc}%
+    \LiTriangle[fill=\toothColour]{\xTooth}{\yLowEdge+3*\stc}{3*\stc}{-1}%
+    \LiTriangle[fill=\toothColour]{\xTooth}{\yHighEdge-3*\stc}{3*\stc}{+1}%
+  }}
+
+%% \li@sepcolumn{<x>}{<gap>}: a vertical chain of crosses of five
+%% stitches, every six stitches, with a single stitch between them,
+%% reaching \li@sepreach above and below the centre and leaving <gap>
+%% clear around it.
+\newcommand\li@sepcolumn[2]{%
+  \pgfmathsetmacro\stc{\li@stc}%
+  \pgfmathtruncatemacro\nSteps{\li@sepreach/(6*\stc)}%
+  \foreach \j in {0,...,\nSteps} {
+    \pgfmathsetmacro\dy{6*\j*\stc}%
+    \pgfmathtruncatemacro\showCross{\dy>=#2-0.001}%
+    \pgfmathtruncatemacro\showDot{(\dy+3*\stc<=\li@sepreach)&&(\dy+3*\stc>=#2)}%
+    \ifnum\showCross=1
+      \LiLozenge[fill=\sepColour]{#1}{\li@yCentre+\dy}{\stc}%
+      \LiLozenge[fill=\sepColour]{#1}{\li@yCentre-\dy}{\stc}%
+    \fi
+    \ifnum\showDot=1
+      \li@onestitch{#1}{\li@yCentre+\dy+3*\stc}{\sepColourB}%
+      \li@onestitch{#1}{\li@yCentre-\dy-3*\stc}{\sepColourB}%
+    \fi
+  }}
+
+%% \li@paneseedlattice: a lattice of seeds (crosses of five stitches,
+%% every seed-spacing stitches, one muted figure colour per row), woven only where
+%% the pane is still empty with two stitches to spare. It needs LuaLaTeX,
+%% which finds the empty cloth; in smooth rendering the seeds are drawn as
+%% small diamonds at the same places.
+\newif\ifli@seedwarned
+\newcommand\li@paneseedlattice{%
+  \def\li@seedmode{0}%
+  \ifli@loom \def\li@seedmode{1}\else \ifli@shadow \def\li@seedmode{2}\fi\fi
+  \ifnum\li@seedmode>0
+    \def\li@seedlist{}%
+    \@tempcnta=0
+    \loop\ifnum\@tempcnta<\li@nfigcolours
+      \colorlet{LiSeed\the\@tempcnta}{LiFig\the\@tempcnta!50!LiCentre}%
+      \li@rgbof{LiSeed\the\@tempcnta}\li@rgb
+      \edef\li@seedlist{\li@seedlist{\li@rgb},}%
+      \advance\@tempcnta by 1
+    \repeat
+    \li@rgbof{LiCentre}\li@seedground
+    \pgfmathsetmacro\li@seedx{\li@width-\li@xs}%
+    \ifnum\li@seedmode=1
+      \directlua{librocade.seeds(\li@xs, \li@yPaneLow, \li@seedx, \li@yPaneHigh,
+        \li@seedspacing, 2, 1, {\li@seedground}, {\li@seedlist})}%
+    \else
+      \directlua{librocade.seedpoints(\li@xs, \li@yPaneLow, \li@seedx, \li@yPaneHigh,
+        \li@seedspacing, 2, 1, {\li@seedground}, {\li@seedlist})}%
+    \fi
+  \else
+    \ifli@seedwarned\else
+      \PackageWarning{librocade}{The seed lattice (pane seeds) needs LuaLaTeX;
+        it is left out}%
+      \global\li@seedwarnedtrue
+    \fi
+  \fi}
+
+%% ---------------------------------------------------------------------
+%% 8. Central pane: figures
+%% ---------------------------------------------------------------------
+%% Figures are drawn on a square grid centred on the pane, within about
+%% +/-7.5 units in each direction. One unit is a whole number of stitches
+%% (three by default, 0.171 cm, times the figure scale), so that the
+%% grid of the figure is the stitch grid of the cloth.
+%% Conventions, following the economy of the woven originals:
+%%   - most strokes run at 45 degrees or along the warp, but circles,
+%%     spirals and curves are allowed: on the loom they become stepped
+%%     outlines, as weavers render them;
+%%   - each line is a single stitch: style "li thread" (colour \fA);
+%%   - small filled details use "li accent" (colour \fB), and a second
+%%     outline colour is available as "li thread accent";
+%%   - \LiLozenge gives a square diamond here, since \LiSlope = 1.
+%% Every figure name is also recorded in \li@figurelist for \licatalogue.
+\def\li@figurelist{}
+\newcommand\DeclareLiFigure[2]{%
+  \ifcsname li@fig@#1\endcsname\else
+    \ifx\li@figurelist\@empty \gdef\li@figurelist{#1}%
+    \else \xdef\li@figurelist{\li@figurelist,#1}\fi
+  \fi
+  \expandafter\gdef\csname li@fig@#1\endcsname{#2}}
+
+\tikzset{
+  li thread/.style        = {draw=\fA, line width=\li@linewidth},
+  li thread accent/.style = {draw=\fB, line width=\li@linewidth},
+  li accent/.style        = {fill=\fB},
+  li light/.style         = {draw=\fC, line width=\li@linewidth, dash pattern=on 2pt off 2pt},
+}
+
+%% \LiUseThirdColour: inside a figure, defines \fC and \fD, the next two
+%% figure colours after \fA and \fB (for figures that need more than two).
+\def\li@fCindex{2}
+\newcommand\LiUseThirdColour{%
+  \LiPickFigureColour\fC{\li@fCindex}%
+  \LiPickFigureColour\fD{\li@fCindex+1}}
+
+%% \LiStitchFill{<x0>}{<x1>}{<y0>}{<y1>}{<test>}{<colour A>}{<colour B>}
+%%   Inside a figure: fills the region stitch by stitch, the way Li
+%%   weavers fill a motif with a small two-colour pattern. Every stitch
+%%   whose centre lies in the box [x0, x1] x [y0, y1] (figure units) and
+%%   satisfies <test> (a pgfmath expression in \sx and \sy, the stitch
+%%   centre; 1 for the whole box) is filled, in colour A and colour B
+%%   alternately like a checkerboard. Colour B may be "none", which leaves
+%%   every other stitch empty (a dotted fill). In smooth rendering each
+%%   stitch is a square a little smaller than a stitch.
+\def\li@su{0.333333}% one stitch in figure units (set by the pane)
+\def\li@nonecolour{none}
+\newcommand\LiStitchFill[7]{%
+  \ifli@fills\li@stitchfill{#1}{#2}{#3}{#4}{#5}{#6}{#7}\fi}
+\newcommand\li@stitchfill[7]{%
+  \pgfmathtruncatemacro\li@ia{ceil((#1)/\li@su-0.01)}%
+  \pgfmathtruncatemacro\li@ib{floor((#2)/\li@su+0.01)}%
+  \pgfmathtruncatemacro\li@ja{ceil((#3)/\li@su-0.01)}%
+  \pgfmathtruncatemacro\li@jb{floor((#4)/\li@su+0.01)}%
+  \def\li@colB{#7}%
+  \foreach \li@i in {\li@ia,...,\li@ib} {
+    \foreach \li@j in {\li@ja,...,\li@jb} {
+      \pgfmathsetmacro\sx{\li@i*\li@su}%
+      \pgfmathsetmacro\sy{\li@j*\li@su}%
+      \pgfmathtruncatemacro\li@in{#5}%
+      \ifnum\li@in=1
+        \pgfmathtruncatemacro\li@par{mod(abs(\li@i+\li@j),2)}%
+        \ifnum\li@par=0
+          \def\li@col{#6}%
+        \else
+          \let\li@col\li@colB
+        \fi
+        \ifx\li@col\li@nonecolour\else
+          \fill[\li@col] ({\sx-0.42*\li@su},{\sy-0.42*\li@su})
+            rectangle ({\sx+0.42*\li@su},{\sy+0.42*\li@su});
+        \fi
+      \fi
+    }
+  }}
+
+% Human: diamond head, raised arms, bent legs
+\DeclareLiFigure{human}{%
+  \LiLozenge[li thread]{0}{6.3}{1.3}%                         head
+  \draw[li thread] (0,5) -- (0,-2);%                           spine
+  \draw[li thread] (-3.5,7.6) -- (-3.5,6) -- (0,2.5)
+                -- (3.5,6) -- (3.5,7.6);%                      arms
+  \draw[li thread] (-4.6,-7.6) -- (-3.5,-7.6) -- (-3.5,-5.5) -- (0,-2)
+                -- (3.5,-5.5) -- (3.5,-7.6) -- (4.6,-7.6);%    legs
+  \LiLozenge[li accent]{0}{0.8}{0.7}}%                         navel
+
+% Crab: hexagonal shell, raised pincers, three legs per side
+\DeclareLiFigure{crab}{%
+  \LiUseThirdColour
+  \LiStitchFill{-4}{4}{-1}{1}%
+    {abs(\sx)+abs(\sy)<4.05 && abs(\sx)+abs(\sy)>1.3}{\fB}{\fC}%  shell pattern
+  \draw[li thread] (-3,1.5) -- (3,1.5) -- (4.5,0) -- (3,-1.5)
+                -- (-3,-1.5) -- (-4.5,0) -- cycle;%            shell
+  \LiLozenge[li accent]{0}{0}{0.9}%
+  \foreach \side in {-1,1} {
+    \begin{scope}[xscale=\side]
+      \draw[li thread] (1.2,1.5) -- (1.2,2.9);%                eye stalk
+      \LiLozenge[li accent]{1.2}{3.35}{0.45}%                  eye
+      \draw[li thread] (3,1.5) -- (5.5,4) -- (7,5.5) -- (5.8,6.7);% pincer
+      \draw[li thread] (5.5,4) -- (4,5.5) -- (5.2,6.7);
+      \draw[li thread] (3.75,-0.75) -- (7.25,-4.25) -- (7.25,-6);% legs
+      \draw[li thread] (3,-1.5) -- (6,-4.5) -- (6,-6.5);
+      \draw[li thread] (1.5,-1.5) -- (4.75,-4.75) -- (4.75,-7);
+    \end{scope}
+  }}
+
+% Frog: diamond body and head, bent fore and hind limbs
+\DeclareLiFigure{frog}{%
+  \LiUseThirdColour
+  \LiStitchFill{-7/3}{7/3}{-7/3}{7/3}%
+    {abs(\sx)+abs(\sy)>1.6 && abs(\sx)+abs(\sy)<2.4}{\fB}{\fC}%  body pattern
+  \LiStitchFill{-1}{1}{10/3}{16/3}{abs(\sx)+abs(\sy-13/3)<1.05}{\fC}{\fB}%
+  \LiLozenge[li thread]{0}{0}{3}%                              body
+  \LiLozenge[li accent]{0}{0}{1.2}%
+  \LiLozenge[li thread]{0}{4.4}{1.4}%                          head
+  \foreach \side in {-1,1} {
+    \begin{scope}[xscale=\side]
+      \draw[li thread] (1.5,1.5) -- (4,4) -- (4,6);%           fore limb
+      \draw[li thread] (3,7) -- (4,6) -- (5,7);
+      \draw[li thread] (1.5,-1.5) -- (5,-5) -- (3,-7);%        hind limb
+      \draw[li thread] (2,-8) -- (3,-7) -- (4,-8);
+    \end{scope}
+  }}
+
+% Fish: a pair swimming in opposite directions
+\DeclareLiFigure{fish}{%
+  \foreach \side/\yFish in {1/4, -1/-4} {
+    \begin{scope}[shift={(0,\yFish)}, xscale=\side]
+      \LiLozenge[li thread]{-0.9}{0}{3.5}%                     body
+      \draw[li thread] (2.6,0) -- (5.2,2.6) -- (5.2,-2.6) -- cycle;% tail
+      \draw[li thread accent] (-0.4,1.6) -- (1.2,0) -- (-0.4,-1.6);% gill
+      \LiLozenge[li accent]{-2.6}{0.5}{0.5}%                   eye
+    \end{scope}
+  }}
+
+% Turtle: double shell, head on a short neck, four flippers, tail
+\DeclareLiFigure{turtle}{%
+  \LiUseThirdColour
+  \LiStitchFill{-11/3}{11/3}{-11/3}{11/3}%
+    {abs(\sx)+abs(\sy)>2.3 && abs(\sx)+abs(\sy)<3.7}{\fB}{\fC}%  shell pattern
+  \LiStitchFill{-4/3}{4/3}{-4/3}{4/3}%
+    {abs(abs(\sx)+abs(\sy)-4/3)<0.01}{\fD}{none}%
+  \LiLozenge[li thread]{0}{0}{4}%                              shell
+  \LiLozenge[li thread accent]{0}{0}{2}%
+  \LiLozenge[li accent]{0}{0}{0.8}%
+  \draw[li thread] (0,4) -- (0,4.7);%                          neck
+  \LiLozenge[li thread]{0}{5.7}{1}%                            head
+  \draw[li thread] (0,-4) -- (0,-5.5) -- (-1,-6.5);%           tail
+  \foreach \side in {-1,1} {
+    \begin{scope}[xscale=\side]
+      \draw[li thread] (2,2) -- (4.5,4.5) -- (5.7,3.3);%       fore flipper
+      \draw[li thread] (2,-2) -- (4,-4) -- (3,-5);%            hind flipper
+    \end{scope}
+  }}
+
+% Deer: Hainan's Eld's deer looking back over its shoulder, as in the
+% Sanya legend of the deer that turned its head (in a Li tale a hunter's
+% pursuit of a deer gives rise to the Li people)
+\DeclareLiFigure{deer}{%
+  \begin{scope}[shift={(1,-0.6)}]
+    \draw[li thread] (-4.5,0) -- (-3.5,1) -- (2.5,1) -- (3.5,0) -- (2.5,-1)
+                  -- (-3.5,-1) -- cycle;%                         body
+    \foreach \x in {-2,0,2} {\LiLozenge[li accent]{\x}{0}{0.45}}%  spots
+    \draw[li thread] (-3,-1) -- (-3,-3) -- (-4,-4) -- (-4,-6.2)%   hind legs
+                     (-2,-1) -- (-2,-3) -- (-3,-4) -- (-3,-6.2)
+                     (1.5,-1) -- (1.5,-6.2)  (2.5,-1) -- (2.5,-6.2)% forelegs
+                     (-4.5,0) -- (-5.5,1) -- (-5.5,1.8)%            tail
+                     (2.5,1) -- (2.5,4.4);%                         neck
+    \LiLozenge[li thread]{2.5}{5.3}{0.9}%                          head
+    \LiLozenge[li accent]{2.5}{5.3}{0.3}%                          eye
+    \draw[li thread] (1.6,5.3) -- (0.4,5.3)%                       muzzle, looking back
+                     (2.5,6.2) -- (3.1,6.8) -- (3.1,7.9)  (3.1,6.8) -- (4.2,7.9)% antler
+                     (1.9,5.9) -- (1.4,6.4);%                        ear
+  \end{scope}}
+
+% Bird: the Gangong bird of Li legend, which fed the Li Mother grain;
+% its spread wings are a pair of braces around its body
+\DeclareLiFigure{bird}{%
+  \LiLozenge[li thread]{0}{5.8}{1}%                              head
+  \LiLozenge[li accent]{0}{5.8}{0.35}%
+  \draw[li thread] (0,6.8) -- (0,7.6)  (-0.8,7.6) -- (0,6.8) -- (0,6.8) -- (0.8,7.6)% crest
+                   (0,4.8) -- (0,4.6);
+  \LiLozenge[li thread]{0}{2.4}{2.2}%                            body
+  \LiLozenge[li accent]{0}{2.4}{0.8}%
+  \foreach \side in {-1,1} {
+    \begin{scope}[xscale=\side]
+      \draw[li thread accent] (-3,6) -- (-4,5) -- (-4,3.5) -- (-5.5,2)
+                           -- (-4,0.5) -- (-4,-1) -- (-3,-2);%     wing: a brace
+      \draw[li thread] (-5.5,2) -- (-7.2,2)  (-5.5,2) -- (-7,3.5)  (-5.5,2) -- (-7,0.5);
+    \end{scope}
+  }
+  \draw[li thread] (0,0.2) -- (0,-5)  (0,-1.5) -- (-2,-3.5) -- (-2,-5)
+                   (0,-1.5) -- (2,-3.5) -- (2,-5);%               tail
+  \foreach \x in {-2,0,2} {\LiLozenge[li accent]{\x}{-5.7}{0.55}}}
+
+% Ox: the head of a water buffalo, whose soul is honoured on the Li
+% Cattle Day, with sweeping horns
+\DeclareLiFigure{ox}{%
+  \begin{scope}[shift={(0,-1)}]
+    \draw[li thread] (-2.5,2.5) -- (2.5,2.5) -- (2.5,-0.5) -- (1,-2) -- (1,-4)
+                  -- (-1,-4) -- (-1,-2) -- (-2.5,-0.5) -- cycle;%  face
+    \draw[li thread] (-0.8,2.5) -- (0,3.3) -- (0.8,2.5);%          tuft
+    \LiLozenge[li accent]{-1.3}{1}{0.45}\LiLozenge[li accent]{1.3}{1}{0.45}%
+    \LiLozenge[li thread accent]{0}{-0.6}{0.6}%
+    \LiLozenge[fill=\fA]{-0.45}{-3.3}{0.3}\LiLozenge[fill=\fA]{0.45}{-3.3}{0.3}%
+    \foreach \side in {-1,1} {
+      \begin{scope}[xscale=\side]
+        \draw[li thread] (2.5,2) -- (5,2) -- (6.5,3.5) -- (6.5,5.5) -- (5.5,6.5)% horn
+                         (2.5,1.2) -- (3.7,0) -- (2.5,0);%                       ear
+      \end{scope}
+    }
+  \end{scope}}
+
+% Banyan: the protective banyan tree, a conduit for ancestors' souls, its
+% aerial roots hanging from the branches
+\DeclareLiFigure{banyan}{%
+  \draw[li thread] (0,-7.5) -- (0,-2)  (0,-6) -- (-1.5,-7.5)  (0,-6) -- (1.5,-7.5);
+  \foreach \side in {-1,1} {
+    \begin{scope}[xscale=\side]
+      \draw[li thread] (0,-2) -- (3,1) -- (3,2)  (3,2) -- (1.5,3.5) -- (1.5,4.5)
+                       (3,2) -- (4.5,3.5) -- (4.5,4.5);
+      \draw[li thread accent] (3,1) -- (3,-5.5)  (1.5,-0.5) -- (1.5,-4);% aerial roots
+      \LiLozenge[li accent]{1.5}{5.4}{0.9}\LiLozenge[li accent]{4.5}{5.4}{0.9}%
+    \end{scope}
+  }
+  \LiLozenge[li thread]{0}{-2}{0.7}}
+
+% Ancestors: a row of figures holding hands, the Li image of ancestors
+% guiding their descendants, under one roof line
+\DeclareLiFigure{ancestors}{%
+  \draw[li thread accent] (-7.2,3.6) -- (-6.4,4.4) -- (6.4,4.4) -- (7.2,3.6);
+  \foreach \c in {-5.4,-1.8,1.8,5.4} {
+    \LiLozenge[li thread]{\c}{2.6}{0.7}%
+    \draw[li thread] (\c,1.9) -- (\c,-1.2)
+                     (\c,-1.2) -- ({\c-1},-2.2) -- ({\c-1},-3.6)
+                     (\c,-1.2) -- ({\c+1},-2.2) -- ({\c+1},-3.6);
+  }
+  \draw[li thread] (-7.2,-0.4) -- (-5.4,1.4) -- (-3.6,-0.4) -- (-1.8,1.4) -- (0,-0.4)
+                -- (1.8,1.4) -- (3.6,-0.4) -- (5.4,1.4) -- (7.2,-0.4);
+  % counted from zero beneath their feet
+  \LiLozenge[li thread accent]{-5.4}{-5}{0.5}%
+  \LiLozenge[li accent]{-1.8}{-5}{0.35}%
+  \foreach \x in {1.3,2.3} {\LiLozenge[li accent]{\x}{-5}{0.35}}%
+  \foreach \x in {4.4,5.4,6.4} {\LiLozenge[li accent]{\x}{-5}{0.35}}}
+
+% Lizard: seen from above, legs bent at 45 degrees, tail in a zigzag
+\DeclareLiFigure{lizard}{%
+  \LiLozenge[li thread]{0}{5.6}{1}%
+  \draw[li thread] (0,4.6) -- (0,3.6)
+                   (0,0) -- (0,-1.5) -- (1.2,-2.7) -- (0,-3.9) -- (-1.2,-5.1)
+                -- (0,-6.3) -- (0,-7.3);%                          tail
+  \LiLozenge[li thread]{0}{1.8}{1.8}%
+  \LiLozenge[li accent]{0}{1.8}{0.7}%
+  \foreach \side in {-1,1} {
+    \begin{scope}[xscale=\side]
+      \draw[li thread] (0.9,2.7) -- (3,4.8) -- (3,5.8)  (2.3,6.5) -- (3,5.8) -- (3.7,6.5)
+                       (0.9,0.9) -- (3,-1.2) -- (3,-2.2)  (2.3,-2.9) -- (3,-2.2) -- (3.7,-2.9);
+    \end{scope}
+  }}
+
+% Butterfly: two pairs of lozenge wings with eye spots
+\DeclareLiFigure{butterfly}{%
+  \draw[li thread] (0,4) -- (0,-4.5);
+  \LiLozenge[fill=\fA]{0}{4.5}{0.6}%
+  \foreach \side in {-1,1} {
+    \begin{scope}[xscale=\side]
+      \LiLozenge[li thread]{3.2}{2}{2.8}\LiLozenge[li accent]{3.2}{2}{1}%
+      \LiLozenge[li thread]{2.4}{-2.8}{2}\LiLozenge[li thread accent]{2.4}{-2.8}{0.8}%
+      \draw[li thread] (0.3,5) -- (1.6,6.3);
+      \LiLozenge[li accent]{1.9}{6.6}{0.4}%
+    \end{scope}
+  }}
+
+% Pine: the mountain pine, its tiers stepping down at 45 degrees from a
+% bud at the top, with cones hanging from two of them
+\DeclareLiFigure{pine}{%
+  \draw[li thread] (0,-7.5) -- (0,7);%                         trunk
+  \foreach \a/\h in {7/2, 4.5/3.5, 1.5/5, -1.5/6}
+    {\draw[li thread] ({-\h},{\a-\h}) -- (0,\a) -- (\h,{\a-\h});}% tiers
+  \foreach \a/\h in {4.5/3.5, 1.5/5}
+    {\LiLozenge[li accent]{-\h}{\a-\h-0.9}{0.5}%
+     \LiLozenge[li accent]{\h}{\a-\h-0.9}{0.5}}%                cones
+  \LiLozenge[li accent]{0}{7.2}{0.7}%                          bud
+  \draw[li thread accent] (-2.5,-7.5) -- (2.5,-7.5);}%          ground
+
+% Spiral frog: a frog whose body is a spiral inside a ring, one of the
+% freer, rounder marks that weavers set beside the strict 45-degree forms
+\DeclareLiFigure{spiralfrog}{%
+  \draw[li thread] plot[domain=0:1000, samples=100, smooth]
+    ({(0.35+\x/360)*cos(\x)},{(0.35+\x/360)*sin(\x)});%      body
+  \draw[li thread accent] (0,0) circle (3.9);
+  \draw[li thread] (0,3.9) -- (0,4.2)  (0,5.4) circle (1.2);%  head
+  \fill[\fB] (0,5.4) circle (0.45);
+  \foreach \side in {-1,1} {
+    \begin{scope}[xscale=\side]
+      \draw[li thread] (2.76,2.76) -- (4.5,4.5) -- (4.5,6.3)
+                       (3.7,7.1) -- (4.5,6.3) -- (5.3,7.1);%    fore limb
+      \draw[li thread] (2.76,-2.76) -- (5.5,-5.5) -- (3.5,-7.5) -- (2.5,-7.5);% hind limb
+    \end{scope}
+  }}
+
+% Twin diamonds: two interlocked lozenges, each with an eye, their
+% overlap filled and their tips curled into hooks
+\DeclareLiFigure{twindiamond}{%
+  \LiLozenge[li accent]{0}{0}{1.3}%
+  \LiLozenge[li thread]{-2.2}{0}{4.4}%
+  \LiLozenge[li thread accent]{2.2}{0}{4.4}%
+  \LiLozenge[li accent]{-3.4}{0}{0.6}\LiLozenge[li accent]{3.4}{0}{0.6}%
+  \foreach \sx in {-1,1} {
+    \foreach \sy in {-1,1} {
+      \draw[li thread] ({2.2*\sx},{4.4*\sy}) -- ({2.2*\sx},{5.6*\sy})
+        -- ({3.4*\sx},{6.8*\sy}) -- ({4.6*\sx},{5.6*\sy});
+    }
+  }}
+
+% Sun: a disc in two rings, with rays at every 45 degrees and small
+% lozenges between them; the sun of the legend of the Great Strength God
+\DeclareLiFigure{sun}{%
+  \fill[\fB] (0,0) circle (1.6);
+  \draw[li thread] (0,0) circle (3);
+  \draw[li thread accent] (0,0) circle (4.3);
+  \foreach \a in {0,45,...,315} {\draw[li thread] (\a:5.2) -- (\a:6.9);}
+  \foreach \a in {22.5,67.5,...,337.5}
+    {\LiLozenge[li accent]{5.6*cos(\a)}{5.6*sin(\a)}{0.4}}}
+
+% Moon: a crescent moon among four stars
+\DeclareLiFigure{moon}{%
+  \begin{scope}[shift={(-1.6,0)}]
+    \path[fill=\fB] (60:4.5) arc[start angle=60, end angle=300, radius=4.5]
+      arc[start angle=267.8, end angle=92.2, radius=3.9] -- cycle;
+    \draw[li thread] (60:4.5) arc[start angle=60, end angle=300, radius=4.5]
+      arc[start angle=267.8, end angle=92.2, radius=3.9] -- cycle;
+  \end{scope}
+  \LiLozenge[li thread]{3.6}{4.8}{0.9}\LiLozenge[li accent]{3.6}{4.8}{0.3}%
+  \LiLozenge[li accent]{5.9}{1.4}{0.55}%
+  \LiLozenge[li thread]{4.4}{-2.6}{0.7}%
+  \LiLozenge[li accent]{6.2}{-5.6}{0.45}}
+
+% Roads: two roads crossing at the village square (with a well), a house
+% on stilts in the angles above and below, rice fields to the sides and
+% footprints along one road
+\newcommand\li@stilthouse[1]{% base y of the floor
+  \draw[li thread accent] (-1.6,#1) -- (-0.9,{#1+0.7}) -- (0.9,{#1+0.7})
+                          -- (1.6,#1) -- cycle;
+  \draw[li thread] (-1,#1) -- (-1,{#1-0.9})  (1,#1) -- (1,{#1-0.9});}
+\DeclareLiFigure{roads}{%
+  \draw[li thread] (0,1.4) -- (6.1,7.5)  (1.4,0) -- (7.5,6.1)
+                   (0,1.4) -- (-6.1,7.5)  (-1.4,0) -- (-7.5,6.1)
+                   (0,-1.4) -- (6.1,-7.5)  (1.4,0) -- (7.5,-6.1)
+                   (0,-1.4) -- (-6.1,-7.5)  (-1.4,0) -- (-7.5,-6.1);
+  \LiLozenge[li accent]{0}{0}{0.6}%                            well
+  \li@stilthouse{4.4}\li@stilthouse{-4.6}%
+  \foreach \sx in {-1,1}
+    {\foreach \dx/\dy in {0/0.9, 0/-0.9, 0.9/0, -0.9/0}
+      {\LiLozenge[li accent]{5.2*\sx+\dx}{\dy}{0.35}}}%          fields
+  \foreach \t in {2.6,3.9,5.2} {\LiLozenge[li accent]{\t}{-\t}{0.3}}}% footprints
+
+% blank: an empty cell (not listed in the catalogue), for example to
+% leave room for a title: figure-sequence={mast, blank, blank, qpsk}
+\@namedef{li@fig@blank}{}
+\def\li@blankword{blank}
+\newif\ifli@drawsep
+
+%% ---- Separators and the pane ---------------------------------------
+%% \li@separator{<x>}: marks a cell boundary with three crosses of five
+%% stitches, or with a double chevron pointing right (signal flow).
+\newcommand\li@separator[1]{%
+  \ifcase\li@separatorstyle\relax
+    \ifnum\li@density>0
+      \li@sepcolumn{#1}{0}%
+    \else
+      \foreach \dy in {-8,0,8}
+        {\LiLozenge[fill=\sepColour]{#1}{\li@yCentre+\dy*\li@stc}{\li@stc}}%
+    \fi
+  \or
+    \ifnum\li@density>0 \li@sepcolumn{#1}{9*\li@stc}\fi
+    \foreach \dx in {-1,2}
+      {\draw[color=\sepColour, line width=\li@stc cm]
+         ({#1+(\dx-2)*\li@stc},{\li@yCentre+2*\li@stc}) -- ({#1+\dx*\li@stc},\li@yCentre)
+         -- ({#1+(\dx-2)*\li@stc},{\li@yCentre-2*\li@stc});}%
+  \or
+  \or
+    % three dotted columns in three colours: coloured warp ends through
+    % the whole cloth (or its pane strip, if sewn), or drawn in the pane
+    \pgfmathsetmacro\li@sx{(floor((#1)/\li@stc)+0.5)*\li@stc}%
+    \ifli@physical\ifli@loom \li@stripeswarp \else \li@stripesdrawn \fi
+    \else \li@stripesdrawn \fi
+  \fi}
+\newcommand\li@stripeswarp{%
+  \ifli@sewn \let\li@swA\li@yPaneLow \let\li@swB\li@yPaneHigh
+  \else \let\li@swA\li@bottom \let\li@swB\li@top \fi
+  \pgfmathsetmacro\li@sxx{\li@sx-2*\li@stc}%
+  \li@warpstripe{\li@sxx}{\li@swA}{\li@swB}{\sepColour,ground}%
+  \li@warpstripe{\li@sx}{\li@swA}{\li@swB}{ground,\sepColourB}%
+  \pgfmathsetmacro\li@sxx{\li@sx+2*\li@stc}%
+  \li@warpstripe{\li@sxx}{\li@swA}{\li@swB}{\sepColourC,ground}}
+\newcommand\li@stripesdrawn{%
+    \pgfmathsetmacro\li@syA{\li@yPaneLow+0.5*\li@stc}%
+    \pgfmathsetmacro\li@syB{\li@yPaneHigh-0.5*\li@stc}%
+    \foreach \dx/\ph/\sc in {-2/0/\sepColour, 0/1/\sepColourB, 2/0/\sepColourC} {
+      \pgfmathsetmacro\li@sxx{\li@sx+\dx*\li@stc}%
+      \pgfmathsetmacro\li@sph{\ph*\li@stc}%
+      \draw[color=\sc, line width=\li@stc cm,
+            dash pattern=on \li@stc cm off \li@stc cm, dash phase=\li@sph cm]
+        (\li@sxx,\li@syA) -- (\li@sxx,\li@syB);
+    }}
+
+\newcommand\li@figurepane{%
+  \li@figurecolours
+  \def\LiSlope{1}%
+  \ifnum\li@nsequence>0
+    \let\nFigures\li@nsequence
+  \else
+    \let\nFigures\li@figures
+  \fi
+  \ifnum\nFigures>0
+  % the cells share the width between the selvedges
+  \pgfmathsetmacro\cellWidth{(\li@width-2*\li@xs)/\nFigures}%
+  % About 0.15 cm per grid unit, reduced if the cells are too narrow for
+  % the widest figure (about 15 units) plus room for the separators, or
+  % the pane too low for it, then scaled by the figure scale and rounded
+  % to a whole number of stitches (three at the standard grid), so that
+  % the 45-degree strokes step exactly one stitch per row. Both
+  % renderings use the same unit.
+  \pgfmathsetmacro\li@edgerows{\li@paneedge>0 ? 5 : 1}%
+  \pgfmathsetmacro\li@maxunit{max(0.5,(\li@panerows-2*\li@edgerows-2)/15.4)}%
+  \pgfmathsetmacro\unit{max(1,round(\li@figurescale*min(0.15*min(1,\cellWidth/2.8)
+    /\li@stc,\li@maxunit)))*\li@stc}%
+  \pgfmathsetmacro\li@su{\li@stc/\unit}%
+  \pgfmathtruncatemacro\lastFigure{\nFigures-1}%
+  \pgfmathtruncatemacro\offset{random(0,9)}%
+  % choose every figure first, one random draw each (also made when a
+  % sequence is given, so the colours do not depend on that option)
+  \foreach \i in {0,...,\lastFigure} {
+    \pgfmathtruncatemacro\pick{random(0,\li@npool-1)}%
+    \expandafter\xdef\csname li@chosen@\i\endcsname
+      {\csname li@pool@\pick\endcsname}%
+  }
+  \foreach \i in {0,...,\lastFigure} {
+    \li@fold\k{\i}{\lastFigure}%
+    \ifnum\i>\k\relax \def\flip{-1}\else \def\flip{1}\fi% face the centre
+    \pgfmathsetmacro\li@cx{\li@xs+(\i+0.5)*\cellWidth}%
+    \expandafter\xdef\csname li@cellx@\the\numexpr\i+1\endcsname{\li@cx}%
+    \xdef\li@ncells{\the\numexpr\i+1\relax}%
+    \LiPickFigureColour\fA{\offset+2*\k}%
+    \LiPickFigureColour\fB{\offset+2*\k+1}%
+    \edef\li@fCindex{\offset+2*\k+2}%
+    \ifnum\li@nsequence>0
+      \edef\figureName{\csname li@seq@\i\endcsname}%
+    \else
+      \edef\figureName{\csname li@chosen@\k\endcsname}%
+    \fi
+    \pgfmathsetmacro\xFigure{\li@xs+(\i+0.5)*\cellWidth}%
+    \edef\li@loom@centre{\xFigure,\li@yCentre}% axis for symmetric snapping
+    \li@figshadecontext{\xFigure}{\li@yCentre}{\unit}{\flip}%
+    \begin{scope}[shift={(\xFigure,\li@yCentre)},
+                  x=\unit cm, y=\unit cm, xscale=\flip]
+      \csname li@fig@\figureName\endcsname
+    \end{scope}
+  }
+  \LiPickFigureColour\sepColour{\offset+3}%
+  \ifnum\li@density>0 \LiPickFigureColour\sepColourB{\offset+4}\fi
+  \ifnum\li@separatorstyle=3
+    \LiPickFigureColour\sepColourB{\offset+4}%
+    \LiPickFigureColour\sepColourC{\offset+5}%
+  \fi
+  \ifnum\lastFigure>0
+    \foreach \i in {1,...,\lastFigure} {
+      \pgfmathsetmacro\xSep{\li@xs+\i*\cellWidth}%
+      % no separator between two blank cells, which are left for a title
+      \li@drawseptrue
+      \ifnum\li@nsequence>0
+        \pgfmathtruncatemacro\li@prev{\i-1}%
+        \edef\li@na{\csname li@seq@\li@prev\endcsname}%
+        \edef\li@nb{\csname li@seq@\i\endcsname}%
+        \ifx\li@na\li@blankword \ifx\li@nb\li@blankword \li@drawsepfalse \fi\fi
+      \fi
+      \ifli@drawsep \li@separator{\xSep}\fi
+    }%
+  \fi
+  \fi
+  % fine detail, drawn after the figures so that their random choices
+  % do not depend on the density
+  \ifnum\li@paneedge>0
+    \li@stream[\li@seed@pane]{15}\li@paneedgerow
+  \fi
+  \ifli@paneseeds \li@paneseedlattice \fi}
+
+%% ---------------------------------------------------------------------
+%% 9. Central pane: lozenge medallions (centre=medallions)
+%% ---------------------------------------------------------------------
+%% A row of medallions (slope 1.5, period 1.5 cm; eight across the
+%% standard panel), scaled down about the centre if the pane is too low
+%% for them. Each is an outer lozenge frame holding one of four motifs
+%% drawn with the current \cx, \cy and the colours \cOne .. \cFour,
+%% listed back to front.
+
+% Motif 0: concentric lozenges over a cross
+\newcommand\li@motifCross{%
+  \draw[color=\cFour, line width=2.0pt]
+    ({\cx-0.54},\cy) -- ({\cx+0.54},\cy)
+    (\cx,{\cy-\LiSlope*0.54}) -- (\cx,{\cy+\LiSlope*0.54});
+  \LiLozenge[draw=\cTwo, line width=1.8pt]{\cx}{\cy}{0.54}%
+  \LiLozenge[fill=LiCentre]{\cx}{\cy}{0.38}% hides the cross centre
+  \LiLozenge[draw=\cThree, line width=1.8pt]{\cx}{\cy}{0.38}%
+  \LiLozenge[fill=\cFour]{\cx}{\cy}{0.22}%
+  \LiLozenge[fill=\cOne]{\cx}{\cy}{0.09}}
+
+% Motif 1: hourglass triangles with side lozenges
+\newcommand\li@motifHourglass{%
+  \LiLozenge[draw=\cTwo, line width=1.8pt]{\cx}{\cy}{0.54}%
+  \LiTriangle[fill=\cThree]{\cx}{\cy+0.63}{0.22}{-1}%
+  \LiTriangle[fill=\cThree]{\cx}{\cy-0.63}{0.22}{+1}%
+  \LiLozenge[fill=\cFour]{\cx-0.26}{\cy}{0.13}%
+  \LiLozenge[fill=\cFour]{\cx+0.26}{\cy}{0.13}%
+  \LiLozenge[fill=\cOne]{\cx}{\cy}{0.12}%
+  \LiLozenge[fill=\cTwo]{\cx}{\cy}{0.05}}
+
+% Motif 2: 3 x 3 diagonal lattice with small inlays
+\newcommand\li@motifGrid{%
+  \draw[color=\cThree, line width=1.8pt]
+    ({\cx-0.18},{\cy+0.54}) -- ({\cx+0.36},{\cy-0.27})
+    ({\cx-0.36},{\cy+0.27}) -- ({\cx+0.18},{\cy-0.54})
+    ({\cx+0.18},{\cy+0.54}) -- ({\cx-0.36},{\cy-0.27})
+    ({\cx+0.36},{\cy+0.27}) -- ({\cx-0.18},{\cy-0.54});
+  \LiLozenge[draw=\cTwo, line width=2.0pt]{\cx}{\cy}{0.54}%
+  \LiLozenge[fill=\cFour]{\cx}{\cy}{0.14}%
+  \LiLozenge[fill=\cOne]{\cx}{\cy}{0.06}%
+  \foreach \dx/\dy in {0/0.54, 0/-0.54, -0.36/0, 0.36/0}
+    {\LiLozenge[fill=\cOne]{\cx+(\dx)}{\cy+(\dy)}{0.06}}}
+
+% Motif 3: nested chevrons around a layered core
+\newcommand\li@motifChevrons{%
+  \LiLozenge[draw=\cTwo, line width=1.8pt]{\cx}{\cy}{0.54}%
+  \LiChevron[draw=\cThree, line width=2.0pt]{\cx}{\cy+0.57}{0.28}{-1}%
+  \LiChevron[draw=\cThree, line width=2.0pt]{\cx}{\cy-0.57}{0.28}{+1}%
+  \LiLozenge[fill=LiCentre]{\cx}{\cy}{0.26}%
+  \LiLozenge[fill=\cFour]{\cx}{\cy}{0.22}%
+  \LiLozenge[fill=\cTwo]{\cx}{\cy}{0.12}%
+  \LiLozenge[fill=\cOne]{\cx}{\cy}{0.05}}
+
+\newcommand\li@medallionpane{%
+  \def\LiSlope{1.5}%
+  \let\cy\li@yCentre
+  \pgfmathsetmacro\medScale{min(1,((\li@yPaneHigh-\li@yPaneLow)/2-0.1)/1.2)}%
+  \pgfmathtruncatemacro\nMed{max(1,round(\li@width/(1.5*\medScale)))}%
+  \pgfmathtruncatemacro\lastMed{\nMed-1}%
+  \pgfmathsetmacro\xMedStart{\li@width/2-0.75*\nMed}%
+  \begin{scope}[shift={(\li@width/2,\li@yCentre)}, scale=\medScale,
+                shift={(-\li@width/2,-\li@yCentre)}]
+  \pgfmathtruncatemacro\offset{random(0,3)}%
+  \foreach \i in {0,...,\lastMed} {
+    \pgfmathtruncatemacro\motif{random(0,3)}%
+    \expandafter\xdef\csname li@motif@\i\endcsname{\motif}%
+  }
+  \foreach \i in {0,...,\lastMed} {
+    \li@fold\k{\i}{\lastMed}%
+    \pgfmathsetmacro\cx{\xMedStart+1.5*\i+0.75}%
+    \LiPickColour\cOne{\offset+\k}%
+    \LiPickColour\cTwo{\offset+\k+1}%
+    \LiPickColour\cThree{\offset+\k+2}%
+    \LiPickColour\cFour{\offset+\k+3}%
+    \LiLozenge[draw=\cOne, line width=2.2pt]{\cx}{\cy}{0.70}% outer frame
+    \ifcase\csname li@motif@\k\endcsname\relax
+      \li@motifCross
+    \or
+      \li@motifHourglass
+    \or
+      \li@motifGrid
+    \or
+      \li@motifChevrons
+    \fi
+  }
+  \foreach \i in {0,...,\nMed} {
+    \li@fold\k{\i}{\nMed}%
+    \LiPickColour\wA{\offset+\k+1}%
+    \LiPickColour\wB{\offset+\k+2}%
+    \LiPickColour\wC{\offset+\k+3}%
+    \pgfmathsetmacro\xGap{\xMedStart+1.5*\i}%
+    \LiTriangle[draw=\wA, line width=1.8pt]{\xGap}{\cy+0.42}{0.48}{+1}%
+    \LiTriangle[fill=\wB]{\xGap}{\cy+0.66}{0.24}{+1}%
+    \LiTriangle[draw=\wA, line width=1.8pt]{\xGap}{\cy-0.42}{0.48}{-1}%
+    \LiTriangle[fill=\wB]{\xGap}{\cy-0.66}{0.24}{-1}%
+    \LiLozenge[fill=\wC]{\xGap}{\cy}{0.10}%
+  }
+  \end{scope}}
+
+%% ---------------------------------------------------------------------
+%% 10. Thread texture for smooth rendering
+%% ---------------------------------------------------------------------
+%% A plain-weave impression laid over the finished vector pattern: each
+%% vertical thread (width = thread spacing) passes alternately over and
+%% under the crossing threads, so its highlights form a fine checkerboard,
+%% and faint lines mark the square stitch grid.
+%%   - a dark groove separates neighbouring threads,
+%%   - a light highlight runs along each thread where it lies on top,
+%%   - a faint seam marks the boundary between stitch rows.
+%% Thread strengths vary slightly, as with hand-spun yarn, and the dark
+%% marks are lightened automatically on pale grounds.
+\newcommand\li@weave{%
+  \li@gray{LiGround}\groundGray
+  % dark marks scaled so their coverage does not grow with finer threads
+  \pgfmathsetmacro\darkScale{\li@threadcontrast*(1-0.7*\groundGray)
+    *min(1,\li@threadspacing/0.045)}%
+  \pgfmathsetmacro\pitch{\li@threadspacing}%
+  \pgfmathtruncatemacro\nCols{\li@width/\pitch+0.001}%
+  \pgfmathsetmacro\pickPt{\pitch*28.45274}%     one thread, in pt
+  \pgfmathsetmacro\shineWidth{0.45*\pitch}%
+  \foreach \c in {0,...,\nCols} {
+    \pgfmathsetmacro\xCol{\c*\pitch}%
+    \pgfmathsetmacro\xShine{\xCol+0.55*\pitch}%
+    \pgfmathsetmacro\shinePhase{mod(\c,2)*\pickPt}%
+    \pgfmathsetmacro\grooveAlpha{min(1,\darkScale*(0.22+0.12*rnd))}%
+    \pgfmathsetmacro\shineAlpha{min(1,\li@threadcontrast*(0.10+0.06*rnd))}%
+    \draw[black, opacity=\grooveAlpha, line width=0.3pt]
+      (\xCol,\li@bottom) -- (\xCol,\li@top);
+    \draw[white, opacity=\shineAlpha, line width=\shineWidth cm,
+          dash pattern=on \pickPt pt off \pickPt pt, dash phase=\shinePhase pt]
+      (\xShine,\li@bottom) -- (\xShine,\li@top);
+  }
+  \pgfmathtruncatemacro\nRows{(\li@top-\li@bottom)/\li@stc-0.999}%
+  \pgfmathsetmacro\seamAlpha{min(1,0.5*\darkScale*0.25)}%
+  \foreach \r in {1,...,\nRows} {
+    \draw[black, opacity=\seamAlpha, line width=0.25pt]
+      (0,{\li@bottom+\r*\li@stc}) -- (\li@width,{\li@bottom+\r*\li@stc});
+  }}
+
+%% ---------------------------------------------------------------------
+%% 11. Defaults, styles and the document commands
+%% ---------------------------------------------------------------------
+\pgfqkeys{/li brocade}{
+  seed=1, fringe seed={}, border seed={}, divider seed={}, chain seed={},
+  lower band seed={}, upper band seed={}, pane seed={}, weave seed={},
+  palette=traditional, centre ground=auto, dye variation=8,
+  centre=figures, figures=4,
+  figure pool={human, crab, frog, fish, turtle, deer, bird, ox, banyan,
+               ancestors, lizard, butterfly, pine, spiralfrog, twindiamond,
+               sun, moon, roads},
+  figure sequence={}, figure scale=1, fills=true, symmetry=none,
+  top-bottom=structural, tile size=3cm,
+  density=medium, seed spacing=10, dividers=true, separator=diamonds,
+  lower band=random, upper band=random,
+  band pool={wave, lattice, road, mountain, frogs},
+  border=dotted, selvedge=stripes, fringe=bottom, fringe coding=random,
+  message={}, code text={Hello, world!},
+  loom=true, threads=true, stitch=2, thread contrast=1,
+  float direction=vertical, relief=true, relief depth=0.45, relief height=0.6,
+  relief samples=8, light angle=135, light elevation=35, line weight=1,
+  field=lozenges, swatch width={}, swatch height={}, swatch colours=0,
+  shader parameters={},
+  stitch size=0.0571429, width=12cm, height=8cm,
+  fit width={}, fit height={},
+  warp aspect=1, loom strict=off, pick colours=4, pick passes=24, name=brocade,
+  slip probability=0.22, loom model=physical, lattice=pinzi,
+  yarn detail=auto, twist=S, weft colour=auto,
+  side=face, back carry=12, technique=brocade, embroidery stitch=3,
+  language=english,
+  colormap samples=5, colormap range={0.3:1}, colormap ground=0,
+}
+
+%% \DeclareLiStyle{<name>}{<options>}: a named set of options, used like
+%% any other option. The options are kept (globally) in \li@style@<name>
+%% and applied by the handler of unknown keys, so no internals of pgfkeys
+%% are touched; a style may name other styles.
+\newcommand\DeclareLiStyle[2]{%
+  \expandafter\gdef\csname li@style@#1\endcsname{#2}}
+
+
+
+%% The random state of PGF is restored after each picture, so the
+%% pictures leave random numbers elsewhere in the document unchanged.
+\def\li@endgroupkeeprandom{%
+  \expandafter\endgroup\expandafter\gdef\expandafter\pgfmath@rnd@z
+  \expandafter{\li@savedrnd}}
+
+%% \lisetup{<options>}: settings for the rest of the current group (or of
+%% the document, in the preamble), like \sisetup.
+\newcommand\lisetup[1]{\pgfqkeys{/li brocade}{#1}\li@resolvecolours}
+
+%% \li@prepare: resolves the options before drawing.
+\newcommand\li@prepare{%
+  \li@setcentreground
+  \li@setassembly
+  \li@setstitch
+  \li@applysymmetry
+  \li@layout
+  \ifx\li@message\@empty\else \li@messagebits{\li@message}\fi
+  \li@codebits{\li@codetext}}
+
+%% \li@output{<picture>}: the picture, scaled to fit width and/or
+%% fit height if they are given.
+\newcommand\li@output[1]{%
+  \ifx\li@fitwidth\@empty
+    \ifx\li@fitheight\@empty #1%
+    \else \resizebox{!}{\li@fitheight}{#1}\fi
+  \else
+    \ifx\li@fitheight\@empty \resizebox{\li@fitwidth}{!}{#1}%
+    \else \resizebox{\li@fitwidth}{\li@fitheight}{#1}\fi
+  \fi}
+
+%% ---------------------------------------------------------------------
+%% TikZ integration
+%% ---------------------------------------------------------------------
+%% Every brocade is drawn by a <size> macro (the extent of the cloth:
+%% \li@width, \li@bottom, \li@top, in the coordinates of the design) and a
+%% <draw> macro (a scope). \li@picture puts them in a tikzpicture of its
+%% own; the brocade environment and the pics put them in the picture in
+%% hand. In both, a node of shape li brocade marks the cloth and its parts
+%% (anchors), and fit width and fit height scale the cloth within the
+%% picture instead of resizing the picture, so that lines and text drawn
+%% over it keep their sizes.
+
+%% \li@fitscale: \li@s, the scale that fits the cloth (and its fringe) to
+%% fit width and fit height (1 if neither is given).
+\newcommand\li@fitscale{%
+  \def\li@s{1}%
+  \pgfmathsetmacro\li@natw{\li@width*\li@aspect}%
+  \pgfmathsetmacro\li@fringemax{\li@fringecoding==1 ? 0.76 : 0.85}%
+  \pgfmathsetmacro\li@nath{\li@top-\li@bottom
+    +(\li@fringe>0 ? \li@fringemax : 0)+(\li@fringe>1 ? \li@fringemax : 0)}%
+  \ifx\li@fitwidth\@empty\else \pgfmathsetmacro\li@fw{(\li@fitwidth)/28.452756}\fi
+  \ifx\li@fitheight\@empty\else \pgfmathsetmacro\li@fh{(\li@fitheight)/28.452756}\fi
+  \ifx\li@fitwidth\@empty
+    \ifx\li@fitheight\@empty\else
+      \pgfmathsetmacro\li@s{\li@fh/\li@nath}\fi
+  \else
+    \ifx\li@fitheight\@empty \pgfmathsetmacro\li@s{\li@fw/\li@natw}%
+    \else \pgfmathsetmacro\li@s{min(\li@fw/\li@natw,\li@fh/\li@nath)}\fi
+  \fi}
+
+%% \li@fitted{<draw>}: draws the cloth at the scale \li@s, about the origin
+%% of the picture; the bounding box is that of the scaled cloth.
+\newcommand\li@fitted[1]{%
+  \gdef\li@fringelo{0}\gdef\li@fringehi{0}%
+  \ifdim\li@s pt=1pt
+    #1%
+  \else
+    \begin{pgfinterruptboundingbox}
+      \begin{scope}[transform canvas={scale=\li@s}]
+        #1%
+      \end{scope}
+    \end{pgfinterruptboundingbox}
+    \path ({\li@s*0},{\li@s*(\li@bottom-\li@fringelo)})
+      rectangle ({\li@s*\li@natw},{\li@s*(\li@top+\li@fringehi)});
+  \fi}
+
+%% \li@picture{<draw>}: a tikzpicture of its own, with the options of TikZ
+%% given among the options of the brocade (baseline, remember picture, ...)
+\def\li@begintikz{\begin{tikzpicture}}
+\newcommand\li@picture[1]{%
+  \li@fitscale
+  \expandafter\li@begintikz\expandafter[\li@tikzoptions]
+    \li@fitted{#1}%
+    \li@clothnode
+  \end{tikzpicture}}
+
+\newif\ifli@haspane
+%% \li@clothnode: the node (named by the option name, brocade by
+%% default) of shape li brocade, with the anchors of the cloth.
+\newcommand\li@clothnode{%
+  \li@saveextent
+  \node[shape=li brocade, anchor=origin, inner sep=0pt, outer sep=0pt,
+        transform shape] (\li@nodename) at (0,0) {};
+  % the full name of the node (with the prefix of a pic) and its grid
+  \edef\li@fullname{\tikz@pp@name{\li@nodename}}%
+  \pgfmathtruncatemacro\li@tmpc{round(\li@width/\li@stc)}%
+  \pgfmathtruncatemacro\li@tmpr{round((\li@top-\li@bottom)/\li@stc)}%
+  \expandafter\xdef\csname li@node@\li@fullname @cols\endcsname{\li@tmpc}%
+  \expandafter\xdef\csname li@node@\li@fullname @rows\endcsname{\li@tmpr}%
+  \expandafter\xdef\csname li@node@\li@fullname @side\endcsname{\li@side}%
+  \expandafter\xdef\csname li@node@\li@fullname @lattice\endcsname{\li@lattice}%
+  \xdef\li@last@name{\li@fullname}}
+\def\li@nodename{\li@name}
+\def\li@cm@pt{28.4527559}
+%% \li@saveextent: the anchors, in pt, from the extent of the cloth, its
+%% pane, bands, figure cells and fringe; also kept for stitch cs.
+\newcommand\li@saveextent{%
+  \pgfmathsetmacro\li@k{\li@s*\li@cm@pt}%
+  \pgfmathsetmacro\li@sa@xw{0}%
+  \pgfmathsetmacro\li@sa@xe{\li@k*\li@width*\li@aspect}%
+  \pgfmathsetmacro\li@sa@ys{\li@k*\li@bottom}%
+  \pgfmathsetmacro\li@sa@yn{\li@k*\li@top}%
+  \ifli@haspane
+    \pgfmathsetmacro\li@sa@pl{\li@k*\li@yPaneLow}%
+    \pgfmathsetmacro\li@sa@ph{\li@k*\li@yPaneHigh}%
+    \pgfmathsetmacro\li@sa@bl{\li@k*\li@yBandLow}%
+    \pgfmathsetmacro\li@sa@bh{\li@k*\li@yBandHigh}%
+  \else
+    \let\li@sa@pl\li@sa@ys \let\li@sa@ph\li@sa@yn
+    \pgfmathsetmacro\li@sa@bl{(\li@sa@ys+\li@sa@yn)/2}\let\li@sa@bh\li@sa@bl
+  \fi
+  \pgfmathsetmacro\li@sa@fs{\li@k*(\li@bottom-\li@fringelo)}%
+  \pgfmathsetmacro\li@sa@fn{\li@k*(\li@top+\li@fringehi)}%
+  \foreach \li@c in {1,...,8} {%
+    \ifnum\li@c>\li@ncells\relax
+      \pgfmathsetmacro\li@tmp{(\li@sa@xw+\li@sa@xe)/2}%
+    \else
+      \pgfmathsetmacro\li@tmp{\li@k*\li@aspect*\csname li@cellx@\li@c\endcsname}%
+      % seen from the back, the cells are mirrored
+      \ifx\li@side\li@backword
+        \pgfmathsetmacro\li@tmp{\li@sa@xw+\li@sa@xe-\li@tmp}%
+      \fi
+    \fi
+    \expandafter\xdef\csname li@sa@c\li@c\endcsname{\li@tmp}}%
+  % for stitch cs: the corner of the cloth and one stitch, in pt
+  \xdef\li@last@xw{\li@sa@xw}\xdef\li@last@ys{\li@sa@ys}%
+  \pgfmathsetmacro\li@tmp{\li@k*\li@stc*\li@aspect}\xdef\li@last@px{\li@tmp}%
+  \pgfmathsetmacro\li@tmp{\li@k*\li@stc}\xdef\li@last@py{\li@tmp}}
+
+%% The shape li brocade: a rectangle (the cloth) with these anchors:
+%% the compass points and center of the cloth; pane center, pane north,
+%% pane south, pane east, pane west; lower band, upper band (their middle
+%% rows); fringe south, fringe north (the tips of the longest strands);
+%% cell 1 to cell 8 (the middle of each figure cell); origin.
+\pgfdeclareshape{li brocade}{%
+  \savedanchor\northeast{\pgf@x=\li@sa@xe pt\pgf@y=\li@sa@yn pt}%
+  \savedanchor\southwest{\pgf@x=\li@sa@xw pt\pgf@y=\li@sa@ys pt}%
+  \saveddimen\lipl{\pgf@x=\li@sa@pl pt}\saveddimen\liph{\pgf@x=\li@sa@ph pt}%
+  \saveddimen\libl{\pgf@x=\li@sa@bl pt}\saveddimen\libh{\pgf@x=\li@sa@bh pt}%
+  \saveddimen\lifs{\pgf@x=\li@sa@fs pt}\saveddimen\lifn{\pgf@x=\li@sa@fn pt}%
+  \saveddimen\licA{\pgf@x=\li@sa@ci pt}\saveddimen\licB{\pgf@x=\li@sa@cii pt}%
+  \saveddimen\licC{\pgf@x=\li@sa@ciii pt}\saveddimen\licD{\pgf@x=\li@sa@civ pt}%
+  \saveddimen\licE{\pgf@x=\li@sa@cv pt}\saveddimen\licF{\pgf@x=\li@sa@cvi pt}%
+  \saveddimen\licG{\pgf@x=\li@sa@cvii pt}\saveddimen\licH{\pgf@x=\li@sa@cviii pt}%
+  \inheritanchorborder[from=rectangle]%
+  \anchor{origin}{\pgfpointorigin}%
+  \anchor{center}{\li@sh@mid\pgf@x=\pgf@xa\pgf@y=\pgf@ya}%
+  \anchor{north}{\li@sh@mid\northeast\pgf@x=\pgf@xa}%
+  \anchor{south}{\li@sh@mid\southwest\pgf@x=\pgf@xa}%
+  \anchor{east}{\li@sh@mid\northeast\pgf@y=\pgf@ya}%
+  \anchor{west}{\li@sh@mid\southwest\pgf@y=\pgf@ya}%
+  \anchor{north east}{\northeast}%
+  \anchor{south west}{\southwest}%
+  \anchor{north west}{\southwest\pgf@xa=\pgf@x\northeast\pgf@x=\pgf@xa}%
+  \anchor{south east}{\northeast\pgf@xa=\pgf@x\southwest\pgf@x=\pgf@xa}%
+  \anchor{pane center}{\li@sh@mid\pgf@x=\pgf@xa\li@sh@panemid}%
+  \anchor{pane north}{\li@sh@mid\pgf@x=\pgf@xa\pgf@y=\liph}%
+  \anchor{pane south}{\li@sh@mid\pgf@x=\pgf@xa\pgf@y=\lipl}%
+  \anchor{pane east}{\northeast\li@sh@panemid}%
+  \anchor{pane west}{\southwest\li@sh@panemid}%
+  \anchor{lower band}{\li@sh@mid\pgf@x=\pgf@xa\pgf@y=\libl}%
+  \anchor{upper band}{\li@sh@mid\pgf@x=\pgf@xa\pgf@y=\libh}%
+  \anchor{fringe south}{\li@sh@mid\pgf@x=\pgf@xa\pgf@y=\lifs}%
+  \anchor{fringe north}{\li@sh@mid\pgf@x=\pgf@xa\pgf@y=\lifn}%
+  \anchor{cell 1}{\li@sh@cell\licA}\anchor{cell 2}{\li@sh@cell\licB}%
+  \anchor{cell 3}{\li@sh@cell\licC}\anchor{cell 4}{\li@sh@cell\licD}%
+  \anchor{cell 5}{\li@sh@cell\licE}\anchor{cell 6}{\li@sh@cell\licF}%
+  \anchor{cell 7}{\li@sh@cell\licG}\anchor{cell 8}{\li@sh@cell\licH}%
+}
+%% a figure cell: x given, y the middle row of the pane
+\def\li@sh@cell#1{\pgf@x=#1\relax\li@sh@panemid}
+%% the middle row of the pane in \pgf@y
+\def\li@sh@panemid{\pgf@y=\lipl\relax\advance\pgf@y by\liph\relax\pgf@y=.5\pgf@y}
+%% the middle of the cloth in (\pgf@xa, \pgf@ya)
+\def\li@sh@mid{%
+  \southwest\pgf@xa=\pgf@x\pgf@ya=\pgf@y
+  \northeast\advance\pgf@xa by\pgf@x\advance\pgf@ya by\pgf@y
+  \pgf@xa=.5\pgf@xa\pgf@ya=.5\pgf@ya}
+
+%% the cells by roman numeral, as the shape needs them
+\def\li@sa@ci{\csname li@sa@c1\endcsname}\def\li@sa@cii{\csname li@sa@c2\endcsname}
+\def\li@sa@ciii{\csname li@sa@c3\endcsname}\def\li@sa@civ{\csname li@sa@c4\endcsname}
+\def\li@sa@cv{\csname li@sa@c5\endcsname}\def\li@sa@cvi{\csname li@sa@c6\endcsname}
+\def\li@sa@cvii{\csname li@sa@c7\endcsname}\def\li@sa@cviii{\csname li@sa@c8\endcsname}
+
+%% stitch cs: the centre of a stitch of the last brocade drawn, by column
+%% and row counted from 0 at its lower left corner:
+%% (stitch cs:col=10, row=4). Rows and columns may be fractional.
+%% The point is found from the anchors of the cloth's node (name=<node>,
+%% the last brocade drawn by default), so it follows any shift, scaling
+%% or rotation of the cloth and works across pictures with remember
+%% picture: origin + (col + 1/2)/cols (south east - south west)
+%%        + (row + 1/2)/rows (north west - south west).
+\pgfqkeys{/li brocade/stitch cs}{col/.store in=\li@cs@col, row/.store in=\li@cs@row,
+  column/.store in=\li@cs@col, name/.store in=\li@cs@name}
+\def\li@pinziword{pinzi}
+\tikzdeclarecoordinatesystem{stitch}{%
+  \pgfqkeys{/li brocade/stitch cs}{col=0, row=0, name=\li@last@name, #1}%
+  \ifcsname li@node@\li@cs@name @cols\endcsname\else
+    \PackageError{librocade}{No brocade named `\li@cs@name'}%
+      {stitch cs: name= gives the name of the node of a cloth.}%
+  \fi
+  \def\li@cs@off{0}%
+  \expandafter\ifx\csname li@node@\li@cs@name @lattice\endcsname\li@pinziword
+    \pgfmathsetmacro\li@cs@off{0.5*mod(abs(floor(\li@cs@row+0.001)),2)}%
+  \fi
+  \pgfmathsetmacro\li@cs@u{(\li@cs@col+0.5+\li@cs@off)/\csname li@node@\li@cs@name @cols\endcsname}%
+  % a cloth seen from the back: the same stitch, mirrored
+  \expandafter\ifx\csname li@node@\li@cs@name @side\endcsname\li@backword
+    \pgfmathsetmacro\li@cs@u{1-\li@cs@u}%
+  \fi
+  \pgfmathsetmacro\li@cs@v{(\li@cs@row+0.5)/\csname li@node@\li@cs@name @rows\endcsname}%
+  \pgfextract@process\li@cs@sw{\pgfpointanchor{\li@cs@name}{south west}}%
+  \pgfextract@process\li@cs@se{\pgfpointanchor{\li@cs@name}{south east}}%
+  \pgfextract@process\li@cs@nw{\pgfpointanchor{\li@cs@name}{north west}}%
+  \pgfpointadd{\li@cs@sw}{\pgfpointadd
+    {\pgfpointscale{\li@cs@u}{\pgfpointdiff{\li@cs@sw}{\li@cs@se}}}%
+    {\pgfpointscale{\li@cs@v}{\pgfpointdiff{\li@cs@sw}{\li@cs@nw}}}}}
+\def\li@last@name{brocade}
+
+%% \begin{brocade}[<options>] <TikZ code> \end{brocade}: a panel in a
+%% tikzpicture of its own, followed by any TikZ code, which may use the
+%% anchors of the node brocade (or the name given) and stitch cs.
+%% Inside a tikzpicture the environment opens no picture of its own: the
+%% cloth is drawn with its lower left corner at the origin of the current
+%% coordinate system, under its transformation.
+\newif\ifli@envinpicture
+\newenvironment{brocade}[1][]{%
+  \begingroup
+    \edef\li@savedrnd{\pgfmath@rnd@z}%
+    \pgfqkeys{/li brocade}{every panel, #1}%
+    \li@prepare
+    \li@haspanetrue
+    \li@fitscale
+    \ifpgfpicture
+      \li@envinpicturetrue
+      \def\li@tmp{\begin{scope}}\expandafter\li@tmp\expandafter[\li@tikzoptions]
+    \else
+      \li@envinpicturefalse
+      \expandafter\li@begintikz\expandafter[\li@tikzoptions]
+    \fi
+      \li@fitted{\li@panel@draw}%
+      \li@clothnode
+}{%
+    \ifli@envinpicture \end{scope}\else \end{tikzpicture}\fi
+  \li@endgroupkeeprandom}
+
+%% Pics: li panel, li figure, li band and li swatch, drawn in the picture
+%% in hand with its transformation (shift, scale, rotation). The options
+%% of the brocade are given with the TikZ key li={...}; the node of the
+%% cloth is called -<name> (with the name of the pic before it).
+\def\li@picoptions{}
+\tikzset{
+  li/.code = {\expandafter\def\expandafter\li@picoptions\expandafter{\li@picoptions,#1}},
+  pics/li panel/.style = {code = {\li@pic{every panel, #1}{\li@prepare\li@haspanetrue}{}{\li@panel@draw}}},
+  pics/li figure/.style = {code = {\li@pic{every figure}{\li@setcentreground\li@setstitch
+    \li@figurecolours\li@figuretile@size}{}{\li@figuretile@draw{#1}}}},
+  pics/li band/.style = {code = {\li@pic{every band}{\li@prepare\def\li@xs{0}%
+    \li@bandstrip@size}{}{\li@bandstrip@draw{#1}}}},
+  pics/li swatch/.style = {code = {\li@pic{every swatch}{\li@setcentreground\li@setstitch
+    \li@shaderswatch@size}{}{\li@shaderswatch@draw{#1}}}},
+}
+%% \li@pic{<options>}{<prepare>}{<unused>}{<draw>}: the cloth centred on
+%% the origin of the pic
+\newcommand\li@pic[4]{%
+  \begingroup
+    \edef\li@savedrnd{\pgfmath@rnd@z}%
+    \def\li@tikzoptions{}%
+    \pgfqkeys{/li brocade}{#1}%
+    \def\li@tmp{\pgfqkeys{/li brocade}}\expandafter\li@tmp\expandafter{\li@picoptions}%
+    #2%
+    \def\li@s{1}\gdef\li@fringelo{0}\gdef\li@fringehi{0}%
+    \pgfmathsetmacro\li@picx{-0.5*\li@width*\li@aspect}%
+    \pgfmathsetmacro\li@picy{-0.5*(\li@bottom+\li@top)}%
+    \begin{scope}[shift={(\li@picx cm,\li@picy cm)}]
+      #4%
+      \edef\li@nodename{-\li@name}%
+      \li@clothnode
+    \end{scope}
+  \li@endgroupkeeprandom}
+
+%% \librocade[<options>]: a whole panel.
+\newcommand\librocade[1][]{%
+  \begingroup
+    \edef\li@savedrnd{\pgfmath@rnd@z}%
+    \pgfqkeys{/li brocade}{every panel, #1}%
+    \li@prepare
+    \li@haspanetrue
+    \li@panel
+  \li@endgroupkeeprandom}
+
+\newcommand\li@fringes{%
+  \ifnum\li@fringe>0
+    \li@stream[\li@seed@fringe]{1}\li@drawfringe{\li@bottom}{-1}\fi
+  \ifnum\li@fringe>1
+    \li@stream[\li@seed@fringe]{\ifli@tb 1\else 2\fi}\li@drawfringe{\li@top}{+1}\fi}
+\newcommand\li@panel{\li@picture{\li@panel@draw}}
+\newcommand\li@panel@draw{%
+  \ifli@loom\else\ifx\li@side\li@backword
+    \PackageWarning{librocade}{side=back needs woven rendering (LuaLaTeX,
+      loom=true); the face is drawn}%
+  \fi\fi
+  \begin{scope}[x=1cm, y=1cm, xscale=\li@aspect, line cap=butt, line join=miter]
+    \gdef\li@ncells{0}%
+    % a sewn cloth: the strips meet at the edges of the pane
+    \def\li@loom@extra{}\gdef\li@shpanes{}%
+    \ifli@sewn
+      \li@rgbof{LiPal0}\li@seamrgb
+      \edef\li@loom@extra{panes = {\li@yPaneLow, \li@yPaneHigh}, seam = {\li@seamrgb},}%
+      \xdef\li@shpanes{panes = {\li@yPaneLow, \li@yPaneHigh},}%
+    \fi
+    % Fringes hang outside the panel; their roots are covered by the ground.
+    % Woven warp fringes are drawn by the loom, in the colours of the ends.
+    \ifli@loom \ifnum\li@fringemode=0 \else \li@fringes \fi
+    \else \li@fringes \fi
+    \begin{scope}
+      % top-bottom symmetry on the loom: symmetric binding points, and the
+      % rows folded where every stitch is reflected (the whole panel with
+      % top-bottom=literal; the pane of medallions or of a field)
+      \def\li@loom@sym{}%
+      \ifli@tb
+        \ifnum\li@tbmode=1
+          \edef\li@loom@sym{tb = true, fold = {\li@bottom, \li@top}}%
+        \else\ifnum\li@centre>0
+          \edef\li@loom@sym{tb = true, fold = {\li@yPaneLow, \li@yPaneHigh}}%
+        \else
+          \def\li@loom@sym{tb = true}%
+        \fi\fi
+      \fi
+      \ifli@loom
+        \li@stream[\li@seed@weave]{10}%
+        \pgfmathtruncatemacro\li@loom@seed{random(1,999999)}%
+        \li@loom@begin{0}{\li@bottom}{\li@width}{\li@top}%
+        \ifnum\li@fringemode=0 \li@fringes \fi
+      \else\ifli@paneseeds\ifli@loomavailable
+        \li@shadow@begin{0}{\li@bottom}{\li@width}{\li@top}%
+      \fi\fi\fi
+      \fill[LiGround] (0,\li@bottom) rectangle (\li@width,\li@top);
+      \fill[LiCentre] (0,\li@yPaneLow) rectangle (\li@width,\li@yPaneHigh);
+      \clip (0,\li@bottom) rectangle (\li@width,\li@top);
+      \ifnum\li@borderstyle<3
+        \begin{scope}
+          \li@stream[\li@seed@border]{3}\li@border{\li@yBorderLow}
+        \end{scope}
+        \begin{scope}
+          \ifli@tb
+            \li@stream[\li@seed@border]{3}%
+            \li@reflectabout{\li@yBorderHigh+2*\li@stc}{\li@border{\li@yBorderHigh}}%
+          \else
+            \li@stream[\li@seed@border]{4}\li@border{\li@yBorderHigh}%
+          \fi
+        \end{scope}
+      \else
+        \ifx\li@message\@empty\else
+          \PackageWarning{librocade}{With border=none the message is not woven}%
+        \fi
+      \fi
+      \ifli@dividers
+        \begin{scope}
+          \li@stream[\li@seed@divider]{5}\li@dividers
+        \end{scope}
+      \fi
+      \ifx\li@lowerband\li@noneword\else
+        \begin{scope}
+          \li@stream[\li@seed@lowerband]{7}\li@band{\li@lowerband}{\li@yBandLow}
+        \end{scope}
+      \fi
+      \ifx\li@upperband\li@noneword\else
+        \begin{scope}
+          \ifli@tb
+            \li@stream[\li@seed@lowerband]{7}\li@bandreflecttrue
+            \li@band{\li@lowerband}{\li@yBandHigh}%
+          \else
+            \li@stream[\li@seed@upperband]{8}\li@band{\li@upperband}{\li@yBandHigh}%
+          \fi
+        \end{scope}
+      \fi
+      \ifnum\li@chainrows>0
+        \begin{scope}
+          \li@stream[\li@seed@chain]{11}\li@chainrow{\li@yChainLowInner}
+        \end{scope}
+        \begin{scope}
+          \ifli@tb
+            \li@stream[\li@seed@chain]{11}%
+            \li@reflectabout{\li@yChainHighInner}{\li@chainrow{\li@yChainHighInner}}%
+          \else
+            \li@stream[\li@seed@chain]{12}\li@chainrow{\li@yChainHighInner}%
+          \fi
+        \end{scope}
+      \fi
+      \ifnum\li@chainrows>1
+        \begin{scope}
+          \li@stream[\li@seed@chain]{13}\li@chainrow{\li@yChainLowOuter}
+        \end{scope}
+        \begin{scope}
+          \ifli@tb
+            \li@stream[\li@seed@chain]{13}%
+            \li@reflectabout{\li@yChainHighOuter}{\li@chainrow{\li@yChainHighOuter}}%
+          \else
+            \li@stream[\li@seed@chain]{14}\li@chainrow{\li@yChainHighOuter}%
+          \fi
+        \end{scope}
+      \fi
+      \ifnum\li@panerows>11
+        \li@paneofpanel
+      \fi
+      \ifnum\li@selvedge=1
+        \begin{scope}
+          \li@stream[\li@seed@border]{16}\li@selvedgestripes
+        \end{scope}
+      \fi
+      \ifli@loom
+        \li@loom@end
+      \else
+        \ifli@shadow \li@shadow@end \fi
+        \ifli@threads
+          \begin{scope} \li@stream[\li@seed@weave]{10}\li@weave \end{scope}
+        \fi
+      \fi
+    \end{scope}
+  \end{scope}}
+
+%% \li@paneofpanel: the central pane. In smooth rendering, a pane that
+%% top-bottom symmetry reflects (every pane with top-bottom=literal; a
+%% pane of medallions with top-bottom=structural) is drawn twice, its lower
+%% half and its reflection; on the loom the rows are folded instead, and a
+%% field folds itself.
+\newcommand\li@paneofpanel{%
+  \def\li@tmp{0}%
+  \ifli@tb\ifli@loom\else\ifnum\li@centre<2
+    \ifnum\li@tbmode=1 \def\li@tmp{1}\fi
+    \ifnum\li@centre=1 \def\li@tmp{1}\fi
+  \fi\fi\fi
+  \if1\li@tmp
+    \begin{scope}
+      \clip (0,\li@yPaneLow) rectangle (\li@width,\li@yCentre);
+      \li@stream[\li@seed@pane]{9}\li@panecontent
+    \end{scope}
+    \begin{scope}
+      \clip (0,\li@yCentre) rectangle (\li@width,\li@yPaneHigh);
+      \li@stream[\li@seed@pane]{9}\li@reflectabout{\li@yCentre}{\li@panecontent}%
+    \end{scope}
+  \else
+    \begin{scope}
+      \li@stream[\li@seed@pane]{9}\li@panecontent
+    \end{scope}
+  \fi}
+\newcommand\li@panecontent{%
+  \ifcase\li@centre\relax \li@figurepane \or \li@medallionpane
+  \or \li@fieldpane \fi}
+
+%% \lifigure[<options>]{<figure>}: one figure on a square tile of the pane
+%% ground, tile size wide (3 cm by default), on the same stitch grid.
+%% The seed (or pane seed) chooses its colours.
+\newcommand\lifigure[2][]{%
+  \begingroup
+    \edef\li@savedrnd{\pgfmath@rnd@z}%
+    \pgfqkeys{/li brocade}{every figure, #1}%
+    \li@setcentreground
+    \li@setstitch
+    \li@figurecolours
+    \ifcsname li@fig@#2\endcsname
+      \li@figuretile{#2}%
+    \else
+      \PackageError{librocade}{Unknown figure `#2'}%
+        {Declare it first with \string\DeclareLiFigure.}%
+    \fi
+  \li@endgroupkeeprandom}
+
+\newcommand\li@figuretile@size{%
+  \pgfmathtruncatemacro\li@tilerows{max(18,round(\li@tilesize/\li@stc))}%
+  \pgfmathsetmacro\li@width{\li@tilerows*\li@stc}%
+  \def\li@bottom{0}\let\li@top\li@width
+  \pgfmathsetmacro\li@tilemid{(floor(\li@tilerows/2)+0.5)*\li@stc}%
+  \def\li@fringe{0}\gdef\li@ncells{0}}
+\newcommand\li@figuretile[1]{\li@figuretile@size\li@picture{\li@figuretile@draw{#1}}}
+\newcommand\li@figuretile@draw[1]{%
+  \begin{scope}[x=1cm, y=1cm, xscale=\li@aspect, line cap=butt, line join=miter]
+    \def\LiSlope{1}%
+    \pgfmathsetmacro\unit{max(1,round(\li@figurescale*(\li@tilerows-4)/15.4))*\li@stc}%
+    \pgfmathsetmacro\li@su{\li@stc/\unit}%
+    \li@stream[\li@seed@pane]{9}%
+    \pgfmathtruncatemacro\offset{random(0,9)}%
+    \pgfmathtruncatemacro\li@loom@seed{random(1,999999)}%
+    \LiPickFigureColour\fA{\offset}%
+    \LiPickFigureColour\fB{\offset+1}%
+    \edef\li@fCindex{\offset+2}%
+    \li@woven{0}{0}{\li@width}{\li@width}{%
+      \fill[LiCentre] (0,0) rectangle (\li@width,\li@width);
+      \edef\li@loom@centre{\li@tilemid,\li@tilemid}%
+      \li@figshadecontext{\li@tilemid}{\li@tilemid}{\unit}{1}%
+      \begin{scope}[shift={(\li@tilemid,\li@tilemid)}, x=\unit cm, y=\unit cm]
+        \csname li@fig@#1\endcsname
+      \end{scope}}%
+    \ifli@loom\else\ifli@threads
+      \begin{scope}
+        \clip (0,0) rectangle (\li@width,\li@width);
+        \li@stream[\li@seed@weave]{10}\li@weave
+      \end{scope}
+    \fi\fi
+  \end{scope}}
+
+%% \liband[<options>]{<band>}: one side band (or random) as a strip of the
+%% panel width and 17 stitch rows, on the ground colour.
+\newcommand\liband[2][]{%
+  \begingroup
+    \edef\li@savedrnd{\pgfmath@rnd@z}%
+    \pgfqkeys{/li brocade}{every band, #1}%
+    \li@prepare
+    \def\li@xs{0}%
+    \edef\li@tmpname{#2}%
+    \ifx\li@tmpname\li@randomword \li@bandstrip{#2}%
+    \else\ifcsname li@band@#2\endcsname \li@bandstrip{#2}%
+    \else
+      \PackageError{librocade}{Unknown band `#2'}%
+        {Declare it first with \string\DeclareLiBand.}%
+    \fi\fi
+  \li@endgroupkeeprandom}
+
+\newcommand\li@bandstrip@size{%
+  \def\li@bottom{0}%
+  \pgfmathsetmacro\li@top{17*\li@stc}%
+  \def\li@fringe{0}\gdef\li@ncells{0}}
+\newcommand\li@bandstrip[1]{\li@bandstrip@size\li@picture{\li@bandstrip@draw{#1}}}
+\newcommand\li@bandstrip@draw[1]{%
+  \begin{scope}[x=1cm, y=1cm, xscale=\li@aspect, line cap=butt, line join=miter]
+    \pgfmathsetmacro\li@bandmid{8.5*\li@stc}%
+    \li@stream[\li@seed@weave]{10}%
+    \pgfmathtruncatemacro\li@loom@seed{random(1,999999)}%
+    \li@woven{0}{0}{\li@width}{\li@top}{%
+      \fill[LiGround] (0,0) rectangle (\li@width,\li@top);
+      \clip (0,0) rectangle (\li@width,\li@top);
+      \li@stream[\li@seed@lowerband]{7}\li@band{#1}{\li@bandmid}}%
+    \ifli@loom\else\ifli@threads
+      \begin{scope}
+        \clip (0,0) rectangle (\li@width,\li@top);
+        \li@stream[\li@seed@weave]{10}\li@weave
+      \end{scope}
+    \fi\fi
+  \end{scope}}
+
+%% \lishader[<options>]{<shader>}: a swatch woven by a stitch shader alone,
+%% tile size square (or swatch width by swatch height), with the origin
+%% at its centre, in the thread colours of the palette on its ground
+%% (LuaLaTeX).
+\newcommand\lishader[2][]{%
+  \begingroup
+    \edef\li@savedrnd{\pgfmath@rnd@z}%
+    \pgfqkeys{/li brocade}{every swatch, #1}%
+    \li@setcentreground
+    \li@setstitch
+    \ifli@loomavailable
+      \li@shaderswatch{#2}%
+    \else
+      \PackageWarning{librocade}{\string\lishader\space needs LuaLaTeX}%
+    \fi
+  \li@endgroupkeeprandom}
+\newcommand\li@shaderswatch@size{%
+  \ifx\li@swatchwidth\@empty \let\li@sww\li@tilesize \else \let\li@sww\li@swatchwidth \fi
+  \ifx\li@swatchheight\@empty \let\li@swh\li@sww \else \let\li@swh\li@swatchheight \fi
+  \pgfmathtruncatemacro\li@swc{max(8,round(\li@sww/(\li@stc*\li@aspect)))}%
+  \pgfmathtruncatemacro\li@swr{max(8,round(\li@swh/\li@stc))}%
+  \pgfmathsetmacro\li@width{\li@swc*\li@stc}%
+  \pgfmathsetmacro\li@top{\li@swr*\li@stc}%
+  \def\li@bottom{0}%
+  \def\li@fringe{0}\gdef\li@ncells{0}}
+\newcommand\li@shaderswatch[1]{\li@shaderswatch@size\li@picture{\li@shaderswatch@draw{#1}}}
+\newcommand\li@shaderswatch@draw[1]{%
+  \begin{scope}[x=1cm, y=1cm, xscale=\li@aspect]
+    \pgfmathsetmacro\li@shox{(floor(\li@swc/2)+0.5)*\li@stc}%
+    \pgfmathsetmacro\li@shoy{(floor(\li@swr/2)+0.5)*\li@stc}%
+    \pgfmathtruncatemacro\li@swu{max(1,round((min(\li@swc,\li@swr)-4)/15.4))}%
+    \li@stream[\li@seed@pane]{9}%
+    \pgfmathtruncatemacro\li@loom@seed{random(1,999999)}%
+    \li@palnamesfrom{\li@swatchoffset}%
+    \li@woven{0}{0}{\li@width}{\li@top}{%
+      \fill[LiGround] (0,0) rectangle (\li@width,\li@top);
+      \li@shade{#1}{0}{0}{\li@width}{\li@top}{\li@shox}{\li@shoy}%
+        {\li@palnames}{u = \li@swu, \li@shparams}}%
+  \end{scope}}
+
+%% \lipalette[<options>]{<palette>}: the ground and thread colours of a
+%% palette as a row of swatches, at the height of a capital letter.
+\newcommand\lipalette[2][]{%
+  \begingroup
+    \pgfqkeys{/li brocade}{palette=#2,#1}%
+    \li@resolvecolours
+    \li@output{%
+      \begin{tikzpicture}[x=1ex, y=1ex, baseline=0pt]
+        \fill[LiGround] (0,0) rectangle (2.4,1.6);
+        \pgfmathtruncatemacro\li@lastcolour{\li@ncolours-1}%
+        \foreach \c in {0,...,\li@lastcolour}
+          {\fill[LiPal\c] ({2.75+1.95*\c},0) rectangle ++(1.6,1.6);}
+      \end{tikzpicture}}%
+  \endgroup}
+
+%% Declarations and the names used by earlier versions
+\let\LiDefinePalette\DeclareLiPalette
+\let\LiDefineFigure\DeclareLiFigure
+\let\LiBrocade\librocade
+
+%% ---------------------------------------------------------------------
+%% 12. Component catalogue
+%% ---------------------------------------------------------------------
+%% \licatalogue[<options>] draws two labelled pictures: (1) palettes,
+%% side bands, borders, fringes and separators; (2) every figure, the
+%% medallion pane and the fine detail. Each label is the option value that
+%% selects the component. Palettes, figures and bands declared with
+%% \DeclareLiPalette, \DeclareLiFigure and \DeclareLiBand appear
+%% automatically. The catalogue is always 12 cm wide.
+\tikzset{
+  li cat title/.style   = {anchor=base west, inner sep=0pt,
+                           font=\sffamily\large\bfseries, text=black!85},
+  li cat heading/.style = {anchor=base west, inner sep=0pt,
+                           font=\sffamily\small\bfseries, text=black!85},
+  li cat option/.style  = {anchor=base east, inner sep=0pt,
+                           font=\ttfamily\scriptsize, text=black!55},
+  li cat label/.style   = {anchor=base west, inner sep=0pt,
+                           font=\ttfamily\scriptsize, text=black!75},
+}
+
+%% \li@cathead{<y>}{<heading>}{<option syntax>}
+\newcommand\li@cathead[3]{%
+  \node[li cat heading] at (0,#1) {#2};
+  \node[li cat option] at (\li@width,#1) {#3};
+  \draw[black!20, line width=0.4pt] (0,{#1-0.15}) -- (\li@width,{#1-0.15});}
+
+\newcommand\li@catalogueA[1]{%
+  \begin{tikzpicture}[x=1cm, y=1cm, line cap=butt, line join=miter]
+    \pgfqkeys{/li brocade}{#1}%
+    \def\li@panelwidth{12}\def\li@panelheight{8}\def\li@aspect{1}%
+    \li@setcentreground
+    \li@setstitch
+    \li@layout
+    \def\li@xs{0}%
+    \li@figurecolours
+    \node[li cat title] at (0,0) {\li@t{catA}};
+    \node[li cat label, font=\sffamily\scriptsize, text=black!60] at (0,-0.5)
+      {\li@t{catAnote}};
+    % --- palettes (loaded one at a time; each loop pass is a group) ---
+    \li@cathead{-1.4}{\li@t{palettes}}{palette=<name>}%
+    \foreach \catName [count=\catIndex from 0] in \li@palettelist {
+      \csname li@palette@\catName\endcsname
+      \pgfmathsetmacro\xCat{6*mod(\catIndex,2)}%
+      \pgfmathsetmacro\yCat{-2.05-0.95*floor(\catIndex/2)}%
+      \node[li cat label] at (\xCat,\yCat) {\catName};
+      \fill[LiGround] (\xCat,\yCat-0.62) rectangle ++(1.0,0.45);
+      \pgfmathtruncatemacro\lastColour{\li@ncolours-1}%
+      \foreach \c in {0,...,\lastColour}
+        {\fill[LiPal\c] ({\xCat+1.15+0.55*\c},\yCat-0.62) rectangle ++(0.45,0.45);}
+    }
+    % --- side bands ---
+    \pgfmathsetmacro\yCursor{-2.05-0.95*ceil(\li@npalettes/2)-0.35}%
+    \li@cathead{\yCursor}{\li@t{bands}}{lower-band=<name>, upper-band=<name>, code-text=\{<text>\}}%
+    \li@stream{7}%
+    \li@codebits{\li@codetext}%
+    \foreach \catName [count=\catIndex from 0] in \li@bandlist {
+      \pgfmathsetmacro\yLabel{\yCursor-0.65-1.45*\catIndex}%
+      % a region of 17 stitch rows with the band's centre on the middle one
+      \pgfmathsetmacro\yMid{\yLabel-0.68}%
+      \node[li cat label] at (0,\yLabel)
+        {\catName\space(\li@banddescription{\catName})};
+      \pgfmathsetmacro\yLo{\yMid-8.5*\li@stc}\pgfmathsetmacro\yHi{\yMid+8.5*\li@stc}%
+      \li@woven{0}{\yLo}{\li@width}{\yHi}{%
+        \clip (0,\yLo) rectangle (\li@width,\yHi);
+        \fill[LiGround] (0,\yLo) rectangle (\li@width,\yHi);
+        \li@band{\catName}{\yMid}}%
+    }
+    % --- borders and selvedge ---
+    \pgfmathsetmacro\yCursor{\yCursor-0.65-1.45*(\li@nbands-1)-1.75}%
+    \li@cathead{\yCursor}{\li@t{borders}}{border=dotted|dashed|braid|none, message=\{<text>\}}%
+    \foreach \catStyle/\catMessage/\catText [count=\catIndex from 0] in
+        {0//{border=dotted}, 1//{border=dashed}, 2//{border=braid},
+         0/{UESTC 3018}/{border=dotted, message=\{UESTC 3018\}}} {
+      \pgfmathsetmacro\yLabel{\yCursor-0.65-0.85*\catIndex}%
+      \pgfmathsetmacro\yBase{\yLabel-0.48}%
+      \node[li cat label] at (0,\yLabel) {\catText};
+      \edef\li@borderstyle{\catStyle}%
+      \edef\li@message{\catMessage}%
+      \ifx\li@message\@empty\else \li@messagebits{\li@message}\fi
+      \pgfmathsetmacro\yLo{\yBase-2*\li@stc}\pgfmathsetmacro\yHi{\yBase+7*\li@stc}%
+      \li@woven{0}{\yLo}{\li@width}{\yHi}{%
+        \fill[LiGround] (0,\yLo) rectangle (\li@width,\yHi);
+        \li@stream{3}\li@border{\yBase}}%
+    }
+    \pgfmathsetmacro\yLabel{\yCursor-0.65-0.85*4}%
+    \node[li cat label] at (0,\yLabel)
+      {\li@t{selvedge}};
+    \pgfmathsetmacro\yLo{\yLabel-0.68}\pgfmathsetmacro\yHi{\yLo+10*\li@stc}%
+    \begingroup
+      \def\li@borderstyle{0}%
+      \let\li@bottom\yLo \let\li@top\yHi
+      \pgfmathsetmacro\li@yDividerLow{\yLo+2.5*\li@stc}%
+      \pgfmathsetmacro\li@yDividerHigh{\yLo+6.5*\li@stc}%
+      \li@woven{0}{\yLo}{\li@width}{\yHi}{%
+        \fill[LiGround] (0,\yLo) rectangle (\li@width,\yHi);
+        \li@stream{5}\li@dividers
+        \li@stream{16}\li@selvedgestripes}%
+    \endgroup
+    % --- fringes ---
+    \pgfmathsetmacro\yCursor{\yLo-0.55}%
+    \li@cathead{\yCursor}{\li@t{fringes}}{fringe=none|bottom|both, fringe-coding, fringe-mode}%
+    \foreach \catCoding/\catMode/\catText [count=\catIndex from 0] in
+        {0/0/{fringe-coding=random}, 1/0/{fringe-coding=pam4, message=\{UESTC 3018\}},
+         0/1/{fringe-mode=knotted}} {
+      \pgfmathsetmacro\yLabel{\yCursor-0.65-1.45*\catIndex}%
+      \pgfmathsetmacro\yEdge{\yLabel-0.4}%
+      \pgfmathsetmacro\yTop{\yEdge+0.22}%
+      \node[li cat label] at (0,\yLabel) {\catText};
+      \edef\li@fringecoding{\catCoding}%
+      \edef\li@fringemode{\catMode}%
+      \def\li@message{UESTC 3018}\li@messagebits{\li@message}%
+      \pgfmathtruncatemacro\li@loom@seed{7+\catIndex}%
+      \ifnum\catMode=0
+        \li@woven{0}{\yEdge}{\li@width}{\yTop}{%
+          \fill[LiGround] (0,\yEdge) rectangle (\li@width,\yTop);
+          \li@stream{1}\li@drawfringe{\yEdge}{-1}}%
+      \else
+        % knotted tassels hang outside the cloth: drawn before it
+        \li@stream{1}\li@drawfringe{\yEdge}{-1}%
+        \li@woven{0}{\yEdge}{\li@width}{\yTop}{%
+          \fill[LiGround] (0,\yEdge) rectangle (\li@width,\yTop);}%
+      \fi
+    }
+    % --- separators ---
+    \pgfmathsetmacro\yCursor{\yCursor-5.3}%
+    \li@cathead{\yCursor}{\li@t{separators}}{separator=<name>}%
+    \def\LiSlope{1}%
+    \li@stream{9}%
+    \LiPickFigureColour\sepColour{3}%
+    \LiPickFigureColour\sepColourB{4}%
+    \LiPickFigureColour\sepColourC{5}%
+    \foreach \catName [count=\catIndex from 0] in {diamonds, arrows, none, stripes} {
+      \pgfmathsetmacro\xCell{3.05*\catIndex}%
+      \pgfmathsetmacro\yLabel{\yCursor-0.65}%
+      \node[li cat label] at (\xCell,\yLabel) {\catName};
+      \pgfmathsetmacro\li@yCentre{\yLabel-0.72}%
+      \def\li@sepreach{0.48}%
+      \edef\li@separatorstyle{\catIndex}%
+      \pgfmathsetmacro\xHi{\xCell+2.9}%
+      \pgfmathsetmacro\yLo{\yLabel-1.27}\pgfmathsetmacro\yHi{\yLabel-0.17}%
+      \let\li@yPaneLow\yLo \let\li@yPaneHigh\yHi
+      \li@woven{\xCell}{\yLo}{\xHi}{\yHi}{%
+        \fill[LiCentre] (\xCell,\yLo) rectangle (\xHi,\yHi);
+        \li@separator{\xCell+1.45}}%
+    }
+  \end{tikzpicture}}
+
+\newcommand\li@catalogueB[1]{%
+  \begin{tikzpicture}[x=1cm, y=1cm, line cap=butt, line join=miter]
+    \pgfqkeys{/li brocade}{#1}%
+    \def\li@panelwidth{12}\def\li@panelheight{8}\def\li@aspect{1}%
+    \li@setcentreground
+    \li@setstitch
+    \li@layout
+    \def\li@xs{0}%
+    \li@figurecolours
+    \node[li cat title] at (0,0) {\li@t{catB}};
+    \node[li cat label, font=\sffamily\scriptsize, text=black!60] at (0,-0.5)
+      {\li@t{catBnote}};
+    % --- figures ---
+    \li@cathead{-1.4}{\li@t{figures}}{figure-sequence=\{<names>\}, figure-pool=\{<names>\}}%
+    \def\LiSlope{1}%
+    \li@stream{9}%
+    \pgfmathsetmacro\catUnit{max(1,round(0.12/\li@stc))*\li@stc}%
+    \pgfmathsetmacro\li@su{\li@stc/\catUnit}%
+    \foreach \catName [count=\catIndex from 0] in \li@figurelist {
+      \pgfmathsetmacro\xCell{2.4*mod(\catIndex,5)}%
+      \pgfmathsetmacro\yLabel{-2.05-2.75*floor(\catIndex/5)}%
+      \node[li cat label] at (\xCell,\yLabel) {\catName};
+      \LiPickFigureColour\fA{\catIndex}%
+      \LiPickFigureColour\fB{\catIndex+1}%
+      \edef\li@fCindex{\catIndex+2}%
+      \pgfmathsetmacro\xHi{\xCell+2.34}\pgfmathsetmacro\xMid{\xCell+1.17}%
+      \pgfmathsetmacro\yLo{\yLabel-2.37}\pgfmathsetmacro\yHi{\yLabel-0.17}%
+      \pgfmathsetmacro\yMid{\yLabel-1.27}%
+      \li@woven{\xCell}{\yLo}{\xHi}{\yHi}{%
+        \fill[LiCentre] (\xCell,\yLo) rectangle (\xHi,\yHi);
+        \edef\li@loom@centre{\xMid,\yMid}%
+        \li@figshadecontext{\xMid}{\yMid}{\catUnit}{1}%
+        \begin{scope}[shift={(\xMid,\yMid)}, x=\catUnit cm, y=\catUnit cm]
+          \csname li@fig@\catName\endcsname
+        \end{scope}}%
+    }
+    % --- medallions ---
+    \foreach \catName [count=\nFigures] in \li@figurelist {\xdef\li@nfigs{\nFigures}}%
+    \pgfmathsetmacro\yCursor{-2.05-2.75*ceil(\li@nfigs/5)-0.25}%
+    \li@cathead{\yCursor}{\li@t{medallions}}{centre=figures|medallions}%
+    \pgfmathsetmacro\li@yCentre{\yCursor-1.95}%
+    \pgfmathsetmacro\yLo{\li@yCentre-1.3}\pgfmathsetmacro\yHi{\li@yCentre+1.3}%
+    \li@woven{0}{\yLo}{\li@width}{\yHi}{%
+      \clip (0,\yLo) rectangle (\li@width,\yHi);
+      \fill[LiCentre] (0,\yLo) rectangle (\li@width,\yHi);
+      \li@stream{9}\li@medallionpane}%
+    % --- fine detail ---
+    \pgfmathsetmacro\yCursor{\yLo-0.75}%
+    \li@cathead{\yCursor}{\li@t{detail}}{density=sparse|medium|rich}%
+    \pgfmathsetmacro\yLabel{\yCursor-0.65}%
+    \node[li cat label] at (0,\yLabel) {chain-rows=inner|both};
+    \pgfmathsetmacro\yHi{\yLabel-0.17}\pgfmathsetmacro\yLo{\yHi-7*\li@stc}%
+    \pgfmathsetmacro\yMid{\yHi-3.5*\li@stc}%
+    \li@woven{0}{\yLo}{\li@width}{\yHi}{%
+      \clip (0,\yLo) rectangle (\li@width,\yHi);
+      \fill[LiGround] (0,\yLo) rectangle (\li@width,\yHi);
+      \li@stream{11}\li@chainrow{\yMid}}%
+    \pgfmathsetmacro\yLabel{\yLo-0.45}%
+    \node[li cat label] at (0,\yLabel)
+      {\li@t{paneedge}};
+    \pgfmathsetmacro\yHi{\yLabel-0.17}\pgfmathsetmacro\yLo{\yHi-1.3}%
+    \begingroup
+      \let\li@yPaneLow\yLo \let\li@yPaneHigh\yHi
+      \pgfmathsetmacro\li@yCentre{\yHi-0.65}%
+      \def\li@sepreach{0.30}\def\li@density{1}%
+      \li@woven{0}{\yLo}{\li@width}{\yHi}{%
+        \fill[LiCentre] (0,\yLo) rectangle (\li@width,\yHi);
+        \def\LiSlope{1}%
+        \li@stream{9}%
+        \LiPickFigureColour\sepColour{3}\LiPickFigureColour\sepColourB{4}%
+        \foreach \xCol in {2,4,6,8,10} {\li@sepcolumn{\xCol}{0}}%
+        \li@stream{15}\li@paneedgerow}%
+    \endgroup
+  \end{tikzpicture}}
+
+\newcommand\licatalogue[1][]{%
+  \begingroup
+    \pgfqkeys{/li brocade}{#1}%
+    \li@output{\li@catalogueA{}}\par
+    \li@output{\li@catalogueB{}}%
+  \endgroup}
+
+\let\LiCatalogue\licatalogue
+
+%% ---------------------------------------------------------------------
+%% 13. Libraries and package options
+%% ---------------------------------------------------------------------
+%% \uselibrocadelibrary{<list>}: loads libraries of figures, bands,
+%% shaders and styles, each from librocadelibrary<name>.code.tex, as
+%% \usetikzlibrary does. The core holds the traditional figures and bands,
+%% the palettes and the machinery; the libraries are comms, computing,
+%% nano, shaders and courses (the course presets). The package option
+%% libraries={...} chooses those loaded with the package (all of them by
+%% default; libraries=none for the core alone).
+\newcommand\uselibrocadelibrary[1]{%
+  \edef\li@liblist{\zap@space#1 \@empty}%
+  \@for\li@lib:=\li@liblist\do{%
+    \ifx\li@lib\@empty\else \expandafter\li@loadlibrary\expandafter{\li@lib}\fi}}
+\newcommand\li@loadlibrary[1]{%
+  \ifcsname li@library@#1\endcsname\else
+    \expandafter\gdef\csname li@library@#1\endcsname{}%
+    \IfFileExists{librocadelibrary#1.code.tex}{%
+      \expandafter\edef\csname li@libcat@#1\endcsname{\the\catcode`\@}%
+      \makeatletter
+      \input{librocadelibrary#1.code.tex}%
+      \catcode`\@=\csname li@libcat@#1\endcsname\relax}{%
+      \PackageError{librocade}{Unknown library `#1'}%
+        {The libraries are comms, computing, nano, shaders, courses,\MessageBreak heritage and kids.}}%
+  \fi}
+\@onlypreamble\uselibrocadelibrary
+\def\li@initlibraries{comms, computing, nano, shaders, courses, heritage,
+  kids}
+\pgfqkeys{/li brocade}{libraries/.code={\def\li@initlibraries{#1}%
+  \def\li@tmp{none}\ifx\li@initlibraries\li@tmp \def\li@initlibraries{}\fi}}
+
+\ProcessPgfPackageOptions{/li brocade}
+\expandafter\uselibrocadelibrary\expandafter{\li@initlibraries}
+
+\endinput
+%%
+%% End of file `librocade.sty'.

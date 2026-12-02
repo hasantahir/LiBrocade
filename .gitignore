@@ -1,0 +1,12 @@
+*.aux
+*.log
+*.out
+*.toc
+*.idx
+*.ilg
+*.ind
+*.nav
+*.snm
+*.fls
+*.fdb_latexmk
+.DS_Store

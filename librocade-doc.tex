@@ -1,0 +1,59 @@
+% librocade-doc.tex: concise manual for the librocade package (v3.0).
+\documentclass[11pt, twoside, a4paper]{report}
+\input{doc/librocade-doc-preamble}
+
+\author{Hasan T Abbas and Guiying (Sarah) Fu ({\cjkfont 符桂英})}
+
+\makeatletter
+\def\lidoc@getversion#1 v#2 #3\@nil{\def\lidocdate{#1}\def\lidocversion{#2}}
+\expandafter\expandafter\expandafter\lidoc@getversion
+  \csname ver@librocade.sty\endcsname\@nil
+\makeatother
+
+\begin{document}
+
+\begin{titlepage}
+\makeatletter
+\centering
+\vspace*{0cm}
+{\fontsize{24}{30}\selectfont Manual for Package \textsc{librocade}\par}
+\vspace{0.5cm}
+{\large Procedural Li brocade patterns for \LaTeX, Version \lidocversion\par}
+\vspace{0.8cm}
+{\Large \@author\par}
+\vspace{0.4cm}
+{Revision \lidocversion\ (\lidocdate)\par}
+\vspace{0.7cm}
+\librocade[seed=2026, palette=traditional, symmetry=both,
+  figure-sequence={human, frog, frog, human}, fringe=both,
+  fit-width=0.72\linewidth]
+\par\vspace{0.7cm}
+\begin{minipage}{0.82\linewidth}
+\centering\textbf{Abstract}\par\smallskip
+\lrc{} weaves patterns in the idiom of Hainan Li brocade with \TikZ{} and
+Lua\TeX. Under \LuaLaTeX{}, motifs are woven onto the staggered
+\textbf{pinzi} (\emph{品字斜格}) backstrap lattice---with warp-faced plain
+weave, bound supplementary-weft floats, path-traced relief, back-of-cloth
+carries, staggered weaver's drafts, and weavability screening---and exported
+natively to WIF~1.1, vector SVG, compressed PNG, counted TXT/CSV charts,
+and JSON. With other engines the same designs render as smooth vector
+graphics.
+\end{minipage}
+\makeatother
+\end{titlepage}
+
+\tableofcontents
+
+\input{doc/librocade-doc-start}
+\input{doc/librocade-doc-reference}
+\input{doc/librocade-doc-libraries}
+\input{doc/librocade-doc-loom}
+\input{doc/librocade-doc-math}
+\input{doc/librocade-doc-export}
+\input{doc/librocade-doc-utilities}
+\appendix
+\input{doc/librocade-doc-appendix}
+
+\printindex
+
+\end{document}

@@ -1,0 +1,44 @@
+% doc-zh/librocade-doc-start.tex：第 1 章——快速开始与概览。
+%% ====================================================================
+\chapter{快速开始与概览}\label{ch:intro}\label{ch:start}\label{ch:preliminaries}
+
+\lrc{} 以 \TikZ{} 与 \LuaLaTeX{} 绘制海南黎族传统织锦风格的纹样。在
+\LuaLaTeX{} 下，所有 \TikZ{} 路径与数学着色器均逐针织入经面平纹地组织与
+花纬浮线模型中，支持背面走线、可织性筛查、品字织谱与多格式原生导出
+（\val{.wif}、\val{.svg}、\val{.png}、\val{.txt}/\val{.csv}、\val{.json}）；
+在 \pdfLaTeX{} 与 \XeLaTeX{} 下则以平滑矢量图形绘制。
+
+\section{品字斜格与素材分类}\label{sec:modes}
+
+在海南黎族踞腰织机上，经面平纹相邻两纬的经纱交替起落，因此花纬针迹天然交错成
+\textbf{品字斜格}（\keyv{lattice}{pinzi}，3.0 版默认启用）：奇数行水平错开半针，
+居中竖直笔画自动按 $1$--$2$--$1$ 砖格排布，使椰树等纹样笔直不歪。需要方形网格或
+双面绣时可切换 \keyv{lattice}{square}。
+
+本手册以三枚徽标区分素材性质：\heritagebadge{}（参考已记录的黎族实物与照片，见附录~\ref{app:provenance}）、
+\studybadge{}（简化织机模型与导出工具，见第~\ref{sec:model-limits}~节）、
+\experimentalbadge{}（作者原创的数学、通信、计算、纳米光学与儿童主题纹样）。
+
+\section{核心示例}\label{sec:first-cloths}
+
+\modebadge{\heritagebadge\enspace\studybadge}
+
+\begin{codeexample}[wide]
+\librocade[seed=21, palette=cobalt, structure=backstrap brocade,
+  heritage composition, assembly=single, border=braid,
+  lower-band=crosses, figure-sequence={coconut, hill, coconut},
+  separator=none, fit-width=\linewidth]
+\end{codeexample}
+
+\begin{codeexample}[wide]
+\liband[seed=2, palette=cobalt, fit-width=\linewidth]{lattice}
+\smallskip
+\lidraft[draft-columns=56, draft-cell=2.0mm, draft-guides=8]
+\end{codeexample}
+
+\section{安装与引擎}\label{sec:install}\label{sec:engines}
+
+将 \file{librocade.sty}、\file{librocade.lua} 与七个 \file{librocadelibrary*.code.tex}
+文件置于文档目录或本地 \TeX{} 目录树即可使用；完整织造渲染与原生导出需要 \LuaLaTeX{}。
+
+\label{sec:aspects}\label{sec:conventions}\label{sec:tut-weaver}\label{sec:errors}

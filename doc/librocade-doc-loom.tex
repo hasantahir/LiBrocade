@@ -1,0 +1,597 @@
+% librocade-doc-loom.tex: chapter 7 of the manual.
+%% ====================================================================
+\chapter{The Weave and the Loom}\label{ch:loom}
+
+\modebadge{\studybadge}
+Chapter~\ref{ch:math} treats a design as a free colouring of the lattice
+of stitches. A cloth woven by hand is more constrained: the warp is
+continuous, a pattern yarn floats over the ground only so far before it
+must be bound down, and every pick asks the weaver for a certain number of
+yarns and sheds. The loom of the package follows these constraints
+(\keyv{loom-model}{physical}) and draws the threads and yarns themselves.
+This chapter explains the model; the keys that control it are described
+in Sections~\ref{sec:threads} to~\ref{sec:ref-wif}.
+
+\section{What the model is, and what it is not}\label{sec:model-limits}
+
+The loom of \lrc{} is a visually plausible model of a weave on a grid of
+stitches, not a mechanical or an ethnographic simulator. It follows a few
+rules of hand weaving (a continuous warp, floats bound within a length, a
+ground of plain weave, yarns carried behind the ground or broken), and it
+counts what those rules imply.
+
+\begin{remark}[Limitations]
+The model does not represent yarn diameter, tension, take-up, sett, fibre
+type, variation in spinning, dye chemistry, the mechanics of the
+backstrap loom, regional differences of construction, or the full
+distinctions among single-face jacquard weaving, double-face embroidery
+and the other Li techniques. Its structural presets
+(Section~\ref{sec:structures}) are simplifications of those techniques,
+not reconstructions of them.
+\end{remark}
+
+The weavability screening (Section~\ref{sec:loom-screening}) is an
+estimate in the same spirit.
+
+\begin{remark}[What the weavability screening is]
+It estimates float lengths, colour use, bobbin passes and repeated
+pattern sheds from the stitch grid and the binding points the model adds.
+It is a signal for reviewing a design, not a certification that a cloth
+can be woven. It does not replace the judgement of practitioners, the
+set-up of a particular loom, knowledge of yarns and tension, or review of
+a technique by those who hold it.
+\end{remark}
+
+\section{How a design is woven}\label{sec:loom-pipeline}
+
+Under \LuaLaTeX{} every cloth is woven in four steps.
+\begin{enumerate}
+  \item \emph{Capture.} While the cloth is drawn, every path that \TikZ{}
+    fills or strokes is handed to the loom instead of being drawn: its
+    outline, its colour and the width of its line. Shaders write their
+    stitches into the loom directly.
+  \item \emph{Rasterisation.} The loom snaps each path to the grid of
+    stitches: a stitch is coloured when its centre lies in a filled
+    region or within half a line width of a stroke. Figures are snapped
+    symmetrically about their centres, so a symmetric drawing gives a
+    symmetric figure.
+  \item \emph{Weaving.} The stitches of the ground become a warp-faced
+    plain weave, and the pattern stitches floats of supplementary yarn,
+    merged along the pick and bound down by the warp. Warp stripes,
+    selvedges, ikat and the fringe are woven into the warp ends.
+  \item \emph{Drawing.} The cloth is lit by the relief and drawn as one
+    PDF literal, under the transformation of the region in which it was
+    drawn.
+\end{enumerate}
+With \keyv{rendering}{smooth} only the first step is skipped: the paths
+are drawn as they are, with a texture of threads on top.
+
+%% --------------------------------------------------------------------
+
+\section{The Pinzi (\emph{品字斜格}) backstrap lattice}\label{sec:pinzi-loom}
+
+A design drawn on squared paper (\emph{方格设计稿}) is a blueprint; on a
+Hainan backstrap loom (\emph{踞腰织机}), the physical warp-faced plain weave
+alternates raised warp ends on every pick, so adjacent pattern rows interlock
+in a staggered running-bond brick lattice (\emph{品字斜格}). With
+\keyv{lattice}{pinzi} (the default under \keyv{loom-model}{physical}), odd
+stitch rows shift horizontally by half a stitch:
+\[
+  x_{\text{centre}}(c, r) = \bigl(c + \tfrac{1}{2} + \tfrac{1}{2}(r \bmod 2)\bigr) P_x.
+\]
+When a symmetric motif's centreline is aligned to an even-row brick centre
+(which is simultaneously an odd-row brick seam), a vertical 1-stitch stem
+such as a coconut palm trunk alternates $1$ brick on even rows and $2$ paired
+bricks on odd rows---forming a vertical stack of \emph{品} that stands straight
+rather than leaning. \cs{lidraft} renders this staggered geometry directly
+on ruled brick paper with blue counting guides (\key{draft-guides}), and
+\cs{liwif} shifts odd pattern picks by $\lfloor b/2\rfloor$ warp ends.
+
+\begin{codeexample}[wide]
+\begin{minipage}[t]{0.47\linewidth}\centering
+  \lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.08cm,
+    lattice=pinzi, warp-aspect=0.78, fit-height=2.8cm]{coconut}\\[4pt]
+  \lidraft[draft-from=4, draft-to=34, draft-start=4, draft-columns=30,
+    draft-cell=1.7mm, draft-guides=8]
+\end{minipage}\hfill
+\begin{minipage}[t]{0.47\linewidth}\centering
+  \lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.08cm,
+    lattice=square, fit-height=2.8cm]{coconut}\\[4pt]
+  \lidraft[draft-from=4, draft-to=34, draft-start=4, draft-columns=30,
+    draft-cell=1.7mm]
+\end{minipage}
+\end{codeexample}
+
+\section{The warp}\label{sec:warp}
+
+The warp runs from the lower fringe to the upper one, and its ends are
+numbered across the cloth, $g=0,1,\dots$, with $b$ ends to a stitch
+(\key{stitch}). The ground is a plain weave: end $g$ is raised at pick
+$q$ when
+\[
+  g+q\equiv0\pmod 2 .
+\]
+In warp-faced cloth the raised ends spread over the lowered ones, so the
+colour seen at a pick is that of the ends that are up. Three consequences
+follow, and the loom draws all three: a single coloured end among ground
+ends appears as a dotted line, two adjacent ends of one colour as a solid
+stripe, and two ends of different colours side by side as colours that
+alternate from pick to pick. The selvedges and the dotted stripes of
+\keyv{separator}{stripes} are made in this way, as coloured warp ends, so
+they run through the bands as well as the pane, showing wherever the
+ground shows. The fringe is the same warp ends leaving the cloth, so with
+\keyv{fringe-mode}{warp} its strands take the colours of the ends, mostly
+the ground.
+
+\begin{codeexample}[]
+\librocade[seed=4, stitch-size=0.12cm, width=5cm,
+  height=4.5cm, density=sparse, bands=none,
+  border=none, dividers=false, figures=2,
+  figure-pool={moon}, separator=stripes,
+  fringe=both, fit-width=\linewidth]
+\end{codeexample}
+
+In this close view the selvedge stripes at the sides and the three
+separator stripes are warp ends: each shows as a column of beads where it
+is raised, and the fringe at both ends continues them.
+
+\paragraph{Warp ikat.} The slip $\delta$ of warp ikat
+(Section~\ref{sec:math-ikat}) belongs to a warp end, not to a motif: end
+$g$ slips by $\delta(g)\in\{-1,0,1\}$, with probability
+\key{slip-probability} each way, and by the same amount in every band and
+field it crosses. Inside a shader, \fnref{slip} returns the slip of the
+end under a stitch. Warp ikat is dyed into the warp itself, so its colours
+are not floats of pattern yarn: a shader declared with the layer
+\val{warp} (as the built-in \shader{band:ikat} and \shader{field:ikat}
+are) colours the warp beads, flush with the ground, and adds nothing to
+the floats, the bobbins or the sheds of the weavability screening.
+
+\paragraph{The pane ground.} A plain weave cannot change its ground in
+the middle of the cloth. When the pane ground differs from the ground, the
+cloth is therefore made of three strips, woven separately and sewn
+together, and a seam of slanting whip stitches is drawn where they meet
+(\key{assembly}); Li skirts are made of panels of varying
+motifs~\cite{bowers}, and backstrap-woven tube skirts are commonly
+assembled from panels joined with hand stitches~\cite{moa}. Each strip has
+its own warp, so warp stripes and ikat slips do not cross the seams.
+
+\paragraph{Warp-faced proportions.} With \key{warp-aspect} $a<1$ the warp
+ends lie closer together than the picks, as in warp-faced cloth. The
+design is still counted on the square lattice of ends and picks, so a
+diagonal still steps one end across for one pick up, but each column is
+drawn $a$ times as wide as a row and the motifs become narrower.
+
+%% --------------------------------------------------------------------
+\section{Floats and binding points}\label{sec:floats}
+
+The pattern is a supplementary yarn that floats over the ground: Li
+textiles combine supplementary weft patterning with warp ikat and
+embroidery~\cite{cornell}. With \keyv{float-direction}{horizontal} each
+pattern yarn is a weft, and the stitches of one colour that are adjacent
+along a pick form one float. A float may not run free for more than $L$
+stitches (\key{max-float}), so a ground end is raised over it at its
+binding points. The binding points of a long run are placed where
+\[
+  \begin{array}{ll}
+  c+r\equiv0 \pmod{L+1} & \text{twill: diagonal lines of binding points,}\\
+  c+s\,r\equiv0 \pmod{L+1} & \text{satin, with } s=2 \text{ or } 3 \text{ coprime to } L+1,\\
+  c+r\equiv0 \pmod 2 & \text{tabby,}
+  \end{array}
+\]
+for the stitch in column $c$ and row $r$, never on the first or the last
+stitch of a run, and with an extra binding point wherever a stretch would
+otherwise exceed $L$. With \keyv{tie-pattern}{none} there are only these
+extra binding points. Every stretch of every float is therefore at most
+$L$ stitches long, whatever the pattern. A binding point is the end of its column that the plain
+weave raises at that pick (end $g$ at pick $q$ when $g+q$ is even), drawn
+on that end and one end wide.
+
+\paragraph{Arched yarns.} The relief of Section~\ref{sec:math-light}
+lights a height field of yarns rather than flat blocks. Between two pins
+(the ends of a float and its binding points) at $p_0$ and $p_1$, a float
+of height $h$ rises and falls as
+\[
+  H(u,v)=h\,\bigl(0.3+0.7\sin^{0.45}(\pi u)\bigr)\,\sin^{0.65}(\pi v),
+  \qquad u=\frac{s-p_0}{p_1-p_0},
+\]
+where $s$ is the position along the float and $v\in[0,1]$ the position
+across the yarn, so that the shadows soften where a float enters the
+cloth. Adjacent runs of ground are drawn with a small overlap, so that no
+hairline of the page shows between them in a PDF viewer.
+
+%% --------------------------------------------------------------------
+\section{Threads and yarns}\label{sec:yarns}
+
+The loom draws the cloth at the scale of its threads. The two diagrams
+show what it models: a section along one pick, and the face of the cloth
+seen from above.
+
+\begin{center}
+\begin{tikzpicture}[x=0.62cm, y=0.62cm, font=\small]
+  \draw[very thick, black!45] plot[smooth, domain=-0.6:13.6, samples=160]
+    (\x,{0.5*cos(180*\x)});
+  \draw[line width=4pt, red!70!black, line cap=round]
+    (0.4,1.05) -- (5.25,1.05) .. controls (5.75,1.05) and (5.6,-0.85) .. (6,-0.85)
+    .. controls (6.4,-0.85) and (6.25,1.05) .. (6.75,1.05) -- (11.6,1.05);
+  \foreach \i in {0,...,13}
+    \shade[ball color=black!25] (\i,0) circle (0.34);
+  \shade[ball color=blue!35] (6,0.05) circle (0.36);
+  \draw[<->] (0.4,1.75) -- (5.4,1.75) node[midway, above] {a float of $L$ stitches};
+  \draw[->] (6,-2.0) node[below] {binding point: an end over the float} -- (6,-1.25);
+  \draw[->] (12.6,-1.4) node[below] {warp ends} -- (12.95,-0.45);
+  \draw[->] (-1.2,-1.4) node[below] {ground weft} -- (-0.45,-0.35);
+\end{tikzpicture}
+
+\medskip
+\begin{tikzpicture}[x=0.39cm, y=0.39cm]
+  \foreach \g in {0,...,23} \foreach \q in {0,...,9} {
+    \pgfmathtruncatemacro\up{mod(\g+\q,2)}
+    \ifnum\up=0
+      \fill[black!55, rounded corners=1.4pt] ({\g-0.43},{\q-0.85}) rectangle ({\g+0.43},{\q+0.85});
+      \fill[black!20, rounded corners=0.8pt] ({\g-0.25},{\q-0.3}) rectangle ({\g-0.05},{\q+0.45});
+    \fi}
+  \foreach \y/\a/\b in {6/2/9, 5/3/10, 7/12/20} {
+    \fill[black!50] ({\a-0.35},{\y-0.5}) rectangle ({\b+0.25},{\y+0.3});
+    \fill[red!65!black, rounded corners=2.5pt] ({\a-0.45},{\y-0.42}) rectangle ({\b+0.45},{\y+0.42});
+    \fill[red!40, rounded corners=1.5pt] ({\a-0.3},{\y+0.05}) rectangle ({\b+0.3},{\y+0.3});
+  }
+  \fill[black!55, rounded corners=1.4pt] (5.57,5.15) rectangle (6.43,6.85);
+  \fill[black!55, rounded corners=1.4pt] (15.57,6.15) rectangle (16.43,7.85);
+  \draw[->, thick] (27,6) node[right, align=left, font=\small] {warp-faced plain weave:\\
+    each end shows where it is up} -- (23.6,6);
+  \draw[->, thick] (27,3) node[right, align=left, font=\small] {floats of pattern weft,\\
+    bound by ground ends} -- (20.8,6.6);
+\end{tikzpicture}
+\end{center}
+
+\paragraph{The ground.} In warp-faced plain weave every end shows as a
+row of beads, one where it is raised over a pick, and the beads of
+neighbouring ends alternate. Each bead is drawn as a capsule 1.75 picks
+long and 0.9 ends wide, lit on the side facing the light; the weft shows
+only in the interstices, in \key{weft-colour} (by default a shade of the
+ground).
+
+\paragraph{The floats.} A float is a length of plied yarn: a rounded
+body, darker on the side away from the light and lit on the other, with a
+highlight along it, the slanting grooves of its ply twist (\key{twist}),
+a shadow cast on the ground when the cloth is lit (\key{relief}), and the
+ground ends that rise over it at its binding points. The highlight of a
+fibre follows the model of Kajiya and Kay~\cite{kajiya}: for a fibre along
+the unit vector $\mathbf t$ lit from $\mathbf l$ and seen from above, it
+is strongest when the light is square to the fibre,
+\[
+  s(\mathbf t)=\bigl(1-(\mathbf t\cdot\mathbf l)^2\bigr)^{p/2},
+\]
+so that floats of weft and beads of warp catch the light differently when
+it comes from one side.
+
+\paragraph{The edges.} At each selvedge the weft turns round the outermost
+end, every other pick on each side, and these turns are drawn as small
+loops; the strands of the fringe are twisted, lit and frayed at their
+tips.
+
+\paragraph{Level of detail.} \key{yarn-detail} chooses how much of this
+is drawn (Section~\ref{sec:threads}). Each layer of a float (its shadow,
+its body and its lit side) is drawn as a single stroke with round ends,
+and runs of ground are drawn once for their colour and once for their
+light, which keeps the files small; below a printed stitch of 0.45\,mm
+the threads are drawn lean.
+
+%% --------------------------------------------------------------------
+\section{The draft and the pattern rods}\label{sec:draft}
+
+On a backstrap loom the sheds of a supplementary weft pattern are commonly
+stored on pattern rods behind the heddle, one rod for each distinct shed,
+so that a motif is woven by bringing the rods forward in turn and, for the
+second half of a symmetric motif, in the reverse order. \cs{lidraft} draws
+this record for the last woven cloth: its pattern stitches on squared
+paper, as a weaver's draft, with the binding points of the floats and
+the tie-downs of the back floats, and beside each pick the number of its
+rod, the rods being numbered as their sheds first appear from the bottom
+of the cloth (Section~\ref{sec:ref-screening}).
+
+A shed includes the binding points. A binding point raises a ground end
+over the float, so two picks with the same pattern stitches but binding
+points in different places need different sheds. The \band{lattice} band
+of Section~\ref{sec:tut-weaver} is symmetric about its middle row, as its
+frieze group \textsf{p2mm} says, so its pattern stitches alone would need
+seven rods for thirteen picks, read from 1 up to 7 and back down to 1.
+With binding points staggered as a twill the mirrored picks are bound at
+different places and the band needs ten rods; with \keyv{tie-pattern}{none},
+which binds a float only where it would otherwise be too long and so at
+the same places in mirrored picks, it needs seven again. A weaver who
+chooses where to bind can keep a symmetry that a fixed rule of staggering
+breaks.
+
+A panel composed with top-bottom symmetry (Section~\ref{sec:symmetry})
+extends this to the whole cloth. The upper half repeats the lower half in
+reflection, and the loom chooses the natural binding points of each row
+from its partner in the lower half, whatever the tie pattern, so every
+pair of mirrored picks shares one shed: the rods set up for the lower half
+weave the upper half when they are read in reverse. With
+\keyv{top-bottom}{structural} the rows of upright figures in the pane keep
+sheds of their own; with \keyv{top-bottom}{literal} every pick above the
+middle reuses a rod.
+
+\begin{codeexample}[wide]
+\newcommand\rodcell[1]{%
+  \begin{minipage}[t]{0.31\linewidth}\centering
+  \librocade[seed=7, width=8cm, height=6.4cm, #1,
+    fit-width=\linewidth]\par\smallskip
+  \texttt{#1}\par
+  \liweavabilityvalue{sheds} sheds for
+  \liweavabilityvalue{patternrows} picks
+  \end{minipage}}
+\footnotesize
+\rodcell{symmetry=none}\hfill
+\rodcell{symmetry=both}\hfill
+\rodcell{top-bottom=literal, symmetry=both}
+\end{codeexample}
+
+Symmetry thus makes a design both more coherent to the eye and, as far as
+the model can say, more economical to set up on the loom; whether it is
+easier to weave in practice is for weavers to judge
+(Section~\ref{sec:model-limits}).
+
+%% --------------------------------------------------------------------
+\section{The weavability screening}\label{sec:loom-screening}
+
+When it closes, the loom estimates what the cloth it has woven would ask
+of a hand weaver. For every pick it counts the pattern colours and the
+bobbin passes (a colour is carried across the pick behind the ground
+while its gaps are at most \key{back-carry} stitches, and needs another
+bobbin after a longer gap), and it records the pattern shed of the pick:
+for each stitch across the cloth, whether it is ground, a float of
+pattern yarn, a binding point of a float or a tie-down of a back float.
+Storing each distinct shed once, on a pattern rod, and reusing it
+whenever it recurs is one way of working, so the number of distinct sheds
+indicates how much a design repeats under the binding the model chose.
+
+The screening separates designs that could be stored on a few pattern
+rods from those that would be picked up nearly pick by pick. A design
+that repeats up the cloth, or is symmetric about a horizontal line and
+bound symmetrically, shares its sheds between many picks; an aperiodic
+design gives almost every pick a shed of its own.
+
+\begin{codeexample}[wide]
+\newcommand\screencell[1]{\begin{tabular}[t]{@{}c@{}}
+  \lishader[tile-size=2.6cm, seed=2]{#1}\\[2pt]
+  \texttt{#1}\\
+  \liweavabilityvalue{sheds} sheds for
+  \liweavabilityvalue{patternrows} picks\\
+  \liweavabilityvalue{colours} yarns,
+  \liweavabilityvalue{passes} bobbins
+  \end{tabular}}
+\footnotesize
+\screencell{field:lozenges}\hfill \screencell{fig:zoneplate}\hfill
+\screencell{field:pebbles}\hfill \screencell{fig:sunflower}
+\end{codeexample}
+
+The lozenges of the \textsf{p4m} field and the rings of the zone plate,
+both symmetric about horizontal lines, need comparatively few rods; the
+Voronoi stones and Vogel's sunflower, which never repeat, need nearly one
+rod per pick. Such motifs are better suited to tapestry or embroidery
+than to weaving with pattern rods. \keyv{loom-strict}{warn} flags a busy
+pick for review; \keyv{loom-strict}{enforce} reduces the colours and
+bobbin passes of each pick (Section~\ref{sec:ref-screening}), which
+changes the cloth and is no substitute for a weaver's judgement
+(Section~\ref{sec:model-limits}).
+
+%% --------------------------------------------------------------------
+\section{The back of the cloth}\label{sec:back}
+
+Turned over, a brocade shows how it was woven. Each pattern yarn lies in
+its own pick, over the ground where it makes the pattern and under it
+elsewhere, and on the back the second half of that path is seen: the
+ground covers the motif, and the yarn appears between its stitches.
+\lrc{} draws the back from the same stitch grid as the face (\keyv{side}{back},
+Section~\ref{sec:ref-back}), in four steps.
+
+\paragraph{Bobbin passes.} Along each pick, the stitches of one yarn on the
+face are taken from left to right. While the gap from one to the next is at
+most \key{back-carry} stitches (12 initially) the yarn is carried behind the
+ground between them, and they belong to one bobbin pass; a longer gap ends
+the pass. This is the rule by which the screening counts bobbin passes
+(Section~\ref{sec:loom-screening}), so the back shows the passes that the
+screening counts.
+
+\paragraph{Back floats.} Each gap within a pass is a float of the yarn on
+the back, from the stitch after one face stitch to the stitch before the
+next. A back float longer than \key{max-float} stitches is tied down by the
+ground at binding points chosen by the rules of the face
+(Section~\ref{sec:floats}), so that no length of yarn hangs loose behind
+the cloth; the tie-downs are drawn as ground ends crossing the float.
+
+\paragraph{Turns of a discontinuous weft.} Li brocade is woven with a
+discontinuous supplementary weft: a bobbin weaves its part of a motif to
+and fro, one pick to the right and the next to the left, instead of
+crossing the whole width of the cloth. So at the end of each pass the yarn
+turns into the next pick, round the edge of the motif. A pass on an even
+pick turns at its right end, on an odd pick at its left end, into the pass
+of the same yarn on the next pick whose end on that side lies within
+\key{back-carry} stitches; the turn is drawn as a loop of yarn outside the
+edge of the motif. A pass with no such successor ends in a cut end, as
+does a pass that no turn enters at its start, each drawn as a short tail.
+The screening counts the turns and the cut ends.
+
+\paragraph{Mirroring.} Seen from the back, the left of the cloth is on the
+right. The cloth is drawn as the face would be and reflected about its
+vertical middle line at the end; the light, the twist of the yarns and the
+alternation of the warp-faced plain weave (an end that is up on the face
+is down on the back) are reflected beforehand, so that the back is lit
+from the same side as the face.
+
+\begin{codeexample}[wide]
+\lifigure[seed=8, palette=jade, tile-size=3cm,
+  fit-height=4.4cm]{frog}\hfill
+\lifigure[seed=8, palette=jade, tile-size=3cm,
+  fit-height=4.4cm, side=back]{frog}\hfill
+\begin{tabular}[b]{@{}l r@{}}
+back floats & \liweavabilityvalue{backfloats}\\
+longest (stitches) & \liweavabilityvalue{backlongest}\\
+turns & \liweavabilityvalue{turns}\\
+cut ends & \liweavabilityvalue{cutends}\\
+bobbin passes (most) & \liweavabilityvalue{passes}
+\end{tabular}
+\end{codeexample}
+
+Double-face embroidery (\keyv{technique}{embroidery}) has no back floats:
+each stitch passes through the cloth at both its ends, and the back is the
+face mirrored.
+
+%% --------------------------------------------------------------------
+\section{From the cloth to the loom: the WIF draft}\label{sec:wif}
+
+\cs{liwif} turns the stitch grid of the last woven cloth into a draft for
+weaving software and computer-assisted looms, in the Weaving Information
+File format~\cite{wif} (Section~\ref{sec:ref-wif}). The draft follows the
+model of this chapter thread by thread, with its limitations
+(Section~\ref{sec:model-limits}): it is consistent with the model, but no
+draft written by \cs{liwif} has been woven on a loom for this manual.
+
+\paragraph{The warp.} A cloth of $C$ stitch columns of $b$ threads (the
+key \key{stitch}) has $Cb$ warp ends, end 1 at the left. An end takes the
+colour of its warp stripe, of the ikat dye of its column or of the ground;
+since a WIF gives each end one colour, an end whose colour changes along
+the cloth (warp ikat, or the strips of a sewn cloth) takes the colour it
+has most often, and a note in the file says so.
+
+\paragraph{The ground picks.} Each stitch row has $b$ ground picks of
+warp-faced plain weave: end $g$ is raised at pick $q$ when $g+q$ is even
+(Section~\ref{sec:floats}).
+
+\paragraph{The pattern picks.} After ground pick $\lfloor b/2\rfloor$ of
+each row (counted from 0) come the pattern picks of the row, one for each
+yarn of the row, in the order in which the yarns first appear from the
+left; a WIF gives each pick one colour, and this is how weaving programs
+write a discontinuous weft of several colours. In the pattern pick of a
+yarn:
+\begin{itemize}
+  \item the ends of the stitches of the yarn on the face stay down, so the
+    yarn floats over them, except, at a binding point, the end that is
+    raised at the ground pick before it, which rises over the float;
+  \item every other end rises, so the yarn passes behind it, except, at a
+    binding point of a long back float, one end that stays down and ties
+    the float.
+\end{itemize}
+The floats of one yarn are bound as one float even where it has stitches
+of two dye tones side by side, since they are one yarn. No float then
+passes over more than $L$ stitches and the free ends of its two binding
+stitches, $Lb+2(b-1)$ ends, where $L$ is the longest float.
+
+\paragraph{Threading and lifting.} Two ends that rise and fall together in
+every pick can share a shaft. With \texttt{threading=compact} \cs{liwif}
+groups the ends by their sequence of lifts, giving the fewest shafts that
+weave the cloth; with \texttt{threading=straight} each end has a shaft of
+its own, as on a Jacquard loom. The lifts are written as a lift plan, the
+shafts raised in each pick, or, with \texttt{plan=treadles}, as a tie-up
+and a treadling with one treadle for each distinct shed. The number of
+shafts of compact threading counts the distinct ways the ends move in the
+whole cloth, and grows with the variety of the pattern, as the number of
+pattern rods does for the sheds (Section~\ref{sec:draft}); a backstrap
+weaver works with heddle rods and pattern rods rather than shafts, and
+complex Li patterns are reported to need as many as 40 heddle
+rods~\cite{yan2025}.
+
+\paragraph{What is left out.} A WIF has no place for the ground under an
+embroidery, for the slip of ikat ends, or for where a discontinuous yarn
+is cut: in the file every pattern pick crosses the width of the cloth,
+behind the ground where its yarn does not show, which gives the same face.
+Double-face embroidery is sewn after weaving, and \cs{liwif} writes the
+ground of an embroidered cloth only.
+
+\paragraph{How the drafts were checked.} The drafts written by \cs{liwif}
+were read back with an INI reader written independently of the package
+(Python's \texttt{configparser}), and the lift of every pick rebuilt from
+the threading and the lift plan or the tie-up and the treadling. For
+cloths of one, two and three threads per stitch, the free and the physical
+loom model, twill, satin and \val{none} binding, a warp ikat field and
+\keyv{loom-strict}{enforce}, every ground
+pick was found to be plain weave, every face stitch of every yarn covered
+by its pattern pick save at most its binding end, no stitch outside a
+yarn's motif covered by more than one end of that yarn, every pattern pick
+woven in its yarn's colour, and no float longer than the bound above.
+These checks establish that a file is a correct transcription of the
+model, not that the cloth is practical to weave. \cs{lidrawdown} reads the
+same files to draw their drawdowns.
+
+%% --------------------------------------------------------------------
+\section{A cloth beside its interpretation}\label{sec:validation}
+
+\modebadge{\heritagebadge\ \studybadge}
+This section sets one photographed cloth beside the panel that the
+package makes after it, with the draft and the weavability screening of
+the panel, and records what matches, what is simplified on purpose and
+what a photograph cannot show. The cloth is an indigo skirt panel woven
+today; the photograph is reproduced with the permission of its
+author~\cite{hainanyouli} (Appendix~\ref{app:provenance}).
+
+\begin{center}
+\begin{minipage}[b]{0.39\linewidth}\centering
+  \includegraphics[width=\linewidth]{doc/images/li-indigo-panel.jpg}\par
+  \vspace{2pt}{\scriptsize Photograph: {\cjkfont 海南有黎} (rednote ID
+  \texttt{lixiuqingjin888}), reproduced with permission.}
+\end{minipage}\hfill
+\begin{minipage}[b]{0.57\linewidth}\centering
+\librocade[seed=21, palette=cobalt, structure=backstrap brocade,
+  heritage composition, assembly=single,
+  figure-sequence={goat, hill, goat}, separator=none,
+  lower-band=crosses, border=braid, fit-width=\linewidth]\par
+  \vspace{2pt}{\scriptsize The panel of the package after it (code below).}
+\end{minipage}
+\end{center}
+
+\begin{codeonly}
+\librocade[seed=21, palette=cobalt, structure=backstrap brocade,
+  heritage composition, assembly=single,
+  figure-sequence={goat, hill, goat}, separator=none,
+  lower-band=crosses, border=braid, fit-width=\linewidth]
+\end{codeonly}
+
+\begin{center}
+\lidraft[draft-from=0, draft-to=44, draft-columns=80, draft-cell=1.55mm]
+\end{center}
+
+\noindent
+\begin{minipage}[t]{0.5\linewidth}\vspace{0pt}\footnotesize
+\liweavability
+\end{minipage}\hfill
+\begin{minipage}[t]{0.46\linewidth}\vspace{0pt}\footnotesize
+Above, the draft of the lower 45 rows and the first 80 columns of the
+panel: the twined cord, the band of crosses and the teeth of the pane
+edge, with the binding points of the floats (white dots), the tie-downs of
+the back floats (black dots) and, beside each pick, the number of its
+pattern rod. Left, the weavability screening of the whole panel, an
+estimate within the limits of Section~\ref{sec:model-limits}.
+\end{minipage}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{2.9cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+& What the panel does \\
+\midrule
+\textbf{Matched} & The ground and yarn colours, sampled from the
+  photograph (\pal{cobalt}). Long-horned goats with swept-back horns, a
+  stepped central motif, a band of crosses in hexagons above and below the
+  figures, a twined heading cord and a fringe of warp ends. A pattern of
+  light yarn floats on the blue ground. A composition symmetric from top
+  to bottom, as the artisan guidance prefers. \\
+\addlinespace
+\textbf{Deliberately simplified} & One pane of figures between two equal
+  bands, where the cloth stacks several rows of figures and bands. Figures
+  redrawn with fewer stitches. The package mirrors every pair to face
+  inward; on this cloth the birds face each other but the goats face
+  outward. Warp aspect 0.78 and binding every 5 stitches in twill order
+  are the defaults of the preset, not measurements, and the ground is
+  drawn warp-faced whether or not this cloth is. Selvedge stripes and
+  the dotted border rows come from the package's layout. Dye tones are
+  simulated. \\
+\addlinespace
+\textbf{Unknown} & Thread count and sett; fibre, twist and tension; the
+  binding of the floats; whether the pattern weft is continuous or
+  discontinuous; the back of the cloth; how many pattern rods the weaver
+  used; the dialect group and the meanings the weaver gives to the
+  motifs. \\
+\bottomrule
+\end{tabularx}
+\end{center}

@@ -1,0 +1,498 @@
+%% librocadelibrarykids.code.tex: a library of the librocade package.
+%% Copyright (C) 2026 Hasan T Abbas and Guiying (Sarah) Fu
+%% SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial
+%%
+%% Dual-licensed under the GNU Affero General Public License v3.0 or later
+%% (free for personal, academic, open-source, and artisan weaving use) or a
+%% separate Commercial License for proprietary integration. See LICENSE and
+%% COMMERCIAL-LICENSE.md.
+%% the package (version 2.8): dinosaurs (a T. rex, a triceratops, a
+%% stegosaurus, a brachiosaurus, a pteranodon, an ankylosaurus, a raptor
+%% and a baby dinosaur hatching from its egg); the pets most often kept
+%% in Chinese homes (a cat, a kitten with a ball of yarn, a dog, a puppy,
+%% a rabbit, a fantail goldfish, a hamster and a budgerigar); and child
+%% figurines (a boy waving, a girl with twin buns, two friends holding
+%% hands, a child flying a kite and a child with balloons). Bands of
+%% dinosaur footprints, paw prints and a chain of paper dolls; the bright
+%% palettes crayon and candy; and styles for the pools and a panel
+%% preset. These motifs are the authors' own and carry no traditional
+%% meaning.
+
+%% ---------------------------------------------------------------------
+%% Palettes
+%% ---------------------------------------------------------------------
+\DeclareLiPalette{crayon}{1D2B53}{FF5A5F,FFB400,7BD389,3EC1F3,C792EA,FF8FB1,F4F1DE}
+\DeclareLiPalette{candy} {FFF4E6}{D7263D,1B6CA8,2A9D8F,E07A00,7B4FA0,C2185B}
+
+%% ---------------------------------------------------------------------
+%% Helpers: a child figurine, about 9 units tall, standing on y=-7 and
+%% centred on x=0, for use inside a scope. #1: the arms, as a path in
+%% the coordinates of the figurine.
+%% ---------------------------------------------------------------------
+\def\li@kidhead#1{% head centred at (0,#1): octagon of radius 2.3
+  \fill[\fA] (-0.95,#1+2.3) -- (0.95,#1+2.3) -- (2.3,#1+0.95)
+    -- (2.3,#1-0.95) -- (0.95,#1-2.3) -- (-0.95,#1-2.3)
+    -- (-2.3,#1-0.95) -- (-2.3,#1+0.95) -- cycle;}
+\def\li@kidface#1{% eyes and a smile for the head at (0,#1)
+  \LiLozenge[li accent]{-0.9}{#1+0.3}{0.4}%
+  \LiLozenge[li accent]{0.9}{#1+0.3}{0.4}%
+  \draw[li thread accent] (-1.0,#1-0.9) -- (-0.4,#1-1.4) -- (0.4,#1-1.4)
+    -- (1.0,#1-0.9);}
+\def\li@kidhand#1#2{\LiLozenge[fill=\fA]{#1}{#2}{0.55}}
+
+% a boy: hair, a shirt in the second colour, trousers and shoes
+\def\li@boy#1{% #1: arms (a path)
+  \li@kidhead{3.6}\li@kidface{3.6}%
+  \fill[\fB] (-2.4,4.6) -- (-1.8,6.4) -- (1.8,6.4) -- (2.4,4.6)
+    -- (1.4,5.4) -- (-1.4,5.4) -- cycle;%                             hair
+  \fill[\fB] (-2.0,1.0) -- (2.0,1.0) -- (2.4,-2.8) -- (-2.4,-2.8) -- cycle;% shirt
+  \draw[li thread] #1;%                                               arms
+  \fill[\fA] (-2.0,-2.8) rectangle (-0.4,-6.0)  (0.4,-2.8) rectangle (2.0,-6.0);% legs
+  \fill[\fB] (-2.6,-6.0) rectangle (-0.4,-7.0)  (0.4,-6.0) rectangle (2.6,-7.0);}% shoes
+
+% a girl: twin buns, a triangular dress in the second colour with dots
+\def\li@girl#1{%
+  \LiLozenge[fill=\fB]{-2.3}{6.2}{1.1}\LiLozenge[fill=\fB]{2.3}{6.2}{1.1}% buns
+  \li@kidhead{3.6}\li@kidface{3.6}%
+  \fill[\fB] (-2.3,4.4) -- (-1.4,5.9) -- (1.4,5.9) -- (2.3,4.4)
+    -- (1.2,5.2) -- (-1.2,5.2) -- cycle;%                             fringe
+  \fill[\fB] (-1.0,1.2) -- (1.0,1.2) -- (3.6,-4.2) -- (-3.6,-4.2) -- cycle;% dress
+  \foreach \x/\y in {0/-0.6, -1.4/-3.0, 1.4/-3.0} {\LiLozenge[fill=\fA]{\x}{\y}{0.45}}%
+  \draw[li thread] #1;%                                               arms
+  \draw[li thread] (-1.2,-4.2) -- (-1.2,-6.4)  (1.2,-4.2) -- (1.2,-6.4);% legs
+  \fill[\fA] (-2.2,-6.2) rectangle (-0.8,-7.0)  (0.8,-6.2) rectangle (2.2,-7.0);}% shoes
+
+%% ---------------------------------------------------------------------
+%% Dinosaurs. Each faces right; in a mirrored panel the figures on the
+%% right face left.
+%% ---------------------------------------------------------------------
+
+% T. rex: a big head with open jaws and teeth, tiny arms, two strong
+% legs (the far one in the second colour) and a thick tail
+\DeclareLiFigure{trex}{%
+  \fill[\fB] (-2.6,0.6) -- (-0.4,0.6) -- (-0.8,-2.8) -- (-1.4,-2.8)
+             -- (-1.6,-6.0) -- (-0.2,-6.0) -- (-0.2,-6.8) -- (-2.8,-6.8)
+             -- (-2.8,-2.6) -- cycle;%                               far leg
+  \fill[\fA] (-7.4,2.6) -- (-4.8,3.0) -- (-2.6,3.6) -- (-2.2,0.2)
+             -- (-4.8,1.4) -- cycle;%                                 tail
+  \fill[\fA] (-2.8,3.6) -- (0.6,4.4) -- (2.6,3.8) -- (2.8,1.0)
+             -- (1.2,-1.0) -- (-1.6,-1.0) -- (-2.8,0.4) -- cycle;%    body
+  \fill[\fA] (1.4,3.4) -- (2.0,6.2) -- (3.0,7.0) -- (6.4,7.0)
+             -- (7.4,6.0) -- (7.4,5.0) -- (4.4,5.0) -- (3.6,4.4)
+             -- (3.0,2.8) -- cycle;%                          neck and skull
+  \fill[\fA] (3.0,3.6) -- (6.8,3.8) -- (6.6,4.4) -- (3.6,4.4) -- cycle;% lower jaw
+  \foreach \x in {4.8,5.8,6.8} {\fill[\fB] (\x-0.45,5.0) -- (\x,4.2) -- (\x+0.45,5.0) -- cycle;}% teeth
+  \LiLozenge[li accent]{4.6}{6.0}{0.5}%                               eye
+  \fill[\fA] (2.4,2.4) -- (3.8,1.2) -- (4.4,1.6) -- (3.0,2.8) -- cycle;% arm
+  \draw[li thread] (4.4,1.6) -- (4.8,2.2);
+  \fill[\fA] (-0.8,0.8) -- (1.4,0.8) -- (1.2,-2.6) -- (0.8,-2.6)
+             -- (1.0,-6.0) -- (2.6,-6.0) -- (2.6,-6.8) -- (-0.2,-6.8)
+             -- (-0.2,-2.4) -- cycle;%                               near leg
+  \foreach \x/\y in {-3.4/2.6, -1.4/3.4, 0.6/3.6} {\LiLozenge[li accent]{\x}{\y}{0.45}}}% back spots
+
+% Triceratops: a broad frill behind the head, three horns and a beak,
+% a heavy body on four stumpy legs
+\DeclareLiFigure{triceratops}{%
+  \LiUseThirdColour
+  \fill[\fA] (-6.0,-1.6) -- (-6.0,0.6) -- (-4.2,2.8) -- (-1.0,3.6)
+             -- (1.8,2.8) -- (2.6,0.8) -- (2.6,-1.6) -- cycle;%       body
+  \fill[\fA] (-6.0,0.4) -- (-7.4,-1.0) -- (-6.0,-1.2) -- cycle;%     tail
+  \foreach \x in {-5.6,-3.8,0.0,1.6}
+    {\fill[\fA] (\x,-1.6) rectangle ++(1.2,-3.8);
+     \fill[\fB] (\x,-5.4) rectangle ++(1.2,-0.6);}%                   legs
+  \fill[\fB] (1.6,-0.4) -- (0.8,2.4) -- (1.4,4.8) -- (3.2,6.4)
+             -- (5.0,5.8) -- (5.4,3.6) -- (4.4,1.0) -- cycle;%       frill
+  \foreach \x/\y in {1.0/2.4, 1.6/4.6, 3.2/5.9, 4.9/5.3}
+    {\LiLozenge[fill=\fC]{\x}{\y}{0.5}}%
+  \fill[\fA] (2.8,-1.4) -- (2.8,1.6) -- (4.2,2.8) -- (5.6,2.4)
+             -- (7.4,0.2) -- (6.4,-0.8) -- (5.2,-1.6) -- (3.6,-1.8) -- cycle;% head
+  \fill[\fC] (3.8,2.2) -- (5.2,2.8) -- (7.4,6.2) -- cycle;%        brow horns
+  \fill[\fC] (5.0,1.8) -- (6.2,1.8) -- (7.6,4.4) -- cycle;
+  \fill[\fC] (6.0,1.0) -- (7.0,0.6) -- (7.2,2.8) -- cycle;%        nose horn
+  \LiLozenge[li accent]{4.4}{0.8}{0.5}}%                              eye
+
+% Stegosaurus: an arched back with a row of plates in two colours, a
+% small low head, four legs and a spiked tail
+\DeclareLiFigure{stegosaurus}{%
+  \LiUseThirdColour
+  \foreach \x/\y/\r [count=\k] in {-4.0/2.0/1.0, -2.2/3.2/1.3, -0.2/3.6/1.4,
+                                   1.8/3.0/1.2, 3.4/1.8/0.9}
+    {\ifodd\k \LiLozenge[fill=\fB]{\x}{\y}{\r}\else \LiLozenge[fill=\fC]{\x}{\y}{\r}\fi}% plates
+  \fill[\fA] (-5.0,-1.6) -- (-4.4,1.2) -- (-1.6,2.8) -- (1.4,2.6)
+             -- (3.4,1.0) -- (4.0,-1.6) -- cycle;%                    body
+  \fill[\fA] (-5.0,-1.6) -- (-4.4,0.6) -- (-7.2,1.6) -- (-7.4,1.0) -- cycle;% tail
+  \draw[li thread] (-6.8,1.4) -- (-7.4,3.0)  (-6.0,1.2) -- (-6.2,2.8)% spikes
+                   (-6.8,1.2) -- (-7.4,-0.2);
+  \fill[\fA] (3.4,0.6) -- (5.0,-0.2) -- (7.2,-0.6) -- (7.2,-1.8)
+             -- (5.0,-1.8) -- (3.8,-1.4) -- cycle;%                   head
+  \LiLozenge[li accent]{6.0}{-0.9}{0.35}%                             eye
+  \foreach \x/\w in {-4.6/1.4, -2.8/1.4, 1.0/1.1, 2.6/1.1}
+    {\fill[\fA] (\x,-1.6) rectangle ++(\w,-4.2);}}%                   legs
+
+% Brachiosaurus: a long neck raised high, a small head, a spotted body
+% on four pillar legs and a tapering tail
+\DeclareLiFigure{brachiosaurus}{%
+  \fill[\fA] (-4.8,0.6) -- (-7.4,-2.6) -- (-6.6,-2.8) -- (-4.6,-1.2) -- cycle;% tail
+  \fill[\fA] (-5.0,-1.4) -- (-4.2,1.4) -- (-0.8,2.4) -- (2.0,2.4)
+             -- (3.0,0.6) -- (2.6,-1.4) -- cycle;%                    body
+  \fill[\fA] (0.8,1.6) -- (4.2,6.2) -- (5.6,6.0) -- (2.8,0.6) -- cycle;% neck
+  \fill[\fA] (3.8,5.8) -- (4.4,7.2) -- (6.4,7.2) -- (7.4,6.4)
+             -- (6.8,5.6) -- (5.0,5.4) -- cycle;%                    head
+  \LiLozenge[li accent]{5.6}{6.5}{0.35}%                              eye
+  \foreach \x in {-4.4,-2.8,0.6,2.0}
+    {\fill[\fA] (\x,-1.4) rectangle ++(1.2,-5.2);}%                   legs
+  \foreach \x/\y in {-3.0/0.4, -1.0/1.2, 1.0/0.0, -2.0/-0.8}
+    {\LiLozenge[li accent]{\x}{\y}{0.55}}}%                           spots
+
+% Pteranodon: the flying reptile of the same age, wings spread, a long
+% beak and a crest pointing back
+\DeclareLiFigure{pteranodon}{%
+  \fill[\fA] (-0.6,1.6) -- (-7.4,3.6) -- (-5.0,0.4) -- (-0.6,-1.2) -- cycle;% wings
+  \fill[\fA] (0.6,1.6) -- (7.4,3.6) -- (5.0,0.4) -- (0.6,-1.2) -- cycle;
+  \draw[li thread accent] (-1.0,1.2) -- (-6.4,2.8)  (1.0,1.2) -- (6.4,2.8);
+  \fill[\fA] (-1.0,2.2) -- (1.0,2.2) -- (0.6,-3.4) -- (-0.6,-3.4) -- cycle;% body
+  \fill[\fA] (-0.8,2.0) -- (-0.6,4.6) -- (0.6,5.0) -- (5.2,4.0)
+             -- (0.8,3.0) -- (0.8,2.0) -- cycle;%                 head and beak
+  \fill[\fA] (-0.4,4.4) -- (-3.8,6.2) -- (-0.6,3.6) -- cycle;%       crest
+  \LiLozenge[li accent]{0.2}{4.0}{0.35}%                              eye
+  \draw[li thread] (-0.4,-3.4) -- (-1.2,-5.0)  (0.4,-3.4) -- (1.2,-5.0);}% feet
+
+% Ankylosaurus: a low armoured body, studded in the second colour, with
+% spikes along the side, a club at the end of the tail and a short head
+\DeclareLiFigure{ankylosaurus}{%
+  \fill[\fA] (-5.0,-0.2) -- (-6.2,0.0) -- (-6.2,-0.8) -- (-5.0,-1.0) -- cycle;% tail
+  \LiLozenge[fill=\fA]{-6.6}{-0.4}{1.0}%                             club
+  \fill[\fA] (-5.2,-1.6) -- (-5.0,0.8) -- (-3.0,2.6) -- (1.0,2.8)
+             -- (3.4,1.6) -- (4.0,-1.6) -- cycle;%                    body
+  \LiStitchFill{-4.6}{3.4}{-1.0}{2.4}
+    {((\sx+0.6)/4.2)^2+((\sy+1.4)/3.8)^2<1}{\fB}{none}%             armour
+  \foreach \x in {-4.0,-1.8,0.4,2.6} {\LiTriangle[li accent]{\x}{-2.8}{0.6}{1}}% side spikes
+  \fill[\fA] (3.4,1.4) -- (5.4,1.4) -- (6.8,0.6) -- (6.8,-0.8)
+             -- (4.0,-1.0) -- cycle;%                                 head
+  \LiLozenge[li accent]{5.4}{0.6}{0.35}%                              eye
+  \foreach \x in {-4.4,-2.8,0.6,2.2}
+    {\fill[\fA] (\x,-1.6) rectangle ++(1.2,-3.0);}}%                  legs
+
+% Raptor: a quick two-legged hunter with a long straight tail, a long
+% head, small clawed arms and stripes along its back
+\DeclareLiFigure{raptor}{%
+  \begin{scope}[shift={(-1.8,0)}]
+    \fill[\fB] (0.0,-2.4) -- (0.8,-2.4) -- (1.6,-3.6) -- (1.0,-6.0)
+               -- (0.2,-6.0) -- (0.8,-3.6) -- cycle;
+    \fill[\fB] (0.2,-6.0) rectangle (2.2,-6.6);
+  \end{scope}%                                                     far leg
+  \fill[\fA] (-2.2,1.4) -- (-7.4,3.0) -- (-7.2,2.2) -- (-1.8,-0.2) -- cycle;% tail
+  \fill[\fA] (-2.4,1.2) -- (1.6,2.2) -- (2.8,1.2) -- (1.6,-0.6)
+             -- (-1.6,-0.8) -- cycle;%                                body
+  \fill[\fA] (1.4,1.8) -- (2.4,4.4) -- (3.4,4.2) -- (2.8,1.2) -- cycle;% neck
+  \fill[\fA] (2.2,4.0) -- (2.8,5.4) -- (5.4,5.4) -- (7.2,4.6)
+             -- (7.2,4.0) -- (3.6,3.6) -- cycle;%                    head
+  \LiLozenge[li accent]{4.0}{4.8}{0.4}%                               eye
+  \fill[\fA] (2.2,0.8) -- (3.8,-0.2) -- (4.4,0.4) -- (2.8,1.4) -- cycle;% arm
+  \draw[li thread] (4.4,0.4) -- (4.8,-0.4);%                          claw
+  \fill[\fA] (-1.2,0.0) -- (0.8,0.0) -- (0.6,-2.6) -- (-0.6,-2.6) -- cycle;% thigh
+  \fill[\fA] (0.0,-2.4) -- (0.8,-2.4) -- (1.6,-3.6) -- (1.0,-6.0)
+             -- (0.2,-6.0) -- (0.8,-3.6) -- cycle;%                   shin
+  \fill[\fA] (0.2,-6.0) rectangle (2.2,-6.6);%                        foot
+  \draw[li thread accent] (-1.8,1.0) -- (-1.0,0.0)  (-0.4,1.4) -- (0.4,0.2)
+                          (1.0,1.8) -- (1.8,0.6);}%                   stripes
+
+% Dinoegg: a baby dinosaur hatching, its head out of a spotted egg with a
+% zigzag crack and a cap of shell on its head
+\DeclareLiFigure{dinoegg}{%
+  \LiUseThirdColour
+  \foreach \x/\y in {-1.8/1.8, -1.8/3.2, -1.2/4.6} {\LiLozenge[fill=\fC]{\x}{\y}{0.55}}% spikes
+  \fill[\fB] (-1.6,0.6) -- (-1.6,3.8) -- (-0.8,5.2) -- (1.4,5.4)
+             -- (3.6,4.6) -- (4.4,3.6) -- (4.4,2.6) -- (1.2,2.4)
+             -- (1.2,0.6) -- cycle;%                                  baby
+  \LiLozenge[fill=\fA]{1.0}{4.2}{0.6}%                                eye
+  \LiStitch{3.8}{3.9}{\fA}%                                         nostril
+  \draw[li thread] (2.0,3.0) -- (3.8,3.0);%                         smile
+  \fill[\fA] (-1.0,5.0) -- (-0.6,6.6) -- (0.2,5.8) -- (1.0,6.6)
+             -- (1.6,5.8) -- (2.2,5.2) -- cycle;%                     cap
+  \fill[\fA] (-4.0,0.6) -- (-3.0,1.6) -- (-2.0,0.6) -- (-1.0,1.6)
+             -- (0.0,0.6) -- (1.0,1.6) -- (2.0,0.6) -- (3.0,1.6)
+             -- (4.0,0.6) -- (4.2,-1.8) -- (3.0,-4.8) -- (0.0,-6.4)
+             -- (-3.0,-4.8) -- (-4.2,-1.8) -- cycle;%                 egg
+  \foreach \x/\y in {-2.0/-1.4, 1.6/-0.8, 0.0/-3.4, -2.4/-3.6, 2.4/-3.4}
+    {\LiLozenge[li accent]{\x}{\y}{0.55}}}%                           spots
+
+%% ---------------------------------------------------------------------
+%% Pets
+%% ---------------------------------------------------------------------
+
+% Cat: a sitting cat seen from the front, pointed ears, whiskers, a
+% striped chest and its tail curled round to one side
+\DeclareLiFigure{cat}{%
+  \fill[\fA] (2.8,-6.8) -- (6.2,-6.8) -- (7.2,-5.8) -- (7.2,-1.8)
+             -- (6.2,-1.8) -- (6.2,-5.2) -- (5.6,-5.8) -- (2.8,-5.8) -- cycle;% tail
+  \fill[\fA] (-3.4,-6.8) -- (3.4,-6.8) -- (3.0,-2.6) -- (1.8,-0.2)
+             -- (-1.8,-0.2) -- (-3.0,-2.6) -- cycle;%                 body
+  \draw[li thread accent] (-1.6,-2.0) -- (0,-3.0) -- (1.6,-2.0)
+                          (-2.0,-3.8) -- (0,-4.8) -- (2.0,-3.8);%     stripes
+  \fill[\fA] (-3.4,3.8) -- (-3.0,6.8) -- (-0.8,4.8) -- cycle;%        ears
+  \fill[\fA] (3.4,3.8) -- (3.0,6.8) -- (0.8,4.8) -- cycle;
+  \fill[\fA] (-3.4,1.2) -- (-3.4,3.8) -- (-2.0,4.8) -- (2.0,4.8)
+             -- (3.4,3.8) -- (3.4,1.2) -- (2.0,-0.2) -- (-2.0,-0.2) -- cycle;% head
+  \LiLozenge[li accent]{-1.4}{2.6}{0.55}\LiLozenge[li accent]{1.4}{2.6}{0.55}% eyes
+  \LiTriangle[li accent]{0}{1.0}{0.6}{1}%                             nose
+  \draw[li thread accent] (-1.2,0.8) -- (-4.8,1.6)  (-1.2,0.4) -- (-4.8,-0.2)% whiskers
+                          (1.2,0.8) -- (4.8,1.6)  (1.2,0.4) -- (4.8,-0.2);
+  \draw[li thread accent] (-1.0,-6.8) -- (-1.0,-5.6)  (1.0,-6.8) -- (1.0,-5.6);}% paws
+
+% Kitten: a kitten in profile with its tail up, reaching for a ball of
+% yarn
+\DeclareLiFigure{kitten}{%
+  \LiUseThirdColour
+  \fill[\fA] (-4.4,0.0) -- (-6.4,1.6) -- (-6.4,4.6) -- (-5.4,4.6)
+             -- (-5.4,2.2) -- (-4.2,1.2) -- cycle;%                   tail
+  \fill[\fA] (-4.6,-2.6) -- (-4.6,0.4) -- (-3.6,1.2) -- (1.0,1.2)
+             -- (2.0,0.2) -- (2.0,-2.6) -- cycle;%                    body
+  \foreach \x in {-4.2,-2.8,0.0} {\fill[\fA] (\x,-2.6) rectangle ++(0.9,-2.6);}% legs
+  \fill[\fA] (1.0,-0.6) -- (2.0,-0.6) -- (3.8,-2.6) -- (3.2,-3.2) -- cycle;% reaching paw
+  \fill[\fA] (1.4,3.6) -- (1.6,6.2) -- (2.8,4.4) -- cycle;%           ears
+  \fill[\fA] (3.4,4.4) -- (4.6,6.2) -- (4.8,3.6) -- cycle;
+  \fill[\fA] (1.0,1.0) -- (1.0,3.6) -- (2.0,4.6) -- (4.0,4.6)
+             -- (5.0,3.6) -- (5.0,1.8) -- (4.0,0.8) -- cycle;%        head
+  \LiLozenge[li accent]{3.6}{2.9}{0.45}%                              eye
+  \LiLozenge[li accent]{5.0}{2.0}{0.35}%                              nose
+  \fill[\fC] (5.2,-4.6) circle (2.0);%                           ball of yarn
+  \draw[li thread accent] (3.6,-3.4) -- (6.8,-5.8)  (4.0,-5.8) -- (6.6,-3.2);
+  \draw[li thread accent] (3.4,-6.2) -- (1.0,-6.6) -- (-1.0,-6.0);}%  loose yarn
+
+% Dog: a dog standing in profile with a floppy ear, a collar with a tag,
+% patches on its back and its tail up
+\DeclareLiFigure{dog}{%
+  \fill[\fA] (-4.6,0.8) -- (-6.8,3.8) -- (-6.0,4.4) -- (-3.8,1.4) -- cycle;% tail
+  \fill[\fA] (-4.8,-1.8) rectangle (2.0,1.4);%                        body
+  \foreach \x in {-4.6,-3.0,0.0,1.2}
+    {\fill[\fA] (\x,-1.8) rectangle ++(1.0,-4.4);
+     \fill[\fA] (\x,-6.2) rectangle ++(1.4,-0.6);}%                   legs
+  \fill[\fA] (1.0,0.6) -- (1.6,4.2) -- (4.6,4.4) -- (7.2,2.8)
+             -- (7.2,1.8) -- (4.6,1.4) -- (3.4,0.4) -- cycle;%        head
+  \fill[\fB] (1.8,4.2) -- (3.2,4.2) -- (2.8,1.4) -- (1.6,1.8) -- cycle;% ear
+  \LiLozenge[li accent]{4.4}{3.2}{0.45}%                              eye
+  \LiLozenge[li accent]{7.0}{2.6}{0.55}%                              nose
+  \fill[\fB] (1.0,0.2) -- (1.4,1.2) -- (3.4,0.2) -- (3.0,-0.6) -- cycle;% collar
+  \LiLozenge[fill=\fB]{2.6}{-1.2}{0.5}%                               tag
+  \LiLozenge[li accent]{-2.6}{0.2}{1.0}\LiLozenge[li accent]{-0.4}{0.6}{0.6}}% patches
+
+% Puppy: a puppy sitting in profile, with a big head, a floppy ear, its
+% tongue out and its tail up
+\DeclareLiFigure{puppy}{%
+  \LiUseThirdColour
+  \fill[\fA] (-4.8,-5.2) -- (-6.8,-3.2) -- (-6.2,-2.6) -- (-4.4,-4.2) -- cycle;% tail
+  \fill[\fA] (-4.8,-6.8) -- (-5.2,-4.4) -- (-4.2,-2.0) -- (-1.8,0.2)
+             -- (0.8,1.6) -- (2.6,1.0) -- (2.6,-1.6) -- (1.0,-3.0)
+             -- (0.0,-6.8) -- cycle;%                                 body
+  \fill[\fA] (0.8,-1.6) rectangle (1.8,-6.8)  (2.0,-1.6) rectangle (3.0,-6.8);% front legs
+  \fill[\fA] (-4.8,-6.8) rectangle (-0.4,-6.0)  (0.8,-6.8) rectangle (3.6,-6.0);% feet
+  \LiLozenge[li accent]{-2.6}{-3.4}{1.2}%                             patch
+  \fill[\fA] (1.0,1.0) -- (0.8,4.0) -- (2.0,5.4) -- (4.4,5.4)
+             -- (5.6,4.2) -- (7.2,3.4) -- (7.2,2.2) -- (5.2,1.8)
+             -- (4.0,0.6) -- cycle;%                                  head
+  \fill[\fB] (1.6,5.0) -- (3.0,5.0) -- (2.6,1.8) -- (1.2,2.4) -- cycle;% ear
+  \LiLozenge[li accent]{4.2}{3.8}{0.5}%                               eye
+  \LiLozenge[li accent]{7.0}{3.0}{0.5}%                               nose
+  \fill[\fC] (5.4,1.8) rectangle (6.4,0.6);}%                         tongue
+
+% Rabbit: a rabbit sitting in profile, long ears raised, a round tail
+% and a big hind foot
+\DeclareLiFigure{rabbit}{%
+  \LiUseThirdColour
+  \fill[\fA] (-4.0,-6.0) -- (-4.8,-3.4) -- (-3.6,-0.6) -- (-0.6,0.6)
+             -- (1.8,-0.4) -- (2.6,-3.4) -- (2.0,-6.0) -- cycle;%     body
+  \LiLozenge[fill=\fC]{-4.8}{-3.4}{1.1}%                              tail
+  \fill[\fA] (-3.8,-6.8) rectangle (0.4,-5.8)  (1.4,-6.8) rectangle (2.8,-5.6);% feet
+  \fill[\fA] (1.4,3.0) -- (0.0,7.0) -- (1.0,7.2) -- (2.6,3.4) -- cycle;% ears
+  \fill[\fA] (2.6,3.2) -- (2.6,7.4) -- (3.6,7.4) -- (3.6,3.2) -- cycle;
+  \draw[li thread accent] (1.4,4.0) -- (0.6,6.4)  (3.1,4.0) -- (3.1,6.6);
+  \fill[\fA] (1.0,0.0) -- (1.0,2.6) -- (2.2,3.6) -- (4.2,3.6)
+             -- (5.4,2.4) -- (5.4,1.0) -- (4.2,-0.2) -- (2.0,-0.4) -- cycle;% head
+  \LiLozenge[li accent]{3.6}{2.2}{0.45}%                              eye
+  \LiLozenge[li accent]{5.4}{1.6}{0.35}}%                             nose
+
+% Goldfish: a fantail goldfish: a round chequered body, a big eye and a
+% double tail with flowing fins, and bubbles rising
+\DeclareLiFigure{goldfish}{%
+  \fill[\fB] (-2.0,0.4) -- (-6.0,4.8) -- (-7.4,3.0) -- (-6.6,0.6) -- cycle;% tail
+  \fill[\fB] (-2.0,-0.4) -- (-6.0,-4.8) -- (-7.4,-3.0) -- (-6.6,-0.6) -- cycle;
+  \draw[li thread] (-2.4,0.6) -- (-6.0,3.8)  (-2.4,-0.6) -- (-6.0,-3.8);
+  \fill[\fB] (0.4,2.6) -- (1.4,5.4) -- (3.4,2.8) -- cycle;%         dorsal fin
+  \fill[\fB] (1.4,-2.6) -- (0.4,-4.8) -- (2.8,-2.8) -- cycle;%      lower fin
+  \fill[\fA] (-2.4,0.0) -- (-1.4,2.2) -- (0.6,3.2) -- (3.0,3.2)
+             -- (4.8,2.0) -- (5.6,0.0) -- (4.8,-2.0) -- (3.0,-3.2)
+             -- (0.6,-3.2) -- (-1.4,-2.2) -- cycle;%                   body
+  \LiStitchFill{-1.8}{2.6}{-2.6}{2.6}
+    {((\sx-0.6)/2.6)^2+((\sy)/2.6)^2<1}{\fB}{none}%                  scales
+  \LiLozenge[fill=\fB]{3.8}{0.8}{0.9}\LiLozenge[fill=\fA]{4.0}{0.8}{0.3}% eye
+  \LiLozenge[li thread accent]{6.4}{3.4}{0.6}%                      bubbles
+  \LiLozenge[li thread accent]{6.8}{5.6}{0.8}}
+
+% Hamster: a round hamster with small ears, a pale belly and cheek,
+% holding a sunflower seed
+\DeclareLiFigure{hamster}{%
+  \LiUseThirdColour
+  \LiLozenge[fill=\fA]{1.0}{4.4}{1.0}\LiLozenge[fill=\fB]{1.0}{4.4}{0.4}% ear
+  \fill[\fA] (-5.0,-1.6) -- (-4.4,1.6) -- (-2.4,3.6) -- (0.6,4.2)
+             -- (3.0,3.6) -- (4.8,2.0) -- (5.6,0.0) -- (5.0,-2.4)
+             -- (3.0,-4.4) -- (-2.0,-4.6) -- (-4.2,-3.6) -- cycle;%   body
+  \fill[\fB] (-2.4,-4.4) -- (2.8,-4.4) -- (4.4,-2.8) -- (5.0,-1.0)
+             -- (2.4,-1.6) -- (-1.8,-2.4) -- cycle;%                  belly
+  \LiLozenge[fill=\fB]{3.4}{-0.2}{1.2}%                               cheek
+  \LiLozenge[li accent]{3.0}{1.8}{0.5}%                               eye
+  \LiLozenge[li accent]{5.6}{0.4}{0.35}%                              nose
+  \draw[li thread accent] (5.4,0.0) -- (7.4,0.6)  (5.4,-0.4) -- (7.4,-1.0);% whiskers
+  \fill[\fA] (-2.6,-5.4) rectangle (-1.2,-4.4)  (1.0,-5.4) rectangle (2.4,-4.4);% feet
+  \LiLozenge[fill=\fC]{5.8}{-2.6}{0.8}%                               seed
+  \LiLozenge[fill=\fA]{4.8}{-2.4}{0.45}\LiLozenge[fill=\fA]{6.6}{-2.4}{0.45}}% paws
+
+% Budgie: a budgerigar on its perch: a round body, a barred head and
+% wing, a hooked beak and a long tail
+\DeclareLiFigure{budgie}{%
+  \LiUseThirdColour
+  \fill[\fA] (-1.0,-3.6) -- (-3.6,-7.2) -- (-2.4,-7.2) -- (0.4,-3.6) -- cycle;% tail
+  \fill[\fC] (-6.4,-4.8) rectangle (6.4,-4.0);%                       perch
+  \fill[\fA] (-1.2,-3.8) -- (-2.6,-1.6) -- (-2.6,1.6) -- (-1.4,3.4)
+             -- (-1.4,5.6) -- (-0.2,6.8) -- (1.6,6.8) -- (2.8,5.6)
+             -- (2.8,3.6) -- (2.6,1.6) -- (2.4,-1.4) -- (0.8,-3.8) -- cycle;% body and head
+  \fill[\fB] (-2.6,1.6) -- (-0.4,2.0) -- (0.6,-1.6) -- (-1.4,-4.6)
+             -- (-2.6,-1.6) -- cycle;%                                wing
+  \draw[li thread] (-2.2,0.6) -- (-0.4,0.8)  (-2.2,-1.0) -- (-0.2,-0.8);% barring
+  \draw[li thread accent] (-1.0,6.0) -- (0.4,6.4) -- (1.8,6.0)
+                          (-1.0,5.0) -- (0.4,5.4);
+  \fill[\fC] (2.6,5.4) -- (3.8,4.6) -- (2.6,4.0) -- cycle;%           beak
+  \LiLozenge[li accent]{1.4}{5.0}{0.4}%                               eye
+  \draw[li thread accent] (-0.6,-3.8) -- (-0.6,-4.6)  (0.6,-3.8) -- (0.6,-4.6);}% feet
+
+%% ---------------------------------------------------------------------
+%% Children
+%% ---------------------------------------------------------------------
+
+% Child: a boy waving, with a big head, a shirt in the second colour and
+% one hand raised
+\DeclareLiFigure{child}{%
+  \li@boy{(-2.0,0.6) -- (-3.6,-2.2)  (2.0,0.6) -- (4.0,2.8) -- (4.4,4.4)}%
+  \li@kidhand{-3.6}{-2.4}\li@kidhand{4.4}{4.6}}
+
+% Girl: a girl with twin buns and a dotted dress, both arms raised
+\DeclareLiFigure{girl}{%
+  \li@girl{(-0.8,0.6) -- (-3.8,2.8)  (0.8,0.6) -- (3.8,2.8)}%
+  \li@kidhand{-3.8}{3.0}\li@kidhand{3.8}{3.0}}
+
+% Friends: a boy and a girl holding hands
+\DeclareLiFigure{friends}{%
+  \begin{scope}[shift={(-3.8,-1.0)}, scale=0.85]
+    \li@boy{(-2.0,0.6) -- (-3.4,-2.4)  (2.0,0.6) -- (4.4,-0.6)}%
+    \li@kidhand{-3.4}{-2.6}%
+  \end{scope}
+  \begin{scope}[shift={(3.8,-1.0)}, scale=0.85]
+    \li@girl{(-0.8,0.6) -- (-4.4,-0.6)  (0.8,0.6) -- (3.4,-1.6)}%
+    \li@kidhand{3.4}{-1.8}%
+  \end{scope}
+  \li@kidhand{0}{-1.5}}
+
+% Kite: a child flying a diamond kite with a tail of bows
+\DeclareLiFigure{kite}{%
+  \LiUseThirdColour
+  \begin{scope}[shift={(-3.8,-0.6)}, scale=0.8]
+    \li@boy{(-2.0,0.6) -- (-3.6,-2.2)  (2.0,0.6) -- (3.6,3.0)}%
+    \li@kidhand{-3.6}{-2.4}\li@kidhand{3.6}{3.2}%
+  \end{scope}
+  \draw[li light] (-0.9,2.0) -- (3.6,2.6);%                          string
+  \LiLozenge[fill=\fB]{4.4}{4.8}{2.6}%                                kite
+  \draw[li thread] (4.4,2.2) -- (4.4,7.4)  (1.8,4.8) -- (7.0,4.8);
+  \draw[li thread accent] (4.4,2.2) -- (5.6,0.6) -- (4.8,-1.2) -- (6.0,-3.0)
+    -- (5.2,-4.8);%                                                    tail
+  \foreach \x/\y in {5.6/0.6, 4.8/-1.2, 6.0/-3.0} {\LiLozenge[fill=\fC]{\x}{\y}{0.6}}}
+
+% Balloon: a girl holding three balloons on strings
+\DeclareLiFigure{balloon}{%
+  \LiUseThirdColour
+  \begin{scope}[shift={(-3.2,-0.6)}, scale=0.8]
+    \li@girl{(-0.8,0.6) -- (-3.4,-1.4)  (0.8,0.6) -- (3.6,2.6)}%
+    \li@kidhand{-3.4}{-1.6}\li@kidhand{3.6}{2.8}%
+  \end{scope}
+  \draw[li thread] (-0.4,1.6) -- (2.0,3.6)  (-0.4,1.6) -- (4.6,2.4)
+                   (-0.4,1.6) -- (5.4,5.0);%                         strings
+  \fill[\fB] (2.0,5.6) circle (1.7);%                               balloons
+  \fill[\fC] (5.6,3.6) circle (1.6);
+  \fill[\fD] (5.0,6.6) circle (1.2);}
+
+%% ---------------------------------------------------------------------
+%% Bands (band coordinates: one unit is one stitch, rows -7 to 7)
+%% ---------------------------------------------------------------------
+
+% dinoprints: three-toed footprints walking along the band, the toes
+% spread up from a heel, left and right feet in turn
+\DeclareLiBand[three-toed dinosaur footprints walking along the band]{dinoprints}{%
+  \pgfmathtruncatemacro\last{\LiColumns/9+1}%
+  \foreach \i in {0,...,\last} {
+    \LiFold\k{\i}{\last}%
+    \LiPickColour\c{\LiOffset+mod(\k,3)}%
+    \ifodd\i \def\y{-1}\else \def\y{-3}\fi
+    \fill[\c] (9*\i-1.6,\y-0.6) -- (9*\i,\y+1.0) -- (9*\i+1.6,\y-0.6)
+              -- (9*\i,\y-2.2) -- cycle;%                             heel
+    \draw[li line=\c] (9*\i,\y+0.6) -- (9*\i,\y+5)
+                      (9*\i-0.8,\y+0.4) -- (9*\i-3,\y+3.6)
+                      (9*\i+0.8,\y+0.4) -- (9*\i+3,\y+3.6);}}%       toes
+
+% pawprints: the prints of a cat or a dog: a pad and four toes, each
+% toe a block of two by two stitches, walking along the band
+\DeclareLiBand[paw prints of cats and dogs walking along the band]{pawprints}{%
+  \pgfmathtruncatemacro\last{\LiColumns/14+1}%
+  \foreach \i in {0,...,\last} {
+    \LiFold\k{\i}{\last}%
+    \LiPickColour\c{\LiOffset+mod(\k,2)}%
+    \ifodd\i \def\y{-5}\else \def\y{-3}\fi
+    \begin{scope}[shift={(14*\i,\y)}]
+      \fill[\c] (-2.4,-0.4) rectangle (2.4,1.4)  (-1.4,-1.4) rectangle (1.4,-0.6)
+                (-1.4,1.6) rectangle (1.4,2.4);%                      pad
+      \fill[\c] (-5.4,3.6) rectangle (-3.6,5.4)  (3.6,3.6) rectangle (5.4,5.4)
+                (-2.4,4.6) rectangle (-0.6,6.4)  (0.6,4.6) rectangle (2.4,6.4);% toes
+    \end{scope}}}
+
+% paperdolls: a chain of children holding hands, boys and girls in turn,
+% like a row of dolls cut from folded paper
+\DeclareLiBand[a chain of children holding hands, like paper dolls]{paperdolls}{%
+  \pgfmathtruncatemacro\last{\LiColumns/8+1}%
+  \foreach \i in {0,...,\last} {
+    \LiFold\k{\i}{\last}%
+    \LiPickColour\c{\LiOffset+mod(\k,3)}%
+    \fill[\c] (8*\i-1,6) rectangle (8*\i+1,3);%                        head
+    \draw[li line=\c] (8*\i-4,1) -- (8*\i+4,1);%                       arms
+    \ifodd\i
+      \fill[\c] (8*\i-0.4,2) -- (8*\i+0.4,2) -- (8*\i+2.4,-3) -- (8*\i-2.4,-3) -- cycle;% dress
+      \draw[li line=\c] (8*\i-1,-3) -- (8*\i-1,-6)  (8*\i+1,-3) -- (8*\i+1,-6);
+    \else
+      \fill[\c] (8*\i-1.4,2) rectangle (8*\i+1.4,-2);%                 shirt
+      \draw[li line=\c] (8*\i-1,-2) -- (8*\i-1,-6)  (8*\i+1,-2) -- (8*\i+1,-6);
+    \fi}}
+
+\li@zhbanddesc{dinoprints}{沿边带行走的三趾恐龙脚印}
+\li@zhbanddesc{pawprints}{沿边带行走的猫狗爪印}
+\li@zhbanddesc{paperdolls}{手拉手的一排儿童，如剪纸小人}
+
+% the children of paperdolls are repeated upright above the pane under
+% top-bottom=structural, never upside down
+\pgfqkeys{/li brocade}{upright bands={paperdolls}}
+
+%% ---------------------------------------------------------------------
+%% Styles
+%% ---------------------------------------------------------------------
+\DeclareLiStyle{dino figures}{figure pool={trex, triceratops, stegosaurus,
+  brachiosaurus, pteranodon, ankylosaurus, raptor, dinoegg}}
+\DeclareLiStyle{pet figures}{figure pool={cat, kitten, dog, puppy, rabbit,
+  goldfish, hamster, budgie}}
+\DeclareLiStyle{child figures}{figure pool={child, girl, friends, kite,
+  balloon}}
+\DeclareLiStyle{kids figures}{figure pool={trex, triceratops, stegosaurus,
+  brachiosaurus, pteranodon, ankylosaurus, raptor, dinoegg, cat, kitten,
+  dog, puppy, rabbit, goldfish, hamster, budgie, child, girl, friends,
+  kite, balloon}}
+\DeclareLiStyle{kids bands}{band pool={dinoprints, pawprints, paperdolls}}
+%% A ready-made panel for children: bright colours, the figures and
+%% bands of this library, composed symmetrically
+\DeclareLiStyle{kids panel}{palette=crayon, kids figures, kids bands,
+  symmetry=both, top-bottom=structural}
+\endinput

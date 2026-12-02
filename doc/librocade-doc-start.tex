@@ -1,0 +1,143 @@
+% librocade-doc-start.tex: Chapter 1 — Quick Start, Pinzi Lattice & Setup.
+%% ====================================================================
+\chapter{Quick Start and Overview}\label{ch:intro}\label{ch:start}\label{ch:preliminaries}
+
+\lrc{} draws textiles in the idiom of Li brocade (\emph{L\'ij\v{\i}n}), the
+traditional woven cloth of the Li people of Hainan, using \TikZ{} and
+\LuaLaTeX. Under \LuaLaTeX{}, every path drawn by \TikZ{}---or computed by a
+formula---is woven stitch by stitch onto a loom model with a warp-faced plain
+weave ground, merged supplementary-weft floats bound down by the warp,
+fringe, selvedges, path-traced relief, back-of-cloth carries, and rich
+direct export (\val{.wif}, \val{.svg}, \val{.png}, \val{.txt}/\val{.csv},
+and \val{.json}). With \pdfLaTeX{} or \XeLaTeX{}, the same designs render
+as smooth vector shapes.
+
+\section{The Pinzi (\emph{品字斜格}) lattice and material badges}\label{sec:modes}
+
+On a Hainan backstrap loom (\emph{j\={u}y\={a}oj\={\i}}), plain-weave ground
+ends alternate on consecutive picks, so pattern stitches interlock on a
+staggered running-bond brick lattice---the \textbf{pinzi} lattice---rather than
+a rigid square grid. From version 3.0, \keyv{lattice}{pinzi} is the
+default under \keyv{loom-model}{physical}: odd stitch rows shift by half a
+stitch, and centred vertical strokes alternate $1$--$2$--$1$ bricks so motifs
+such as coconut palms stand straight rather than leaning.
+\keyv{lattice}{square} remains available whenever a square grid is wanted
+(and is used automatically for double-face embroidery).
+
+Every section and library in this manual carries a badge distinguishing
+three kinds of material:
+\begin{description}[leftmargin=1.4em, style=nextline, itemsep=0.3ex]
+  \item[\heritagebadge] Interpretations of documented Li textiles (museum
+    collections, published descriptions, and photographs of cloths woven
+    today), with sources recorded in Appendix~\ref{app:provenance}.
+  \item[\studybadge] The simplified loom model: floats, bindings, pinzi
+    staggering, back-of-cloth carries, weavability screening, drafts, and
+    WIF export (Section~\ref{sec:model-limits}).
+  \item[\experimentalbadge] Motifs of the authors' own invention---mathematics,
+    communications, computing, nanophotonics, and children's themes---drawn in
+    the idiom of Li brocade.
+\end{description}
+
+\section{Three cloths in ten lines}\label{sec:first-cloths}
+
+\subsection{A symmetric pinzi panel}
+\modebadge{\heritagebadge\enspace\studybadge}
+
+\keyv{symmetry}{both} pairs the upper and lower halves while keeping figures
+upright (\keyv{top-bottom}{structural}); \key{structure=backstrap brocade}
+applies the warp-faced backstrap aspect ratio (\val{0.78}) and
+\keyv{lattice}{pinzi}.
+
+\begin{codeexample}[wide]
+\librocade[seed=21, palette=cobalt, structure=backstrap brocade,
+  heritage composition, assembly=single, border=braid,
+  lower-band=crosses, figure-sequence={coconut, hill, coconut},
+  separator=none, fit-width=\linewidth]
+\end{codeexample}
+
+\subsection{A motif of one's own and a stitch shader}
+\modebadge{\experimentalbadge}
+
+A figure is ordinary \TikZ{} code on a grid of about $\pm 7.5$ units; a
+stitch shader is a Lua formula evaluated at every stitch.
+
+\begin{codeexample}[]
+\DeclareLiFigure{beacon}{%
+  \draw[li thread] (0,-6.5) -- (0,3.5)
+    (-3.5,0) -- (0,3.5) -- (3.5,0);
+  \LiLozenge[li accent]{0}{5.0}{1.2}}
+\lifigure[seed=4, fit-height=2.3cm]{beacon}\quad
+\lishader[seed=2, palette=madder,
+  fit-height=2.3cm]{fig:sunflower}
+\end{codeexample}
+
+\subsection{Weavability screening, pinzi draft and export}
+\modebadge{\studybadge}
+
+Every woven cloth records its weavability screening (\cs{liweavability}),
+its staggered weaver's draft (\cs{lidraft}), and can be exported to six
+formats with one command (\cs{liexportall}, Chapter~\ref{ch:export}).
+
+\begin{codeexample}[wide]
+\liband[seed=2, palette=cobalt, fit-width=\linewidth]{lattice}
+\smallskip
+\lidraft[draft-columns=56, draft-cell=2.0mm, draft-guides=8]
+\smallskip\footnotesize
+\liweavabilityvalue{sheds} pattern sheds for
+\liweavabilityvalue{patternrows} picks; longest float
+\liweavabilityvalue{longest} stitches;
+\liweavabilityvalue{colours} yarns and
+\liweavabilityvalue{passes} bobbin passes in the busiest pick.
+\end{codeexample}
+
+\section{Installation, loading and engines}\label{sec:install}\label{sec:engines}
+
+Place \file{librocade.sty}, \file{librocade.lua}, and the seven library
+files (\file{librocadelibrary\meta{name}.code.tex}) in your document folder
+or in \file{texmf/tex/latex/librocade/}. Requirements: \LaTeX{} 2020-10-01+,
+\TikZ, \pkg{pgfopts}, and \pkg{graphicx}.
+
+\begin{codeonly}
+\usepackage{librocade}                         % core + all libraries
+\usepackage[libraries=none]{librocade}         % core alone
+\uselibrocadelibrary{heritage, shaders}        % load only what you need
+\end{codeonly}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}l X X@{}}
+\toprule
+Feature & \LuaLaTeX & \pdfLaTeX{} / \XeLaTeX \\
+\midrule
+Woven rendering, pinzi lattice, relief & yes & smooth vector fallback \\
+Stitch shaders \& fields & yes & built-in fallbacks \\
+Back of cloth, screening, \cs{lidraft} & yes & face / note fallback \\
+Export (\cs{liwif}, \cs{lisvg}, \cs{lipng}, \cs{lichart}, \cs{lijson}) & yes & warning, no file \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{The eight aspects of a design}\label{sec:aspects}\label{sec:conventions}
+
+All settings live under one \pkg{pgfkeys} interface (\cs{lisetup} or
+optional arguments; hyphens and spaces are interchangeable, e.g.\
+\key{figure-scale} or \texttt{figure scale}).
+
+\begin{table}[ht]\centering\small
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+Aspect & Main options \\
+\midrule
+Sparsity & \key{density}, \key{figures}, \key{chain-rows}, \key{pane-edge}, \key{pane-seeds}, \key{dividers}, \key{separator} \\
+Shapes & \key{figure-pool}, \key{figure-sequence}, \key{figure-scale}, \key{fills}, \key{symmetry}, \key{centre}, \key{field} \\
+Colours & \key{palette}, \key{ground}, \key{centre-ground}, \key{colours}, \key{dye-variation} \\
+Motifs & \key{lower-band}, \key{upper-band}, \key{bands}, \key{border}, \key{selvedge}, \key{fringe}, \key{message} \\
+Threads & \key{rendering}, \key{threads}, \key{stitch}, \key{yarn-detail}, \key{relief}, \key{light-angle}, \key{twist} \\
+Loom & \key{lattice}, \key{loom-model}, \key{max-float}, \key{tie-pattern}, \key{warp-aspect}, \key{side}, \key{technique}, \key{loom-strict} \\
+Size & \key{grid}, \key{stitch-size}, \key{width}, \key{height}, \key{fit-width}, \key{fit-height} \\
+Seeds & \key{seed} and per-part seeds (\key{pane-seed}, \key{lower-band-seed}, \key{weave-seed}, \dots) \\
+\bottomrule
+\end{tabularx}
+\caption{Summary of \lrc{} design options.}\label{tab:axes}
+\end{table}
+
+\label{sec:tut-weaver}\label{sec:errors}

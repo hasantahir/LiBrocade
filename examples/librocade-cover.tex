@@ -1,0 +1,97 @@
+% librocade-cover.tex: a cover slide and a section slide in beamer, with
+% Li brocade backgrounds made by the librocade package.
+% Compile with lualatex (woven); pdflatex gives the smooth rendering.
+% librocade.sty, librocade.lua and the libraries librocadelibrary*.code.tex
+% must be installed or in this folder.
+\documentclass[aspectratio=169]{beamer}
+\usepackage{librocade}
+\usetikzlibrary{arrows.meta}
+
+% Settings shared by every brocade in this presentation: a 16 x 9 cm
+% panel (the shape of the slide) and no fringe.
+\lisetup{width=16cm, height=9cm, fringe=none}
+
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{title}{fg=white}
+\setbeamercolor{subtitle}{fg=white!80!black}
+\setbeamercolor{author}{fg=white!80!black}
+
+% A full-slide brocade: the panel scaled to the paper.
+\newcommand\brocadebackground[1]{%
+  \setbeamertemplate{background}{%
+    \librocade[fit-width=\paperwidth, fit-height=\paperheight, #1]}}
+
+\title{Communication Principles and Systems}
+\subtitle{UESTC 3018}
+\author{Hasan T Abbas}
+
+\begin{document}
+
+% Cover: the course style, with the middle of the pane left blank for
+% the title.
+{\brocadebackground{seed=3018, comms-course,
+   figure-sequence={mast, blank, blank, qpsk}, separator=none}
+ \begin{frame}[plain]
+   \centering
+   \usebeamerfont{title}\usebeamercolor[fg]{title}\inserttitle\par
+   \vspace{0.6em}
+   \usebeamerfont{subtitle}\usebeamercolor[fg]{subtitle}\insertsubtitle\par
+   \vspace{1.2em}
+   \usebeamerfont{author}\usebeamercolor[fg]{author}\insertauthor\par
+ \end{frame}}
+
+% A section slide: sparse, a single band, and an empty pane.
+{\brocadebackground{seed=4, palette=navy, density=sparse, upper-band=fm,
+   lower-band=none, figures=0}
+ \begin{frame}[plain]
+   \centering\color{white}\Large Angle modulation\par
+   \vspace{0.8em}\normalsize\lifigure[palette=navy, fit-height=2.2cm]{phasor}
+ \end{frame}}
+
+% A cover for a nanophotonics lecture: antenna and resonator arrays with
+% warp stripes between them, a moire band, and the relief lit from the
+% upper left.
+{\brocadebackground{seed=2026, nanophotonics, palette=dusk,
+   figure-sequence={patchgrid, blank, blank, srrgrid}, separator=stripes,
+   lower-band=ikat, upper-band=nested, relief-depth=0.6}
+ \begin{frame}[plain]
+   \centering\color{white}
+   {\Large Computational Nanophotonics\par}
+   \vspace{0.6em}{\normalsize Metasurfaces and antenna arrays\par}
+ \end{frame}}
+
+% A section slide whose whole pane is a formula: the field of two
+% coherent sources.
+{\brocadebackground{seed=7, palette=sea, centre=field, field=interference,
+   bands=hui, density=sparse}
+ \begin{frame}[plain]
+ \end{frame}}
+
+% The brocade environment: the title is a node placed on the anchors of
+% the cloth (pane center, cell 1, cell 4), with no measured spacing.
+{\setbeamertemplate{background}{%
+   \begin{brocade}[seed=2027, nanophotonics, palette=sea,
+       figure-sequence={beam, blank, blank, sunflower}, separator=stripes,
+       fit-width=\paperwidth, fit-height=\paperheight]
+     \node[text=white, align=center, font=\Large] at (brocade.pane center)
+       {Antenna arrays\\[4pt]\normalsize beams, lobes and phyllotaxis};
+     \draw[white, thick, {Stealth[length=6pt]}-] (brocade.cell 1) ++(1.3,-1.2)
+       -- ++(0.9,0) node[right, font=\small] {steered beam};
+     \draw[white, thick, {Stealth[length=6pt]}-] (brocade.cell 4) ++(-1.3,-1.2)
+       -- ++(-0.9,0) node[left, font=\small] {golden angle};
+   \end{brocade}}
+ \begin{frame}[plain]
+ \end{frame}}
+
+% An ordinary slide with a small woven figure beside the text.
+\begin{frame}{Frequency modulation}
+  \begin{columns}
+    \column{0.62\textwidth}
+      The instantaneous frequency follows the message:
+      \[ f_i(t) = f_c + k_f\, m(t). \]
+    \column{0.3\textwidth}
+      \centering\lifigure[palette=navy, seed=7, fit-width=\linewidth]{bessel}
+  \end{columns}
+\end{frame}
+
+\end{document}
