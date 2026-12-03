@@ -1,19 +1,64 @@
-% doc-zh/librocade-doc-export.tex：原生导出套件、幻灯片与性能。
+% doc-zh/librocade-doc-export.tex：原生导出套件、幻灯片、性能与问题排查。
 %% ====================================================================
 \chapter{原生导出套件、幻灯片与性能}\label{ch:export}\label{ch:performance}\label{ch:gallery}
 
 \modebadge{\studybadge}
 
 在 \LuaLaTeX{} 下，最后织出的一块织物完整保留了针格、纱色、固结点、挑花杆序与可织性数据。
-3.0 版提供六种零外部依赖、无需 \texttt{-shell-escape} 的原生导出命令：
+本宏包提供六种零外部依赖、无需 \texttt{-shell-escape} 的原生导出命令：
 \cs{liwif}（WIF~1.1 织机文件）、\cs{lisvg}（独立矢量 SVG）、\cs{lipng}（内置 \texttt{zlib}
 压缩 PNG）、\cs{lichart}（ASCII \val{.txt} 或数值 \val{.csv} 计数织稿）、\cs{lijson}
 （结构化 JSON，含调色板、RLE 针格、挑花杆与筛查指标）以及一键全导出的 \cs{liexportall}。
 
 \begin{codeonly}
 \lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.08cm]{coconut}
-\liexportall[海南椰树品字织稿]{coconut-pinzi}
+\liexportall[Hainan Coconut Palm (Pinzi)]{coconut-pinzi}
 \end{codeonly}
 
-完整示例见 \file{examples/librocade-export.tex}；Beamer 封面示例见
-\file{examples/librocade-cover.tex}。大文档可使用 \csx{tikzexternalize} 缓存锦面。
+完整示例见 \file{examples/librocade-export.tex}；哑光手纺棉质感（\keyv{yarn-finish}{matte}）、
+双色辫子边（\keyv{border}{twined} / \keyv{twined-cord}{true}）、多条彩经织边
+（\keyv{selvedge}{hainan}）与左右流苏（\keyv{fringe}{sides}）示例见
+\file{examples/librocade-v31-matte.tex}。
+
+\section{幻灯片、行内符号与性能}\label{sec:beamer}
+
+\paragraph{Beamer 课程封面。} 将锦面尺寸与幻灯片宽高比匹配，并将中间纹样格设为
+\val{blank} 以放置标题文字（完整示例见 \file{examples/librocade-cover.tex}）：
+
+\begin{codeonly}
+\documentclass[aspectratio=169]{beamer}
+\usepackage{librocade}
+\setbeamertemplate{background}{%
+  \begin{brocade}[seed=3018, comms-course, width=16cm, height=9cm,
+      fringe=none, figure-sequence={mast, blank, blank, qpsk},
+      separator=none, fit-width=\paperwidth, fit-height=\paperheight]
+    \node[white, font=\Large\bfseries, align=center] at (brocade.pane center)
+      {Communication Principles and Systems};
+  \end{brocade}}
+\end{codeonly}
+
+\paragraph{行内织锦符号。} 将 \key{fit-height} 与 \keyv{baseline}{(brocade.center)}
+组合，即可把织出的小纹样直接排入正文行内或表格单元格中：
+\lifigure[fit-height=1.2em, baseline=(brocade.center), seed=3]{frog}\enspace
+\lifigure[fit-height=1.2em, baseline=(brocade.center), seed=21, palette=cobalt]{coconut}。
+
+\paragraph{编译速度与 PDF 体积。} 单个标准 $12\times 8$\,cm 锦面在 \LuaLaTeX{} 下约需
+$2$--$5$\,秒并增加 $60$--$200$\,KB（\keyv{yarn-detail}{auto} 在单针小于 $0.45$\,mm
+时自动切换为轻量线条）。编写包含数十幅锦面的长文档时，建议启用
+\csx{usetikzlibrary}\texttt{\{external\}} 与 \csx{tikzexternalize} 缓存成品图，或在草稿阶段设置
+\keyv{relief}{false}，终稿时再重新开启浮雕光影。
+
+\section{常见问题与排查}\label{sec:troubleshooting}
+
+\begin{itemize}
+  \item \textbf{未知选项报错（\texttt{Unknown option}）：} 请核对键名拼写，并确认该键所属的扩展库已通过
+    \cs{uselibrocadelibrary} 或宏包选项加载；键值列表开头请勿留多余空格或使用中文全角逗号。
+  \item \textbf{仅显示平滑矢量而非织造质感：} 逐针织造与原生导出需要 \LuaLaTeX{}。使用
+    \texttt{pdflatex} 或 \texttt{xelatex} 时宏包会发出警告并自动退回矢量平滑渲染。
+  \item \textbf{中区行数不足警告：} 若锦面较矮而针距较粗，请减小 \key{stitch-size}、增大
+    \key{height}，或使用 \keyv{density}{sparse} / \keyv{lower-band}{none} 为中心纹样留出空间。
+  \item \textbf{中文手册字体：} \file{librocade-doc-zh.tex} 会自动检测 macOS（\texttt{Songti SC} /
+    \texttt{PingFang SC}）、Linux（\texttt{Noto CJK SC} / \texttt{Fandol}）与 Windows
+    （\texttt{SimSun} / \texttt{SimHei}）上的中文字体；如系统缺少所有备选字体，请安装 TeX Live
+    的 \texttt{fandol} 字体包。
+\end{itemize}

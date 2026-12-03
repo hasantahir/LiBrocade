@@ -3,9 +3,11 @@
 Procedural Li brocade patterns for LaTeX.
 
 `librocade` draws panels in the idiom of Li brocade, the woven textile of
-the Li people of Hainan, with TikZ. Every motif is woven on a grid of
-square stitches, as on the loom, in a simplified, visually plausible model
-of the weave. The manual marks its material as heritage reference (after
+the Li people of Hainan, with TikZ. Every motif is counted stitch by
+stitch, as on the loom: by default on the pinzi lattice of the backstrap
+loom, in which alternate rows of stitches are offset by half a stitch, or
+on a square grid with `lattice=square`, in a simplified, visually
+plausible model of the weave. The manual marks its material as heritage reference (after
 documented Li textiles), weave study (the model of the loom) or
 experimental (motifs of the authors' own invention). One key-value interface, modelled on that of `siunitx`,
 controls seven aspects of a design: sparsity, shapes, colour schemes,
@@ -158,14 +160,17 @@ construction or the full distinctions among the Li techniques.
 | `librocade.sty` | the package |
 | `librocade.lua` | the weaving engine (LuaLaTeX) |
 | `librocadelibrary*.code.tex` | the libraries comms, computing, nano, shaders, courses, heritage and kids |
-| `librocade-doc.pdf` | the manual |
-| `librocade-doc.tex`, `doc/` | the source of the manual (compile with LuaLaTeX) |
-| `librocade-doc-zh.pdf` | the manual in Simplified Chinese |
-| `librocade-doc-zh.tex`, `doc-zh/` | its source (LuaLaTeX with `ctex` and the Noto CJK SC fonts) |
+| `librocade-doc.tex`, `doc/` | the source of the manual (compile with LuaLaTeX to obtain `librocade-doc.pdf`) |
+| `librocade-doc-zh.tex`, `doc-zh/` | the source of the manual in Simplified Chinese (LuaLaTeX with `ctex`; the Chinese fonts are detected automatically) |
 | `README-zh.md` | this description in Chinese |
+| `CHANGELOG.md` | the changes of each version |
+| `LICENSE`, `COMMERCIAL-LICENSE.md` | the AGPL-3.0 licence and the terms of the commercial licence |
 | `examples/librocade-cover.tex` | beamer cover and section slides |
-| `examples/librocade-loom.tex` | face and back, a WIF draft and its drawdown, a pgfplots plot in the colours of a cloth |
-| `examples/librocade-loom-lattice.wif` | the WIF draft written by that example, for weaving software |
+| `examples/librocade-loom.tex` | face and back, a WIF draft and its drawdown, a pgfplots plot in the colours of a cloth; writes `librocade-loom-lattice.wif` |
+| `examples/librocade-pinzi.tex` | the coconut palm on the square grid and on the pinzi lattice with their drafts, and the face and back of a backstrap brocade panel; writes `librocade-pinzi-lattice.wif` |
+| `examples/librocade-export.tex` | the six export formats from one compile; writes `coconut-pinzi.wif`, `.svg`, `.png`, `.txt`, `.csv` and `.json` |
+| `examples/librocade-v31-matte.tex` | the matte and glossy yarn finishes, side fringes, the twined cord, the Hainan selvedge and palettes; writes the `hainan-matte-v31.*` files |
+| `examples/*.pdf` | the compiled examples |
 
 ## Installation
 
@@ -180,9 +185,11 @@ Woven rendering needs LuaLaTeX. With pdfLaTeX or XeLaTeX the same designs
 are drawn as smooth vector shapes.
 
 With `language=chinese` the document must be able to typeset Chinese, for
-example with LuaLaTeX and `ctex`. The Chinese manual needs `ctex`,
-`luatexja` and the fonts Noto Serif CJK SC and Noto Sans CJK SC (TeX Live:
-`collection-langchinese` and `collection-langjapanese`).
+example with LuaLaTeX and `ctex`. The Chinese manual needs `ctex` and
+`luatexja` (TeX Live: `collection-langchinese` and
+`collection-langjapanese`); it uses the first Chinese fonts it finds
+among Songti SC and PingFang SC (macOS), Noto CJK SC, Source Han and
+Fandol (Linux), and SimSun and SimHei (Windows).
 
 ## Usage
 
@@ -238,9 +245,15 @@ Hasan T Abbas and Guiying (Sarah) Fu (符桂英).
 
 ## Licence
 
-Copyright (C) 2026 Hasan Abbas. This work may be distributed and/or
-modified under the conditions of the LaTeX Project Public License, version
-1.3c or later.
+Copyright (C) 2026 Hasan T Abbas and Guiying (Sarah) Fu (符桂英).
+
+`librocade` is dual-licensed (SPDX: `AGPL-3.0-or-later OR
+LicenseRef-Commercial`). It may be used, modified and distributed under the
+GNU Affero General Public License, version 3 or later (`LICENSE`).
+Personal use, teaching and research, open-source projects, and artisans who
+design, weave and sell handmade cloths with it need nothing more.
+Integration into closed-source or proprietary products requires the
+commercial licence described in `COMMERCIAL-LICENSE.md`.
 
 ### Version 2.9 (2026-11-30) — Pinzi (`品字斜格`) Backstrap Lattice
 
@@ -254,3 +267,21 @@ modified under the conditions of the LaTeX Project Public License, version
 - Added six native zero-dependency Lua exporters: `\liwif` (WIF 1.1 with Pinzi shift), `\lisvg` (standalone vector SVG), `\lipng` (native compressed PNG via LuaTeX `zlib`), `\lichart` (counted `.txt`/`.csv` charts), `\lijson` (structured JSON), and `\liexportall`.
 - `lattice=pinzi` (`品字斜格`) is now the default under `loom-model=physical`.
 - Streamlined the manual (`librocade-doc.tex` / `librocade-doc-zh.tex`) to remove duplicated tutorials, redundant catalogue dumps, and third-party `pgfplots` axis examples.
+
+### New in v3.1 (Matte Spun-Cotton & Loom Details)
+
+- **Matte spun-cotton yarn shader** (`yarn-finish=matte` default, `yarn-finish=glossy` for v3.0 style) across PDF, SVG, and PNG outputs, with `max-float=3` physical twill tie-downs.
+- **Thread-size & direction-compliant fringes:** `fringe=none|bottom|both|sides|left|right`, `fringe-direction=auto|vertical|horizontal`, plus `fringe west`/`fringe east` anchors.
+- **Loom edge architecture:** `border=twined`, `twined-cord=true` (`双色辫子边`), `selvedge=hainan` (multi-stripe warp selvedges), and four Hainan dye palettes (`hainan-indigo`, `hainan-ochre`, `hainan-forest`, `hainan-festival`).
+- See `CHANGELOG.md` and `examples/librocade-v31-matte.tex`.
+
+### Version 3.1.3 (2026-12-03)
+
+- Documentation and release consistency: the keys of version 3.1
+  (`yarn-finish`, `fringe=sides|left|right`, `fringe-direction`,
+  `border=twined`, `twined-cord`, `selvedge=hainan` and the four Hainan
+  palettes) and the new initial `max-float=3` are documented in both
+  manuals; the engine reports its version as 3.1.3 in exported files; the
+  examples and their exported files are regenerated; the licence section
+  of this file now states the AGPL and commercial dual licence. No design
+  changes.

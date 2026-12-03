@@ -13,7 +13,11 @@
 \usepackage[a4paper, top=2.7cm, bottom=2.9cm, inner=2.4cm, outer=2.4cm,
   headheight=14pt, headsep=18pt]{geometry}
 \usepackage{fontspec}
-\usepackage[verbose=silent]{microtype}
+\ifdefined\CTEXthechapter
+  \usepackage[verbose=silent, expansion=false]{microtype}
+\else
+  \usepackage[verbose=silent]{microtype}
+\fi
 \usepackage{amsmath, amssymb}
 \usepackage{booktabs, tabularx, array, multicol}
 \usepackage{enumitem}
@@ -48,19 +52,24 @@
 %% Fonts: Latin Modern, and a CJK serif for the name of the second author
 %% ---------------------------------------------------------------------
 \makeatletter
-\def\lidoc@cjkfonts{{Noto Serif CJK SC},{Source Han Serif SC},{Songti SC},
-  {STSong},{SimSun},{FandolSong-Regular.otf},{Noto Sans CJK SC}}
-\let\cjkfont\relax
-\@for\lidoc@f:=\lidoc@cjkfonts\do{%
+\ifdefined\CTEXthechapter
+  \providecommand\cjkfont{}
+\else
+  \def\lidoc@cjkfonts{{Songti SC},{STSong},{Noto Serif CJK SC},{Source Han Serif SC},
+    {SimSun},{FandolSong-Regular.otf},{Noto Sans CJK SC}}
+  \let\cjkfont\relax
+  \@for\lidoc@f:=\lidoc@cjkfonts\do{%
+    \ifx\cjkfont\relax
+      \expandafter\IfFontExistsTF\expandafter{\lidoc@f}{%
+        \expandafter\newfontfamily\expandafter\cjkfont\expandafter{\lidoc@f}}{}%
+    \fi}
   \ifx\cjkfont\relax
-    \expandafter\IfFontExistsTF\expandafter{\lidoc@f}{%
-      \expandafter\newfontfamily\expandafter\cjkfont\expandafter{\lidoc@f}}{}%
-  \fi}
-\ifx\cjkfont\relax
-  \PackageWarning{librocade-doc}{No CJK font found; the Chinese name of the
-    second author is left out}%
-  \def\cjkfont#1{}% swallow the characters
+    \PackageWarning{librocade-doc}{No CJK font found; the Chinese name of the
+      second author is left out}%
+    \def\cjkfont#1{}% swallow the characters
+  \fi
 \fi
+\newcommand\licjk[1]{{\normalfont\cjkfont #1}}
 \makeatother
 
 %% ---------------------------------------------------------------------
@@ -329,7 +338,7 @@
     colormap-range,colormap-ground,cycle-list,with-ground,structure,dialect,
     threading,plan,title,author,cell,aspect,ends,picks,symmetry,top-bottom,
     upright-bands,language,dino-figures,pet-figures,child-figures,
-    kids-figures,kids-bands,kids-panel},
+    kids-figures,kids-bands,kids-panel,yarn-finish,fringe-direction,twined-cord},
 }
 \lstdefinestyle{lidoc}{
   language=lidoc,
@@ -341,7 +350,7 @@
   columns=fullflexible, keepspaces=true, showstringspaces=false,
   breaklines=true, breakatwhitespace=false, breakindent=1.5em,
   postbreak={\mbox{\textcolor{LiDocGray}{$\hookrightarrow$}\space}},
-  upquote=true, tabsize=2, aboveskip=0pt, belowskip=0pt,
+  extendedchars=false, upquote=true, tabsize=2, aboveskip=0pt, belowskip=0pt,
   literate={\\V}{{\textcolor{LiDocTeal}{\normalfont\meta{value}}}}2,
 }
 \lstset{style=lidoc}

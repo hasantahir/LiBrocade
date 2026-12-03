@@ -55,6 +55,21 @@ The close views below have stitches 1.5\,mm wide.
 \end{valuegrid}
 \end{keydef}
 
+\begin{keydef}{yarn-finish}{\choices{matte|glossy|classic}}{initially \val{matte}}
+The finish of the pattern yarns (version~3.1). \val{matte} draws spun
+cotton: closely packed floats with square ends, a slight slub that varies
+from float to float, a soft shadow on the underside and no specular
+highlight, with the ply grooves of \key{twist} and crisp binding ends.
+\val{glossy} draws the rounded, highlighted floats of version~3.0;
+\val{classic} is a synonym. The finish is also used by \cs{lisvg} and
+\cs{lipng}. The close views below have stitches 1.5\,mm wide.
+
+\begin{valuegrid}{3}{yarn-finish}{matte,glossy}
+\liband[seed=2, stitch-size=0.15cm, width=5cm, yarn-finish=\V,
+  fit-width=\linewidth]{lattice}
+\end{valuegrid}
+\end{keydef}
+
 \begin{keydef}{stitch}{\meta{number}}{initially \val{2}}
 The number of warp ends (and of picks) along each side of a stitch: the
 fineness of the threads. It does not change the design.
@@ -161,7 +176,7 @@ keys of this section choose how the loom follows these constraints;
 Chapter~\ref{ch:loom} explains them.
 
 \begin{keydef}{lattice}{\choices{pinzi|square}}{initially \val{pinzi}}
-The geometry of the stitch lattice. \val{pinzi} (\emph{品字斜格}) staggers
+The geometry of the stitch lattice. \val{pinzi} (\licjk{品字斜格}) staggers
 odd stitch rows by half a stitch, matching the running-bond plain-weave
 skeleton of a Hainan backstrap loom; centred vertical strokes alternate
 $1$--$2$--$1$ bricks so motifs never lean, \cs{lidraft} draws staggered
@@ -181,13 +196,14 @@ grid (set automatically by \keyv{loom-model}{free} and
 \begin{keydef}{loom-model}{\choices{physical|free}}{initially
   \val{physical}}
 A model of the loom, set as a whole. \val{physical} sets
-\keyv{max-float}{5}, \keyv{tie-pattern}{twill},
+\keyv{max-float}{3}, \keyv{tie-pattern}{twill},
 \keyv{float-direction}{horizontal}, \keyv{fringe-mode}{warp} and
 \keyv{assembly}{auto}. \val{free} sets \keyv{max-float}{0},
 \keyv{float-direction}{vertical}, \keyv{fringe-mode}{knotted} and
 \keyv{assembly}{free}: the free colouring of the lattice of version~1.1,
 in which every stitch is woven as a separate square and stripes and
-selvedges are drawn rather than warped.
+selvedges are drawn rather than warped. Before version~3.1,
+\val{physical} set \keyv{max-float}{5}.
 
 \begin{valuegrid}{3}{loom-model}{free,physical}
 \librocade[seed=21, palette=ink, loom-model=\V, width=5cm, height=5.6cm,
@@ -196,11 +212,14 @@ selvedges are drawn rather than warped.
 \end{valuegrid}
 \end{keydef}
 
-\begin{keydef}{max-float}{\meta{stitches}}{initially \val{5}}
+\begin{keydef}{max-float}{\meta{stitches}}{initially \val{3}}
 The longest stretch of a float between two binding points. The stitches
 of one colour that are adjacent along a pick form one float, and a
 ground end is raised over it at least every \meta{stitches} stitches.
-With \val{0} every stitch is woven as a separate square.
+With \val{0} every stitch is woven as a separate square. The initial
+value, set by \keyv{loom-model}{physical}, is 3 from version~3.1 (it was
+5), which binds filled motifs more often and gives them a fine diagonal
+grain; \keyv{structure}{backstrap brocade} keeps 5.
 
 \begin{valuegrid}{4}{max-float}{0,2,5,12}
 \lifigure[seed=3, max-float=\V, stitch-size=0.1cm, tile-size=3cm,

@@ -4,12 +4,95 @@
 % shell escape），也可手动运行
 %   makeindex -s doc/librocade-doc.ist librocade-doc-zh.idx
 % 各章位于 doc-zh/ 文件夹，版式与宏定义与英文版共用 doc/librocade-doc-preamble.tex。
-% 需要 ctex 宏集（经由 luatexja）与 Noto CJK SC 字体。手册中的每个示例都在排版时
-% 织造，因此一次编译需要数分钟。
+% 需要 ctex 宏集（经由 luatexja）。下面按平台自动检测可用的中文字体
+% （macOS: Songti SC / PingFang SC / Heiti SC；Linux: Noto CJK SC / Fandol；
+% Windows: SimSun / SimHei），避免因缺少特定字体而报错。
 \documentclass[11pt, twoside, a4paper, fontset=none, zihao=false]{ctexrep}
-\setCJKmainfont{Noto Serif CJK SC}[BoldFont={Noto Serif CJK SC Bold}]
-\setCJKsansfont{Noto Sans CJK SC}[BoldFont={Noto Sans CJK SC Bold}]
-\setCJKmonofont{Noto Sans CJK SC}
+
+% 自动检测宋体（正文主字体）
+\IfFontExistsTF{Songti SC}{%
+  \IfFontExistsTF{Kaiti SC}{%
+    \setCJKmainfont{Songti SC}[ItalicFont={Kaiti SC}]%
+  }{%
+    \setCJKmainfont{Songti SC}%
+  }%
+}{%
+  \IfFontExistsTF{Noto Serif CJK SC}{%
+    \IfFontExistsTF{Noto Serif CJK SC Bold}{%
+      \setCJKmainfont{Noto Serif CJK SC}[BoldFont={Noto Serif CJK SC Bold}]%
+    }{%
+      \setCJKmainfont{Noto Serif CJK SC}[AutoFakeBold=2.5]%
+    }%
+  }{%
+    \IfFontExistsTF{Source Han Serif SC}{%
+      \setCJKmainfont{Source Han Serif SC}[AutoFakeBold=2.5]%
+    }{%
+      \IfFontExistsTF{FandolSong-Regular.otf}{%
+        \setCJKmainfont{FandolSong-Regular.otf}[BoldFont=FandolSong-Bold.otf]%
+      }{%
+        \IfFontExistsTF{STSong}{%
+          \setCJKmainfont{STSong}[AutoFakeBold=2.5]%
+        }{%
+          \setCJKmainfont{SimSun}[AutoFakeBold=2.5]%
+        }%
+      }%
+    }%
+  }%
+}
+
+% 自动检测黑体（无衬线字体）
+\IfFontExistsTF{PingFang SC}{%
+  \setCJKsansfont{PingFang SC}%
+}{%
+  \IfFontExistsTF{Heiti SC}{%
+    \setCJKsansfont{Heiti SC}%
+  }{%
+    \IfFontExistsTF{Noto Sans CJK SC}{%
+      \IfFontExistsTF{Noto Sans CJK SC Bold}{%
+        \setCJKsansfont{Noto Sans CJK SC}[BoldFont={Noto Sans CJK SC Bold}]%
+      }{%
+        \setCJKsansfont{Noto Sans CJK SC}[AutoFakeBold=2.5]%
+      }%
+    }{%
+      \IfFontExistsTF{Source Han Sans SC}{%
+        \setCJKsansfont{Source Han Sans SC}[AutoFakeBold=2.5]%
+      }{%
+        \IfFontExistsTF{FandolHei-Regular.otf}{%
+          \setCJKsansfont{FandolHei-Regular.otf}[BoldFont=FandolHei-Bold.otf]%
+        }{%
+          \IfFontExistsTF{STHeiti}{%
+            \setCJKsansfont{STHeiti}[AutoFakeBold=2.5]%
+          }{%
+            \setCJKsansfont{SimHei}[AutoFakeBold=2.5]%
+          }%
+        }%
+      }%
+    }%
+  }%
+}
+
+% 自动检测等宽中文字体
+\IfFontExistsTF{STFangsong}{%
+  \setCJKmonofont{STFangsong}%
+}{%
+  \IfFontExistsTF{PingFang SC}{%
+    \setCJKmonofont{PingFang SC}%
+  }{%
+    \IfFontExistsTF{Heiti SC}{%
+      \setCJKmonofont{Heiti SC}%
+    }{%
+      \IfFontExistsTF{Noto Sans CJK SC}{%
+        \setCJKmonofont{Noto Sans CJK SC}%
+      }{%
+        \IfFontExistsTF{FandolFang-Regular.otf}{%
+          \setCJKmonofont{FandolFang-Regular.otf}%
+        }{%
+          \setCJKmonofont{FangSong}%
+        }%
+      }%
+    }%
+  }%
+}
 
 % 版式本身排印的词语（索引条目、徽标、库标题的注释）
 \makeatletter

@@ -2,8 +2,9 @@
 
 适用于 LaTeX 的程序化黎锦图案。
 
-`librocade` 以 TikZ 绘制黎锦风格的锦面。黎锦是海南黎族的传统织物。每个纹样都像在织机上一样，
-在方形针格上计数，并在简化的、视觉上合理的织造模型中逐针织出。手册把其素材分为三类：
+`librocade` 以 TikZ 绘制黎锦风格的锦面。黎锦是海南黎族的传统织物。每个纹样都像在织机上一样逐针计数：
+默认按踞腰织机的品字斜格（相邻两行针错开半针）计数，设 `lattice=square` 则按方形针格计数，
+并在简化的、视觉上合理的织造模型中逐针织出。手册把其素材分为三类：
 传统参照（依据有文献记载的黎族织物）、织造研究（织机模型）与实验性（作者自行创作的纹样）。
 一套仿照 `siunitx` 的键值接口控制设计的七个方面：疏密、形状、配色、纹样、线迹、粒度（针格大小）与随机种子。
 
@@ -58,13 +59,16 @@
 | `librocade.sty` | 宏包 |
 | `librocade.lua` | 织造引擎（LuaLaTeX） |
 | `librocadelibrary*.code.tex` | 库 comms、computing、nano、shaders、courses、heritage 与 kids |
-| `librocade-doc.pdf` | 英文手册 |
-| `librocade-doc.tex`、`doc/` | 英文手册的源文件（以 LuaLaTeX 编译） |
-| `librocade-doc-zh.pdf` | 简体中文手册 |
-| `librocade-doc-zh.tex`、`doc-zh/` | 中文手册的源文件（以 LuaLaTeX 配合 `ctex` 与 Noto CJK SC 字体编译） |
+| `librocade-doc.tex`、`doc/` | 英文手册的源文件（以 LuaLaTeX 编译得到 `librocade-doc.pdf`） |
+| `librocade-doc-zh.tex`、`doc-zh/` | 简体中文手册的源文件（以 LuaLaTeX 配合 `ctex` 编译，中文字体自动检测） |
+| `CHANGELOG.md` | 各版本的更改 |
+| `LICENSE`、`COMMERCIAL-LICENSE.md` | AGPL-3.0 许可证与商业许可条款 |
 | `examples/librocade-cover.tex` | beamer 封面与章节幻灯片 |
-| `examples/librocade-loom.tex` | 正面与背面、WIF 织谱及其组织图、使用织物颜色的 pgfplots 绘图 |
-| `examples/librocade-loom-lattice.wif` | 该示例写出的 WIF 织谱，供织造软件使用 |
+| `examples/librocade-loom.tex` | 正面与背面、WIF 织谱及其组织图、使用织物颜色的 pgfplots 绘图；写出 `librocade-loom-lattice.wif` |
+| `examples/librocade-pinzi.tex` | 方格与品字斜格上的椰树纹及其织谱，以及一块踞腰织机锦面的正面与背面；写出 `librocade-pinzi-lattice.wif` |
+| `examples/librocade-export.tex` | 一次编译写出六种导出格式：`coconut-pinzi.wif`、`.svg`、`.png`、`.txt`、`.csv` 与 `.json` |
+| `examples/librocade-v31-matte.tex` | 哑光与光泽纱线、侧边流苏、双色辫子边、海南织边与配色；写出 `hainan-matte-v31.*` 文件 |
+| `examples/*.pdf` | 编译好的示例 |
 | `README.md`、`README-zh.md` | 英文与中文的简要说明 |
 
 ## 安装
@@ -76,8 +80,9 @@ TikZ、`pgfopts` 与 `graphicx`；键 `colormap`、`cycle-list` 与命令 `\lipa
 织造渲染需要 LuaLaTeX。使用 pdfLaTeX 或 XeLaTeX 时，同样的设计以平滑的矢量图形绘制。
 
 使用 `language=chinese` 时，文档本身必须能够排版中文，例如以 LuaLaTeX 配合 `ctex`；宏包不载入任何中文字体。
-编译中文手册需要 `ctex`、`luatexja` 以及 Noto Serif CJK SC 与 Noto Sans CJK SC 字体
-（TeX Live 中为 `collection-langchinese` 与 `collection-langjapanese`）：
+编译中文手册需要 `ctex` 与 `luatexja`（TeX Live 中为 `collection-langchinese` 与
+`collection-langjapanese`），并自动选用找到的第一套中文字体：macOS 上为 Songti SC 与 PingFang SC，
+Linux 上为 Noto CJK SC、思源（Source Han）与 Fandol，Windows 上为 SimSun 与 SimHei：
 
 ```sh
 lualatex librocade-doc-zh.tex   # 运行三次；每个示例都在排版时织造，一次需要数分钟
@@ -148,3 +153,17 @@ Hasan T Abbas 与符桂英（Guiying (Sarah) Fu）。
 - 新增六种零外部依赖的原生 Lua 导出：`\liwif`（WIF 1.1）、`\lisvg`（矢量 SVG）、`\lipng`（内置 `zlib` 压缩 PNG）、`\lichart`（`.txt`/`.csv` 计数织稿）、`\lijson`（结构化 JSON）及一键导出 `\liexportall`。
 - `lattice=pinzi`（品字斜格）成为默认设置。
 - 精简手册结构，移除重复教程、重复组件目录与第三方 `pgfplots` 坐标轴示例。
+
+### v3.1 更新要点（哑光手纺棉质感与织机细节）
+
+- **哑光手纺棉纱着色器**（默认 `yarn-finish=matte`，可用 `yarn-finish=glossy` 切换回 v3.0 光泽胶囊风格），PDF / SVG / PNG 同步生效，默认物理织机浮线固结 `max-float=3`。
+- **随纱线粗细与织向自适应的流苏**：新增 `fringe=sides|left|right` 与 `fringe-direction=auto|vertical|horizontal`，以及 `fringe west`/`fringe east` 锚点。
+- **传统织机边缘工艺**：新增 `border=twined`、`twined-cord=true`（双色辫子边）、`selvedge=hainan`（多条彩经织边）及四款海南传世实物配色（`hainan-indigo`、`hainan-ochre`、`hainan-forest`、`hainan-festival`）。
+- 详见 `CHANGELOG.md` 与 `examples/librocade-v31-matte.tex`。
+
+### 3.1.3 版（2026-12-03）
+
+- 文档与发布一致性：两种语言的手册均补充了 3.1 版新增的键（`yarn-finish`、`fringe=sides|left|right`、
+  `fringe-direction`、`border=twined`、`twined-cord`、`selvedge=hainan` 与四款海南配色）以及新的初始值
+  `max-float=3`；引擎在导出文件中报告的版本改为 3.1.3；示例及其导出文件已重新生成；英文说明中的许可条款
+  改为 AGPL 与商业双许可。设计不变。

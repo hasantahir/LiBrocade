@@ -73,7 +73,7 @@ chart (\val{format=txt}, default, with palette hex legend and per-row
 pattern rod numbers) or as a numeric matrix (\val{format=csv}). Options:
 \val{format=txt|csv}, \val{header=true|false} (initially \val{true}), and
 \val{rods=true|false} (initially \val{true}). Both formats import directly
-into the companion WeChat Mini Program (\emph{织锦小工坊}).
+into the companion WeChat Mini Program (\licjk{织锦小工坊}).
 \end{cmddef}
 
 \begin{cmddef}{lijson}{\oarg{options}\marg{file}}
@@ -94,7 +94,10 @@ Writes all six files at once: \file{\meta{prefix}.wif}, \val{.svg},
 \end{codeonly}
 
 See \file{examples/librocade-export.tex} for a complete working example
-producing all six output files.
+producing all six output files, and \file{examples/librocade-v31-matte.tex}
+for the yarn finishes (\key{yarn-finish}), side fringes
+(\keyv{fringe}{sides}), the twined cord (\keyv{border}{twined},
+\key{twined-cord}), \keyv{selvedge}{hainan} and the Hainan palettes.
 
 \section{Slides, inline symbols and performance}\label{sec:beamer}
 
@@ -125,3 +128,25 @@ $\approx 2.5$\,s under \LuaLaTeX{} and adds $60$--$200$\,KB to the PDF
 stitch). For large documents, use \csx{usetikzlibrary}\texttt{\{external\}}
 with \csx{tikzexternalize}, or draft with \keyv{relief}{false} and re-enable
 relief for the final pass.
+
+\section{Troubleshooting}\label{sec:troubleshooting}
+
+\begin{itemize}
+  \item \textbf{Unknown option error:} Check option spelling and confirm that
+    any optional library (\texttt{comms}, \texttt{computing}, \texttt{nano},
+    \texttt{heritage}, \texttt{kids}, \texttt{courses}) has been loaded via
+    \cs{uselibrocadelibrary} or package options. Avoid leading spaces right
+    after \texttt{[} in multi-line option lists.
+  \item \textbf{Smooth vector output instead of woven cloth:} The physical loom
+    engine and the six native exporters require \LuaLaTeX{}. Under
+    \texttt{pdflatex} or \texttt{xelatex}, \lrc{} warns and falls back to
+    smooth vector rendering.
+  \item \textbf{Central pane too short warning:} When combining a coarse
+    \key{stitch-size} with a short \key{height}, reduce \key{stitch-size},
+    increase \key{height}, or set \keyv{density}{sparse} /
+    \keyv{lower-band}{none} to leave room for the central motifs.
+  \item \textbf{Chinese manual fonts:} \file{librocade-doc-zh.tex} auto-detects
+    installed CJK fonts across macOS (\texttt{Songti SC} / \texttt{PingFang SC}),
+    Linux (\texttt{Noto CJK SC} / \texttt{Fandol}), and Windows
+    (\texttt{SimSun} / \texttt{SimHei}).
+\end{itemize}
