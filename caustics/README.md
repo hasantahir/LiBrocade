@@ -8,7 +8,7 @@ Appendix C of the manual (`librocade-doc.tex`, `librocade-doc-zh.tex`).
 | File | Role |
 | --- | --- |
 | `caustic_forge.py` | librocade `.tex` or `.json` (or any PDF) to `<stem>_lens.stl`, `<stem>_colormask.png` and `<stem>_scene.json` (intra-stroke OT regularization, thick-slab exit expansion, bicubic polar spline mesh) |
-| `setup_blender_scene.py` | Blender + BlendLuxCore scene from the manifest: collimated finite LED pinhole (`--pinhole-mm`), smooth clear-aperture shading, blackened rim/bezel + synchronized collimator shutters, stills, tricolour LEDs, colour filter, kinetic sweep (`--kinetic`) or seamless 360-degree loop (`--spin-360`), any frame size (`--res-x`, `--res-y`) |
+| `setup_blender_scene.py` | Blender + BlendLuxCore scene from the manifest: collimated finite LED pinhole (`--pinhole-mm`), concave-only $C^0$ V-valley crease shading (smooth convex swells and cylindrical glass barrel), stills, tricolour LEDs, colour filter, kinetic sweep (`--kinetic`) or seamless 360-degree loop (`--spin-360`), any frame size (`--res-x`, `--res-y`) |
 | `trace_check.py` | forward ray trace of a lens in Python (preview without Blender) |
 | `Makefile` | `stl`, `trace`, `render`, `relight`, `blend`, `frames`, `encode`, `video`, `preview`, `mono-360-preview`, `mono-360-hd`, `hq-still`, `uhd-still`, `hq-video`, `clean-frames`, `clean` |
 | `patterns/` | `li_diamond.tex` (plain TikZ), `li_heritage_caustic.tex`, `li_coconut_caustic.tex`, `li_lozenges_caustic.tex`, `hainan_deer_caustic.tex` |

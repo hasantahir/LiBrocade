@@ -13,6 +13,7 @@ import sys
 from pathlib import Path
 
 import addon_utils
+import bmesh
 import bpy
 from mathutils import Matrix
 
@@ -22,7 +23,7 @@ def parse_args():
     ap = argparse.ArgumentParser()
     ap.add_argument("manifest", help="Path to *_scene.json produced by caustic_forge.py")
     ap.add_argument("--color", action="store_true", help="Attach OTM ColorFilter architectural glass plane")
-    ap.add_argument("--tri-led", action="store_true", help="Use 3 micro-offset tinted Spot LEDs for subtle multicolour caustics")
+    ap.add_argument("--tri-led", action="store_true", help="Use 3 micro-offset tinted LEDs for subtle multicolour caustics")
     ap.add_argument("--led-offset-mm", type=float, default=1.5, help="Tri-LED cluster radius in mm (0.8-2.0 mm sweet spot)")
     ap.add_argument("--gain", type=float, default=1.6, help="Normalized light gain (auto-scaled by motif coverage)")
     ap.add_argument("--exposure", type=float, default=0.0, help="Fine brightness trim in camera stops (-1.0 = half, +1.0 = 2x)")
@@ -36,8 +37,8 @@ def parse_args():
     ap.add_argument(
         "--split-angle",
         type=float,
-        default=35.0,
-        help="Edge Split angle in degrees (35.0 splits mechanical rim corners while keeping optical faces smooth)",
+        default=1.8,
+        help="Concave C0 V-valley crease threshold in degrees (convex swells and cylinder wall always stay smooth)",
     )
     ap.add_argument("--flat", action="store_true", help="Use raw flat STL face normals")
     ap.add_argument("--dispersion", type=float, default=0.0, help="PMMA dispersion (0.0044 for spectral white-light)")
@@ -150,190 +151,85 @@ def parent_keep_transform(child_obj, parent_obj):
     child_obj.matrix_parent_inverse = parent_obj.matrix_world.inverted()
 
 
-def mask_lens_rim_and_barrel(
+def apply_optical_crease_shading(
     disc,
-    r_act_m: float,
     r_opt_exit_m: float,
-    black_mat,
-    use_flat: bool,
-    split_angle_deg: float,
+    concave_split_deg: float,
+    mech_corner_deg: float = 25.0,
 ):
     """
-    Assign matte-black edge paint (Black_Baffle_Mat) to the non-optical cylindrical barrel
-    and mounting lip faces of the PMMA disc, and mark the clear-aperture boundary sharp so
-    optical vertex normals stay 100% smooth without rim normal bleed or facet splitting.
+    Preserve smooth C1 optical swells AND the smooth cylindrical side wall (eliminating
+    polygonal disco-ball dot arrays) while keeping ONLY:
+      1) true mechanical 90-deg perimeter corners (|dihedral| >= mech_corner_deg), and
+      2) sharp concave C0 V-valleys on the sculpted optical exit face
+         (signed_angle < -concave_split_deg inside r_opt_exit_m).
+    Convex edges below mech_corner_deg are NEVER split.
     """
-    mesh = disc.data
-    mesh.materials.append(black_mat)
-    n_masked = 0
-    for poly in mesh.polygons:
-        cx, cy, cz = poly.center.x, poly.center.y, poly.center.z
-        r_c = math.hypot(cx, cy)
-        nz = poly.normal.z
-        is_barrel = abs(nz) < 0.25
-        is_top_lip = cz > 0.0005 and r_c > r_opt_exit_m + 1e-5
-        is_bot_lip = cz <= 0.0005 and r_c > r_act_m + 1e-5
-        if is_barrel or is_top_lip or is_bot_lip:
-            poly.material_index = 1
-            n_masked += 1
+    bm = bmesh.new()
+    bm.from_mesh(disc.data)
+    bm.normal_update()
+
+    mech_rad = math.radians(mech_corner_deg)
+    conc_rad = math.radians(concave_split_deg)
+    n_mech, n_conc, n_conv_kept = 0, 0, 0
+
+    for edge in bm.edges:
+        if len(edge.link_faces) != 2:
+            continue
+        # Blender bmesh convention: positive = convex (swells, cylinder wall), negative = concave (V-valleys)
+        ang = edge.calc_face_angle_signed(0.0)
+        if abs(ang) >= mech_rad:
+            edge.smooth = False
+            n_mech += 1
+        elif ang < -conc_rad:
+            # Only sharpen concave C0 V-valleys on the active sculpted exit surface (z > 0.5 mm)
+            mid = 0.5 * (edge.verts[0].co + edge.verts[1].co)
+            if mid.z > 0.0005 and math.hypot(mid.x, mid.y) <= r_opt_exit_m + 0.0005:
+                edge.smooth = False
+                n_conc += 1
+            else:
+                edge.smooth = True
         else:
-            poly.material_index = 0
+            edge.smooth = True
+            if ang > math.radians(0.5):
+                n_conv_kept += 1
 
-    if not use_flat:
-        for poly in mesh.polygons:
-            poly.use_smooth = True
+    for face in bm.faces:
+        face.smooth = True
+    bm.to_mesh(disc.data)
+    bm.free()
+    disc.data.update()
 
-        # Mark edges separating optical glass (slot 0) from blackened rim/barrel (slot 1) as sharp
-        edge_slot_first = [-1] * len(mesh.edges)
-        edge_sharp = [False] * len(mesh.edges)
-        loop_edges = [lp.edge_index for lp in mesh.loops]
-        for poly in mesh.polygons:
-            mi = poly.material_index
-            start = poly.loop_start
-            for li in range(start, start + poly.loop_total):
-                ei = loop_edges[li]
-                prev = edge_slot_first[ei]
-                if prev == -1:
-                    edge_slot_first[ei] = mi
-                elif prev != mi:
-                    edge_sharp[ei] = True
-        for ei, sh in enumerate(edge_sharp):
-            if sh:
-                mesh.edges[ei].use_edge_sharp = True
-
-        mod = disc.modifiers.new(name="EdgeSplitCreases", type="EDGE_SPLIT")
-        mod.use_edge_angle = True
-        mod.use_edge_sharp = True
-        mod.split_angle = math.radians(split_angle_deg)
-    print(f"  [Lens] Masked {n_masked:,}/{len(mesh.polygons):,} rim/barrel tris; optical split_angle={split_angle_deg:.1f} deg")
+    mod = disc.modifiers.new(name="EdgeSplitCreases", type="EDGE_SPLIT")
+    mod.use_edge_angle = False
+    mod.use_edge_sharp = True
+    print(
+        f"  [Shading] mech_corners={n_mech:,}, concave_valleys(>{concave_split_deg:.1f} deg)={n_conc:,}, "
+        f"convex_swells/barrel_kept_smooth={n_conv_kept:,}"
+    )
 
 
-def add_rotary_bezel_holder(
-    r_in_front_m: float,
-    r_in_back_m: float,
-    r_out_m: float,
-    z_front_m: float,
-    z_back_m: float,
-    black_mat,
-    parent_obj,
-    include_front_lip: bool = True,
-):
-    """
-    Build a 3D matte-black anodized rotary bezel collar enclosing the PMMA disc perimeter
-    on front, back, and cylindrical outside so oblique turntable rays never graze bare rim edges.
-    """
+def add_aperture_baffle(inner_dia_m: float, outer_dia_m: float, parent_obj):
+    """Add a thin matte-black optical baffle ring 1 mm below Z=0 to block rim spill at normal incidence."""
     n_seg = 128
+    r_in, r_out = 0.5 * inner_dia_m, 0.5 * outer_dia_m
     verts, faces = [], []
-    # Ring 0: front inner, Ring 1: front outer, Ring 2: back outer, Ring 3: back inner
     for i in range(n_seg):
         th = 2.0 * math.pi * i / n_seg
-        ct, st = math.cos(th), math.sin(th)
-        verts.append((r_in_front_m * ct, r_in_front_m * st, z_front_m))
-        verts.append((r_out_m * ct, r_out_m * st, z_front_m))
-        verts.append((r_out_m * ct, r_out_m * st, z_back_m))
-        verts.append((r_in_back_m * ct, r_in_back_m * st, z_back_m))
-
+        verts.append((r_in * math.cos(th), r_in * math.sin(th), -0.001))
+        verts.append((r_out * math.cos(th), r_out * math.sin(th), -0.001))
     for i in range(n_seg):
-        j = (i + 1) % n_seg
-        f_i0, f_o0, b_o0, b_i0 = 4 * i, 4 * i + 1, 4 * i + 2, 4 * i + 3
-        f_i1, f_o1, b_o1, b_i1 = 4 * j, 4 * j + 1, 4 * j + 2, 4 * j + 3
-        if include_front_lip:
-            faces.append((f_i0, f_i1, f_o1, f_o0))
-        faces.append((f_o0, f_o1, b_o1, b_o0))  # outer cylindrical sleeve
-        faces.append((b_o0, b_o1, b_i1, b_i0))  # exit-side bezel lip
+        i0, i1 = 2 * i, 2 * i + 1
+        i2, i3 = 2 * ((i + 1) % n_seg), 2 * ((i + 1) % n_seg) + 1
+        faces.append((i0, i1, i3, i2))
 
-    mesh = bpy.data.meshes.new("RotaryBezelMesh")
+    mesh = bpy.data.meshes.new("ApertureBaffleMesh")
     mesh.from_pydata(verts, [], faces)
-    bezel = bpy.data.objects.new("Aperture_Baffle", mesh)
-    bpy.context.scene.collection.objects.link(bezel)
-    bezel.data.materials.append(black_mat)
-    parent_keep_transform(bezel, parent_obj)
-    return bezel
-
-
-def add_collimator_assembly(
-    z_col_m: float,
-    r_iris_in_m: float,
-    r_iris_out_m: float,
-    black_mat,
-):
-    """
-    Add a stationary upstream field-stop iris plus left/right collimator shutter blades
-    at z = z_col_m so unrefracted beam spill never bypasses the tilted lens holder onto the screen.
-    """
-    n_seg = 128
-    z_iris = z_col_m - 0.001
-    verts, faces = [], []
-    for i in range(n_seg):
-        th = 2.0 * math.pi * i / n_seg
-        ct, st = math.cos(th), math.sin(th)
-        verts.append((r_iris_in_m * ct, r_iris_in_m * st, z_iris))
-        verts.append((r_iris_out_m * ct, r_iris_out_m * st, z_iris))
-    for i in range(n_seg):
-        j = (i + 1) % n_seg
-        faces.append((2 * i, 2 * i + 1, 2 * j + 1, 2 * j))
-    iris_mesh = bpy.data.meshes.new("CollimatorIrisMesh")
-    iris_mesh.from_pydata(verts, [], faces)
-    iris = bpy.data.objects.new("Collimator_Iris", iris_mesh)
-    bpy.context.scene.collection.objects.link(iris)
-    iris.data.materials.append(black_mat)
-
-    half_h = r_iris_out_m
-    blade_w = r_iris_out_m * 1.5
-    # Left shutter blade covers [-blade_w, 0] in local X; location.x sets its inner right edge
-    l_mesh = bpy.data.meshes.new("CollimatorShutterLMesh")
-    l_mesh.from_pydata(
-        [(-blade_w, -half_h, 0.0), (0.0, -half_h, 0.0), (0.0, half_h, 0.0), (-blade_w, half_h, 0.0)],
-        [],
-        [(0, 1, 2, 3)],
-    )
-    shutter_l = bpy.data.objects.new("Collimator_Shutter_L", l_mesh)
-    shutter_l.location = (-r_iris_in_m - 0.002, 0.0, z_col_m)
-    bpy.context.scene.collection.objects.link(shutter_l)
-    shutter_l.data.materials.append(black_mat)
-
-    # Right shutter blade covers [0, +blade_w] in local X; location.x sets its inner left edge
-    r_mesh = bpy.data.meshes.new("CollimatorShutterRMesh")
-    r_mesh.from_pydata(
-        [(0.0, -half_h, 0.0), (blade_w, -half_h, 0.0), (blade_w, half_h, 0.0), (0.0, half_h, 0.0)],
-        [],
-        [(0, 1, 2, 3)],
-    )
-    shutter_r = bpy.data.objects.new("Collimator_Shutter_R", r_mesh)
-    shutter_r.location = (r_iris_in_m + 0.002, 0.0, z_col_m)
-    bpy.context.scene.collection.objects.link(shutter_r)
-    shutter_r.data.materials.append(black_mat)
-    return iris, shutter_l, shutter_r
-
-
-def compute_shutter_x_bounds(
-    theta_y: float,
-    r_seal_m: float,
-    z_bot_loc: float,
-    z_top_loc: float,
-    piv_z: float,
-    src_z: float,
-    z_col: float,
-    r_src_max: float,
-) -> tuple[float, float]:
-    """
-    Compute [x_min, x_max] on z = z_col for the collimator shutter inner edges so 100% of rays
-    aimed at the optical clear aperture pass unimpeded while 0% of rays escape past the black bezel.
-    """
-    ct, st = math.cos(theta_y), math.sin(theta_y)
-    xs_col_min, xs_col_max = [], []
-    for x_loc in (-r_seal_m, r_seal_m):
-        for z_loc in (z_bot_loc, z_top_loc):
-            x_w = x_loc * ct + z_loc * st
-            z_w = -x_loc * st + z_loc * ct + piv_z
-            dz = max(z_w - src_z, 1e-4)
-            t = (z_col - src_z) / dz
-            # Account for finite emitter / tri-LED lateral offset so neither side vignettes or leaks
-            xs_col_min.append(r_src_max + (x_w - r_src_max) * t)
-            xs_col_max.append(-r_src_max + (x_w + r_src_max) * t)
-            xs_col_min.append(-r_src_max + (x_w + r_src_max) * t)
-            xs_col_max.append(r_src_max + (x_w - r_src_max) * t)
-    return min(xs_col_min), max(xs_col_max)
+    baffle = bpy.data.objects.new("Aperture_Baffle", mesh)
+    bpy.context.scene.collection.objects.link(baffle)
+    baffle.data.materials.append(make_luxcore_matte("Black_Baffle_Mat", color=(0.0, 0.0, 0.0)))
+    parent_keep_transform(baffle, parent_obj)
+    return baffle
 
 
 def configure_luxcore_emitter(
@@ -411,7 +307,7 @@ def main():
     ensure_luxcore_enabled()
     scene = bpy.context.scene
 
-    # 1. Configure LuxCoreRender + 95% Forward Light Tracing + Denoiser + Darkroom World
+    # 1. Configure LuxCoreRender + Balanced Hybrid Light Tracing + Denoiser + Darkroom World
     if hasattr(scene, "luxcore"):
         cfg = scene.luxcore.config
         cfg.engine = "PATH"
@@ -426,8 +322,9 @@ def main():
         if hasattr(cfg.path, "hybridbackforward_enable"):
             cfg.path.hybridbackforward_enable = True
         if hasattr(cfg.path, "hybridbackforward_lightpartition"):
+            # 65% forward light tracing + 35% backward camera paths keeps both caustics and direct beam converged
             prop = cfg.path.bl_rna.properties["hybridbackforward_lightpartition"]
-            cfg.path.hybridbackforward_lightpartition = 95.0 if prop.hard_max > 1.5 else 0.95
+            cfg.path.hybridbackforward_lightpartition = 65.0 if prop.hard_max > 1.5 else 0.65
         if hasattr(cfg.path, "hybridbackforward_lightpartition_opencl"):
             prop_ocl = cfg.path.bl_rna.properties["hybridbackforward_lightpartition_opencl"]
             cfg.path.hybridbackforward_lightpartition_opencl = 100.0 if prop_ocl.hard_max > 1.5 else 1.0
@@ -458,7 +355,7 @@ def main():
     if hasattr(world, "luxcore"):
         world.luxcore.light = "none"
 
-    # 2. Import STL (mm -> m), apply scale, mask mechanical rim/barrel, and smooth optical normals
+    # 2. Import STL (mm -> m), bake scale, apply concave-only optical crease shading, pure clear PMMA glass
     if hasattr(bpy.ops.wm, "stl_import"):
         bpy.ops.wm.stl_import(filepath=meta["stl_path"], global_scale=0.001)
     else:
@@ -473,30 +370,16 @@ def main():
         disc.scale = (1.0, 1.0, 1.0)
         disc.data.update()
 
-    r_act_m = 0.5 * meta["clear_ap_mm"] * 0.001
     exit_ap_mm = float(meta.get("exit_clear_ap_mm", meta["clear_ap_mm"] + 1.3))
     r_opt_exit_m = 0.5 * exit_ap_mm * 0.001
-    r_disc_out_m = 0.5 * meta["outer_dia_mm"] * 0.001
-    z_max_m = max((v.co.z for v in disc.data.vertices), default=0.011)
+    if not args.flat:
+        apply_optical_crease_shading(disc, r_opt_exit_m=r_opt_exit_m, concave_split_deg=args.split_angle)
+    disc.data.materials.append(make_luxcore_glass("Cast_PMMA", meta["ior"], dispersion=args.dispersion))
 
-    pmma_mat = make_luxcore_glass("Cast_PMMA", meta["ior"], dispersion=args.dispersion)
-    black_mat = make_luxcore_matte("Black_Baffle_Mat", color=(0.0, 0.0, 0.0))
-    disc.data.materials.append(pmma_mat)
-    mask_lens_rim_and_barrel(
-        disc,
-        r_act_m=r_act_m,
-        r_opt_exit_m=r_opt_exit_m,
-        black_mat=black_mat,
-        use_flat=args.flat,
-        split_angle_deg=args.split_angle,
-    )
-
-    # Center origin before parenting filter/bezel so rotation pivots cleanly without shifting children
+    # Center origin before parenting filter/baffle so rotation pivots cleanly without shifting children
     bpy.ops.object.origin_set(type="ORIGIN_GEOMETRY", center="BOUNDS")
-    piv_z = float(disc.location.z)
 
-    # 3. Attach OTM Color Filter (if --color) AND 3D Matte-Black Rotary Bezel Collar
-    r_bezel_out_m = r_disc_out_m + 0.006  # Ø82 mm rotary lens holder collar
+    # 3. Attach OTM Color Filter (if --color) OR Thin Matte-Black Aperture Baffle Ring (if clear PMMA)
     if args.color:
         od_m = meta["outer_dia_mm"] * 0.001
         bpy.ops.mesh.primitive_plane_add(size=od_m, location=(0.0, 0.0, -0.001))
@@ -512,45 +395,24 @@ def main():
             )
         )
         parent_keep_transform(filt, disc)
-        # Enclose outer perimeter & exit lip without obstructing the entrance color filter
-        add_rotary_bezel_holder(
-            r_in_front_m=r_disc_out_m,
-            r_in_back_m=r_opt_exit_m,
-            r_out_m=r_bezel_out_m,
-            z_front_m=-0.0012,
-            z_back_m=z_max_m + 0.0005,
-            black_mat=black_mat,
-            parent_obj=disc,
-            include_front_lip=True,
-        )
     else:
-        add_rotary_bezel_holder(
-            r_in_front_m=r_act_m,
-            r_in_back_m=r_opt_exit_m,
-            r_out_m=r_bezel_out_m,
-            z_front_m=-0.0005,
-            z_back_m=z_max_m + 0.0005,
-            black_mat=black_mat,
+        add_aperture_baffle(
+            inner_dia_m=(meta["clear_ap_mm"] - 0.5) * 0.001,
+            outer_dia_m=(meta["outer_dia_mm"] + 20.0) * 0.001,
             parent_obj=disc,
-            include_front_lip=True,
         )
 
-    # 4. Collimated Finite-Pinhole LED Emitter (or Micro-Offset Tri-LED Cluster) + Upstream Shutter Assembly
+    # 4. Collimated Finite-Pinhole LED Emitter OR Micro-Offset Tri-LED Cluster aimed upward (+Z)
     src_z = -meta["source_mm"] * 0.001
     cov_pct = float(meta.get("active_coverage_pct", 35.0))
     cov_scale = max(0.15, min(1.5, cov_pct / 35.0))
     total_gain = args.gain * cov_scale * (2.5 if args.color else 1.0)
     print(f"  [Flux Norm] active_coverage={cov_pct:.1f}% -> gain_scale={cov_scale:.2f}, total_gain={total_gain:.3f}")
 
-    r_off_m = (args.led_offset_mm * 0.001) if args.tri_led else 0.0
-    r_pin_m = 0.5 * max(0.0, args.pinhole_mm) * 0.001
-    r_src_max = r_off_m + r_pin_m
-    # Slight angular margin ensures finite/offset LEDs illuminate 100% of the clear aperture without edge vignetting;
-    # the upstream Collimator_Iris & rotary bezel cleanly stop the margin right at r_act_m.
-    cone_margin_m = (r_src_max + 0.0006) if (args.pinhole_mm > 1e-4 or args.tri_led) else 0.0
-    cone_rad = 2.0 * math.atan((r_act_m + cone_margin_m) / abs(src_z))
+    cone_rad = math.radians(meta["spot_cone_deg"])
 
     if args.tri_led:
+        r_off_m = args.led_offset_mm * 0.001
         tri_specs = [
             ("LED_WarmRose", 0.0, (1.00, 0.45, 0.40)),
             ("LED_SoftGold", 120.0, (0.68, 1.00, 0.50)),
@@ -566,18 +428,11 @@ def main():
             "LED_Pinhole_Spot", (0.0, 0.0, src_z), (1.0, 1.0, 1.0), total_gain, args.exposure, cone_rad, args.pinhole_mm
         )
 
-    # Stationary upstream collimator iris + animated shutter blades prevent raw spotlight crescents during rotation
-    z_col_m = -max(0.052, r_bezel_out_m + 0.011)
-    z_iris_m = z_col_m - 0.001
-    t_iris = (z_iris_m - src_z) / (0.0 - src_z)
-    r_iris_in_m = r_act_m * t_iris + r_src_max * (1.0 - t_iris) + 0.0003
-    r_iris_out_m = r_iris_in_m + 0.060
-    _, shutter_l, shutter_r = add_collimator_assembly(z_col_m, r_iris_in_m, r_iris_out_m, black_mat)
-
     # 5 & 6. Safe Camera Clearance, Auto-Framing, and Full-Frame Matte Projection Screen
     scr_z = meta["screen_mm"] * 0.001
     proj_m = meta["proj_mm"] * 0.001
-    cam_z = max(0.065, r_bezel_out_m + 0.020)  # Clears spinning disc + bezel at 90/270 deg
+    baffle_r = 0.5 * (meta["outer_dia_mm"] + 20.0) * 0.001
+    cam_z = max(0.065, baffle_r + 0.020)  # Clears spinning disc + baffle at 90/270 deg
     d_cam = max(0.05, scr_z - cam_z)
 
     aspect = res_x / float(res_y)
@@ -632,11 +487,7 @@ def main():
     except TypeError:
         pass
 
-    # 7. Kinetic Turntable Keyframes + Synchronized Collimator Shutters
-    r_seal_m = min(r_opt_exit_m + 0.0025, 0.5 * (r_opt_exit_m + r_bezel_out_m))
-    z_bot_loc = -0.0005 - piv_z
-    z_top_loc = (z_max_m + 0.0005) - piv_z
-
+    # 7. Kinetic Turntable Keyframes (either seamless linear 360-deg spin or -50..+50 reveal)
     def set_linear_fcurves(obj):
         ad = getattr(obj, "animation_data", None)
         act = getattr(ad, "action", None)
@@ -655,21 +506,6 @@ def main():
                         for kp in fc.keyframe_points:
                             kp.interpolation = "LINEAR"
 
-    def keyframe_shutters_over_range(f_start: int, f_end: int, park_frame: int):
-        for f in range(f_start, f_end + 1):
-            scene.frame_set(f)
-            th_y = float(disc.rotation_euler[1])
-            xl, xr = compute_shutter_x_bounds(
-                th_y, r_seal_m, z_bot_loc, z_top_loc, piv_z, src_z, z_col_m, r_src_max
-            )
-            shutter_l.location.x = xl
-            shutter_r.location.x = xr
-            shutter_l.keyframe_insert(data_path="location", index=0, frame=f)
-            shutter_r.keyframe_insert(data_path="location", index=0, frame=f)
-        set_linear_fcurves(shutter_l)
-        set_linear_fcurves(shutter_r)
-        scene.frame_set(park_frame)
-
     if args.spin_360:
         scene.frame_start, scene.frame_end = 1, args.frames
         prev_interp = bpy.context.preferences.edit.keyframe_new_interpolation_type
@@ -680,19 +516,15 @@ def main():
             disc.rotation_euler[1] = 2.0 * math.pi
             disc.keyframe_insert(data_path="rotation_euler", index=1, frame=args.frames + 1)
             set_linear_fcurves(disc)
-            keyframe_shutters_over_range(1, args.frames, park_frame=1)
         finally:
             bpy.context.preferences.edit.keyframe_new_interpolation_type = prev_interp
+        scene.frame_set(1)  # Starts directly on crisp 0-deg brocade focus
     elif args.kinetic:
         scene.frame_start, scene.frame_end = 1, 120
         for frame, deg in [(1, -50.0), (50, 0.0), (75, 0.0), (120, 50.0)]:
             disc.rotation_euler[1] = math.radians(deg)
             disc.keyframe_insert(data_path="rotation_euler", index=1, frame=frame)
-        keyframe_shutters_over_range(1, 120, park_frame=50)
-    else:
-        xl, xr = compute_shutter_x_bounds(0.0, r_seal_m, z_bot_loc, z_top_loc, piv_z, src_z, z_col_m, r_src_max)
-        shutter_l.location.x = xl
-        shutter_r.location.x = xr
+        scene.frame_set(50)  # Park playhead at crisp 0-deg focus
 
     blend_path = out_dir / f"{stem}_scene.blend"
     bpy.ops.wm.save_as_mainfile(filepath=str(blend_path))

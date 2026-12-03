@@ -98,11 +98,12 @@ $\nabla h = (\partial h/\partial x, \partial h/\partial y)$ 偏折，
 稀疏的椰树纹（有效亮区 $12\%$）则产生更深的矢高（$4.19$\,mm）与更大的倾角（$10.8^\circ$）。
 五个纹样的数值见第~\ref{sec:caustic-check}~节。
 
-\begin{remark}[保持 $C^0$ 折谷与平滑光学曲面]
+\begin{remark}[保持凹形 $C^0$ 折谷同时避免凸面与圆柱壁棱面化]
 切勿对实体焦散透镜进行火焰抛光、蒸汽熏蒸或全局网格平滑：将凹形 V 型折谷倒圆会把杂散光线折射进暗色底纹。
-反之，在三维仿真中也切勿将 Blender 的 \texttt{Edge Split} 阈值设得过小（$0.6^\circ$--$0.8^\circ$
-会把平滑弯曲的折射面与圆柱侧壁拆成离散平面小棱镜，投出点阵状伪影）。\file{setup\_blender\_scene.py}
-保持有效通光孔径平滑着色，仅在涂黑法兰边界标记锐边并配 \texttt{--split-angle 35.0}，同时将安装法兰与圆柱侧壁设为哑光黑。
+反之，在三维仿真中也切勿对整个网格盲目施加小角度 \texttt{Edge Split}（$0.6^\circ$--$0.8^\circ$
+会把平滑凸起光学面与圆柱侧壁拆成数百条离散平面小棱镜，投出点阵状伪影）。\file{setup\_blender\_scene.py}
+依据有符号二面角，仅将 $90^\circ$ 机械棱边与有效通光面上的\emph{凹形} $C^0$ V 型折谷（默认 \texttt{--split-angle 1.8}）
+标为锐边，而让所有凸形折射曲面与透明 PMMA 圆柱侧壁保持完全平滑。
 \end{remark}
 
 \section{单波长与白光 LED 点光源}\label{sec:caustic-single-source}
@@ -116,23 +117,23 @@ $\nabla h = (\partial h/\partial x, \partial h/\partial y)$ 偏折，
     $0.8$\,mm 针孔光源（\texttt{--pinhole-mm 0.8}，在 BlendLuxCore 中建模为准直 \texttt{Area} 面光源；
     传 \texttt{--pinhole-mm 0} 则恢复理想点状 \texttt{Spot}）对应的模糊斑仅约 $0.4$\,mm，
     既能清晰分辨 $0.7$\,mm 以上的单针细节，又可消除理想点光源的离散噪点颗粒。
-  \item \textbf{光束锥角、旋转镜座与准直遮光片：} 从 $z_s = 700$\,mm 处照满 $\varnothing 64$\,mm 有效通光孔径所需的全锥角为
+  \item \textbf{光束锥角与遮光光阑：} 从 $z_s = 700$\,mm 处恰好照满 $\varnothing 64$\,mm 有效通光孔径所需的全锥角为
     \[
       \theta_{\text{cone}} = 2 \arctan\!\left(\frac{32\,\text{mm}}{700\,\text{mm}}\right) \approx 5.23^\circ.
     \]
-    以三维哑光黑旋转镜座包覆透镜外周，并在入射光路前方配置固定孔径光阑与随转角同步开合的准直遮光叶片，
-    既消除 $0^\circ$ 边缘光晕，又防止转台大角度偏转时未折射的原始光束绕过镜座在幕布上形成灰白月牙亮斑。
+    光锥过宽会使光线穿过外周 $3$\,mm 安装边，在正入射时形成边缘亮环。将光束锥角设为 $5.23^\circ$
+    并在 $z = -1$\,mm 处紧贴一块哑光黑环形遮光阑，既消除 $0^\circ$ 杂散边缘光晕，又让透明亚克力圆盘在完整 $360^\circ$ 旋转中自然透射与折射。
 \end{itemize}
 
 常规从相机出发的路径追踪器（如未开启前向光路传输的 Blender Cycles）难以收敛微小针孔焦散。
 高保真仿真需使用 \textbf{LuxCoreRender}（开启混合 \texttt{Pathtracing} + \texttt{Light Tracing}，
-并将光路追踪算力占比设为 CPU $95\%$ / OpenCL $100\%$；或使用 \texttt{Bidirectional} + \texttt{Metropolis}），
+并将光路追踪算力占比设为 CPU $65\%$ / OpenCL $100\%$；或使用 \texttt{Bidirectional} + \texttt{Metropolis}），
 也可使用 Mitsuba~3 的前向粒子追踪器（\texttt{ptracer}）。在 Blender + BlendLuxCore 中配置单光源测试的要点如下：
 
 \begin{itemize}
-  \item 为 PMMA 圆盘的有效通光区指定原生 LuxCore \texttt{Glass} 材质（\texttt{IOR = 1.491}，透射与反射色均为纯白，
+  \item 为 PMMA 圆盘指定原生 LuxCore \texttt{Glass} 材质（\texttt{IOR = 1.491}，透射与反射色均为纯白，
     关闭 \texttt{Rough} 与 \texttt{Architectural}；单色快速验证时设 \texttt{Dispersion = 0.0}，
-    模拟真实 PMMA 柯西色散时设为 \texttt{0.0044}），并将外周安装法兰与圆柱侧壁设为哑光黑。
+    模拟真实 PMMA 柯西色散时设为 \texttt{0.0044}）。
   \item 将世界背景设为 \texttt{None}（暗室环境），在 $z = +0.35$\,m 处放置 $0.16 \times 0.16$\,m 的哑光白漫反射幕布。
   \item 将相机色调映射锁定为手动 \texttt{TONEMAP\_LINEAR}（\texttt{linear\_scale = 1.0}，关闭自动亮度），
     并配合 Blender 的 \texttt{AgX - Medium High Contrast} 视图变换。
