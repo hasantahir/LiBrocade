@@ -8,9 +8,9 @@ Appendix C of the manual (`librocade-doc.tex`, `librocade-doc-zh.tex`).
 | File | Role |
 | --- | --- |
 | `caustic_forge.py` | librocade `.tex` or `.json` (or any PDF) to `<stem>_lens.stl`, `<stem>_colormask.png` and `<stem>_scene.json` |
-| `setup_blender_scene.py` | Blender + BlendLuxCore scene from the manifest: stills, tricolour LEDs, colour filter, kinetic turntable |
+| `setup_blender_scene.py` | Blender + BlendLuxCore scene from the manifest: stills, tricolour LEDs, colour filter, kinetic sweep (`--kinetic`) or seamless 360-degree loop (`--spin-360`), any frame size (`--res-x`, `--res-y`) |
 | `trace_check.py` | forward ray trace of a lens in Python (preview without Blender) |
-| `Makefile` | `stl`, `trace`, `render`, `relight`, `blend`, `frames`, `encode`, `video`, `preview`, `hq-still`, `uhd-still`, `hq-video`, `clean-frames`, `clean` |
+| `Makefile` | `stl`, `trace`, `render`, `relight`, `blend`, `frames`, `encode`, `video`, `preview`, `mono-360-preview`, `mono-360-hd`, `hq-still`, `uhd-still`, `hq-video`, `clean-frames`, `clean` |
 | `patterns/` | `li_diamond.tex` (plain TikZ), `li_heritage_caustic.tex`, `li_coconut_caustic.tex`, `li_lozenges_caustic.tex`, `hainan_deer_caustic.tex` |
 
 Requirements: LuaLaTeX with `librocade` (the library `caustic` sits in the
@@ -25,6 +25,7 @@ make render PATTERN=patterns/li_heritage_caustic.tex GAIN=1.8 \
     FORGE_FLAGS="--strict --target-res 140" \
     EXTRA_FLAGS="--tri-led --bloom"                                       # LuxCore still
 make preview PATTERN=patterns/li_heritage_caustic.tex                     # kinetic preview
+make mono-360-preview PATTERN=patterns/hainan_deer_caustic.tex           # 360-degree loop, 720p
 ```
 
 The style `caustic` counts every cloth on the pinzi lattice

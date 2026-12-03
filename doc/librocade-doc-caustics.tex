@@ -58,14 +58,16 @@ File & Role \\
   mask (\file{<stem>\_colormask.png}) and a manifest
   (\file{<stem>\_scene.json}) \\
 \file{caustics/setup\_blender\_scene.py} & builds the Blender and
-  BlendLuxCore scene from the manifest: stills, tricolour light and the
-  kinetic animation (Sections~\ref{sec:caustic-single-source}
+  BlendLuxCore scene from the manifest: stills, tricolour light, the
+  kinetic sweep and the $360^\circ$ loop, at any frame size
+  (Sections~\ref{sec:caustic-single-source}
   to~\ref{sec:caustic-kinetic}) \\
 \file{caustics/trace\_check.py} & a forward ray trace of the lens in
   Python, a preview without Blender (Section~\ref{sec:caustic-check}) \\
 \file{caustics/Makefile} & the targets \texttt{stl}, \texttt{trace},
   \texttt{render}, \texttt{relight}, \texttt{blend}, \texttt{frames},
-  \texttt{encode}, \texttt{video}, \texttt{preview}, \texttt{hq-still},
+  \texttt{encode}, \texttt{video}, \texttt{preview},
+  \texttt{mono-360-preview}, \texttt{mono-360-hd}, \texttt{hq-still},
   \texttt{uhd-still} and \texttt{hq-video} (Section~\ref{sec:caustic-cli}) \\
 \file{caustics/patterns/} & five sources: \file{li\_diamond.tex} (plain
   \TikZ{}, read through its PDF), \file{li\_heritage\_caustic.tex},
@@ -405,6 +407,28 @@ sweep for dramatic dissolution; shorter throw distances ($D = 200$--$250$\,mm)
 or sparser figures steepen the surface slopes and dissolve within
 $\pm 25^\circ$.
 
+\paragraph{Seamless $360^\circ$ loop.}
+Passing \texttt{--spin-360} instead keys a linear turntable from
+$0^\circ$ at frame \val{1} to $360^\circ$ at frame \texttt{--frames}${}+1$,
+so the last frame flows into the first and the video loops without a
+seam; the playhead starts at the focused brocade. The default is
+\val{240} frames (8\,s at 30\,fps). When both flags are given,
+\texttt{--spin-360} takes precedence, which is how the targets
+\texttt{mono-360-preview} and \texttt{mono-360-hd} use the scene that
+\texttt{make blend} builds with \texttt{--kinetic}. Both targets render
+without the colour filter and encode in greyscale through the
+\texttt{FFMPEG\_VF} filter.
+
+\paragraph{Frame size and framing.}
+\texttt{--res-x} and \texttt{--res-y} (Makefile: \texttt{RES\_X} and
+\texttt{RES\_Y}, which default to \texttt{RES}) override the square
+\texttt{--res}, so wide formats such as $1920 \times 1080$ need no other
+change. The camera frames itself on the screen: the focused brocade fills
+65\% of the frame height whatever the aspect ratio, the matte screen is
+25\% larger than the visible area so the dissolving arcs are never cut
+off, and the camera stays at least 20\,mm clear of the spinning disc and
+its baffle.
+
 \paragraph{Flicker-free headless LuxCore rendering.}
 Rendering animations headlessly in Blender + BlendLuxCore requires four
 safeguards built into \file{setup\_blender\_scene.py} and the \file{Makefile}:
@@ -573,6 +597,11 @@ make trace PATTERN=patterns/li_coconut_caustic.tex FORGE_FLAGS="--trim"
 make preview PATTERN=patterns/li_heritage_caustic.tex GAIN=1.8 LED_OFFSET=1.8
 make hq-video PATTERN=patterns/li_heritage_caustic.tex GAIN=1.8 LED_OFFSET=1.5 \
     TINT_STRENGTH=0.25 EXTRA_FLAGS="--color --tri-led --bloom --split-angle 0.8"
+
+# 7. Seamless 360-degree greyscale loop: 720p preview (60 frames),
+#    then 1080p (240 frames, 8 s at 30 fps)
+make mono-360-preview PATTERN=patterns/hainan_deer_caustic.tex
+make mono-360-hd PATTERN=patterns/hainan_deer_caustic.tex
 \end{lstlisting}
 \end{tcolorbox}
 

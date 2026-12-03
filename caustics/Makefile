@@ -30,8 +30,13 @@ BLEND_FILE    := $(BUILD_DIR)/$(STEM)_scene.blend
 VIDEO_FILE    := $(BUILD_DIR)/$(STEM)_kinetic.mp4
 LIBROCADE_DIR ?= ..
 FORGE_FLAGS   ?=
+FRAMES        ?= 120
+RES_X         ?= $(RES)
+RES_Y         ?= $(RES)
+FFMPEG_VF     ?= pad=ceil(iw/2)*2:ceil(ih/2)*2
 
-.PHONY: stl blend render relight trace frames encode video preview hq-still uhd-still hq-video clean-frames clean
+.PHONY: stl blend render relight trace frames encode video preview \
+	mono-360-preview mono-360-hd hq-still uhd-still hq-video clean-frames clean
 
 stl:
 	python3 caustic_forge.py "$(PATTERN)" --outdir "$(BUILD_DIR)" \
@@ -40,20 +45,17 @@ stl:
 		--polar-r $(POLAR_R) --polar-th $(POLAR_TH) \
 		--tint-strength $(TINT_STRENGTH) $(FORGE_FLAGS)
 
+# Scene for animation: the -50..+50 deg sweep (--kinetic), or the 360 deg
+# loop when EXTRA_FLAGS contains --spin-360 (which takes precedence).
 blend: stl
 	"$(BLENDER)" --background --python-exit-code 1 --python setup_blender_scene.py -- \
 		"$(BUILD_DIR)/$(STEM)_scene.json" \
-		--kinetic --res $(RES) --halt-time $(HALT_TIME) \
-		--device $(DEVICE) --dispersion $(DISPERSION) \
+		--kinetic --res-x $(RES_X) --res-y $(RES_Y) --frames $(FRAMES) \
+		--halt-time $(HALT_TIME) --device $(DEVICE) --dispersion $(DISPERSION) \
 		--led-offset-mm $(LED_OFFSET) --gain $(GAIN) --exposure $(EXPOSURE) \
 		--no-overwrite $(EXTRA_FLAGS)
 
 render: stl
-	$(MAKE) relight
-
-# Render a still from the lens already solved by `make stl` (no new solve):
-# for changes of light, exposure or colour mode only.
-relight:
 	"$(BLENDER)" --background --python-exit-code 1 --python setup_blender_scene.py -- \
 		"$(BUILD_DIR)/$(STEM)_scene.json" \
 		--res $(RES) --halt-time 45 --device $(DEVICE) \
@@ -61,11 +63,7 @@ relight:
 		--gain $(GAIN) --exposure $(EXPOSURE) \
 		$(EXTRA_FLAGS) --render
 
-# Preview the caustic without Blender: forward ray trace of the solved lens
-# (geometric optics, point source), tinted by the colour mask.
-trace: stl
-	python3 trace_check.py "$(BUILD_DIR)/$(STEM)_scene.json" --color
-
+# Render frames 1..$(FRAMES) of the saved scene
 frames: blend
 	mkdir -p "$(FRAMES_DIR)"
 	"$(BLENDER)" --background "$(BLEND_FILE)" \
@@ -73,15 +71,35 @@ frames: blend
 		--render-output "$(FRAMES_DIR)/frame_" \
 		--render-format PNG \
 		--use-extension 1 \
-		--frame-start 1 --frame-end 120 --frame-jump $(STEP) \
+		--frame-start 1 --frame-end $(FRAMES) --frame-jump $(STEP) \
 		--render-anim
 
+# Encode the frames; FFMPEG_VF sets the video filter (e.g. greyscale)
 encode:
 	"$(FFMPEG)" -y -framerate $(FPS) -pattern_type glob -i "$(FRAMES_DIR)/frame_*.png" \
 		-c:v libx264 -pix_fmt yuv420p -crf $(CRF) -preset slow \
-		-vf "pad=ceil(iw/2)*2:ceil(ih/2)*2" -movflags +faststart \
+		-vf "$(FFMPEG_VF)" -movflags +faststart \
 		"$(VIDEO_FILE)"
-	@echo "Encoded kinetic sweep: $(VIDEO_FILE)"
+	@echo "Encoded video: $(VIDEO_FILE)"
+
+# Fast 720p monochrome 360-deg preview (60 frames, ~3 min on CPU)
+mono-360-preview:
+	$(MAKE) clean-frames
+	$(MAKE) video RES_X=1280 RES_Y=720 FRAMES=240 STEP=4 FPS=15 HALT_TIME=3 \
+		DISPERSION=0.0 CRF=18 \
+		EXTRA_FLAGS="--spin-360 --split-angle 0.6 --denoise" \
+		FFMPEG_VF="format=gray,pad=ceil(iw/2)*2:ceil(ih/2)*2" \
+		VIDEO_FILE="$(BUILD_DIR)/$(STEM)_mono360_720p_preview.mp4"
+
+# Full HD 1080p seamless monochrome 360-deg loop (240 frames = 8s at 30fps)
+mono-360-hd:
+	$(MAKE) clean-frames
+	$(MAKE) video MESH_RES=384 OT_ITERS=240 POLAR_R=256 POLAR_TH=720 \
+		RES_X=1920 RES_Y=1080 FRAMES=240 STEP=1 FPS=30 HALT_TIME=12 \
+		DISPERSION=0.0 CRF=15 \
+		EXTRA_FLAGS="--spin-360 --split-angle 0.6 --denoise" \
+		FFMPEG_VF="format=gray,pad=ceil(iw/2)*2:ceil(ih/2)*2" \
+		VIDEO_FILE="$(BUILD_DIR)/$(STEM)_mono360_1080p.mp4"
 
 video: frames encode
 
@@ -118,6 +136,20 @@ hq-video:
 		RES=1440 HALT_TIME=25 STEP=1 FPS=30 CRF=15 \
 		EXTRA_FLAGS="--tri-led --bloom --split-angle 2.8" \
 		VIDEO_FILE="$(BUILD_DIR)/$(STEM)_hq_kinetic.mp4"
+
+relight:
+	"$(BLENDER)" --background --python-exit-code 1 --python setup_blender_scene.py -- \
+		"$(BUILD_DIR)/$(STEM)_scene.json" \
+		--res-x $(RES_X) --res-y $(RES_Y) \
+		--halt-time $(HALT_TIME) --device $(DEVICE) \
+		--dispersion $(DISPERSION) --led-offset-mm $(LED_OFFSET) \
+		--gain $(GAIN) --exposure $(EXPOSURE) \
+		$(EXTRA_FLAGS) --render
+
+# Preview the caustic without Blender: forward ray trace of the solved lens
+# (geometric optics, point source), tinted by the colour mask.
+trace: stl
+	python3 trace_check.py "$(BUILD_DIR)/$(STEM)_scene.json" --color
 
 clean-frames:
 	rm -rf "$(FRAMES_DIR)"

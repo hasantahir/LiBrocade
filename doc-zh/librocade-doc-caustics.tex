@@ -38,13 +38,13 @@
 \file{caustics/caustic\_forge.py} & 读取 \lrc{} 的 \val{.tex} 或 \val{.json} 文件（或任意 PDF），
   求解最优传输与高度场，写出透镜（\file{<stem>\_lens.stl}）、滤色掩膜（\file{<stem>\_colormask.png}）
   与场景清单（\file{<stem>\_scene.json}） \\
-\file{caustics/setup\_blender\_scene.py} & 由清单搭建 Blender 与 BlendLuxCore 场景：静帧、三色光源与动态动画
+\file{caustics/setup\_blender\_scene.py} & 由清单搭建 Blender 与 BlendLuxCore 场景：静帧、三色光源、往复转台动画与 $360^\circ$ 循环，画幅尺寸可任意设定
   （第~\ref{sec:caustic-single-source}~节至第~\ref{sec:caustic-kinetic}~节） \\
 \file{caustics/trace\_check.py} & 以 Python 对透镜进行正向光线追踪，无需 Blender 即可预览
   （第~\ref{sec:caustic-check}~节） \\
 \file{caustics/Makefile} & 目标 \texttt{stl}、\texttt{trace}、\texttt{render}、\texttt{relight}、
   \texttt{blend}、\texttt{frames}、\texttt{encode}、\texttt{video}、\texttt{preview}、
-  \texttt{hq-still}、\texttt{uhd-still} 与 \texttt{hq-video}（第~\ref{sec:caustic-cli}~节） \\
+  \texttt{mono-360-preview}、\texttt{mono-360-hd}、\texttt{hq-still}、\texttt{uhd-still} 与 \texttt{hq-video}（第~\ref{sec:caustic-cli}~节） \\
 \file{caustics/patterns/} & 五个源文件：\file{li\_diamond.tex}（纯 \TikZ{}，经其 PDF 读取）、
   \file{li\_heritage\_caustic.tex}、\file{li\_coconut\_caustic.tex}、\file{li\_lozenges\_caustic.tex} 与
   \file{hainan\_deer\_caustic.tex} \\
@@ -302,6 +302,20 @@ $r_{\text{off}} \in [0.8,\, 2.0]$\,mm 的微偏置聚光灯：
 浅矢高密实锦面（矢高 $1.1$ 至 $1.7$\,mm，见第~\ref{sec:caustic-check}~节）需要较大的 $\pm 50^\circ$ 转角才能充分打散图案；
 若缩短投影距（$D = 200$--$250$\,mm）或采用更稀疏的纹样，表面倾角增大，在 $\pm 25^\circ$ 内即可实现强烈聚散变化。
 
+\paragraph{无缝 $360^\circ$ 循环。}
+改用 \texttt{--spin-360} 时，脚本为转台设置线性关键帧：第 \val{1} 帧为 $0^\circ$，
+第 \texttt{--frames}${}+1$ 帧为 $360^\circ$，因此最后一帧与第一帧首尾相接，视频可无缝循环；
+播放起点即清晰聚焦的锦纹。帧数默认为 \val{240}（30\,fps 下 8\,秒）。两个参数同时给出时以
+\texttt{--spin-360} 为准，目标 \texttt{mono-360-preview} 与 \texttt{mono-360-hd} 正是借此使用
+\texttt{make blend} 以 \texttt{--kinetic} 生成的场景。这两个目标不加滤色片渲染，并通过
+\texttt{FFMPEG\_VF} 滤镜编码为灰度视频。
+
+\paragraph{画幅与取景。}
+\texttt{--res-x} 与 \texttt{--res-y}（Makefile 中为 \texttt{RES\_X} 与 \texttt{RES\_Y}，默认等于
+\texttt{RES}）可取代正方形的 \texttt{--res}，因此 $1920 \times 1080$ 等宽画幅无需其他改动。
+相机按屏幕自动取景：无论宽高比如何，聚焦的锦纹都占画面高度的 65\%；哑光屏幕比可见范围大 25\%，
+发散的光弧不会被截断；相机与旋转的透镜及其挡光环始终保持至少 20\,mm 的间距。
+
 \paragraph{无闪烁无头渲染规范。}
 在命令行无头模式（\texttt{--background}）下批量渲染 BlendLuxCore 动画需遵循四项关键设置
 （已集成于 \file{setup\_blender\_scene.py} 与 \file{Makefile}）：
@@ -449,6 +463,11 @@ make trace PATTERN=patterns/li_coconut_caustic.tex FORGE_FLAGS="--trim"
 make preview PATTERN=patterns/li_heritage_caustic.tex GAIN=1.8 LED_OFFSET=1.8
 make hq-video PATTERN=patterns/li_heritage_caustic.tex GAIN=1.8 LED_OFFSET=1.5 \
     TINT_STRENGTH=0.25 EXTRA_FLAGS="--color --tri-led --bloom --split-angle 0.8"
+
+# 7. Seamless 360-degree greyscale loop: 720p preview (60 frames),
+#    then 1080p (240 frames, 8 s at 30 fps)
+make mono-360-preview PATTERN=patterns/hainan_deer_caustic.tex
+make mono-360-hd PATTERN=patterns/hainan_deer_caustic.tex
 \end{lstlisting}
 \end{tcolorbox}
 

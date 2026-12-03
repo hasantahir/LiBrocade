@@ -24,6 +24,12 @@ Licensed under `AGPL-3.0-or-later OR LicenseRef-Commercial`.
 - `Makefile`: new targets `relight` (render from an existing lens without a new solve) and `trace` (ray-trace preview); `render` now passes `GAIN` and `EXPOSURE`.
 - Appendix C states the measured sag, slope and crease angles of the patterns, the path of `coconut-pinzi.json`, and that `caustic_forge.py` writes the STL but no point clouds.
 
+### Changed (third commit of the branch)
+- **`setup_blender_scene.py`:** `--res-x` and `--res-y` for frames of any aspect ratio (they override `--res`); `--spin-360` with `--frames` (default 240) for a seamless linear 360-degree turntable loop, which takes precedence over `--kinetic`; the camera frames itself on the screen (the focused brocade fills 65% of the frame height, the matte screen is 25% larger than the visible area, at least 20 mm clearance from the spinning disc). The screen and camera of the previous version are no longer created as well, so the scene holds one of each.
+- **`Makefile`:** `RES_X`, `RES_Y`, `FRAMES` and `FFMPEG_VF`; `frames` renders frames 1 to `FRAMES`; new targets `mono-360-preview` (720p, 60 frames) and `mono-360-hd` (1080p, 240 frames), both greyscale; `relight` takes `RES_X` and `RES_Y`. `blend` keeps `--kinetic`, `render` keeps `GAIN` and `EXPOSURE`, and the `trace` target is kept.
+- **Appendix C:** the 360-degree loop, the frame size and framing, the two new targets and a command example.
+- **`.gitignore`:** Python virtual environments and caches, LaTeX auxiliary files, the outputs of building the manuals at the repository root, `build/` folders, Blender scenes and backups, STL and MP4 files, archives, and operating-system and editor files.
+
 ---
 
 ## [3.1.3] - 2026-12-03: Documentation and Release Consistency

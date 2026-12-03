@@ -32,6 +32,11 @@ def parse_args():
     ap.add_argument("--kinetic", action="store_true", help="Add -50 -> 0 -> 0 -> +50 deg Y-rotation turntable keyframes")
     ap.add_argument("--halt-time", type=int, default=30, help="LuxCore halt time in seconds per frame")
     ap.add_argument("--res", type=int, default=1024, help="Square render resolution in pixels")
+    ap.add_argument("--res-x", type=int, default=None, help="Output width in pixels (overrides --res)")
+    ap.add_argument("--res-y", type=int, default=None, help="Output height in pixels (overrides --res)")
+    ap.add_argument("--spin-360", action="store_true", help="Seamless linear 0 -> 360 deg Y-axis turntable loop")
+    ap.add_argument("--frames", type=int, default=240, help="Frame count for --spin-360 (240 = 8s at 30fps)")
+
     ap.add_argument("--denoise", action="store_true", help="Enable LuxCore OIDN denoiser for fast animation frames")
     ap.add_argument("--device", choices=["CPU", "OCL"], default="CPU", help="LuxCore compute device (CPU or OCL)")
     ap.add_argument("--no-overwrite", action="store_true", help="Skip already-rendered PNG frames when resuming")
@@ -213,8 +218,11 @@ def main():
         if hasattr(scene.luxcore.denoiser, "type"):
             scene.luxcore.denoiser.type = "OIDN"
 
-    scene.render.resolution_x = args.res
-    scene.render.resolution_y = args.res
+    res_x = args.res_x or args.res
+    res_y = args.res_y or args.res
+    scene.render.resolution_x = res_x
+    scene.render.resolution_y = res_y
+
     scene.render.fps = 30
     scene.render.image_settings.file_format = "PNG"
     scene.render.use_overwrite = not args.no_overwrite
@@ -302,22 +310,38 @@ def main():
         spot.data.spot_blend = 0.0
         configure_luxcore_spot(spot, (1.0, 1.0, 1.0), total_gain, args.exposure)
 
-    # 5. Matte White Projection Screen at Z = +screen_mm
+    # 5 & 6. Safe Camera Clearance, Auto-Framing, and Full-Frame Matte Projection Screen
+    #        (locked Linear tonemapper + AgX are configured below)
     scr_z = meta["screen_mm"] * 0.001
-    scr_size = (meta["proj_mm"] * 1.6) * 0.001
-    bpy.ops.mesh.primitive_plane_add(size=scr_size, location=(0.0, 0.0, scr_z), rotation=(math.pi, 0.0, 0.0))
+    proj_m = meta["proj_mm"] * 0.001
+    baffle_r = 0.5 * (meta["outer_dia_mm"] + 20.0) * 0.001
+    cam_z = max(0.065, baffle_r + 0.020)  # Clears spinning disc + baffle at 90/270 deg
+    d_cam = max(0.05, scr_z - cam_z)
+
+    aspect = res_x / float(res_y)
+    visible_h = proj_m / 0.65  # Focused brocade fills 65% of vertical frame height
+    visible_w = visible_h * aspect
+
+    # Matte white receiver screen sized 25% larger than the camera frustum so arcs never clip
+    bpy.ops.mesh.primitive_plane_add(size=1.0, location=(0.0, 0.0, scr_z), rotation=(math.pi, 0.0, 0.0))
     screen = bpy.context.active_object
     screen.name = "Projection_Screen"
+    screen.scale = (visible_w * 1.25, visible_h * 1.25, 1.0)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     screen.data.materials.append(make_luxcore_matte("Matte_Screen"))
 
-    # 6. Upright Camera framed on the projection plane with locked Linear tonemapper + AgX
+    # Upright camera with aspect-independent vertical framing
     cam_data = bpy.data.cameras.new("CausticCam")
-    cam_data.lens = 35.0
+    cam_data.sensor_fit = "VERTICAL"
+    cam_data.sensor_height = 24.0
+    cam_data.lens = 24.0 * d_cam / visible_h
     cam_obj = bpy.data.objects.new("CausticCam", cam_data)
     scene.collection.objects.link(cam_obj)
-    cam_obj.location = (0.0, 0.0, 0.03)
-    cam_obj.rotation_euler = (0.0, math.pi, 0.0)  # +Z forward, +Y up (upright)
+    cam_obj.location = (0.0, 0.0, cam_z)
+    cam_obj.rotation_euler = (0.0, math.pi, 0.0)  # +Z forward, +Y up
     scene.camera = cam_obj
+    print(f"  [Camera] z={cam_z*1000:.1f} mm, lens={cam_data.lens:.1f} mm, screen={visible_w*1250:.0f}x{visible_h*1250:.0f} mm")
+
 
     if hasattr(cam_data, "luxcore"):
         ip = cam_data.luxcore.imagepipeline
@@ -351,8 +375,20 @@ def main():
     except TypeError:
         pass
 
-    # 7. Optional Kinetic Turntable Keyframes (-50 -> 0 -> 0 -> +50 deg around Y)
-    if args.kinetic:
+    # 7. Kinetic Turntable Keyframes (either seamless 360-deg spin or -50..+50 reveal)
+    if args.spin_360:
+        scene.frame_start, scene.frame_end = 1, args.frames
+        prev_interp = bpy.context.preferences.edit.keyframe_new_interpolation_type
+        bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"
+        try:
+            disc.rotation_euler[1] = 0.0
+            disc.keyframe_insert(data_path="rotation_euler", index=1, frame=1)
+            disc.rotation_euler[1] = 2.0 * math.pi
+            disc.keyframe_insert(data_path="rotation_euler", index=1, frame=args.frames + 1)
+        finally:
+            bpy.context.preferences.edit.keyframe_new_interpolation_type = prev_interp
+        scene.frame_set(1)  # Starts directly on crisp 0-deg brocade focus
+    elif args.kinetic:
         scene.frame_start, scene.frame_end = 1, 120
         for frame, deg in [(1, -50.0), (50, 0.0), (75, 0.0), (120, 50.0)]:
             disc.rotation_euler[1] = math.radians(deg)
@@ -368,6 +404,7 @@ def main():
         scene.render.filepath = str(render_path)
         bpy.ops.render.render(write_still=True)
         print(f"Rendered caustic image: {render_path}")
+
 
 
 if __name__ == "__main__":
