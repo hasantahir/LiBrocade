@@ -1,18 +1,19 @@
 BLENDER       ?= /Applications/Blender.app/Contents/MacOS/Blender
+PYTHON        ?= python3
 FFMPEG        ?= ffmpeg
-PATTERN       ?= patterns/li_diamond.tex
+PATTERN       ?= patterns/hainan_deer_caustic.tex
 STEM          := $(basename $(notdir $(PATTERN)))
 
-# Mesh & solver parameters
-MESH_RES      ?= 384
-OT_ITERS      ?= 180
-POLAR_R       ?= 220
-POLAR_TH      ?= 540
+# Exact Meyron-Merigot-Thibert solver & mesh parameters
+TARGET_RES    ?= 0
+MESH_RES      ?= 640
+NEWTON_ITERS  ?= 8
 TINT_STRENGTH ?= 1.0
+BEAM_WAIST_MM ?= 0.0
 
-# Render & animation parameters
+# Render & animation parameters (physically realistic single-LED default)
 RES           ?= 1024
-HALT_TIME     ?= 8
+HALT_TIME     ?= 15
 FPS           ?= 30
 STEP          ?= 1
 DEVICE        ?= CPU
@@ -21,7 +22,7 @@ PINHOLE_MM    ?= 0.8
 LED_OFFSET    ?= 1.5
 CRF           ?= 17
 EXTRA_FLAGS   ?= --color --denoise
-GAIN          ?= 0.6
+GAIN          ?= 1.2
 EXPOSURE      ?= 0.0
 
 
@@ -36,19 +37,50 @@ RES_X         ?= $(RES)
 RES_Y         ?= $(RES)
 FFMPEG_VF     ?= pad=ceil(iw/2)*2:ceil(ih/2)*2
 
-.PHONY: stl blend render relight trace frames encode video preview \
+.PHONY: lens stl verify trace chromatic-check rgb-lasers rgb-trace rgb-render \
+	blend render artistic-still relight frames encode video preview \
 	mono-360-preview mono-360-hd hq-still uhd-still hq-video clean-frames clean
 
-stl:
-	python3 caustic_forge.py "$(PATTERN)" --outdir "$(BUILD_DIR)" \
+# Forge exact Cartesian-oval lens (watertight OBJ with exact split normals + STL + surface NPZ + STS report + verify)
+lens:
+	$(PYTHON) caustic_forge.py "$(PATTERN)" --outdir "$(BUILD_DIR)" \
 		--librocade-dir "$(LIBROCADE_DIR)" \
-		--mesh-res $(MESH_RES) --ot-iters $(OT_ITERS) \
-		--polar-r $(POLAR_R) --polar-th $(POLAR_TH) \
+		--target-res $(TARGET_RES) --mesh-res $(MESH_RES) \
+		--newton-iters $(NEWTON_ITERS) --beam-waist-mm $(BEAM_WAIST_MM) \
 		--tint-strength $(TINT_STRENGTH) $(FORGE_FLAGS)
 
-# Scene for animation: the -50..+50 deg sweep (--kinetic), or the 360 deg
-# loop when EXTRA_FLAGS contains --spin-360 (which takes precedence).
-blend: stl
+stl: lens
+
+# Automated 3-gate pass/fail ray-trace verification (exits non-zero on failure)
+verify: lens
+	$(PYTHON) trace_check.py "$(BUILD_DIR)/$(STEM)_scene.json" --check --color
+
+# Forward ray-trace preview (realistic 0.8 mm pinhole by default)
+trace: lens
+	$(PYTHON) trace_check.py "$(BUILD_DIR)/$(STEM)_scene.json" --pinhole-mm $(PINHOLE_MM) --color
+
+# Quantify single-lens PMMA chromatic fringing at 450 / 520 / 638 nm
+chromatic-check: lens
+	$(PYTHON) trace_check.py "$(BUILD_DIR)/$(STEM)_scene.json" --chromatic-check
+
+# Design 3 independent wavelength-matched PMMA lenses for R(638nm), G(520nm), B(450nm) lasers
+rgb-lasers:
+	$(PYTHON) caustic_forge.py "$(PATTERN)" --outdir "$(BUILD_DIR)" \
+		--librocade-dir "$(LIBROCADE_DIR)" \
+		--rgb-lasers --target-res $(TARGET_RES) --mesh-res $(MESH_RES) \
+		--beam-waist-mm $(BEAM_WAIST_MM) $(FORGE_FLAGS)
+
+rgb-trace: rgb-lasers
+	$(PYTHON) trace_check.py "$(BUILD_DIR)/$(STEM)_rgb_scene.json" --pinhole-mm 0.5
+
+rgb-render: rgb-lasers
+	"$(BLENDER)" --background --python-exit-code 1 --python setup_blender_scene.py -- \
+		"$(BUILD_DIR)/$(STEM)_rgb_scene.json" \
+		--res $(RES) --halt-time $(HALT_TIME) --device $(DEVICE) \
+		--gain $(GAIN) --exposure $(EXPOSURE) --denoise --render
+
+# Scene for animation: -50..+50 deg sweep (--kinetic), or 360 deg loop with --spin-360
+blend: lens
 	"$(BLENDER)" --background --python-exit-code 1 --python setup_blender_scene.py -- \
 		"$(BUILD_DIR)/$(STEM)_scene.json" \
 		--kinetic --res-x $(RES_X) --res-y $(RES_Y) --frames $(FRAMES) \
@@ -57,15 +89,23 @@ blend: stl
 		--gain $(GAIN) --exposure $(EXPOSURE) \
 		--no-overwrite $(EXTRA_FLAGS)
 
-render: stl
+# Physically realistic single-LED still render (default)
+render: lens
 	"$(BLENDER)" --background --python-exit-code 1 --python setup_blender_scene.py -- \
 		"$(BUILD_DIR)/$(STEM)_scene.json" \
-		--res $(RES) --halt-time 45 --device $(DEVICE) \
-		--dispersion $(DISPERSION) --pinhole-mm $(PINHOLE_MM) --led-offset-mm $(LED_OFFSET) \
+		--res $(RES) --halt-time 30 --device $(DEVICE) \
+		--dispersion $(DISPERSION) --pinhole-mm $(PINHOLE_MM) \
 		--gain $(GAIN) --exposure $(EXPOSURE) \
 		$(EXTRA_FLAGS) --render
 
-# Render frames 1..$(FRAMES) of the saved scene
+# Separate artistic mode (tri-LED + bloom + AgX contrast look)
+artistic-still: lens
+	"$(BLENDER)" --background --python-exit-code 1 --python setup_blender_scene.py -- \
+		"$(BUILD_DIR)/$(STEM)_scene.json" \
+		--artistic --res $(RES) --halt-time 30 --device $(DEVICE) \
+		--pinhole-mm $(PINHOLE_MM) --led-offset-mm $(LED_OFFSET) \
+		--gain $(GAIN) --exposure $(EXPOSURE) --denoise --render
+
 frames: blend
 	mkdir -p "$(FRAMES_DIR)"
 	"$(BLENDER)" --background "$(BLEND_FILE)" \
@@ -76,7 +116,6 @@ frames: blend
 		--frame-start 1 --frame-end $(FRAMES) --frame-jump $(STEP) \
 		--render-anim
 
-# Encode the frames; FFMPEG_VF sets the video filter (e.g. greyscale)
 encode:
 	"$(FFMPEG)" -y -framerate $(FPS) -pattern_type glob -i "$(FRAMES_DIR)/frame_*.png" \
 		-c:v libx264 -pix_fmt yuv420p -crf $(CRF) -preset slow \
@@ -84,7 +123,6 @@ encode:
 		"$(VIDEO_FILE)"
 	@echo "Encoded video: $(VIDEO_FILE)"
 
-# Fast 720p monochrome 360-deg preview (60 frames, ~3 min on CPU)
 mono-360-preview:
 	$(MAKE) clean-frames
 	$(MAKE) video RES_X=1280 RES_Y=720 FRAMES=240 STEP=4 FPS=15 HALT_TIME=4 \
@@ -93,10 +131,9 @@ mono-360-preview:
 		FFMPEG_VF="format=gray,pad=ceil(iw/2)*2:ceil(ih/2)*2" \
 		VIDEO_FILE="$(BUILD_DIR)/$(STEM)_mono360_720p_preview.mp4"
 
-# Full HD 1080p seamless monochrome 360-deg loop (240 frames = 8s at 30fps)
 mono-360-hd:
 	$(MAKE) clean-frames
-	$(MAKE) video MESH_RES=384 OT_ITERS=240 POLAR_R=256 POLAR_TH=720 \
+	$(MAKE) video MESH_RES=640 \
 		RES_X=1920 RES_Y=1080 FRAMES=240 STEP=1 FPS=30 HALT_TIME=12 \
 		DISPERSION=0.0 CRF=15 \
 		EXTRA_FLAGS="--spin-360 --denoise" \
@@ -108,35 +145,30 @@ video: frames encode
 preview:
 	$(MAKE) clean-frames
 	$(MAKE) video RES=512 HALT_TIME=3 STEP=4 FPS=10 \
-		EXTRA_FLAGS="--tri-led --bloom --denoise" \
+		EXTRA_FLAGS="--color --denoise" \
 		VIDEO_FILE="$(BUILD_DIR)/$(STEM)_preview.mp4"
 
-
-HQ_POLAR_R   ?= 256
-HQ_POLAR_TH  ?= 720
-HQ_FLAGS     ?= --tri-led
+HQ_FLAGS ?= --color --denoise
 
 hq-still:
-	$(MAKE) stl MESH_RES=384 OT_ITERS=240 POLAR_R=$(HQ_POLAR_R) POLAR_TH=$(HQ_POLAR_TH)
+	$(MAKE) lens TARGET_RES=280 MESH_RES=640
 	"$(BLENDER)" --background --python-exit-code 1 --python setup_blender_scene.py -- \
 		"$(BUILD_DIR)/$(STEM)_scene.json" \
-		--pinhole-mm $(PINHOLE_MM) --led-offset-mm $(LED_OFFSET) --gain $(GAIN) --exposure $(EXPOSURE) \
+		--pinhole-mm $(PINHOLE_MM) --gain $(GAIN) --exposure $(EXPOSURE) \
 		--res 1440 --halt-time 60 --device $(DEVICE) $(HQ_FLAGS) --render
 
-
 uhd-still:
-	$(MAKE) stl MESH_RES=384 OT_ITERS=240 POLAR_R=256 POLAR_TH=720
+	$(MAKE) lens TARGET_RES=280 MESH_RES=640
 	"$(BLENDER)" --background --python-exit-code 1 --python setup_blender_scene.py -- \
 		"$(BUILD_DIR)/$(STEM)_scene.json" \
-		--tri-led --pinhole-mm $(PINHOLE_MM) --led-offset-mm $(LED_OFFSET) --gain $(GAIN) --exposure $(EXPOSURE) \
-		--bloom \
-		--res 7680 --halt-time 60 --device $(DEVICE) --render
+		--pinhole-mm $(PINHOLE_MM) --gain $(GAIN) --exposure $(EXPOSURE) \
+		--res 7680 --halt-time 60 --device $(DEVICE) $(HQ_FLAGS) --render
 
 hq-video:
 	$(MAKE) clean-frames
-	$(MAKE) video MESH_RES=384 OT_ITERS=240 POLAR_R=256 POLAR_TH=720 \
+	$(MAKE) video TARGET_RES=220 MESH_RES=640 \
 		RES=1440 HALT_TIME=25 STEP=1 FPS=30 CRF=15 \
-		EXTRA_FLAGS="--tri-led --bloom" \
+		EXTRA_FLAGS="--color --denoise" \
 		VIDEO_FILE="$(BUILD_DIR)/$(STEM)_hq_kinetic.mp4"
 
 relight:
@@ -147,11 +179,6 @@ relight:
 		--dispersion $(DISPERSION) --pinhole-mm $(PINHOLE_MM) --led-offset-mm $(LED_OFFSET) \
 		--gain $(GAIN) --exposure $(EXPOSURE) \
 		$(EXTRA_FLAGS) --render
-
-# Preview the caustic without Blender: forward ray trace of the solved lens
-# (geometric optics, point source), tinted by the colour mask.
-trace: stl
-	python3 trace_check.py "$(BUILD_DIR)/$(STEM)_scene.json" --color
 
 clean-frames:
 	rm -rf "$(FRAMES_DIR)"
