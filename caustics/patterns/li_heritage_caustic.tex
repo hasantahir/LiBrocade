@@ -1,0 +1,19 @@
+% !TEX program = lualatex
+\documentclass[border=0pt]{standalone}
+\usepackage{librocade}
+\uselibrocadelibrary{heritage, caustic}
+
+\begin{document}
+\librocade[seed=15,
+  palette=hainan-indigo,
+  caustic,
+  width=10cm, height=10cm,
+  stitch-size=0.14cm,
+  symmetry=both,
+  lower-band=diamondchain,
+  upper-band=diamondchain,
+  figure-sequence={bird, deer, bird},
+  separator=none
+]%
+\licausticexport[Hainan Heritage Caustic]{li_heritage_caustic}
+\end{document}

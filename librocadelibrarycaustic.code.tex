@@ -1,0 +1,28 @@
+% librocadelibrarycaustic.code.tex
+% A library of the librocade package: optical caustic preset, dark-ground
+% style, and structured JSON export helper for caustic_forge.py.
+% Load with \uselibrocadelibrary{caustic}.
+%%
+%% Copyright (C) 2026 Hasan T Abbas and Guiying (Sarah) Fu
+%% SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial
+
+% High-contrast caustic palette: true black ground + vivid Li brocade hues
+\DeclareLiPalette{caustic}{000000}{FF2924,FFC71F,FFFAF0,29A6FF}
+
+% Caustic-compliant style: pure black ground, no fringe/selvedge/relief clutter.
+% Note: place `caustic` AFTER `palette=...` because `palette` resets `ground`.
+\DeclareLiStyle{caustic}{%
+  ground=black,
+  centre ground=black,
+  fringe=none,
+  selvedge=none,
+  border=none,
+  relief=false,
+  dye variation=0,
+  thread contrast=0}
+
+% Export the last woven cloth's logical stitch grid for caustic_forge.py
+\newcommand\licausticexport[2][librocade caustic]{%
+  \lijson[title={#1}]{#2}}
+
+\endinput

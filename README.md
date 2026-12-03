@@ -159,7 +159,8 @@ construction or the full distinctions among the Li techniques.
 | --- | --- |
 | `librocade.sty` | the package |
 | `librocade.lua` | the weaving engine (LuaLaTeX) |
-| `librocadelibrary*.code.tex` | the libraries comms, computing, nano, shaders, courses, heritage and kids |
+| `librocadelibrary*.code.tex` | the libraries comms, computing, nano, shaders, courses, heritage and kids, and the optional library caustic |
+| `caustics/` | tools that turn a cloth into a caustic lens: `caustic_forge.py`, `setup_blender_scene.py`, `trace_check.py`, a `Makefile` and four patterns (Appendix C of the manual) |
 | `librocade-doc.tex`, `doc/` | the source of the manual (compile with LuaLaTeX to obtain `librocade-doc.pdf`) |
 | `librocade-doc-zh.tex`, `doc-zh/` | the source of the manual in Simplified Chinese (LuaLaTeX with `ctex`; the Chinese fonts are detected automatically) |
 | `README-zh.md` | this description in Chinese |
@@ -174,7 +175,7 @@ construction or the full distinctions among the Li techniques.
 
 ## Installation
 
-Place `librocade.sty`, `librocade.lua` and the seven
+Place `librocade.sty`, `librocade.lua` and the
 `librocadelibrary*.code.tex` files in the folder of your document,
 or in a local TeX tree such as `texmf/tex/latex/librocade/`. The package
 needs LaTeX 2020-10-01 or later, TikZ, `pgfopts` and `graphicx`; the
@@ -285,3 +286,18 @@ commercial licence described in `COMMERCIAL-LICENSE.md`.
   examples and their exported files are regenerated; the licence section
   of this file now states the AGPL and commercial dual licence. No design
   changes.
+
+### Optical caustics (branch `caustics`, experimental)
+
+- The optional library `caustic` (`\uselibrocadelibrary{caustic}`) gives a
+  black-ground palette and style and `\licausticexport`, which writes the
+  stitch grid of a cloth as JSON.
+- The folder `caustics/` turns that grid into a freeform acrylic (PMMA)
+  lens that projects the pattern as light: `caustic_forge.py` solves the
+  optimal transport and the lens surface and writes an STL file, a colour
+  mask and a scene manifest; `setup_blender_scene.py` renders stills and a
+  kinetic turntable animation with Blender and BlendLuxCore;
+  `trace_check.py` previews a lens by ray tracing in Python, without
+  Blender. From `caustics/`: `make trace PATTERN=patterns/li_diamond.tex`.
+- Appendix C of both manuals describes the motivation, the optics, the
+  simulation, the requirements for fabrication and the commands.

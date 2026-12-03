@@ -1,0 +1,447 @@
+% doc-zh/librocade-doc-caustics.tex（中文版）：附录 C（由黎锦纹样生成光学焦散透镜）。
+%% ====================================================================
+\chapter{由黎锦纹样生成光学焦散透镜}\label{app:caustics}
+
+\modebadge{\experimentalbadge}
+
+在 \LuaLaTeX{} 下，\lrc{} 织出的每一块织物都在计数针格上定义了精确的二值或多色矩阵。
+除纸面排印与织机织造外，这套针格矩阵还可直接转化为一块透明的自由曲面折射透镜：
+一块光学级浇铸亚克力（PMMA）薄圆盘可将均匀光束折射并汇聚到漫反射幕布上，
+在墙面投射出明亮的黎锦光影图案，即\emph{光学焦散}（caustic）~\cite{schwartzburg2014,yue2014}。
+本附录系统介绍从 \lrc{} 源码到水密三维网格（\val{.stl}）、物理光线追踪静帧、
+三色与多色焦散投射以及动态旋转转台动画的完整流程，并明确列出仿真与实体加工所需的软件与硬件条件。
+
+\section{动机}\label{sec:caustic-motivation}
+
+黎锦的观感是暗中之光：几种明亮的花纬浮于退隐的地组织之上。\lrc{} 织出的织物完整保留了这一区分，
+针格中的每一针要么是地组织（索引 \val{0}），要么是某一种花纬。焦散透镜所依据的正是同一区分：
+它把光束的光全部送往花纹，而不送往地组织。因此，计数针格可以不加改动地作为透镜的目标，
+织物的纹样也就能从纸面与织机走进第三种媒介：一块透明圆盘，置于光束之中便在墙上投出纹样，
+缓缓转动时纹样化为流动的光影，转回原位又重新聚拢。
+
+针格之所以适合作为目标，有三个原因。纹样是离散的，每个纹样的边缘都精确已知，无需从带抗锯齿的图像中恢复；
+\val{pinzi} 错位与经面比例随针格一并记录，因此投影保留织物的格式与比例；调色板的颜色也随针格保存，
+滤色膜可以让每个投影纹样呈现其纱线的颜色。这项工作属于实验性质：所用图案与满地纹均来自本宏包，
+这些投影并不作为黎族传统呈现。
+
+\section{在代码库中的实现}\label{sec:caustic-files}
+
+扩展库与工具位于宏包旁：
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+文件 & 作用 \\
+\midrule
+\file{librocadelibrarycaustic.code.tex} & 扩展库 \lib{caustic}：调色板 \pal{caustic}、样式
+  \texttt{caustic} 与 \cs{licausticexport}（第~\ref{sec:caustic-librocade-shapes}~节） \\
+\file{caustics/caustic\_forge.py} & 读取 \lrc{} 的 \val{.tex} 或 \val{.json} 文件（或任意 PDF），
+  求解最优传输与高度场，写出透镜（\file{<stem>\_lens.stl}）、滤色掩膜（\file{<stem>\_colormask.png}）
+  与场景清单（\file{<stem>\_scene.json}） \\
+\file{caustics/setup\_blender\_scene.py} & 由清单搭建 Blender 与 BlendLuxCore 场景：静帧、三色光源与动态动画
+  （第~\ref{sec:caustic-single-source}~节至第~\ref{sec:caustic-kinetic}~节） \\
+\file{caustics/trace\_check.py} & 以 Python 对透镜进行正向光线追踪，无需 Blender 即可预览
+  （第~\ref{sec:caustic-check}~节） \\
+\file{caustics/Makefile} & 目标 \texttt{stl}、\texttt{trace}、\texttt{render}、\texttt{relight}、
+  \texttt{blend}、\texttt{frames}、\texttt{encode}、\texttt{video}、\texttt{preview}、
+  \texttt{hq-still} 与 \texttt{hq-video}（第~\ref{sec:caustic-cli}~节） \\
+\file{caustics/patterns/} & 四个源文件：\file{li\_diamond.tex}（纯 \TikZ{}，经其 PDF 读取）、
+  \file{li\_heritage\_caustic.tex}、\file{li\_coconut\_caustic.tex} 与 \file{li\_lozenges\_caustic.tex} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+整个流程分四步：由 \lrc{} 织出织物并导出针格；\file{caustic\_forge.py} 把针格转化为透镜；
+透镜或由 \file{trace\_check.py} 预览，或在 Blender 中由 LuxCoreRender 渲染；同一个 STL 文件也是
+以金刚石加工制作实体透镜的起点。
+
+\section{物理原理与光学几何}\label{sec:caustic-principle}
+
+折射式焦散元件是一块折射率为 $n_d = 1.491$（$\lambda = 587.6$\,nm 处浇铸光学 PMMA）的介质薄片，
+包含两个光学表面：位于 $z = 0$ 的平面入射面，以及朝向投影幕布的自由曲面出射面 $z = h(x, y)$。
+来自 $z = -z_s$ 处紧凑光源的光线垂直或近轴射入平面后，经出射面局部斜率
+$\nabla h = (\partial h/\partial x, \partial h/\partial y)$ 偏折，
+按预设映射精准落至 $z = +D$ 处漫反射幕布上的目标坐标 $(u, v)$。
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+参数 & 基准取值 & 工程作用 \\
+\midrule
+光学材料 & 浇铸 PMMA（$n_d = 1.491$） & 高透光率，阿贝数 $V_d \approx 57.4$，适合单点金刚石车削 \\
+毛坯尺寸 & $\varnothing 70.0$\,mm（厚 $12.0$\,mm） & 保留 $\ge 8.0$\,mm 刚性底层，避免真空吸盘装夹变形 \\
+有效通光孔径（CA） & $\varnothing 64.0$\,mm & 有效光学自由曲面区域，外周留 $3.0$\,mm 安装法兰边 \\
+定位基准面 & $Y = +34.2$\,mm & 圆周轻微削平基准，便于转台夹具与滤色膜对位 \\
+光源距 $z_s$ & $700$\,mm（$z = -700$\,mm） & 决定匹配照明光锥角 $\theta_{\text{cone}} \approx 5.23^\circ$ \\
+投影距 $D$ & $350$\,mm（$z = +350$\,mm） & 在幕布上投射 $100 \times 100$\,mm 正方形焦散图案 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+工具脚本 \file{caustic\_forge.py} 通过两步数值求解从 \lrc{} 纹样生成三维高度场 $h(x, y)$：
+\begin{enumerate}
+  \item \textbf{圆形孔径最优传输（Optimal Transport）：} 采用多尺度半离散最优传输算法，
+    通过二维可分离 Power 图将 $\varnothing 64$\,mm 圆形孔径内的均匀光通量精确划分到目标纹样~\cite{schwartzburg2014}。
+    花纬针格按权重获得通量，深色地组织区域的目标通量严格为零。
+    每个 Power 单元内部采用连续亚像素映射，既消除微透镜阵列般的噪点颗粒，又完整保留跨越暗区的折痕间断。
+  \item \textbf{非近轴斯涅尔定律积分：} 由传输映射 $(x, y) \mapsto (u, v)$，在真实厚板光程下迭代应用精确三维斯涅尔定律，
+    求得目标表面法向量 $\hat{\mathbf{n}}(x, y)$ 与梯度场 $(\partial h/\partial x, \partial h/\partial y)$；
+    再经 Neumann 边界条件的离散余弦变换（DCT）泊松求解器积分为连续高度场 $h(x, y)$~\cite{yue2014}，
+    并锚定有效孔径内最小厚度 $\min h \ge 8.0$\,mm。
+\end{enumerate}
+
+在 PMMA 至空气（$n_d = 1.491 \to 1.0$）的出射界面上，明亮的黎锦花纹位于平缓的凸起曲面之下，
+而纯黑地组织暗区则由\textbf{凹形 $C^0$ V 型折谷}形成，它将相邻光线向两侧分开，从而在幕布上留下深邃暗区。
+以 \file{li\_diamond.tex} 的阶梯菱形为例（有效亮区 $41\%$），峰谷矢高（sag）为 $1.65$\,mm，
+最大表面倾角为 $7.7^\circ$（没有光线因全反射而损失），最尖锐的 $C^0$ 折谷夹角约为 $174^\circ$；
+稀疏的椰树纹（有效亮区 $12\%$）则产生更深的矢高（$4.19$\,mm）与更大的倾角（$10.8^\circ$）。
+四个纹样的数值见第~\ref{sec:caustic-check}~节。
+
+\begin{remark}[保持 $C^0$ 折谷尖锐度]
+切勿对焦散透镜进行火焰抛光、蒸汽熏蒸或全局网格平滑。即使仅将 $C^0$ V 型折谷倒圆几度，
+也会把杂散光线折射进暗色底纹，显著降低图案对比度。在三维仿真中，应将 \texttt{Shade Smooth}
+与 $0.8^\circ$ 的 \texttt{Edge Split} 修改器配合使用（或在高密度网格上直接通过 \texttt{--flat} 使用原始面法线）。
+\end{remark}
+
+\section{单波长与白光 LED 点光源}\label{sec:caustic-single-source}
+
+基准光路在平面入射面后方 $(0, 0, -700\,\text{mm})$ 处放置单个单色或高显色暖白光点状光源。
+由于焦散成像完全由几何折射决定，以下两项光源参数直接决定投影锐度与对比度：
+
+\begin{itemize}
+  \item \textbf{针孔孔径（$d_{\text{pinhole}}$）：} 有限发光尺寸会在幕布上引入宽度约为
+    $\Delta w \approx d_{\text{pinhole}} \cdot (D / z_s)$ 的几何模糊。当 $D/z_s = 0.5$ 时，
+    $\varnothing 0.8$\,mm 针孔对应的模糊斑仅约 $0.4$\,mm，可清晰分辨 $0.7$\,mm 以上的单针细节。
+  \item \textbf{光束锥角与遮光光阑：} 从 $z_s = 700$\,mm 处恰好照满 $\varnothing 64$\,mm 有效通光孔径所需的全锥角为
+    \[
+      \theta_{\text{cone}} = 2 \arctan\!\left(\frac{32\,\text{mm}}{700\,\text{mm}}\right) \approx 5.23^\circ.
+    \]
+    光锥过宽会使光线穿过外周 $3$\,mm 安装边，在图案外形成刺眼亮环。将聚光灯锥角设为 $5.23^\circ$
+    并在 $z = -1$\,mm 处紧贴一块哑光黑环形遮光阑，即可彻底消除杂散边缘光晕。
+\end{itemize}
+
+常规从相机出发的路径追踪器（如未开启前向光路传输的 Blender Cycles）难以收敛微小针孔焦散。
+高保真仿真需使用 \textbf{LuxCoreRender}（开启混合 \texttt{Pathtracing} + \texttt{Light Tracing}，
+并将光路追踪算力占比设为 $50\%$；或使用 \texttt{Bidirectional} + \texttt{Metropolis}），
+也可使用 Mitsuba~3 的前向粒子追踪器（\texttt{ptracer}）。在 Blender + BlendLuxCore 中配置单光源测试的要点如下：
+
+\begin{itemize}
+  \item 为 PMMA 圆盘指定原生 LuxCore \texttt{Glass} 材质（\texttt{IOR = 1.491}，透射与反射色均为纯白，
+    关闭 \texttt{Rough} 与 \texttt{Architectural}；单色快速验证时设 \texttt{Dispersion = 0.0}，
+    模拟真实 PMMA 柯西色散时设为 \texttt{0.0044}）。
+  \item 将世界背景设为 \texttt{None}（暗室环境），在 $z = +0.35$\,m 处放置 $0.16 \times 0.16$\,m 的哑光白漫反射幕布。
+  \item 将相机色调映射锁定为手动 \texttt{TONEMAP\_LINEAR}（\texttt{linear\_scale = 1.0}，关闭自动亮度），
+    并配合 Blender 的 \texttt{AgX - Medium High Contrast} 视图变换。
+    \texttt{Reinhard02} 等自动曝光映射会因画面四周大面积纯黑而过度提亮，导致中心纹样过曝死白。
+  \item 按有效覆盖率自动归一化增益：由光通量守恒可知，仅占 $12\%$ 面积的稀疏纹样其单位面积亮度是 $39\%$ 锦面的三倍以上。
+    脚本会按 $\text{clip}(\text{active\_coverage\_pct} / 35.0,\, 0.15,\, 1.50)$ 自动缩放灯光增益，
+    使不同疏密度的纹样在相同 \texttt{GAIN} 下保持一致曝光。
+\end{itemize}
+
+\section{迁移 \texorpdfstring{\lrc{}}{librocade} 中的自定义纹样、边带与满地纹}\label{sec:caustic-librocade-shapes}
+
+\lrc{} 核心及各扩展库（\lib{heritage}、\lib{comms}、\lib{computing}、\lib{nano}、\lib{shaders}、
+\lib{kids}、\lib{courses}）中的任意图案、边带、锦面或满地纹均可直接用于焦散透镜设计，
+无需手写底层 \TikZ{} 循环，也无需对带抗锯齿边缘的 PDF 进行位图栅格化。
+流程直接读取宏包原生的结构化 JSON 导出文件（\cs{lijson}，见第~\ref{ch:export}~章）：
+其中针格索引 \val{0} 严格代表地组织，\val{1..K} 代表各色花纬，并完整保留 \key{lattice}
+（\val{pinzi} 品字斜格或 \val{square} 方格）、\key{warp-aspect} 与 \texttt{palette.threads}。
+
+\begin{libdef}{caustic}
+可选扩展库 \file{librocadelibrarycaustic.code.tex}（置于 \file{librocade.sty} 同级目录）
+提供黑底光学预设、焦散专用调色板以及面向 \file{caustic\_forge.py} 的一键 JSON 导出命令。
+\end{libdef}
+
+\begin{cmddef}{licausticexport}{\oarg{title}\marg{prefix}}
+将最近织出的一块织物导出为结构化 \file{\meta{prefix}.json}（封装 \cs{lijson}），
+保存逻辑针格、品字斜格错位信息与花纬调色板，供最优传输求解器直接读取。
+\end{cmddef}
+
+该库同时声明高对比度调色板 \pal{caustic}（纯黑 \texttt{\#000000} 底色配朱红、明黄、象牙白与靛蓝花纬）
+以及样式 \styleref{caustic}，后者自动设置 \keyv{ground}{black}、\keyv{centre-ground}{black}、
+\keyv{fringe}{none}、\keyv{selvedge}{none}、\keyv{border}{none}、\keyv{relief}{false}、
+\keyv{dye-variation}{0} 与 \keyv{thread-contrast}{0}。
+
+\begin{remark}[与内置调色板联用时的键序规则]
+在 \file{librocade.sty} 中，设置 \key{palette} 会重置 \key{ground} 为该调色板的默认底色。
+因此将传统调色板（如 \pal{hainan-indigo} 或 \pal{cobalt}）与焦散样式合用时，
+务必把 \texttt{caustic} 写在 \texttt{palette=...} \emph{之后}，这样既可保留传统花纬配色，
+又可确保 PDF 预览呈现纯黑背景。选项列表须紧接方括号开始，如下面的示例所示：
+第一个键之前的空格或换行会被读作键名的一部分（第~\ref{sec:troubleshooting}~节）。
+\end{remark}
+
+\paragraph{迁移传统黎锦锦面。} 采用传统配色的锦面，焦散样式写在调色板之后，并取近似正方形的尺寸：
+\begin{codeonly}
+% !TEX program = lualatex
+\documentclass[border=0pt]{standalone}
+\usepackage{librocade}
+\uselibrocadelibrary{heritage, caustic}
+
+\begin{document}
+\librocade[seed=15, palette=hainan-indigo, caustic,
+  width=10cm, height=10cm, stitch-size=0.14cm,
+  symmetry=both,
+  lower-band=diamondchain, upper-band=diamondchain,
+  figure-sequence={bird, deer, bird}, separator=none
+]%
+\licausticexport[Hainan Heritage Caustic]{li_heritage_caustic}
+\end{document}
+\end{codeonly}
+
+\paragraph{迁移单个品字斜格纹样或满地纹。}
+\fig{coconut}、\fig{frog} 等单体纹样四周常有较宽的空白地组织，调用 \file{caustic\_forge.py}
+时可附加 \texttt{--trim} 自动裁切多余暗边并保持奇数行 \val{pinzi} 错位奇偶性；
+而满地纹（\keyv{centre}{field}）能均匀填满正方形目标，矢高更平缓，
+但像 \val{lozenges} 这样密实的满地纹会超出建议覆盖率，降低暗区的对比度：
+\begin{codeonly}
+% Single pinzi figure (pass --trim to caustic_forge.py)
+\lifigure[seed=21, palette=cobalt, caustic,
+  lattice=pinzi, warp-aspect=0.78,
+  tile-size=3.2cm, stitch-size=0.08cm]{coconut}%
+\licausticexport[Hainan Coconut Palm]{li_coconut_caustic}
+
+% All-over lozenge field
+\librocade[seed=16, palette=caustic, caustic,
+  centre=field, field=lozenges,
+  lower-band=none, upper-band=none,
+  width=10cm, height=10cm, stitch-size=0.15cm]%
+\licausticexport[Li Lozenges Field]{li_lozenges_caustic}
+\end{codeonly}
+
+对于未写入 \cs{licausticexport} 的已有 \lrc{} \val{.tex} 源码，以及此前导出的任意 \val{.json}
+文件（例如 \file{hainan-matte-v31.json} 或 \file{coconut-pinzi.json}），\file{caustic\_forge.py}
+同样可直接读取：编译 \val{.tex} 时脚本会在临时包装文件中自动注入
+\csx{AtEndDocument}\texttt{\{\cs{lijson}\{...\}\}}，并自动配置 \texttt{TEXINPUTS} 与
+\texttt{LUAINPUTS} 以定位 \file{librocade.sty} 和 \file{librocade.lua}。
+
+\paragraph{焦散合规预检。}
+在启动最优传输求解前，\file{caustic\_forge.py} 会对解码后的织物执行四项光学可制造性检查，
+并解码 \val{pinzi} 错位（传入 \texttt{--strict} 可在出现任意警告时中止构建）：
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+检查项 & 建议范围 & 触发警告时的处理方式 \\
+\midrule
+底色相对亮度 $Y$ & $\le 0.15$ & 将 \texttt{caustic} 置于 \key{palette} 之后（求解时逻辑地组织仍强制为零光通量） \\
+有效花纬覆盖率 & $15\%$ 至 $55\%$ & 稀疏单体纹样加 \texttt{--trim}，或调整 \key{density} 以控制透镜矢高 \\
+织物宽高比 & $0.65:1$ 至 $1.55:1$ & 圆形透镜宜采用近似正方形 \key{width}/\key{height} 或堆叠多条边带 \\
+投影单针宽度 & $\ge 0.65$\,mm & 增大 \key{stitch-size}，保证 $0.8$\,mm 针孔光源可清晰分辨单针 \\
+品字斜格奇偶性 & 原样保留 & 自动解码 \texttt{lattice=pinzi} 半针错位与 \key{warp-aspect} 经面比例 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{多色与三色焦散投射}\label{sec:caustic-tricolour}
+
+PMMA 自身的折射色散（$V_d \approx 57.4$）仅在大倾角处产生微弱彩虹边，且在光谱路径追踪中收敛较慢、噪点较高。
+以下两种无需依赖色散的互补方案，在 Blender/LuxCore 仿真与实体光路上都能高效呈现清晰的彩色黎锦焦散：
+
+\subsection{微偏置三色 LED 集群（\texorpdfstring{\texttt{--tri-led}}{--tri-led}）}
+
+若希望在 $100\%$ 无色透明 PMMA 圆盘上获得克制、细腻的微彩边缘光泽（而不引入色散模糊），
+可将单颗白光聚光灯替换为三颗按等边三角形排布在 $z = -z_s$ 处、半径为
+$r_{\text{off}} \in [0.8,\, 2.0]$\,mm 的微偏置聚光灯：
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}l c c X@{}}
+\toprule
+光源名称 & 方位角 & 线性 RGB 色调 & 光学视觉效果 \\
+\midrule
+\texttt{LED\_WarmRose} & $0^\circ$ & $(1.00,\; 0.45,\; 0.40)$ & 暖玫瑰红边缘轮廓光 \\
+\texttt{LED\_SoftGold} & $120^\circ$ & $(0.68,\; 1.00,\; 0.50)$ & 柔金绿中段光谱平衡 \\
+\texttt{LED\_IceCyan} & $240^\circ$ & $(0.42,\; 0.68,\; 1.00)$ & 冷青蓝对侧边缘点缀 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+三组 RGB 向量之和为 $(2.10, 2.13, 1.90)$：在花纹主干重叠区叠加为纯净柔和的暖白光，
+而在锐利的 $C^0$ 边缘与锯齿菱形边界处，各色光束因微小视差在幕布上产生横向位移：
+\[
+  \Delta u = r_{\text{off}} \cdot \frac{D}{z_s}.
+\]
+当 $D / z_s = 0.5$ 时，取 $r_{\text{off}} = 1.5$\,mm 会使每路色光偏移 $0.75$\,mm
+（约合 $64 \times 64$ 网格的半个针格），在零色散噪点的前提下勾勒出精致的玫瑰、鎏金与冰青微彩镶边；
+对 \fig{coconut} 等细疏纹样可将 $r_{\text{off}}$ 收窄至 $0.8$\,mm（$\Delta u = 0.40$\,mm）。
+在实体光路中，一颗商用紧凑型多芯片 RGBW LED 封装（其各色发光芯片天然间距 $1$--$2$\,mm）
+即可直接复现该三色视差效果。
+
+\subsection{逆最优传输彩色滤色掩膜（\texorpdfstring{\texttt{--color}}{--color}）}
+
+若要将 \lrc{} 调色板中的传统花纬配色精准投射到对应纹样区域（如 \fig{coconut} 的红棕树干与淡金椰叶，
+或传统锦面的朱红菱形与蓝绿角花），\file{caustic\_forge.py} 会将透镜孔径上的每个 Power 单元反查回
+\texttt{palette.threads} 的对应色值，输出匹配的 $512 \times 512$ 滤色掩膜图
+（\file{<stem>\_colormask.png}），同时把 $\varnothing 64$\,mm 有效孔径之外涂成纯黑，充当一体化遮光阑。
+
+\file{setup\_blender\_scene.py} 在平入射面下方 $1$\,mm 处创建 \texttt{OTM\_ColorFilter} 平面，
+并赋予 LuxCore \texttt{Glass} 材质（开启 \texttt{Architectural}、设 \texttt{IOR = 1.0}、反射色设为纯黑），
+使光线着色但不产生额外折射偏移或反射眩光。通过 \texttt{--tint-strength} 可在浓郁织锦原色（\val{1.0}）
+与淡雅粉彩水洗感（\val{0.25}--\val{0.35}）之间平滑调节，且可与 \texttt{--tri-led} 自由叠加。
+
+\section{动态旋转转台动画}\label{sec:caustic-kinetic}
+
+最优传输仅在正入射（$\theta_y = 0^\circ$）时精确聚焦目标黎锦图案。当 PMMA 圆盘绕竖直 $Y$ 轴缓慢旋转时，
+清晰的织锦纹样会渐次解构为流动的光影丝带，转回 $0^\circ$ 时又瞬间收束为严谨的几何织纹，
+呈现“光影织机”式的动态视觉效果。
+
+\paragraph{刚性转轴与扫角关键帧。}
+在 \file{setup\_blender\_scene.py} 中启用 \texttt{--kinetic} 后，脚本先通过 \texttt{ORIGIN\_GEOMETRY}
+将圆盘原点居中，再保持世界坐标不变地将 \texttt{OTM\_ColorFilter} 或 \texttt{Aperture\_Baffle}
+绑定为圆盘子物体，确保旋转时遮光阑与滤色膜始终紧贴 $z = -1$\,mm 同步转动。
+脚本在 120 帧（30\,fps，时长 4\,秒）时间线上为 \texttt{rotation\_euler[1]} 插入四组 S 曲线缓动关键帧：
+\begin{itemize}
+  \item 第 \val{1} 帧：$\theta_y = -50^\circ$（焦散发散为流动光弧；开启 \texttt{--tri-led} 时，
+    三色光束会错开编织成彩带）。
+  \item 第 \val{50} 至 \val{75} 帧：$\theta_y = 0^\circ$（在清晰聚焦态停留约 $0.83$\,秒）。
+  \item 第 \val{120} 帧：$\theta_y = +50^\circ$（对称发散收尾）。
+\end{itemize}
+浅矢高密实锦面（矢高 $1.2$ 至 $1.7$\,mm，见第~\ref{sec:caustic-check}~节）需要较大的 $\pm 50^\circ$ 转角才能充分打散图案；
+若缩短投影距（$D = 200$--$250$\,mm）或采用更稀疏的纹样，表面倾角增大，在 $\pm 25^\circ$ 内即可实现强烈聚散变化。
+
+\paragraph{无闪烁无头渲染规范。}
+在命令行无头模式（\texttt{--background}）下批量渲染 BlendLuxCore 动画需遵循四项关键设置
+（已集成于 \file{setup\_blender\_scene.py} 与 \file{Makefile}）：
+\begin{enumerate}
+  \item \textbf{采用 Sobol 采样器：} 动画渲染须使用 \texttt{SOBOL} 而非 \texttt{METROPOLIS}，
+    以避免帧间随机亮度闪烁。
+  \item \textbf{锁定手动线性色调映射：} 保持 \texttt{TONEMAP\_LINEAR} 并关闭自动亮度，
+    防止圆盘偏转至 $\pm 50^\circ$ 光线摊开时出现曝光呼吸效应。
+  \item \textbf{持久化插件偏好注册：} 无头启动 Blender 时须以
+    \texttt{default\_set=True, persistent=True} 启用 BlendLuxCore（切勿调用
+    \texttt{read\_factory\_settings}），否则 \texttt{LuxCoreNodeTexImagemap} 初始化时会因缺少插件偏好项而报错。
+  \item \textbf{断点续渲 PNG 序列 + \texttt{ffmpeg} 封装：} 先以 \texttt{--no-overwrite}
+    逐帧输出 PNG 序列，再由 \texttt{ffmpeg} 编码为通用 H.264 \val{.mp4}（\texttt{yuv420p}、
+    \texttt{-movflags +faststart}），中途中断后重新运行即可从断点帧续渲。
+\end{enumerate}
+
+\section{无需 Blender 的数值检验}\label{sec:caustic-check}
+
+\file{caustics/trace\_check.py} 以几何光学预览透镜：它由 STL 文件重建出射面，从 $z = -z_s$ 处的点光源
+向整个通光孔径均匀发射光线，在平面入射面与自由曲面出射面上按矢量形式的斯涅尔定律折射，
+并在 $z = +D$ 处的幕布上累计光线落点。加 \texttt{--color} 时，每条光线携带其进入透镜处的 OTM 掩膜颜色，
+从而预览 \texttt{--color} 模式。该追踪不含色散、菲涅耳损耗与有限光源尺寸，因此检验的是透镜的几何，
+而不是 LuxCore 渲染的观感；\texttt{make trace} 一步完成纹样求解与追踪。
+
+\file{caustics/patterns/} 中的四个纹样以默认设置求解（目标网格 96、求解网格 256、
+$140 \times 360$ 极坐标网格，共 $101{,}520$ 个三角面），每次求解约需 15\,秒。
+最尖锐折谷为通光孔径内出射面相邻三角面之间的最小夹角。
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}l r r r r X@{}}
+\toprule
+纹样 & 亮区 & 矢高 & 倾角 & 折谷 & 预检警告 \\
+\midrule
+\file{li\_diamond.tex} & $41.2\%$ & $1.65$\,mm & $7.7^\circ$ & $173.8^\circ$
+  & 边缘亮度（金色边框延伸到页面边缘） \\
+\file{li\_heritage\_caustic.tex} & $51.4\%$ & $1.21$\,mm & $7.0^\circ$ & $176.6^\circ$ & 无 \\
+\file{li\_coconut\_caustic.tex}，\texttt{--trim} & $12.2\%$ & $4.19$\,mm & $10.8^\circ$
+  & $169.2^\circ$ & 覆盖率稀疏 \\
+\file{li\_lozenges\_caustic.tex} & $69.7\%$ & $1.26$\,mm & $6.6^\circ$ & $178.6^\circ$ & 覆盖率过密 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+四块透镜都没有光线因全反射而损失。下图自左至右依次为：白光下的菱形、经滤色掩膜的菱形、
+经各自掩膜的传统锦面与椰树纹（每幅四百万条光线）。纹样形成于最优传输所指定的位置；
+暗色地组织上淡淡的光丝来自亮区之间折谷处折射的光线，实体透镜的锐利刃口与真实光源的有限尺寸会使其变淡或变亮。
+
+\begin{center}
+\includegraphics[width=\linewidth]{doc/images/caustic-trace.jpg}
+\end{center}
+
+\section{软件与硬件要求}\label{sec:caustic-requirements}
+
+完成光学仿真与动态视频渲染仅需下述软件环境与多核工作站；若进一步加工实物亚克力焦散透镜并搭建展示光路，
+则需具备超精密金刚石加工与暗室光学平台条件。
+
+\subsection{软件要求}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+软件组件 & 最低版本 & 在流程中的作用 \\
+\midrule
+TeX 发行版 & TeX Live 2023+ / MacTeX & 提供 \lrc{} 所需的 \LuaLaTeX{} 引擎 \\
+\lrc{} 宏包 & v3.1+（含 \lib{caustic} 库） & 生成黎锦针格、品字斜格与原生 \cs{lijson} 导出 \\
+Python & 3.10+ & 运行 \file{caustic\_forge.py} 最优传输求解与 STL 导出 \\
+Python 依赖库 & \texttt{numpy}、\texttt{scipy}、\texttt{pymupdf}、\texttt{pillow} & Power 图、DCT 泊松积分、PDF 备用栅格化、滤色图生成与光线追踪预览 \\
+Blender & 4.2 或 5.x（已在 5.3 验证） & 三维场景搭建、\texttt{Edge Split} 折痕保护与动画关键帧 \\
+BlendLuxCore & v2.11+（\texttt{pyluxcore} 2.11+） & 前向 \texttt{Light Tracing} 焦散追踪、建筑玻璃滤色膜与 OIDN 降噪 \\
+构建与视频编码 & GNU Make、\texttt{ffmpeg}（\texttt{libx264}） & 自动化重建、断点续渲与 H.264 MP4 视频封装 \\
+可选验证工具 & Mitsuba~3（\texttt{ptracer}） & 脚本化 GPU/CPU 粒子追踪定量辐照度验证 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{硬件要求：仿真工作站}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+硬件子系统 & 推荐配置 & 说明 \\
+\midrule
+处理器（CPU） & 8 核及以上（Apple Silicon 或 x86\_64） & 负责 NumPy/SciPy 最优传输求解（默认设置下约 15\,秒，高清设置下更长）及 CPU 前向 Light Tracing \\
+内存（RAM） & 最低 16\,GB（高清渲染建议 32\,GB） & 容纳 $384^2$ 求解网格、$256 \times 720$ 极坐标 STL（约 37 万三角面）及 LuxCore 缓冲 \\
+显卡（GPU） & 可选支持 OpenCL / CUDA 的独显 & 传入 \texttt{DEVICE=OCL} 加速 120 帧高清动画的 GPU 路径 + CPU 光路混合追踪 \\
+磁盘空间 & 至少预留 2\,GB 可用空间 & 存放高密 STL、$1440^2$ 逐帧 PNG 序列及编码后的 MP4 成片 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{硬件要求：实体加工与光学展示平台}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.15\linewidth} >{\raggedright\arraybackslash}p{0.32\linewidth} >{\raggedright\arraybackslash}X@{}}
+\toprule
+硬件子系统 & 技术规格 & 工程要求 \\
+\midrule
+光学毛坯材料 & 浇铸 PMMA（$\varnothing 70 \times 12$\,mm，$n_d = 1.491$） & 光学级浇铸板（如 Plexiglas~GS / Shinkolite）；$z = 0$ 平入射面必须保留原厂浇铸光洁度，不得铣削 \\
+超精密加工工艺 & 慢刀伺服单点金刚石车削（STS-SPDT）或五轴金刚石超精铣（UPM） & 下机直出镜面粗糙度 $R_a < 20$\,nm，选用 $R \le 0.2$--$0.5$\,mm 小鼻半径金刚石刀具以保留 $C^0$ 折谷；严禁火焰、蒸汽或手工抛光 \\
+工程交付数据 & 二进制 \val{.stl} & 由 \file{caustic\_\allowbreak forge.py} 写出的水密 STL；CAM 路径评估所需的 $(X,Y,Z)$ 笛卡尔点云或 $(R,\theta,Z)$ 极坐标点云由其导出（脚本本身不写出点云） \\
+照明光源 & 高显色单芯白光 LED 或多芯片 RGBW LED & 单色/滤色膜模式用单芯暖白 LED；实体三色微彩边缘模式用芯片间距 $1$--$2$\,mm 的紧凑多芯 RGBW 封装 \\
+针孔与遮光阑 & $\varnothing 0.5$--$0.8$\,mm 针孔；$\varnothing 64$\,mm 哑光黑挡圈 & 精密针孔控制幕布锐度；黑挡圈遮蔽外周 $3$\,mm 安装法兰的杂散漏光 \\
+导轨与投影幕 & $z_s = 700$\,mm，$D = 350$\,mm，哑光白幕 & 暗室光具座与垂直于光轴的漫反射白幕（$\ge 160 \times 160$\,mm） \\
+电动旋转转台 & 细分步进电动转台（$\pm 50^\circ$） & 绕竖直 $Y$ 轴平稳旋转，哑光黑镜座按圆盘 $Y = +34.2$\,mm 基准面定位防转 \\
+可选彩色滤膜 & 高分辨率透明染料光学膜 & 按 $70 \times 70$\,mm 原始比例印制 \file{<stem>\_\allowbreak colormask.png}，对齐基准面平整贴合于 $z = 0$ 面 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{常用命令行参考}\label{sec:caustic-cli}
+
+在代码库的 \file{caustics/} 文件夹中（\texttt{LIBROCADE\_DIR} 默认指向其上一级、即 \file{librocade.sty}
+所在的文件夹）即可一键驱动全流程；若 Blender 不在其 macOS 默认位置，Blender 相关目标需通过
+\texttt{BLENDER} 指定 Blender 可执行文件：
+
+\begin{tcolorbox}[lidoc code]
+\begin{lstlisting}[language={}, basicstyle=\ttfamily\footnotesize, columns=fullflexible, keepspaces=true, breaklines=true]
+# 1. Install Python dependencies (inside a virtual environment)
+python3 -m pip install numpy scipy pymupdf pillow
+
+# 2. High-quality clear-PMMA still with subtle tricolour LED edges
+make hq-still PATTERN=patterns/li_heritage_caustic.tex \
+    GAIN=1.8 LED_OFFSET=1.5 FORGE_FLAGS="--strict"
+
+# 3. Port a sparse pinzi figure directly from a librocade JSON export
+make render PATTERN=../examples/coconut-pinzi.json FORGE_FLAGS="--trim" \
+    MESH_RES=384 OT_ITERS=240 POLAR_R=256 POLAR_TH=720 \
+    RES=1024 GAIN=1.6 LED_OFFSET=0.8 \
+    EXTRA_FLAGS="--color --tri-led --split-angle 0.8"
+
+# 4. Fast exposure or colour relight without re-solving the STL
+make relight PATTERN=patterns/li_heritage_caustic.tex \
+    RES=768 GAIN=1.8 EXPOSURE=0.0 LED_OFFSET=1.8 \
+    EXTRA_FLAGS="--tri-led --bloom --split-angle 0.8"
+
+# 5. Preview without Blender: solve and ray-trace through the colour mask
+make trace PATTERN=patterns/li_coconut_caustic.tex FORGE_FLAGS="--trim"
+
+# 6. Fast 30-frame kinetic preview (~90 s), then full 120-frame HQ MP4
+make preview PATTERN=patterns/li_heritage_caustic.tex GAIN=1.8 LED_OFFSET=1.8
+make hq-video PATTERN=patterns/li_heritage_caustic.tex GAIN=1.8 LED_OFFSET=1.5 \
+    TINT_STRENGTH=0.25 EXTRA_FLAGS="--color --tri-led --bloom --split-angle 0.8"
+\end{lstlisting}
+\end{tcolorbox}
+
+修改分辨率、配色模式或纹样几何前，请先执行 \texttt{make clean-frames}，避免断点续渲
+（\texttt{--no-overwrite}）混入旧批次的 PNG 帧。

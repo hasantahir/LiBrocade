@@ -1,0 +1,55 @@
+% !TEX program = lualatex
+\documentclass[tikz,border=0pt]{standalone}
+\usepackage{luacode}
+
+% High-contrast Li brocade palette on true zero-irradiance black ground
+\definecolor{liGround}{HTML}{000000}
+\definecolor{liRed}{HTML}{FF2924}
+\definecolor{liGold}{HTML}{FFC71F}
+\definecolor{liIvory}{HTML}{FFFAF0}
+\definecolor{liBlue}{HTML}{29A6FF}
+
+\begin{document}
+% Exact 100 x 100 mm square canvas (64 x 64 logical loom units)
+\begin{tikzpicture}[x=1.5625mm, y=1.5625mm]
+  % 1. Pure black warp ground (enforces exact clipping bounding box)
+  \clip (0,0) rectangle (64,64);
+  \fill[liGround] (0,0) rectangle (64,64);
+
+  % 2. Outer golden border frame (keeps active bright area in 25%-45% sweet spot)
+  \draw[liGold, line width=3.2mm] (1.1,1.1) rectangle (62.9,62.9);
+
+  % 3. Procedural LuaLaTeX stepped Li brocade motif
+  \begin{luacode*}
+    local cx, cy = 31.5, 31.5
+    local function put_cell(ix, iy, col)
+      tex.sprint(string.format("\\fill[%s] (%d,%d) rectangle (%d,%d);", col, ix, iy, ix+1, iy+1))
+    end
+
+    for iy = 3, 60 do
+      for ix = 3, 60 do
+        local dx = math.abs(ix - cx)
+        local dy = math.abs(iy - cy)
+        local d1 = dx + dy
+
+        if d1 >= 14.5 and d1 <= 19.0 then
+          put_cell(ix, iy, "liRed")
+        elseif d1 > 19.0 and d1 <= 21.8 and ((ix + iy) % 4 < 2) then
+          put_cell(ix, iy, "liGold")
+        elseif d1 >= 6.0 and d1 <= 9.2 then
+          put_cell(ix, iy, "liIvory")
+        elseif d1 <= 3.0 then
+          put_cell(ix, iy, "liRed")
+        elseif math.abs(dx - 20.0) + math.abs(dy - 20.0) <= 4.3 then
+          put_cell(ix, iy, "liBlue")
+        elseif dy >= 24.5 and dy <= 28.0 and dx <= 27.5 then
+          local zig = math.abs((ix % 8) - 4)
+          if math.abs(26.0 - dy + 0.5 * (zig - 2.0)) <= 0.95 then
+            put_cell(ix, iy, "liIvory")
+          end
+        end
+      end
+    end
+  \end{luacode*}
+\end{tikzpicture}
+\end{document}

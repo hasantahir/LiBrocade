@@ -1,0 +1,570 @@
+% librocade-doc-caustics.tex: Appendix C of the manual (Optical Caustics).
+% The tools described here are in the folder caustics/ of the repository.
+%% ====================================================================
+\chapter{Optical Caustics from Li Brocade}\label{app:caustics}
+
+\modebadge{\experimentalbadge}
+
+Every cloth woven by \lrc{} under \LuaLaTeX{} defines a discrete binary
+or multi-colour pattern on a counted stitch grid. Beyond ink and thread,
+that same stitch matrix can be converted into a transparent freeform
+refractive lens: a thin disc of optical cast acrylic (PMMA) that redirects
+a smooth beam of light onto a wall so that the refracted intensity forms
+a luminous Li brocade projection, or a \emph{caustic}
+\cite{schwartzburg2014,yue2014}. This appendix documents the complete
+pipeline from a \lrc{} pattern file to a watertight 3D mesh (\val{.stl}),
+physically based ray-traced stills, tricolour projections, and kinetic
+turntable animations, together with the software and hardware required for
+both simulation and physical fabrication.
+
+\section{Motivation}\label{sec:caustic-motivation}
+
+A Li brocade is read as light against dark: pattern yarns of a few bright
+colours float over a ground that recedes. The cloth woven by \lrc{} keeps
+that distinction exactly, since every stitch of its grid is either ground
+(index \val{0}) or one of the pattern yarns. A caustic lens works with the
+same distinction: it sends the light of a beam to the pattern and none of
+it to the ground. The counted stitch grid can therefore serve, unchanged,
+as the target of a lens, and the pattern of a cloth can be carried from the
+page and the loom into a third medium: a clear disc that, held in a beam,
+projects the pattern onto a wall, and that, turned slowly, dissolves the
+pattern into moving light and gathers it again.
+
+Three properties make the stitch grid a good target. The pattern is
+discrete, so the edges of every motif are known exactly and need not be
+recovered from an antialiased picture. The \val{pinzi} stagger and the
+warp aspect are recorded with the grid, so the projection keeps the
+lattice and the proportions of the cloth. And the colours of the palette
+travel with the grid, so a colour filter can give each projected motif the
+colour of its yarn. The work is experimental: the figures and fields are
+those of the package, and the projections are not presented as a Li
+tradition.
+
+\section{Realisation in the repository}\label{sec:caustic-files}
+
+The library and the tools live beside the package:
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+File & Role \\
+\midrule
+\file{librocadelibrarycaustic.code.tex} & the library \lib{caustic}: the
+  palette \pal{caustic}, the style \texttt{caustic} and
+  \cs{licausticexport} (Section~\ref{sec:caustic-librocade-shapes}) \\
+\file{caustics/caustic\_forge.py} & reads a \lrc{} \val{.tex} or
+  \val{.json} file (or any PDF), solves the optimal transport and the
+  heightfield, and writes the lens (\file{<stem>\_lens.stl}), the colour
+  mask (\file{<stem>\_colormask.png}) and a manifest
+  (\file{<stem>\_scene.json}) \\
+\file{caustics/setup\_blender\_scene.py} & builds the Blender and
+  BlendLuxCore scene from the manifest: stills, tricolour light and the
+  kinetic animation (Sections~\ref{sec:caustic-single-source}
+  to~\ref{sec:caustic-kinetic}) \\
+\file{caustics/trace\_check.py} & a forward ray trace of the lens in
+  Python, a preview without Blender (Section~\ref{sec:caustic-check}) \\
+\file{caustics/Makefile} & the targets \texttt{stl}, \texttt{trace},
+  \texttt{render}, \texttt{relight}, \texttt{blend}, \texttt{frames},
+  \texttt{encode}, \texttt{video}, \texttt{preview}, \texttt{hq-still}
+  and \texttt{hq-video} (Section~\ref{sec:caustic-cli}) \\
+\file{caustics/patterns/} & four sources: \file{li\_diamond.tex} (plain
+  \TikZ{}, read through its PDF), \file{li\_heritage\_caustic.tex},
+  \file{li\_coconut\_caustic.tex} and \file{li\_lozenges\_caustic.tex} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The chain runs in four stages: the cloth is woven by \lrc{} and exported
+as a stitch grid; \file{caustic\_forge.py} turns the grid into a lens;
+the lens is either previewed by \file{trace\_check.py} or rendered by
+LuxCoreRender in Blender; and the same STL file is the starting point of a
+physical lens, cut by diamond machining.
+
+\section{Physical principle and optical geometry}\label{sec:caustic-principle}
+
+A refractive caustic generator is a solid dielectric slab of refractive
+index $n_d = 1.491$ (cell-cast optical PMMA at $\lambda = 587.6$\,nm) with
+two optical faces: a flat entrance plane at $z = 0$ and a sculpted freeform
+exit surface $z = h(x, y)$ facing the projection screen. Light emitted from
+a compact source at $z = -z_s$ enters the flat face, refracts into the
+acrylic, and exits through $z = h(x, y)$ with local slope
+$\nabla h = (\partial h/\partial x, \partial h/\partial y)$ chosen so
+that each bundle of rays strikes a prescribed coordinate $(u, v)$ on a
+diffuse screen at $z = +D$.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+Parameter & Reference value & Engineering role \\
+\midrule
+Material & Cell-cast PMMA ($n_d = 1.491$) & High optical clarity, $V_d \approx 57.4$, diamond-turnable \\
+Blank diameter & $\varnothing 70.0$\,mm ($\times 12.0$\,mm) & Rigid stock with $\ge 8.0$\,mm floor against chuck flexure \\
+Clear aperture (CA) & $\varnothing 64.0$\,mm & Active freeform optical zone inside a $3.0$\,mm mounting lip \\
+Datum flat & $Y = +34.2$\,mm & Subtle perimeter flat for rotary and filter alignment \\
+Source distance $z_s$ & $700$\,mm ($z = -700$\,mm) & Sets matched illumination cone $\theta_{\text{cone}} \approx 5.23^\circ$ \\
+Throw distance $D$ & $350$\,mm ($z = +350$\,mm) & Projects a $100 \times 100$\,mm square caustic on the screen \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Computing $h(x, y)$ from a \lrc{} target involves two numerical stages
+implemented in \file{caustic\_forge.py}:
+\begin{enumerate}
+  \item \textbf{Circular-aperture Optimal Transport (OT):} A multi-scale
+    semi-discrete optimal transport solver partitions the uniform flux
+    inside the $\varnothing 64$\,mm circular aperture via exact 2D separable
+    Power diagrams~\cite{schwartzburg2014}. Active stitches receive flux
+    proportional to their target weight, while dark ground voids receive
+    strictly zero target mass. Continuous sub-pixel mapping inside each
+    Power cell suppresses micro-lenslet stippling while preserving sharp
+    discontinuities across empty ground regions.
+  \item \textbf{Non-paraxial Snell integration:} From the transport map
+    $(x, y) \mapsto (u, v)$, exact 3D Snell's law defines the required
+    surface normal $\hat{\mathbf{n}}(x, y)$ and gradient field
+    $(\partial h/\partial x, \partial h/\partial y)$ iteratively over the
+    true slab thickness. A Neumann discrete cosine transform (DCT) Poisson
+    solver integrates this gradient field into a continuous heightfield
+    $h(x, y)$~\cite{yue2014}, anchored so that $\min h \ge 8.0$\,mm inside
+    the clear aperture.
+\end{enumerate}
+
+On a refractive exit face ($n_d = 1.491 \to 1.0$), bright brocade strokes
+sit beneath gentle convex swells, whereas pitch-black warp voids are formed
+by \textbf{concave $C^0$ V-valleys} that split adjacent rays outward away
+from the dark region. For the stepped diamond of \file{li\_diamond.tex}
+($41\%$ active area) the peak-to-valley sag is $1.65$\,mm, the steepest
+surface slope is $7.7^\circ$ (no ray is lost to total internal reflection),
+and the sharpest $C^0$ crease is an open concave fold with an included
+angle of about $174^\circ$. The sparse coconut palm ($12\%$ active area)
+yields a deeper sag ($4.19$\,mm) and steeper slopes ($10.8^\circ$); the
+values for all four patterns are given in Section~\ref{sec:caustic-check}.
+
+\begin{remark}[Preserving sharp $C^0$ creases]
+Never apply flame polishing, vapour polishing, or global mesh smoothing to a
+caustic lens. Rounding a $C^0$ V-valley by even a few degrees refracts stray
+light straight across the dark ground and destroys motif contrast. In
+simulation, combine \texttt{Shade Smooth} with an \texttt{Edge Split}
+modifier set to $0.8^\circ$ (or use raw flat face normals via
+\texttt{--flat} on high-density meshes).
+\end{remark}
+
+\section{Single-wavelength and white LED sources}\label{sec:caustic-single-source}
+
+The baseline optical bench uses a single monochromatic or broadband warm-white
+point-like emitter positioned at $(0, 0, -700\,\text{mm})$ behind the flat
+entrance face. Because the refracted image is formed purely by ray geometry,
+two source parameters govern projection sharpness and contrast:
+
+\begin{itemize}
+  \item \textbf{Pinhole diameter ($d_{\text{pinhole}}$):} A finite emitter
+    introduces geometric blur of width
+    $\Delta w \approx d_{\text{pinhole}} \cdot (D / z_s)$ on the screen. At
+    $D/z_s = 0.5$, a $0.8$\,mm circular pinhole yields $\Delta w \approx 0.4$\,mm,
+    resolving stitches down to $\sim 0.7$\,mm cleanly.
+  \item \textbf{Beam cone and aperture baffle:} Covering the $\varnothing 64$\,mm
+    clear aperture from $z_s = 700$\,mm requires a full cone angle of
+    \[
+      \theta_{\text{cone}} = 2 \arctan\!\left(\frac{32\,\text{mm}}{700\,\text{mm}}\right) \approx 5.23^\circ.
+    \]
+    Any wider cone floods past the clear aperture into the $3$\,mm mounting
+    rim and creates a bright halo around the brocade. Pairing a tight
+    $5.23^\circ$ cone with a matte-black aperture baffle ring at $z = -1$\,mm
+    eliminates rim spill completely.
+\end{itemize}
+
+Standard camera-first path tracers (such as Blender Cycles without forward
+light transport) fail to converge on small pinhole caustics. Accurate
+simulation requires \textbf{LuxCoreRender} (with hybrid \texttt{Pathtracing}
+and \texttt{Light Tracing} enabled at $50\%$ light partition, or
+\texttt{Bidirectional} with \texttt{Metropolis} sampling) or a forward
+particle tracer such as Mitsuba~3 (\texttt{ptracer}). For single-source
+tests in Blender + BlendLuxCore:
+
+\begin{itemize}
+  \item Assign a native LuxCore \texttt{Glass} shader to the PMMA disc
+    (\texttt{IOR = 1.491}, pure white transmission and reflection,
+    \texttt{Rough = False}, \texttt{Architectural = False}, and
+    \texttt{Dispersion = 0.0} for monochromatic checks or \texttt{0.0044}
+    for physical PMMA Cauchy dispersion).
+  \item Set the World background to \texttt{None} (darkroom) and place a
+    matte white receiver plane ($0.16 \times 0.16$\,m) at $z = +0.35$\,m.
+  \item Lock the camera tonemapper to manual \texttt{TONEMAP\_LINEAR}
+    (\texttt{linear\_scale = 1.0}, auto-brightness disabled) under Blender's
+    \texttt{AgX - Medium High Contrast} view transform. Automatic
+    tonemappers such as \texttt{Reinhard02} over-boost darkroom frames whose
+    borders are mostly black.
+  \item Normalize light gain by active motif coverage: because total beam
+    flux is conserved, a sparse figure covering $12\%$ of the screen is over
+    three times brighter per unit area than a $39\%$ panel. The scene
+    builder scales gain automatically by
+    $\text{clip}(\text{active\_coverage\_pct} / 35.0,\, 0.15,\, 1.50)$.
+\end{itemize}
+
+\section{Custom shapes, motifs, bands, and fields from \texorpdfstring{\lrc{}}{librocade}}\label{sec:caustic-librocade-shapes}
+
+Any figure, band, full panel, or all-over field produced by \lrc{} (from the
+core or from the libraries \lib{heritage}, \lib{comms}, \lib{computing},
+\lib{nano}, \lib{shaders}, \lib{kids}, or \lib{courses}) can be turned into
+a caustic lens without hand-coding \TikZ{} loops or rasterizing antialiased
+PDFs. Instead, the pipeline reads the package's native structured JSON cloth
+export (\cs{lijson}, Section~\ref{sec:export-data}), which records stitch
+index \val{0} as ground and indices \val{1..K} as supplementary weft threads,
+alongside \key{lattice} (\val{pinzi} or \val{square}), \key{warp-aspect},
+and \texttt{palette.threads}.
+
+\begin{libdef}{caustic}
+The optional library \file{librocadelibrarycaustic.code.tex} (installed
+beside \file{librocade.sty}) provides a dark-ground optical preset and
+a JSON export for \file{caustic\_forge.py}.
+\end{libdef}
+
+\begin{cmddef}{licausticexport}{\oarg{title}\marg{prefix}}
+Exports the last woven cloth as a structured \file{\meta{prefix}.json} file
+(wrapping \cs{lijson}) containing the logical stitch grid, \val{pinzi}
+stagger metadata, and thread palette for optical transport solving.
+\end{cmddef}
+
+The library also declares the high-contrast palette \pal{caustic}
+(\texttt{\#000000} ground with crimson, gold, ivory, and blue threads) and
+the style \styleref{caustic}, which sets \keyv{ground}{black},
+\keyv{centre-ground}{black}, \keyv{fringe}{none}, \keyv{selvedge}{none},
+\keyv{border}{none}, \keyv{relief}{false}, \keyv{dye-variation}{0}, and
+\keyv{thread-contrast}{0}.
+
+\begin{remark}[Key order with built-in palettes]
+In \file{librocade.sty}, selecting \key{palette} resets \key{ground} to the
+palette's default colour. Whenever you combine a heritage palette (such as
+\pal{hainan-indigo} or \pal{cobalt}) with the caustic preset, always write
+\texttt{caustic} \emph{after} \texttt{palette=...} so the PDF preview
+renders on a pure black background while keeping the palette's thread hues.
+Begin the option list directly after the bracket, as in the examples
+below: a space or a line break before the first key is read as part of its
+name (Section~\ref{sec:troubleshooting}).
+\end{remark}
+
+\paragraph{Porting a heritage panel.} A panel in a heritage palette, with
+the style \texttt{caustic} after the palette and a near-square format:
+\begin{codeonly}
+% !TEX program = lualatex
+\documentclass[border=0pt]{standalone}
+\usepackage{librocade}
+\uselibrocadelibrary{heritage, caustic}
+
+\begin{document}
+\librocade[seed=15, palette=hainan-indigo, caustic,
+  width=10cm, height=10cm, stitch-size=0.14cm,
+  symmetry=both,
+  lower-band=diamondchain, upper-band=diamondchain,
+  figure-sequence={bird, deer, bird}, separator=none
+]%
+\licausticexport[Hainan Heritage Caustic]{li_heritage_caustic}
+\end{document}
+\end{codeonly}
+
+\paragraph{Porting a single \val{pinzi} figure or an all-over field.}
+Single motifs such as \fig{coconut} or \fig{frog} often leave wide empty
+margins; pass \texttt{--trim} to \file{caustic\_forge.py} to crop excess
+ground while preserving odd-row \val{pinzi} parity. All-over fields
+(\keyv{centre}{field}) fill the square aperture evenly with gentle sag,
+though a dense field such as \val{lozenges} exceeds the recommended
+coverage and lowers the contrast of the dark voids:
+\begin{codeonly}
+% Single figure (compile with --trim in caustic_forge.py)
+\lifigure[seed=21, palette=cobalt, caustic,
+  lattice=pinzi, warp-aspect=0.78,
+  tile-size=3.2cm, stitch-size=0.08cm]{coconut}%
+\licausticexport[Hainan Coconut Palm]{li_coconut_caustic}
+
+% All-over lozenge field
+\librocade[seed=16, palette=caustic, caustic,
+  centre=field, field=lozenges,
+  lower-band=none, upper-band=none,
+  width=10cm, height=10cm, stitch-size=0.15cm]%
+\licausticexport[Li Lozenges Field]{li_lozenges_caustic}
+\end{codeonly}
+
+Any existing \lrc{} \val{.tex} file that omits \cs{licausticexport} (or any
+previously exported \val{.json} cloth such as \file{hainan-matte-v31.json}
+or \file{coconut-pinzi.json}) is also accepted directly: \file{caustic\_forge.py}
+automatically injects \csx{AtEndDocument}\texttt{\{\cs{lijson}\{...\}\}}
+in a temporary wrapper during compilation and sets \texttt{TEXINPUTS} and
+\texttt{LUAINPUTS} to locate \file{librocade.sty} and \file{librocade.lua}.
+
+\paragraph{Caustic preflight compliance checks.}
+Before running Optimal Transport, \file{caustic\_forge.py} validates every
+decoded cloth against four optical manufacturability checks and decodes
+the \val{pinzi} stagger (pass \texttt{--strict} to halt on any warning):
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+Check & Recommended range & Remedy if triggered \\
+\midrule
+Ground luminance $Y$ & $\le 0.15$ & Place \texttt{caustic} after \key{palette} (logical ground is still forced to zero optical flux) \\
+Active stitch coverage & $15\%$ to $55\%$ & Use \texttt{--trim} on sparse figures or adjust \key{density} to keep sag moderate \\
+Cloth aspect ratio & $0.65:1$ to $1.55:1$ & Use near-square \key{width}/\key{height} or stack bands for a circular disc \\
+Projected stitch pitch & $\ge 0.65$\,mm & Increase \key{stitch-size} so a $0.8$\,mm LED pinhole resolves individual stitches \\
+Stagger parity & Preserved & \texttt{lattice=pinzi} odd-row half-stitch offsets and \key{warp-aspect} are decoded natively \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Multicolour and tricolour caustics}\label{sec:caustic-tricolour}
+
+True refractive dispersion in PMMA ($V_d \approx 57.4$) produces subtle
+prismatic colour only at steep slopes and converges slowly in spectral path
+tracing. Two complementary, dispersion-free methods create clean multicolour
+Li brocade caustics both in Blender/LuxCore and on a physical bench:
+
+\subsection{Micro-offset tricolour LED cluster (\texorpdfstring{\texttt{--tri-led}}{--tri-led})}
+
+To add a luminous, delicate tricolour shimmer to a 100\% clear PMMA disc
+without refractive dispersion, replace the single white Spot emitter with
+three tightly spaced Spot lights arranged on an equilateral triangle of
+radius $r_{\text{off}} \in [0.8,\, 2.0]$\,mm at $z = -z_s$:
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}l c c X@{}}
+\toprule
+Emitter & Azimuth & Linear RGB tint & Optical contribution \\
+\midrule
+\texttt{LED\_WarmRose} & $0^\circ$ & $(1.00,\; 0.45,\; 0.40)$ & Warm crimson edge highlight \\
+\texttt{LED\_SoftGold} & $120^\circ$ & $(0.68,\; 1.00,\; 0.50)$ & Golden-green mid-spectrum balance \\
+\texttt{LED\_IceCyan} & $240^\circ$ & $(0.42,\; 0.68,\; 1.00)$ & Cool cyan opposite edge accent \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The three RGB vectors sum to $(2.10, 2.13, 1.90)$, producing neutral warm
+white wherever the beams overlap inside a brocade stroke. Along sharp $C^0$
+edges and stepped diamond teeth, each channel shifts laterally on the
+projection screen by
+\[
+  \Delta u = r_{\text{off}} \cdot \frac{D}{z_s}.
+\]
+At $D / z_s = 0.5$, setting $r_{\text{off}} = 1.5$\,mm shifts each colour
+by $0.75$\,mm (roughly half a stitch on a $64 \times 64$ grid), creating
+crisp rose, gold, and cyan micro-fringes with zero spectral noise. For fine
+sparse motifs such as \fig{coconut}, reduce $r_{\text{off}}$ to $0.8$\,mm
+($\Delta u = 0.40$\,mm). On a physical bench, a single compact multi-die
+RGBW LED package (whose dies naturally sit $1$--$2$\,mm apart) reproduces
+this exact parallax effect.
+
+\subsection{Inverse Optimal Transport colour filter (\texorpdfstring{\texttt{--color}}{--color})}
+
+To project the authentic thread colours of a \lrc{} palette onto their exact
+motifs (for example, a red trunk and gold fronds on \fig{coconut}, or
+crimson diamonds and indigo corner lozenges on a heritage panel),
+\file{caustic\_forge.py} maps each Power-diagram cell on the lens aperture
+back to its corresponding thread colour in \texttt{palette.threads} and
+writes a matched $512 \times 512$ filter image (\file{<stem>\_colormask.png}).
+Everything outside the $\varnothing 64$\,mm clear aperture is painted pure
+black to act as an integrated optical baffle.
+
+In \file{setup\_blender\_scene.py}, this image is placed on an
+\texttt{OTM\_ColorFilter} plane hovering $1$\,mm below the flat $z = 0$
+entrance face using a LuxCore \texttt{Glass} shader with
+\texttt{Architectural = True}, \texttt{IOR = 1.0}, and pure black reflection
+so rays acquire colour without spurious refraction or reflection glare. The
+option \texttt{--tint-strength} interpolates smoothly between vivid dyed
+threads (\val{1.0}) and delicate pastel colour washes (\val{0.25}--\val{0.35}),
+and can be combined freely with \texttt{--tri-led}.
+
+\section{Kinetic rotating animation}\label{sec:caustic-kinetic}
+
+Because optimal transport encodes the target brocade only at normal
+incidence ($\theta_y = 0^\circ$), rotating the PMMA disc about its vertical
+$Y$-axis causes the crisp woven motif to shear and blossom into abstract
+shimmering light ribbons, then snap back into exact focus as it passes
+through $0^\circ$ (a kinetic ``light loom'' reveal).
+
+\paragraph{Rigid pivot and sweep geometry.}
+In \file{setup\_blender\_scene.py}, passing \texttt{--kinetic} centers the
+disc's object origin via \texttt{ORIGIN\_GEOMETRY} before parenting either
+\texttt{OTM\_ColorFilter} or \texttt{Aperture\_Baffle} with preserved world
+transforms, ensuring the filter and baffle rotate rigidly with the lens
+at $z = -1$\,mm. Four keyframes on \texttt{rotation\_euler[1]} drive a
+120-frame (4\,s at 30\,fps) S-curve turntable sweep:
+\begin{itemize}
+  \item Frame \val{1}: $\theta_y = -50^\circ$ (dissolved caustic ribbons;
+    under \texttt{--tri-led}, the three colour beams separate into braided
+    chromatic arcs).
+  \item Frames \val{50} to \val{75}: $\theta_y = 0^\circ$ ($0.83$\,s dwell
+    at crisp Li brocade focus).
+  \item Frame \val{120}: $\theta_y = +50^\circ$ (symmetric dissolve).
+\end{itemize}
+Dense, shallow-sag panels ($1.2$ to $1.7$\,mm sag, Section~\ref{sec:caustic-check})
+need a wide $\pm 50^\circ$
+sweep for dramatic dissolution; shorter throw distances ($D = 200$--$250$\,mm)
+or sparser figures steepen the surface slopes and dissolve within
+$\pm 25^\circ$.
+
+\paragraph{Flicker-free headless LuxCore rendering.}
+Rendering animations headlessly in Blender + BlendLuxCore requires four
+safeguards built into \file{setup\_blender\_scene.py} and the \file{Makefile}:
+\begin{enumerate}
+  \item \textbf{Sobol sampler:} Use \texttt{SOBOL} rather than
+    \texttt{METROPOLIS} to avoid temporal flicker between adjacent frames.
+  \item \textbf{Locked manual tonemapper:} Keep \texttt{TONEMAP\_LINEAR}
+    with auto-brightness disabled so frame brightness never pumps as light
+    spreads out at $\pm 50^\circ$.
+  \item \textbf{Persistent add-on registration:} Headless Blender sessions
+    must enable BlendLuxCore with \texttt{default\_set=True, persistent=True}
+    (without calling \texttt{read\_factory\_settings}) so
+    \texttt{LuxCoreNodeTexImagemap} finds its preferences dictionary and
+    creates its \texttt{Color} output socket.
+  \item \textbf{Resumable PNG frames + \texttt{ffmpeg}:} Render frames to an
+    individual PNG sequence with \texttt{--no-overwrite} before encoding an
+    H.264 \val{.mp4} (\texttt{yuv420p}, \texttt{-movflags +faststart}), so
+    interrupted renders resume cleanly at the next missing frame.
+\end{enumerate}
+
+\section{Numerical check without Blender}\label{sec:caustic-check}
+
+\file{caustics/trace\_check.py} previews a lens by geometric optics. It
+rebuilds the exit surface from the STL file, sends rays from a point source
+at $z = -z_s$ uniformly over the clear aperture, refracts them at the flat
+entrance face and at the freeform exit face by Snell's law in vector form,
+and accumulates their arrival points on the screen at $z = +D$. With
+\texttt{--color} each ray carries the colour of the OTM mask where it
+enters the lens, which previews the \texttt{--color} mode. The trace has
+no dispersion, no Fresnel losses and no finite source, so it checks the
+geometry of the lens and not the appearance of a LuxCore render;
+\texttt{make trace} solves a pattern and traces it in one step.
+
+The four patterns in \file{caustics/patterns/} were solved with the
+default settings (target grid 96, solver grid 256, a polar mesh of
+$140 \times 360$ cells with $101{,}520$ triangles); each solve took about
+15\,s. The sharpest crease is the smallest included angle between
+neighbouring triangles of the exit face inside the clear aperture.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}l r r r r X@{}}
+\toprule
+Pattern & Active & Sag & Slope & Crease & Warnings of the preflight \\
+\midrule
+\file{li\_diamond.tex} & $41.2\%$ & $1.65$\,mm & $7.7^\circ$ & $173.8^\circ$
+  & border luminance (the gold frame reaches the edge of the page) \\
+\file{li\_heritage\_caustic.tex} & $51.4\%$ & $1.21$\,mm & $7.0^\circ$
+  & $176.6^\circ$ & none \\
+\file{li\_coconut\_caustic.tex}, \texttt{--trim} & $12.2\%$ & $4.19$\,mm
+  & $10.8^\circ$ & $169.2^\circ$ & sparse coverage \\
+\file{li\_lozenges\_caustic.tex} & $69.7\%$ & $1.26$\,mm & $6.6^\circ$
+  & $178.6^\circ$ & dense coverage \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+No ray is lost to total internal reflection in any of the four lenses. The
+traces below show, from the left, the diamond in white light, the diamond
+through its colour mask, the heritage panel and the coconut palm through
+theirs (four million rays each). The pattern forms where the transport
+puts it; the faint streaks across the dark ground are rays refracted at
+the creases between bright regions, which the sharp edges of a cut lens
+and the finite size of a real source make softer or brighter.
+
+\begin{center}
+\includegraphics[width=\linewidth]{doc/images/caustic-trace.jpg}
+\end{center}
+
+\section{Software and hardware requirements}\label{sec:caustic-requirements}
+
+Creating simulated caustic stills and animations requires only the software
+stack and a multi-core workstation; realizing a physical acrylic lens adds
+ultra-precision diamond machining and a compact optical bench.
+
+\subsection{Software requirements}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+Component & Minimum version & Role in pipeline \\
+\midrule
+TeX distribution & TeX Live 2023+ / MacTeX & Provides \LuaLaTeX{} engine required by \lrc{} \\
+\lrc{} package & v3.1+ (with \lib{caustic}) & Procedural weave, \val{pinzi} lattice, native \cs{lijson} export \\
+Python & 3.10+ & Runs \file{caustic\_forge.py} optimal transport and STL export \\
+Python packages & \texttt{numpy}, \texttt{scipy}, \texttt{pymupdf}, \texttt{pillow} & Power diagrams, DCT Poisson solver, PDF fallback, mask export, ray-trace preview \\
+Blender & 4.2 or 5.x (5.3 tested) & 3D scene assembly, \texttt{Edge Split}, animation keyframes \\
+BlendLuxCore & v2.11+ (\texttt{pyluxcore} 2.11+) & Forward \texttt{Light Tracing}, architectural filter glass, OIDN \\
+Build \& video & GNU Make, \texttt{ffmpeg} (\texttt{libx264}) & Automated rebuilds, resumable frame renders, MP4 encoding \\
+Optional QC & Mitsuba~3 (\texttt{ptracer}) & Scripted GPU/CPU particle-tracer irradiance verification \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Hardware requirements: simulation workstation}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+Subsystem & Recommended spec & Notes \\
+\midrule
+Processor (CPU) & 8+ cores (Apple Silicon or x86\_64) & Drives NumPy/SciPy OT solving (about 15\,s at the default settings, longer at the HQ settings) and CPU forward Light Tracing \\
+Memory (RAM) & 16\,GB minimum (32\,GB for HQ) & Holds $384^2$ solver grids, $256 \times 720$ polar STLs ($\sim 370\text{k}$ tris), and LuxCore buffers \\
+Graphics (GPU) & Optional OpenCL / CUDA GPU & Pass \texttt{DEVICE=OCL} to accelerate hybrid GPU path + CPU light tracing on 120-frame HQ sweeps \\
+Storage & $\ge 2$\,GB free workspace & Stores intermediate STL files, $1440^2$ PNG frame sequences, and encoded MP4 videos \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Hardware requirements: physical fabrication and optical bench}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+Subsystem & Specification & Engineering requirement \\
+\midrule
+Optical stock & Cell-cast PMMA blank ($\varnothing 70 \times 12$\,mm, $n_d = 1.491$) & Optical grade (e.g.\ Plexiglas~GS or Shinkolite); preserve factory-cast optical finish untouched on the flat $z = 0$ entrance face \\
+Machining process & STS-SPDT or 5-axis diamond UPM & Must achieve specular finish $R_a < 20$\,nm off-machine using a diamond tool radius $R \le 0.2$--$0.5$\,mm; strictly no flame, vapour, or manual polishing \\
+CAD handoff & Binary \val{.stl} & The watertight STL written by \file{caustic\_forge.py}; Cartesian $(X,Y,Z)$ or polar $(R,\theta,Z)$ point clouds for CAM toolpath verification are derived from it (the script does not write them) \\
+Light source & High-CRI white LED or multi-die RGBW LED & Single-die warm white for monochrome/filter mode; compact multi-die RGBW ($1$--$2$\,mm die pitch) for physical tricolour edge parallax \\
+Pinhole \& baffle & $\varnothing 0.5$--$0.8$\,mm pinhole; $\varnothing 64$\,mm black bezel & Precision pinhole controls screen blur; matte-black bezel blocks light through the $3$\,mm mounting lip \\
+Optical rail \& screen & $z_s = 700$\,mm, $D = 350$\,mm, matte screen & Darkroom enclosure with diffuse matte-white receiver ($\ge 160 \times 160$\,mm) perpendicular to the optical axis \\
+Rotary turntable & Stepper stage ($\pm 50^\circ$, microstepping) & Smooth yaw rotation about the vertical $Y$-axis with a matte-black holder keyed to the disc's $Y = +34.2$\,mm datum flat \\
+Optional colour film & High-res transparent dye film & Printed from \file{<stem>\_colormask.png} at exact $70 \times 70$\,mm scale and laminated flat against $z = 0$ aligned to the datum flat \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{End-to-end command reference}\label{sec:caustic-cli}
+
+From the folder \file{caustics/} of the repository (where
+\texttt{LIBROCADE\_DIR} defaults to the folder above, which holds
+\file{librocade.sty}), the entire design, simulation, and animation
+workflow runs from the command line; the Blender targets need
+\texttt{BLENDER} to point at the Blender executable when it is not at its
+macOS location:
+
+\begin{tcolorbox}[lidoc code]
+\begin{lstlisting}[language={}, basicstyle=\ttfamily\footnotesize, columns=fullflexible, keepspaces=true, breaklines=true]
+# 1. Install Python dependencies (inside a virtual environment)
+python3 -m pip install numpy scipy pymupdf pillow
+
+# 2. High-quality clear-PMMA still with subtle tricolour LED edges
+make hq-still PATTERN=patterns/li_heritage_caustic.tex \
+    GAIN=1.8 LED_OFFSET=1.5 FORGE_FLAGS="--strict"
+
+# 3. Port a sparse pinzi figure directly from a librocade JSON export
+make render PATTERN=../examples/coconut-pinzi.json FORGE_FLAGS="--trim" \
+    MESH_RES=384 OT_ITERS=240 POLAR_R=256 POLAR_TH=720 \
+    RES=1024 GAIN=1.6 LED_OFFSET=0.8 \
+    EXTRA_FLAGS="--color --tri-led --split-angle 0.8"
+
+# 4. Fast exposure or colour relight without re-solving the STL
+make relight PATTERN=patterns/li_heritage_caustic.tex \
+    RES=768 GAIN=1.8 EXPOSURE=0.0 LED_OFFSET=1.8 \
+    EXTRA_FLAGS="--tri-led --bloom --split-angle 0.8"
+
+# 5. Preview without Blender: solve and ray-trace through the colour mask
+make trace PATTERN=patterns/li_coconut_caustic.tex FORGE_FLAGS="--trim"
+
+# 6. Fast 30-frame kinetic preview (~90 s), then full 120-frame HQ MP4
+make preview PATTERN=patterns/li_heritage_caustic.tex GAIN=1.8 LED_OFFSET=1.8
+make hq-video PATTERN=patterns/li_heritage_caustic.tex GAIN=1.8 LED_OFFSET=1.5 \
+    TINT_STRENGTH=0.25 EXTRA_FLAGS="--color --tri-led --bloom --split-angle 0.8"
+\end{lstlisting}
+\end{tcolorbox}
+
+Use \texttt{make clean-frames} before changing resolution, colour mode, or
+pattern geometry so resumable PNG caching (\texttt{--no-overwrite}) does not
+mix frames from different runs.
