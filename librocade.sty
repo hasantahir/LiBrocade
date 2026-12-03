@@ -25,7 +25,7 @@
 %% Woven rendering needs LuaLaTeX and librocade.lua; with any other
 %% engine the same designs are drawn as smooth vector shapes.
 \NeedsTeXFormat{LaTeX2e}[2020/10/01]
-\ProvidesPackage{librocade}[2026/11/30 v3.0 Procedural Li brocade patterns]
+\ProvidesPackage{librocade}[2026/12/03 v3.1.2 Procedural Li brocade patterns]
 \RequirePackage{tikz}
 \RequirePackage{pgfopts}
 \RequirePackage{graphicx}
@@ -59,7 +59,7 @@
 %% \li@sDivider (first row) and \li@sUsed. Absent elements give -1.
 \newcommand\li@layoutside[1]{%
   \li@r=2
-  \ifnum\li@borderstyle<3
+  \ifnum\li@borderstyle<4
     \edef\li@sBorder{\the\li@r}\advance\li@r by 6
   \else \def\li@sBorder{-1}\fi
   \ifnum\li@chainrows>1
@@ -161,6 +161,15 @@
 \DeclareLiPalette{porcelain}   {EEEAE1} {24325C,4A5784,7C84A3}
 \DeclareLiPalette{vermilion}   {B3381F} {E9C07D,F4DFB4,7C2010}
 \DeclareLiPalette{terracotta}  {A65F4B} {EAD7A9,3F4F8C,6F7A3F,D99B46,4B2B21,C9443A}
+%% Authentic Hainan hand-loomed palettes (v3.1)
+\DeclareLiPalette{hainan-indigo}   {164A6C} {E9DEC7,C84831,D69A4C,24523A,B86958}
+\DeclareLiPalette{hainan-ochre}    {15547A} {DEB364,CE5462,EAD092,82A8C2}
+\DeclareLiPalette{hainan-forest}   {214A42} {DC863D,D26B74,EDE1CA,B23A32}
+\DeclareLiPalette{hainan-festival} {19202B} {25A8B5,D63B85,A7CE3C,E5AE2E,DC4040}
+\DeclareLiPalette{hainan_indigo}   {164A6C} {E9DEC7,C84831,D69A4C,24523A,B86958}
+\DeclareLiPalette{hainan_ochre}    {15547A} {DEB364,CE5462,EAD092,82A8C2}
+\DeclareLiPalette{hainan_forest}   {214A42} {DC863D,D26B74,EDE1CA,B23A32}
+\DeclareLiPalette{hainan_festival} {19202B} {25A8B5,D63B85,A7CE3C,E5AE2E,DC4040}
 
 %% \DeclareLiCosinePalette{<name>}{<ground>}{<a>}{<b>}{<c>}{<d>}{<n>}
 %%   n thread colours sampled from the cosine palette of I. Quilez,
@@ -670,14 +679,25 @@
   border/dotted/.code       = {\def\li@borderstyle{0}},
   border/dashed/.code       = {\def\li@borderstyle{1}},
   border/braid/.code        = {\def\li@borderstyle{2}},
-  border/none/.code         = {\def\li@borderstyle{3}},
+  border/twined/.code       = {\def\li@borderstyle{3}},
+  border/none/.code         = {\def\li@borderstyle{4}},
+  twined cord/.is if        = li@twinedcord,
+  twined cord/.default      = true,
   selvedge/.is choice,
   selvedge/stripes/.code    = {\def\li@selvedge{1}},
+  selvedge/hainan/.code     = {\def\li@selvedge{2}},
   selvedge/none/.code       = {\def\li@selvedge{0}},
   fringe/.is choice,
   fringe/none/.code         = {\def\li@fringe{0}},
   fringe/bottom/.code       = {\def\li@fringe{1}},
   fringe/both/.code         = {\def\li@fringe{2}},
+  fringe/sides/.code        = {\def\li@fringe{3}},
+  fringe/left/.code         = {\def\li@fringe{4}},
+  fringe/right/.code        = {\def\li@fringe{5}},
+  fringe direction/.is choice,
+  fringe direction/auto/.code       = {\def\li@fringedir{0}},
+  fringe direction/vertical/.code   = {\def\li@fringedir{1}},
+  fringe direction/horizontal/.code = {\def\li@fringedir{2}},
   fringe coding/.is choice,
   fringe coding/random/.code = {\def\li@fringecoding{0}},
   fringe coding/pam4/.code  = {\def\li@fringecoding{1}},
@@ -712,7 +732,7 @@
   light elevation/.store in = \li@lightelevation,
   % --- the loom: warp, floats and binding ---
   loom model/.is choice,
-  loom model/physical/.code = {\pgfqkeys{/li brocade}{max float=5,
+  loom model/physical/.code = {\pgfqkeys{/li brocade}{max float=3,
     tie pattern=twill, float direction=horizontal, fringe mode=warp,
     assembly=auto, lattice=pinzi}},
   loom model/free/.code     = {\pgfqkeys{/li brocade}{max float=0,
@@ -749,6 +769,10 @@
   yarn detail/low/.code     = {\def\li@yarndetail{1}},
   yarn detail/medium/.code  = {\def\li@yarndetail{2}},
   yarn detail/high/.code    = {\def\li@yarndetail{3}},
+  yarn finish/.is choice,
+  yarn finish/matte/.code   = {\def\li@yarnfinish{matte}},
+  yarn finish/glossy/.code  = {\def\li@yarnfinish{glossy}},
+  yarn finish/classic/.code = {\def\li@yarnfinish{glossy}},
   twist/.is choice,
   twist/S/.code             = {\def\li@twist{S}},
   twist/Z/.code             = {\def\li@twist{Z}},
@@ -994,9 +1018,11 @@
      cm = {\li@cmA, \li@cmB, \li@cmC, \li@cmD, \li@cmE, \li@cmF},
      detail = \li@yarndetail, twist = "\li@twist", weft = \li@weftrgb,
      pagescale = \li@s, lattice = "\li@lattice",
+     finish = "\li@yarnfinish",
      \li@loom@extra})}}
 
 %% \li@loom@begin{<x0>}{<y0>}{<x1>}{<y1>}: open a loom region (cm).
+\newif\ifli@twinedcord
 \newif\ifli@loomopen
 \newcommand\li@loom@begin[4]{%
   \li@loom@open{#1}{#2}{#3}{#4}%
@@ -1073,7 +1099,7 @@
     \let\li@threadspacing\li@threadspacingopt
     \pgfmathsetmacro\li@stc{\li@threadspacing*\li@stitch}%
   \fi
-  \ifnum\li@selvedge=1 \pgfmathsetmacro\li@xs{5*\li@stc}\else \def\li@xs{0}\fi
+  \ifnum\li@selvedge=2 \pgfmathsetmacro\li@xs{6*\li@stc}\else\ifnum\li@selvedge=1 \pgfmathsetmacro\li@xs{5*\li@stc}\else \def\li@xs{0}\fi\fi
   % the lines of figures: 1.6pt (one stitch) or a number of stitches
   \pgfmathtruncatemacro\li@lwn{round(\li@lineweight)}%
   \ifnum\li@lwn>1
@@ -1201,16 +1227,18 @@
 %%   at the default stitch size).
 \newcommand\li@drawfringe[2]{%
   \pgfmathtruncatemacro\offset{random(0,3)}%
-  \pgfmathtruncatemacro\fringeStep{max(1,round(0.1/\li@stc))}%
+  \pgfmathtruncatemacro\fringeStep{3}%
   \pgfmathsetmacro\fringePitch{\fringeStep*\li@stc}%
-  \pgfmathtruncatemacro\nStrands{\li@width/\fringePitch+0.001}%
-  \pgfmathsetmacro\strandWidth{0.95*\li@stc}%
+  \pgfmathtruncatemacro\nStrands{max(1,floor(\li@width/\fringePitch+0.001))}%
+  \pgfmathsetmacro\li@gnorm{min(1,max(0,(\li@stc-0.06)/0.10))}%
+  \pgfmathsetmacro\strandWidth{(0.34+0.22*\li@gnorm)*\fringePitch}%
+  \pgfmathsetmacro\li@fbase{min(0.88,max(0.38,0.072*(\li@top-\li@bottom)))}%
   \foreach \i in {1,...,\nStrands} {
     \li@fold\k{\i}{\nStrands+1}%
     \LiPickColour\strand{\offset+\k+random(0,1)}%
-    \pgfmathsetmacro\xEnd{(\i-1)*\fringePitch+0.5*\li@stc}%
-    \pgfmathsetmacro\len{random(25,85)/100}%
-    \pgfmathsetmacro\sway{0.08*(rnd-0.5)}%
+    \pgfmathsetmacro\xEnd{(\i-1)*\fringePitch+0.42*\fringePitch}%
+    \pgfmathsetmacro\len{\li@fbase*(0.72+0.30*rnd)}%
+    \pgfmathsetmacro\sway{(0.8+0.6*\li@gnorm)*\li@stc*(rnd-0.5)*4.0}%
     \ifnum\li@fringecoding=1 \ifx\li@message\@empty\else
       \pgfmathtruncatemacro\nHi{mod(2*(\i-1),\li@nbits)}%
       \pgfmathtruncatemacro\nLo{mod(2*(\i-1)+1,\li@nbits)}%
@@ -1221,12 +1249,12 @@
     \fi\fi
     \li@fringeextent{#2}%
     \def\strandpath{(\xEnd,#1)
-      .. controls (\xEnd,{#1+0.5*(#2)*\len}) .. ({\xEnd+\sway},{#1+(#2)*\len})}%
+      .. controls ({\xEnd+0.35*\sway},{#1+0.38*(#2)*\len})
+      and ({\xEnd+0.85*\sway},{#1+0.74*(#2)*\len})
+      .. ({\xEnd+\sway},{#1+(#2)*\len})}%
     \ifnum\li@fringemode=0
-      % the ends of the warp keep its colours: drawn by the loom, which
-      % knows the colour of every end; otherwise the ground warp
       \ifli@loomopen
-        \directlua{librocade.strand(\xEnd, #1, 0#2, \len, \sway, \strandWidth)}%
+        \directlua{librocade.strand(\xEnd, #1, 0#2, \len, \sway, \strandWidth, "v")}%
         \path \strandpath;
       \else
         \li@drawstrand{LiGround}%
@@ -1235,13 +1263,53 @@
       \li@drawstrand{\strand}%
     \fi
   }}
-%% the longest strand below and above the cloth, for the bounding box
-\def\li@fringelo{0}\def\li@fringehi{0}
+%% \li@drawsidefringe{<edge x>}{<+1 right | -1 left>}
+%%   Horizontal twisted fringes exiting left/right edges along row threads,
+%%   scaling with stitch size and inheriting row edge yarn colours.
+\newcommand\li@drawsidefringe[2]{%
+  \pgfmathtruncatemacro\offset{random(0,3)}%
+  \pgfmathtruncatemacro\fringeStep{3}%
+  \pgfmathsetmacro\fringePitch{\fringeStep*\li@stc}%
+  \pgfmathsetmacro\li@clothH{\li@top-\li@bottom}%
+  \pgfmathtruncatemacro\nStrands{max(1,floor(\li@clothH/\fringePitch+0.001))}%
+  \pgfmathsetmacro\li@gnorm{min(1,max(0,(\li@stc-0.06)/0.10))}%
+  \pgfmathsetmacro\strandWidth{(0.34+0.22*\li@gnorm)*\fringePitch}%
+  \pgfmathsetmacro\li@fbase{min(0.92,max(0.38,0.072*\li@width))}%
+  \foreach \i in {1,...,\nStrands} {
+    \li@fold\k{\i}{\nStrands+1}%
+    \LiPickColour\strand{\offset+\k+random(0,1)}%
+    \pgfmathsetmacro\yEnd{\li@bottom+(\i-1)*\fringePitch+0.42*\fringePitch}%
+    \pgfmathsetmacro\len{\li@fbase*(0.72+0.30*rnd)}%
+    \pgfmathsetmacro\sway{-(0.6+0.4*\li@gnorm)*\li@stc+(0.8+0.6*\li@gnorm)*\li@stc*(rnd-0.5)*3.4}%
+    \li@sidefringeextent{#2}%
+    \def\strandpath{(#1,\yEnd)
+      .. controls ({#1+0.38*(#2)*\len},{\yEnd+0.35*\sway})
+      and ({#1+0.74*(#2)*\len},{\yEnd+0.85*\sway})
+      .. ({#1+(#2)*\len},{\yEnd+\sway})}%
+    \ifnum\li@fringemode=0
+      \ifli@loomopen
+        \directlua{librocade.strand(#1, \yEnd, 0#2, \len, \sway, \strandWidth, "h")}%
+        \path \strandpath;
+      \else
+        \li@drawstrand{LiGround}%
+      \fi
+    \else
+      \li@drawstrand{\strand}%
+    \fi
+  }}
+%% the longest strand below, above, left and right of the cloth, for the bounding box
+\def\li@fringelo{0}\def\li@fringehi{0}\def\li@fringewest{0}\def\li@fringeeast{0}
 \newcommand\li@fringeextent[1]{%
   \ifnum#1<0
     \pgfmathsetmacro\li@tmp{max(\li@fringelo,\len)}\xdef\li@fringelo{\li@tmp}%
   \else
     \pgfmathsetmacro\li@tmp{max(\li@fringehi,\len)}\xdef\li@fringehi{\li@tmp}%
+  \fi}
+\newcommand\li@sidefringeextent[1]{%
+  \ifnum#1<0
+    \pgfmathsetmacro\li@tmp{max(\li@fringewest,\len)}\xdef\li@fringewest{\li@tmp}%
+  \else
+    \pgfmathsetmacro\li@tmp{max(\li@fringeeast,\len)}\xdef\li@fringeeast{\li@tmp}%
   \fi}
 \newcommand\li@drawstrand[1]{%
   \draw[color=#1, line width=\strandWidth cm, line cap=round] \strandpath;
@@ -1258,9 +1326,31 @@
 %%   border=dashed: three rows of dashes of random length;
 %%   border=braid: a twined cord (see \li@braid).
 %%   With a message, the middle row carries it instead (see \li@messagerow).
+%% \li@twinedcord{<pos>}{<a>}{<b>}{<h|v>}{<colA>}{<colB>}
+%%   Two-tone diagonal twined heading cord (双色辫子边).
+\newcommand\li@twinedcord[6]{%
+  \pgfmathsetmacro\li@tcPos{#1}%
+  \pgfmathsetmacro\li@tcAend{#2}%
+  \pgfmathsetmacro\li@tcBend{#3}%
+  \ifli@loomopen
+    \li@rgbof{#5}\li@tcColA \li@rgbof{#6}\li@tcColB
+    \directlua{librocade.twinedcord(\li@tcPos, \li@tcAend, \li@tcBend, "#4", {\li@tcColA}, {\li@tcColB})}%
+  \else
+    \if#4h
+      \draw[color=#5, line width=0.65*\li@stc cm, dash pattern=on 1.2*\li@stc cm off 1.2*\li@stc cm] (\li@tcAend,\li@tcPos) -- (\li@tcBend,\li@tcPos);
+      \draw[color=#6, line width=0.65*\li@stc cm, dash pattern=on 1.2*\li@stc cm off 1.2*\li@stc cm, dash phase=1.2*\li@stc cm] (\li@tcAend,\li@tcPos) -- (\li@tcBend,\li@tcPos);
+    \else
+      \draw[color=#5, line width=0.65*\li@stc cm, dash pattern=on 1.2*\li@stc cm off 1.2*\li@stc cm] (\li@tcPos,\li@tcAend) -- (\li@tcPos,\li@tcBend);
+      \draw[color=#6, line width=0.65*\li@stc cm, dash pattern=on 1.2*\li@stc cm off 1.2*\li@stc cm, dash phase=1.2*\li@stc cm] (\li@tcPos,\li@tcAend) -- (\li@tcPos,\li@tcBend);
+    \fi
+  \fi}
 \newcommand\li@border[1]{%
   \pgfmathtruncatemacro\offset{random(0,3)}%
-  \ifnum\li@borderstyle=2 \li@braid{#1}\else
+  \ifnum\li@borderstyle=3
+    \LiPickColour\strand{\offset}%
+    \LiPickColour\strandB{\offset+1}%
+    \li@twinedcord{#1+2*\li@stc}{\li@xs}{\li@width-\li@xs}{h}{\strand}{\strandB}%
+  \else\ifnum\li@borderstyle=2 \li@braid{#1}\else
   \foreach \j in {0,1,2} {
     \LiPickColour\strand{\offset+\j}%
     \LiPickColour\strandB{\offset+\j+2}%
@@ -1272,7 +1362,7 @@
     \else
       \li@borderrow
     \fi
-  }\fi}
+  }\fi\fi}
 %% \li@braid{<lowest row y>}
 %%   border=braid: the twined heading cord of two colours that closes many
 %%   Li cloths before the fringe. Five rows: in row r the first colour
@@ -1361,12 +1451,39 @@
   \LiPickColour\cB{\offset+1}%
   \LiPickColour\cC{\offset+2}%
   \pgfmathsetmacro\dOn{3*\li@stc}%
-  \foreach \xEdge/\dir in {0/1, \li@width/-1} {
-    \fill[LiGround] (\xEdge,\li@bottom) rectangle ({\xEdge+5*\dir*\li@stc},\li@top);
-    \pgfmathsetmacro\xOuter{\xEdge+1.5*\dir*\li@stc}%
-    \pgfmathsetmacro\xInner{\xEdge+3.5*\dir*\li@stc}%
-    \li@selvedgewarp
-  }}
+  \ifnum\li@selvedge=2
+    % Authentic Hainan multi-stripe woven warp selvedge (6 stitches)
+    \foreach \xEdge/\dir in {0/1, \li@width/-1} {
+      \fill[LiGround] (\xEdge,\li@bottom) rectangle ({\xEdge+6*\dir*\li@stc},\li@top);
+      \pgfmathsetmacro\xSone{\xEdge+1.5*\dir*\li@stc}%
+      \pgfmathsetmacro\xStwo{\xEdge+2.5*\dir*\li@stc}%
+      \pgfmathsetmacro\xSthree{\xEdge+3.5*\dir*\li@stc}%
+      \pgfmathsetmacro\xSfour{\xEdge+4.5*\dir*\li@stc}%
+      \ifli@physical\ifli@loom
+        \li@warpstripe{\xSone}{\li@bottom}{\li@top}{\cB}%
+        \li@warpstripe{\xStwo}{\li@bottom}{\li@top}{\cA}%
+        \li@warpstripe{\xSthree}{\li@bottom}{\li@top}{\cB}%
+        \li@warpstripe{\xSfour}{\li@bottom}{\li@top}{\cC}%
+      \else
+        \draw[color=\cB, line width=\li@stc cm] (\xSone,\li@bottom) -- (\xSone,\li@top);
+        \draw[color=\cA, line width=\li@stc cm] (\xStwo,\li@bottom) -- (\xStwo,\li@top);
+        \draw[color=\cB, line width=\li@stc cm] (\xSthree,\li@bottom) -- (\xSthree,\li@top);
+        \draw[color=\cC, line width=\li@stc cm] (\xSfour,\li@bottom) -- (\xSfour,\li@top);
+      \fi\else
+        \draw[color=\cB, line width=\li@stc cm] (\xSone,\li@bottom) -- (\xSone,\li@top);
+        \draw[color=\cA, line width=\li@stc cm] (\xStwo,\li@bottom) -- (\xStwo,\li@top);
+        \draw[color=\cB, line width=\li@stc cm] (\xSthree,\li@bottom) -- (\xSthree,\li@top);
+        \draw[color=\cC, line width=\li@stc cm] (\xSfour,\li@bottom) -- (\xSfour,\li@top);
+      \fi
+    }%
+  \else
+    \foreach \xEdge/\dir in {0/1, \li@width/-1} {
+      \fill[LiGround] (\xEdge,\li@bottom) rectangle ({\xEdge+5*\dir*\li@stc},\li@top);
+      \pgfmathsetmacro\xOuter{\xEdge+1.5*\dir*\li@stc}%
+      \pgfmathsetmacro\xInner{\xEdge+3.5*\dir*\li@stc}%
+      \li@selvedgewarp
+    }%
+  \fi}
 %% the selvedge as coloured warp ends: a solid stripe, and one whose two
 %% colours alternate from pick to pick
 \newcommand\li@selvedgewarp{%
@@ -2019,7 +2136,7 @@
   \foreach \j in {0,...,\nSteps} {
     \pgfmathsetmacro\dy{6*\j*\stc}%
     \pgfmathtruncatemacro\showCross{\dy>=#2-0.001}%
-    \pgfmathtruncatemacro\showDot{(\dy+3*\stc<=\li@sepreach)&&(\dy+3*\stc>=#2)}%
+    \pgfmathtruncatemacro\showDot{and(\dy+3*\stc<=\li@sepreach,\dy+3*\stc>=#2)}%
     \ifnum\showCross=1
       \LiLozenge[fill=\sepColour]{#1}{\li@yCentre+\dy}{\stc}%
       \LiLozenge[fill=\sepColour]{#1}{\li@yCentre-\dy}{\stc}%
@@ -2156,7 +2273,7 @@
 \DeclareLiFigure{crab}{%
   \LiUseThirdColour
   \LiStitchFill{-4}{4}{-1}{1}%
-    {abs(\sx)+abs(\sy)<4.05 && abs(\sx)+abs(\sy)>1.3}{\fB}{\fC}%  shell pattern
+    {and(abs(\sx)+abs(\sy)<4.05,abs(\sx)+abs(\sy)>1.3)}{\fB}{\fC}%  shell pattern
   \draw[li thread] (-3,1.5) -- (3,1.5) -- (4.5,0) -- (3,-1.5)
                 -- (-3,-1.5) -- (-4.5,0) -- cycle;%            shell
   \LiLozenge[li accent]{0}{0}{0.9}%
@@ -2176,7 +2293,7 @@
 \DeclareLiFigure{frog}{%
   \LiUseThirdColour
   \LiStitchFill{-7/3}{7/3}{-7/3}{7/3}%
-    {abs(\sx)+abs(\sy)>1.6 && abs(\sx)+abs(\sy)<2.4}{\fB}{\fC}%  body pattern
+    {and(abs(\sx)+abs(\sy)>1.6,abs(\sx)+abs(\sy)<2.4)}{\fB}{\fC}%  body pattern
   \LiStitchFill{-1}{1}{10/3}{16/3}{abs(\sx)+abs(\sy-13/3)<1.05}{\fC}{\fB}%
   \LiLozenge[li thread]{0}{0}{3}%                              body
   \LiLozenge[li accent]{0}{0}{1.2}%
@@ -2205,7 +2322,7 @@
 \DeclareLiFigure{turtle}{%
   \LiUseThirdColour
   \LiStitchFill{-11/3}{11/3}{-11/3}{11/3}%
-    {abs(\sx)+abs(\sy)>2.3 && abs(\sx)+abs(\sy)<3.7}{\fB}{\fC}%  shell pattern
+    {and(abs(\sx)+abs(\sy)>2.3,abs(\sx)+abs(\sy)<3.7)}{\fB}{\fC}%  shell pattern
   \LiStitchFill{-4/3}{4/3}{-4/3}{4/3}%
     {abs(abs(\sx)+abs(\sy)-4/3)<0.01}{\fD}{none}%
   \LiLozenge[li thread]{0}{0}{4}%                              shell
@@ -2709,7 +2826,7 @@
   density=medium, seed spacing=10, dividers=true, separator=diamonds,
   lower band=random, upper band=random,
   band pool={wave, lattice, road, mountain, frogs},
-  border=dotted, selvedge=stripes, fringe=bottom, fringe coding=random,
+  border=dotted, twined cord=false, selvedge=stripes, fringe=bottom, fringe direction=auto, fringe coding=random,
   message={}, code text={Hello, world!},
   loom=true, threads=true, stitch=2, thread contrast=1,
   float direction=vertical, relief=true, relief depth=0.45, relief height=0.6,
@@ -2720,7 +2837,7 @@
   fit width={}, fit height={},
   warp aspect=1, loom strict=off, pick colours=4, pick passes=24, name=brocade,
   slip probability=0.22, loom model=physical, lattice=pinzi,
-  yarn detail=auto, twist=S, weft colour=auto,
+  yarn detail=auto, yarn finish=matte, twist=S, weft colour=auto,
   side=face, back carry=12, technique=brocade, embroidery stitch=3,
   language=english,
   colormap samples=5, colormap range={0.3:1}, colormap ground=0,
@@ -2782,10 +2899,20 @@
 %% fit width and fit height (1 if neither is given).
 \newcommand\li@fitscale{%
   \def\li@s{1}%
-  \pgfmathsetmacro\li@natw{\li@width*\li@aspect}%
   \pgfmathsetmacro\li@fringemax{\li@fringecoding==1 ? 0.76 : 0.85}%
-  \pgfmathsetmacro\li@nath{\li@top-\li@bottom
-    +(\li@fringe>0 ? \li@fringemax : 0)+(\li@fringe>1 ? \li@fringemax : 0)}%
+  \def\li@sideL{0}\def\li@sideR{0}\def\li@vertB{0}\def\li@vertT{0}%
+  \ifnum\li@fringe=3 \let\li@sideL\li@fringemax \let\li@sideR\li@fringemax
+  \else\ifnum\li@fringe=4 \let\li@sideL\li@fringemax
+  \else\ifnum\li@fringe=5 \let\li@sideR\li@fringemax
+  \else\ifnum\li@fringedir=2
+    \ifnum\li@fringe>0 \let\li@sideL\li@fringemax\fi
+    \ifnum\li@fringe>1 \let\li@sideR\li@fringemax\fi
+  \else
+    \ifnum\li@fringe>0 \let\li@vertB\li@fringemax\fi
+    \ifnum\li@fringe>1 \let\li@vertT\li@fringemax\fi
+  \fi\fi\fi\fi
+  \pgfmathsetmacro\li@natw{(\li@width+\li@sideL+\li@sideR)*\li@aspect}%
+  \pgfmathsetmacro\li@nath{\li@top-\li@bottom+\li@vertB+\li@vertT}%
   \ifx\li@fitwidth\@empty\else \pgfmathsetmacro\li@fw{(\li@fitwidth)/28.452756}\fi
   \ifx\li@fitheight\@empty\else \pgfmathsetmacro\li@fh{(\li@fitheight)/28.452756}\fi
   \ifx\li@fitwidth\@empty
@@ -2799,7 +2926,7 @@
 %% \li@fitted{<draw>}: draws the cloth at the scale \li@s, about the origin
 %% of the picture; the bounding box is that of the scaled cloth.
 \newcommand\li@fitted[1]{%
-  \gdef\li@fringelo{0}\gdef\li@fringehi{0}%
+  \gdef\li@fringelo{0}\gdef\li@fringehi{0}\gdef\li@fringewest{0}\gdef\li@fringeeast{0}%
   \ifdim\li@s pt=1pt
     #1%
   \else
@@ -2808,8 +2935,8 @@
         #1%
       \end{scope}
     \end{pgfinterruptboundingbox}
-    \path ({\li@s*0},{\li@s*(\li@bottom-\li@fringelo)})
-      rectangle ({\li@s*\li@natw},{\li@s*(\li@top+\li@fringehi)});
+    \path ({\li@s*(-\li@fringewest*\li@aspect)},{\li@s*(\li@bottom-\li@fringelo)})
+      rectangle ({\li@s*((\li@width+\li@fringeeast)*\li@aspect)},{\li@s*(\li@top+\li@fringehi)});
   \fi}
 
 %% \li@picture{<draw>}: a tikzpicture of its own, with the options of TikZ
@@ -2859,6 +2986,8 @@
   \fi
   \pgfmathsetmacro\li@sa@fs{\li@k*(\li@bottom-\li@fringelo)}%
   \pgfmathsetmacro\li@sa@fn{\li@k*(\li@top+\li@fringehi)}%
+  \pgfmathsetmacro\li@sa@fw{\li@k*(-\li@fringewest*\li@aspect)}%
+  \pgfmathsetmacro\li@sa@fe{\li@k*((\li@width+\li@fringeeast)*\li@aspect)}%
   \foreach \li@c in {1,...,8} {%
     \ifnum\li@c>\li@ncells\relax
       \pgfmathsetmacro\li@tmp{(\li@sa@xw+\li@sa@xe)/2}%
@@ -2886,6 +3015,7 @@
   \saveddimen\lipl{\pgf@x=\li@sa@pl pt}\saveddimen\liph{\pgf@x=\li@sa@ph pt}%
   \saveddimen\libl{\pgf@x=\li@sa@bl pt}\saveddimen\libh{\pgf@x=\li@sa@bh pt}%
   \saveddimen\lifs{\pgf@x=\li@sa@fs pt}\saveddimen\lifn{\pgf@x=\li@sa@fn pt}%
+  \saveddimen\lifw{\pgf@x=\li@sa@fw pt}\saveddimen\life{\pgf@x=\li@sa@fe pt}%
   \saveddimen\licA{\pgf@x=\li@sa@ci pt}\saveddimen\licB{\pgf@x=\li@sa@cii pt}%
   \saveddimen\licC{\pgf@x=\li@sa@ciii pt}\saveddimen\licD{\pgf@x=\li@sa@civ pt}%
   \saveddimen\licE{\pgf@x=\li@sa@cv pt}\saveddimen\licF{\pgf@x=\li@sa@cvi pt}%
@@ -2910,6 +3040,8 @@
   \anchor{upper band}{\li@sh@mid\pgf@x=\pgf@xa\pgf@y=\libh}%
   \anchor{fringe south}{\li@sh@mid\pgf@x=\pgf@xa\pgf@y=\lifs}%
   \anchor{fringe north}{\li@sh@mid\pgf@x=\pgf@xa\pgf@y=\lifn}%
+  \anchor{fringe west}{\li@sh@mid\pgf@x=\lifw\pgf@y=\pgf@ya}%
+  \anchor{fringe east}{\li@sh@mid\pgf@x=\life\pgf@y=\pgf@ya}%
   \anchor{cell 1}{\li@sh@cell\licA}\anchor{cell 2}{\li@sh@cell\licB}%
   \anchor{cell 3}{\li@sh@cell\licC}\anchor{cell 4}{\li@sh@cell\licD}%
   \anchor{cell 5}{\li@sh@cell\licE}\anchor{cell 6}{\li@sh@cell\licF}%
@@ -3017,7 +3149,7 @@
     \pgfqkeys{/li brocade}{#1}%
     \def\li@tmp{\pgfqkeys{/li brocade}}\expandafter\li@tmp\expandafter{\li@picoptions}%
     #2%
-    \def\li@s{1}\gdef\li@fringelo{0}\gdef\li@fringehi{0}%
+    \def\li@s{1}\gdef\li@fringelo{0}\gdef\li@fringehi{0}\gdef\li@fringewest{0}\gdef\li@fringeeast{0}%
     \pgfmathsetmacro\li@picx{-0.5*\li@width*\li@aspect}%
     \pgfmathsetmacro\li@picy{-0.5*(\li@bottom+\li@top)}%
     \begin{scope}[shift={(\li@picx cm,\li@picy cm)}]
@@ -3038,10 +3170,24 @@
   \li@endgroupkeeprandom}
 
 \newcommand\li@fringes{%
-  \ifnum\li@fringe>0
-    \li@stream[\li@seed@fringe]{1}\li@drawfringe{\li@bottom}{-1}\fi
-  \ifnum\li@fringe>1
-    \li@stream[\li@seed@fringe]{\ifli@tb 1\else 2\fi}\li@drawfringe{\li@top}{+1}\fi}
+  \ifnum\li@fringe=3
+    \li@stream[\li@seed@fringe]{1}\li@drawsidefringe{0}{-1}%
+    \li@stream[\li@seed@fringe]{\ifli@mirror 1\else 2\fi}\li@drawsidefringe{\li@width}{+1}%
+  \else\ifnum\li@fringe=4
+    \li@stream[\li@seed@fringe]{1}\li@drawsidefringe{0}{-1}%
+  \else\ifnum\li@fringe=5
+    \li@stream[\li@seed@fringe]{2}\li@drawsidefringe{\li@width}{+1}%
+  \else\ifnum\li@fringedir=2
+    \ifnum\li@fringe>0
+      \li@stream[\li@seed@fringe]{1}\li@drawsidefringe{0}{-1}\fi
+    \ifnum\li@fringe>1
+      \li@stream[\li@seed@fringe]{\ifli@mirror 1\else 2\fi}\li@drawsidefringe{\li@width}{+1}\fi
+  \else
+    \ifnum\li@fringe>0
+      \li@stream[\li@seed@fringe]{1}\li@drawfringe{\li@bottom}{-1}\fi
+    \ifnum\li@fringe>1
+      \li@stream[\li@seed@fringe]{\ifli@tb 1\else 2\fi}\li@drawfringe{\li@top}{+1}\fi
+  \fi\fi\fi\fi}
 \newcommand\li@panel{\li@picture{\li@panel@draw}}
 \newcommand\li@panel@draw{%
   \ifli@loom\else\ifx\li@side\li@backword
@@ -3086,7 +3232,7 @@
       \fill[LiGround] (0,\li@bottom) rectangle (\li@width,\li@top);
       \fill[LiCentre] (0,\li@yPaneLow) rectangle (\li@width,\li@yPaneHigh);
       \clip (0,\li@bottom) rectangle (\li@width,\li@top);
-      \ifnum\li@borderstyle<3
+      \ifnum\li@borderstyle<4
         \begin{scope}
           \li@stream[\li@seed@border]{3}\li@border{\li@yBorderLow}
         \end{scope}
@@ -3152,10 +3298,23 @@
       \ifnum\li@panerows>11
         \li@paneofpanel
       \fi
-      \ifnum\li@selvedge=1
+      \ifnum\li@selvedge>0
         \begin{scope}
           \li@stream[\li@seed@border]{16}\li@selvedgestripes
         \end{scope}
+      \fi
+      \ifli@twinedcord
+        \LiPickColour\li@tcA{0}\LiPickColour\li@tcB{1}%
+        \ifnum\li@fringe>2
+          \li@twinedcord{1.5*\li@stc}{\li@bottom}{\li@top}{v}{\li@tcA}{\li@tcB}%
+          \li@twinedcord{\li@width-1.5*\li@stc}{\li@bottom}{\li@top}{v}{\li@tcA}{\li@tcB}%
+        \else\ifnum\li@fringedir=2
+          \li@twinedcord{1.5*\li@stc}{\li@bottom}{\li@top}{v}{\li@tcA}{\li@tcB}%
+          \li@twinedcord{\li@width-1.5*\li@stc}{\li@bottom}{\li@top}{v}{\li@tcA}{\li@tcB}%
+        \else
+          \li@twinedcord{\li@bottom+1.5*\li@stc}{0}{\li@width}{h}{\li@tcA}{\li@tcB}%
+          \li@twinedcord{\li@top-1.5*\li@stc}{0}{\li@width}{h}{\li@tcA}{\li@tcB}%
+        \fi\fi
       \fi
       \ifli@loom
         \li@loom@end

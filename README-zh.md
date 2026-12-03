@@ -148,3 +148,10 @@ Hasan T Abbas 与符桂英（Guiying (Sarah) Fu）。
 - 新增六种零外部依赖的原生 Lua 导出：`\liwif`（WIF 1.1）、`\lisvg`（矢量 SVG）、`\lipng`（内置 `zlib` 压缩 PNG）、`\lichart`（`.txt`/`.csv` 计数织稿）、`\lijson`（结构化 JSON）及一键导出 `\liexportall`。
 - `lattice=pinzi`（品字斜格）成为默认设置。
 - 精简手册结构，移除重复教程、重复组件目录与第三方 `pgfplots` 坐标轴示例。
+
+### v3.1 更新要点（哑光手纺棉质感与织机细节）
+
+- **哑光手纺棉纱着色器**（默认 `yarn-finish=matte`，可用 `yarn-finish=glossy` 切换回 v3.0 光泽胶囊风格），PDF / SVG / PNG 同步生效，默认物理织机浮线固结 `max-float=3`。
+- **随纱线粗细与织向自适应的流苏**：新增 `fringe=sides|left|right` 与 `fringe-direction=auto|vertical|horizontal`，以及 `fringe west`/`fringe east` 锚点。
+- **传统织机边缘工艺**：新增 `border=twined`、`twined-cord=true`（双色辫子边）、`selvedge=hainan`（多条彩经织边）及四款海南传世实物配色（`hainan-indigo`、`hainan-ochre`、`hainan-forest`、`hainan-festival`）。
+- 详见 `CHANGELOG.md` 与 `examples/librocade-v31-matte.tex`。

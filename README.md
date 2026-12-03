@@ -254,3 +254,10 @@ modified under the conditions of the LaTeX Project Public License, version
 - Added six native zero-dependency Lua exporters: `\liwif` (WIF 1.1 with Pinzi shift), `\lisvg` (standalone vector SVG), `\lipng` (native compressed PNG via LuaTeX `zlib`), `\lichart` (counted `.txt`/`.csv` charts), `\lijson` (structured JSON), and `\liexportall`.
 - `lattice=pinzi` (`品字斜格`) is now the default under `loom-model=physical`.
 - Streamlined the manual (`librocade-doc.tex` / `librocade-doc-zh.tex`) to remove duplicated tutorials, redundant catalogue dumps, and third-party `pgfplots` axis examples.
+
+### New in v3.1 (Matte Spun-Cotton & Loom Details)
+
+- **Matte spun-cotton yarn shader** (`yarn-finish=matte` default, `yarn-finish=glossy` for v3.0 style) across PDF, SVG, and PNG outputs, with `max-float=3` physical twill tie-downs.
+- **Thread-size & direction-compliant fringes:** `fringe=none|bottom|both|sides|left|right`, `fringe-direction=auto|vertical|horizontal`, plus `fringe west`/`fringe east` anchors.
+- **Loom edge architecture:** `border=twined`, `twined-cord=true` (`双色辫子边`), `selvedge=hainan` (multi-stripe warp selvedges), and four Hainan dye palettes (`hainan-indigo`, `hainan-ochre`, `hainan-forest`, `hainan-festival`).
+- See `CHANGELOG.md` and `examples/librocade-v31-matte.tex`.

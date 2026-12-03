@@ -1,0 +1,73 @@
+% librocade-v31-matte.tex: showcases v3.1 matte spun-cotton thread physics,
+% Hainan photo-sampled dye palettes, multi-stripe selvedges, twined heading
+% cords, and thread-size / direction-compliant fringes.
+\documentclass[10pt]{article}
+\usepackage[a4paper, margin=1.4cm]{geometry}
+\usepackage{librocade}
+\pagestyle{empty}
+
+\begin{document}
+
+\noindent{\large\bfseries librocade v3.1 --- Matte Spun-Cotton Thread Physics \& Authentic Loom Details}
+
+\medskip
+\noindent
+\begin{minipage}[t]{0.48\linewidth}\centering
+  \textbf{Matte Spun Cotton (\texttt{yarn-finish=matte}, default)}\\
+  {\footnotesize\texttt{hainan-indigo}, \texttt{selvedge=hainan}, \texttt{border=twined}, \texttt{fringe=both}}\\[4pt]
+  \librocade[seed=15, palette=hainan-indigo,
+    yarn-finish=matte, max-float=3,
+    selvedge=hainan, border=twined,
+    fringe=both, stitch-size=0.06cm,
+    symmetry=both,
+    figure-sequence={bird, deer, bird},
+    fit-width=\linewidth]%
+  \liexportall[Hainan Indigo Matte (v3.1)]{hainan-matte-v31}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\linewidth}\centering
+  \textbf{Classic Glossy Capsule (\texttt{yarn-finish=glossy})}\\
+  {\footnotesize Same weave compared side-by-side with v3.0 glossy shader}\\[4pt]
+  \librocade[seed=15, palette=hainan-indigo,
+    yarn-finish=glossy, max-float=5,
+    selvedge=stripes, border=braid,
+    fringe=both, stitch-size=0.06cm,
+    symmetry=both,
+    figure-sequence={bird, deer, bird},
+    fit-width=\linewidth]
+\end{minipage}
+
+\medskip
+\noindent
+\begin{minipage}[t]{0.48\linewidth}\centering
+  \textbf{Horizontal Fringes + Twined Cord (\texttt{fringe=sides})}\\
+  {\footnotesize\texttt{hainan-festival}, \texttt{twined-cord=true}, \texttt{stitch-size=0.06cm}}\\[4pt]
+  \librocade[seed=18, palette=hainan-festival,
+    selvedge=hainan, twined-cord=true,
+    fringe=sides, stitch-size=0.06cm,
+    figure-sequence={peacock, ancestors, peacock},
+    fit-width=\linewidth]
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\linewidth}\centering
+  \textbf{Coarse Handspun Gauge (\texttt{stitch-size=0.12cm})}\\
+  {\footnotesize\texttt{hainan-forest} --- thicker twisted fringes follow thread size}\\[4pt]
+  \librocade[seed=17, palette=hainan-forest,
+    selvedge=hainan, border=twined,
+    fringe=both, stitch-size=0.12cm,
+    width=18cm, height=13cm,
+    symmetry=both,
+    figure-sequence={deer, deer},
+    fit-width=\linewidth]
+\end{minipage}
+
+\medskip
+\noindent\textbf{All-Over Ochre Diamond (\texttt{hainan-ochre}, \texttt{centre=field}, \texttt{field=lozenges}):}\\[4pt]
+\centering
+\librocade[seed=16, palette=hainan-ochre,
+  centre=field, field=lozenges,
+  lower-band=none, upper-band=none,
+  selvedge=hainan, border=twined,
+  fringe=both, stitch-size=0.07cm,
+  width=15cm, height=5.8cm,
+  fit-width=0.90\linewidth]
+
+\end{document}
