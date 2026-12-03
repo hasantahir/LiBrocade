@@ -65,11 +65,12 @@ File & Role \\
   Python, a preview without Blender (Section~\ref{sec:caustic-check}) \\
 \file{caustics/Makefile} & the targets \texttt{stl}, \texttt{trace},
   \texttt{render}, \texttt{relight}, \texttt{blend}, \texttt{frames},
-  \texttt{encode}, \texttt{video}, \texttt{preview}, \texttt{hq-still}
-  and \texttt{hq-video} (Section~\ref{sec:caustic-cli}) \\
-\file{caustics/patterns/} & four sources: \file{li\_diamond.tex} (plain
+  \texttt{encode}, \texttt{video}, \texttt{preview}, \texttt{hq-still},
+  \texttt{uhd-still} and \texttt{hq-video} (Section~\ref{sec:caustic-cli}) \\
+\file{caustics/patterns/} & five sources: \file{li\_diamond.tex} (plain
   \TikZ{}, read through its PDF), \file{li\_heritage\_caustic.tex},
-  \file{li\_coconut\_caustic.tex} and \file{li\_lozenges\_caustic.tex} \\
+  \file{li\_coconut\_caustic.tex}, \file{li\_lozenges\_caustic.tex} and
+  \file{hainan\_deer\_caustic.tex} \\
 \bottomrule
 \end{tabularx}
 \end{center}
@@ -137,7 +138,7 @@ surface slope is $7.7^\circ$ (no ray is lost to total internal reflection),
 and the sharpest $C^0$ crease is an open concave fold with an included
 angle of about $174^\circ$. The sparse coconut palm ($12\%$ active area)
 yields a deeper sag ($4.19$\,mm) and steeper slopes ($10.8^\circ$); the
-values for all four patterns are given in Section~\ref{sec:caustic-check}.
+values for all five patterns are given in Section~\ref{sec:caustic-check}.
 
 \begin{remark}[Preserving sharp $C^0$ creases]
 Never apply flame polishing, vapour polishing, or global mesh smoothing to a
@@ -226,10 +227,14 @@ stagger metadata, and thread palette for optical transport solving.
 
 The library also declares the high-contrast palette \pal{caustic}
 (\texttt{\#000000} ground with crimson, gold, ivory, and blue threads) and
-the style \styleref{caustic}, which sets \keyv{ground}{black},
+the style \styleref{caustic}, which sets \keyv{lattice}{pinzi},
+\keyv{warp-aspect}{0.78}, \keyv{ground}{black},
 \keyv{centre-ground}{black}, \keyv{fringe}{none}, \keyv{selvedge}{none},
 \keyv{border}{none}, \keyv{relief}{false}, \keyv{dye-variation}{0}, and
-\keyv{thread-contrast}{0}.
+\keyv{thread-contrast}{0}. Every cloth woven with the style is therefore
+counted on the pinzi lattice of the backstrap loom, in the proportions of
+a warp-faced cloth, as the preflight requires; the listings below inherit
+both keys from the style.
 
 \begin{remark}[Key order with built-in palettes]
 In \file{librocade.sty}, selecting \key{palette} resets \key{ground} to the
@@ -292,8 +297,8 @@ in a temporary wrapper during compilation and sets \texttt{TEXINPUTS} and
 
 \paragraph{Caustic preflight compliance checks.}
 Before running Optimal Transport, \file{caustic\_forge.py} validates every
-decoded cloth against four optical manufacturability checks and decodes
-the \val{pinzi} stagger (pass \texttt{--strict} to halt on any warning):
+decoded cloth against six optical manufacturability checks (pass
+\texttt{--strict} to halt on any warning):
 
 \begin{center}\small
 \begin{tabularx}{\linewidth}{@{}l l X@{}}
@@ -304,7 +309,8 @@ Ground luminance $Y$ & $\le 0.15$ & Place \texttt{caustic} after \key{palette} (
 Active stitch coverage & $15\%$ to $55\%$ & Use \texttt{--trim} on sparse figures or adjust \key{density} to keep sag moderate \\
 Cloth aspect ratio & $0.65:1$ to $1.55:1$ & Use near-square \key{width}/\key{height} or stack bands for a circular disc \\
 Projected stitch pitch & $\ge 0.65$\,mm & Increase \key{stitch-size} so a $0.8$\,mm LED pinhole resolves individual stitches \\
-Stagger parity & Preserved & \texttt{lattice=pinzi} odd-row half-stitch offsets and \key{warp-aspect} are decoded natively \\
+Target resolution & $\ge 1.5\,s/a$ for \val{pinzi} & Pass \texttt{--target-res} at least this value, where $s$ is the longer side of the cloth in rows and $a$ its warp aspect, so the half-stitch offsets are resolved (139 for a panel of $92 \times 71$ stitches) \\
+Lattice & \keyv{lattice}{pinzi} & Any other lattice is reported, and with \texttt{--strict} rejected: apply the style \texttt{caustic} or set \keyv{lattice}{pinzi} and \keyv{warp-aspect}{0.78} \\
 \bottomrule
 \end{tabularx}
 \end{center}
@@ -393,7 +399,7 @@ at $z = -1$\,mm. Four keyframes on \texttt{rotation\_euler[1]} drive a
     at crisp Li brocade focus).
   \item Frame \val{120}: $\theta_y = +50^\circ$ (symmetric dissolve).
 \end{itemize}
-Dense, shallow-sag panels ($1.2$ to $1.7$\,mm sag, Section~\ref{sec:caustic-check})
+Dense, shallow-sag panels ($1.1$ to $1.7$\,mm sag, Section~\ref{sec:caustic-check})
 need a wide $\pm 50^\circ$
 sweep for dramatic dissolution; shorter throw distances ($D = 200$--$250$\,mm)
 or sparser figures steepen the surface slopes and dissolve within
@@ -432,11 +438,13 @@ no dispersion, no Fresnel losses and no finite source, so it checks the
 geometry of the lens and not the appearance of a LuxCore render;
 \texttt{make trace} solves a pattern and traces it in one step.
 
-The four patterns in \file{caustics/patterns/} were solved with the
+The five patterns in \file{caustics/patterns/} were solved with the
 default settings (target grid 96, solver grid 256, a polar mesh of
-$140 \times 360$ cells with $101{,}520$ triangles); each solve took about
-15\,s. The sharpest crease is the smallest included angle between
-neighbouring triangles of the exit face inside the clear aperture.
+$140 \times 360$ cells with $101{,}520$ triangles), except that the three
+panels on the pinzi lattice used \texttt{--target-res 140}, the resolution
+the preflight asks for; each solve took 15 to 20\,s. The sharpest crease is
+the smallest included angle between neighbouring triangles of the exit
+face inside the clear aperture.
 
 \begin{center}\small
 \begin{tabularx}{\linewidth}{@{}l r r r r X@{}}
@@ -445,20 +453,22 @@ Pattern & Active & Sag & Slope & Crease & Warnings of the preflight \\
 \midrule
 \file{li\_diamond.tex} & $41.2\%$ & $1.65$\,mm & $7.7^\circ$ & $173.8^\circ$
   & border luminance (the gold frame reaches the edge of the page) \\
-\file{li\_heritage\_caustic.tex} & $51.4\%$ & $1.21$\,mm & $7.0^\circ$
-  & $176.6^\circ$ & none \\
+\file{li\_heritage\_caustic.tex} & $47.8\%$ & $1.15$\,mm & $7.2^\circ$
+  & $177.1^\circ$ & none (passes \texttt{--strict}) \\
 \file{li\_coconut\_caustic.tex}, \texttt{--trim} & $12.2\%$ & $4.19$\,mm
   & $10.8^\circ$ & $169.2^\circ$ & sparse coverage \\
-\file{li\_lozenges\_caustic.tex} & $69.7\%$ & $1.26$\,mm & $6.6^\circ$
-  & $178.6^\circ$ & dense coverage \\
+\file{li\_lozenges\_caustic.tex} & $62.3\%$ & $1.14$\,mm & $6.5^\circ$
+  & $178.7^\circ$ & dense coverage \\
+\file{hainan\_deer\_caustic.tex} & $24.9\%$ & $2.73$\,mm & $10.0^\circ$
+  & $162.5^\circ$ & none (passes \texttt{--strict}) \\
 \bottomrule
 \end{tabularx}
 \end{center}
 
-No ray is lost to total internal reflection in any of the four lenses. The
-traces below show, from the left, the diamond in white light, the diamond
-through its colour mask, the heritage panel and the coconut palm through
-theirs (four million rays each). The pattern forms where the transport
+No ray is lost to total internal reflection in any of the five lenses. The
+traces below show, from the left, the diamond, the heritage panel, the
+coconut palm and the deer, each through its colour mask (four million rays
+each). The pattern forms where the transport
 puts it; the faint streaks across the dark ground are rays refracted at
 the creases between bright regions, which the sharp edges of a cut lens
 and the finite size of a real source make softer or brighter.
@@ -542,7 +552,8 @@ python3 -m pip install numpy scipy pymupdf pillow
 
 # 2. High-quality clear-PMMA still with subtle tricolour LED edges
 make hq-still PATTERN=patterns/li_heritage_caustic.tex \
-    GAIN=1.8 LED_OFFSET=1.5 FORGE_FLAGS="--strict"
+    GAIN=1.8 LED_OFFSET=1.5 FORGE_FLAGS="--strict --target-res 140"
+# (make uhd-still renders the same kind of still at 7680 px)
 
 # 3. Port a sparse pinzi figure directly from a librocade JSON export
 make render PATTERN=../examples/coconut-pinzi.json FORGE_FLAGS="--trim" \

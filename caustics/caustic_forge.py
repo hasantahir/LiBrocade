@@ -237,6 +237,21 @@ def load_librocade_json(
             f"Projected stitch size is {stitch_mm:.2f} mm (<0.65 mm on {proj_mm:.0f} mm screen). "
             "Increase stitch-size in LaTeX so an 0.8 mm LED pinhole resolves individual stitches cleanly."
         )
+    if not is_pinzi:
+        warnings.append(
+            f"Lattice is '{lattice}' instead of authentic Li brocade 'pinzi' (品字格). "
+            "Apply the `caustic` style (or set `lattice=pinzi, warp-aspect=0.78`) in LaTeX."
+        )
+
+    # Ensure target_res resolves the half-stitch pinzi stagger cleanly
+    min_pinzi_res = int(math.ceil(1.5 * side / max(warp_aspect, 1e-6))) if is_pinzi else int(math.ceil(side))
+    if target_res < min_pinzi_res:
+        warnings.append(
+            f"target_res={target_res} is below the {min_pinzi_res} px needed to resolve "
+            f"{'pinzi half-stitch offsets' if is_pinzi else 'individual stitches'} cleanly. "
+            f"Pass --target-res {min_pinzi_res} (or higher)."
+        )
+
 
     for msg in warnings:
         print(f"   [CHECK WARNING] {msg}")

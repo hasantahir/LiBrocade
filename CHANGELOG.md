@@ -9,13 +9,20 @@ Licensed under `AGPL-3.0-or-later OR LicenseRef-Commercial`.
 
 ### Added
 - **Library `caustic` (`librocadelibrarycaustic.code.tex`, optional):** the palette `caustic` (black ground with crimson, gold, ivory and blue), the style `caustic` (black ground and pane, no fringe, selvedge, border or relief, no dye variation or thread contrast) and `\licausticexport`, which writes the stitch grid of the last cloth as JSON (`\lijson`) for the caustic tools.
-- **Caustic tools (`caustics/`):** `caustic_forge.py` (a librocade `.tex` or `.json` file, or any PDF, to a freeform PMMA lens by circular-aperture optimal transport and a non-paraxial Snell heightfield; writes `<stem>_lens.stl`, `<stem>_colormask.png` and `<stem>_scene.json`), `setup_blender_scene.py` (Blender and BlendLuxCore scene: stills, tricolour LEDs, OTM colour filter, kinetic turntable), `trace_check.py` (forward ray trace of a lens in Python, a preview without Blender), a `Makefile`, and four patterns in `caustics/patterns/`.
-- **Appendix C of both manuals, Optical Caustics from Li Brocade:** motivation, the files of the repository, optical principle and geometry, light sources and LuxCore settings, porting figures, bands and fields, the preflight checks, tricolour and colour-filter projection, the kinetic animation, a numerical check of the four patterns with ray-traced previews, software and hardware requirements, and a command reference. References to Schwartzburg et al. (2014) and Yue et al. (2014).
+- **Caustic tools (`caustics/`):** `caustic_forge.py` (a librocade `.tex` or `.json` file, or any PDF, to a freeform PMMA lens by circular-aperture optimal transport and a non-paraxial Snell heightfield; writes `<stem>_lens.stl`, `<stem>_colormask.png` and `<stem>_scene.json`), `setup_blender_scene.py` (Blender and BlendLuxCore scene: stills, tricolour LEDs, OTM colour filter, kinetic turntable), `trace_check.py` (forward ray trace of a lens in Python, a preview without Blender), a `Makefile`, and five patterns in `caustics/patterns/`.
+- **Appendix C of both manuals, Optical Caustics from Li Brocade:** motivation, the files of the repository, optical principle and geometry, light sources and LuxCore settings, porting figures, bands and fields, the preflight checks, tricolour and colour-filter projection, the kinetic animation, a numerical check of the patterns with ray-traced previews, software and hardware requirements, and a command reference. References to Schwartzburg et al. (2014) and Yue et al. (2014).
+
+### Changed (second commit of the branch)
+- **Style `caustic`:** also sets `lattice=pinzi` and `warp-aspect=0.78`, so every caustic cloth is counted on the pinzi lattice in the proportions of a warp-faced cloth.
+- **`caustic_forge.py`:** two more preflight checks: a lattice other than `pinzi` is reported (rejected with `--strict`), and `--target-res` must reach about 1.5 times the longer side of the cloth in rows divided by the warp aspect, so the half-stitch offsets are resolved (139 for a 92 x 71 panel).
+- **`Makefile`:** `hq-still` uses a 256 x 720 polar mesh and `HQ_FLAGS` (`--tri-led --split-angle 0.6`); new `uhd-still` (7680 px); `relight`, `trace` and the `GAIN`/`EXPOSURE` of `render` are kept.
+- **New pattern** `caustics/patterns/hainan_deer_caustic.tex`.
+- **Appendix C:** the style sets the lattice and warp aspect; six preflight checks, with explicit rows for the target resolution and the `pinzi` lattice; measured values and ray traces of the five patterns (the pinzi panels at `--target-res 140`); `--target-res 140` in the `--strict` example.
 
 ### Changed (relative to the files supplied for the branch)
 - The option lists of the caustic patterns and of the appendix examples begin right after the bracket (a line break before the first key is read as part of its name).
 - `Makefile`: new targets `relight` (render from an existing lens without a new solve) and `trace` (ray-trace preview); `render` now passes `GAIN` and `EXPOSURE`.
-- Appendix C states the measured sag, slope and crease angles of the four patterns, four preflight checks rather than five, the path of `coconut-pinzi.json`, and that `caustic_forge.py` writes the STL but no point clouds.
+- Appendix C states the measured sag, slope and crease angles of the patterns, the path of `coconut-pinzi.json`, and that `caustic_forge.py` writes the STL but no point clouds.
 
 ---
 

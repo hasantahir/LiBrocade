@@ -10,8 +10,8 @@ Appendix C of the manual (`librocade-doc.tex`, `librocade-doc-zh.tex`).
 | `caustic_forge.py` | librocade `.tex` or `.json` (or any PDF) to `<stem>_lens.stl`, `<stem>_colormask.png` and `<stem>_scene.json` |
 | `setup_blender_scene.py` | Blender + BlendLuxCore scene from the manifest: stills, tricolour LEDs, colour filter, kinetic turntable |
 | `trace_check.py` | forward ray trace of a lens in Python (preview without Blender) |
-| `Makefile` | `stl`, `trace`, `render`, `relight`, `blend`, `frames`, `encode`, `video`, `preview`, `hq-still`, `hq-video`, `clean-frames`, `clean` |
-| `patterns/` | `li_diamond.tex` (plain TikZ), `li_heritage_caustic.tex`, `li_coconut_caustic.tex`, `li_lozenges_caustic.tex` |
+| `Makefile` | `stl`, `trace`, `render`, `relight`, `blend`, `frames`, `encode`, `video`, `preview`, `hq-still`, `uhd-still`, `hq-video`, `clean-frames`, `clean` |
+| `patterns/` | `li_diamond.tex` (plain TikZ), `li_heritage_caustic.tex`, `li_coconut_caustic.tex`, `li_lozenges_caustic.tex`, `hainan_deer_caustic.tex` |
 
 Requirements: LuaLaTeX with `librocade` (the library `caustic` sits in the
 folder above), Python 3.10+ with `numpy`, `scipy`, `pymupdf` and `pillow`;
@@ -22,9 +22,16 @@ for the renders, Blender 4.2 or later with BlendLuxCore, GNU Make and
 python3 -m pip install numpy scipy pymupdf pillow
 make trace PATTERN=patterns/li_coconut_caustic.tex FORGE_FLAGS="--trim"   # no Blender
 make render PATTERN=patterns/li_heritage_caustic.tex GAIN=1.8 \
+    FORGE_FLAGS="--strict --target-res 140" \
     EXTRA_FLAGS="--tri-led --bloom"                                       # LuxCore still
 make preview PATTERN=patterns/li_heritage_caustic.tex                     # kinetic preview
 ```
+
+The style `caustic` counts every cloth on the pinzi lattice
+(`lattice=pinzi`, `warp-aspect=0.78`), which the preflight of
+`caustic_forge.py` checks. A full panel on that lattice needs
+`--target-res` of about 140 (the preflight states the value) to resolve the
+half-stitch offsets; `--strict` stops on any warning.
 
 Outputs go to `build/`. Use `make clean-frames` before changing the
 resolution, the colour mode or the pattern of an animation.

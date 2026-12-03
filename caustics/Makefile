@@ -31,7 +31,7 @@ VIDEO_FILE    := $(BUILD_DIR)/$(STEM)_kinetic.mp4
 LIBROCADE_DIR ?= ..
 FORGE_FLAGS   ?=
 
-.PHONY: stl blend render relight trace frames encode video preview hq-still hq-video clean-frames clean
+.PHONY: stl blend render relight trace frames encode video preview hq-still uhd-still hq-video clean-frames clean
 
 stl:
 	python3 caustic_forge.py "$(PATTERN)" --outdir "$(BUILD_DIR)" \
@@ -92,13 +92,25 @@ preview:
 		VIDEO_FILE="$(BUILD_DIR)/$(STEM)_preview.mp4"
 
 
+HQ_POLAR_R   ?= 256
+HQ_POLAR_TH  ?= 720
+HQ_FLAGS     ?= --tri-led --split-angle 0.6
+
 hq-still:
+	$(MAKE) stl MESH_RES=384 OT_ITERS=240 POLAR_R=$(HQ_POLAR_R) POLAR_TH=$(HQ_POLAR_TH)
+	"$(BLENDER)" --background --python-exit-code 1 --python setup_blender_scene.py -- \
+		"$(BUILD_DIR)/$(STEM)_scene.json" \
+		--led-offset-mm $(LED_OFFSET) --gain $(GAIN) --exposure $(EXPOSURE) \
+		--res 1440 --halt-time 60 --device $(DEVICE) $(HQ_FLAGS) --render
+
+
+uhd-still:
 	$(MAKE) stl MESH_RES=384 OT_ITERS=240 POLAR_R=220 POLAR_TH=540
 	"$(BLENDER)" --background --python-exit-code 1 --python setup_blender_scene.py -- \
 		"$(BUILD_DIR)/$(STEM)_scene.json" \
 		--tri-led --led-offset-mm $(LED_OFFSET) --gain $(GAIN) --exposure $(EXPOSURE) \
 		--bloom --split-angle 2.8 \
-		--res 1440 --halt-time 60 --device $(DEVICE) --render
+		--res 7680 --halt-time 60 --device $(DEVICE) --render
 
 hq-video:
 	$(MAKE) clean-frames

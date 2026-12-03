@@ -59,7 +59,7 @@
 | `librocade.sty` | 宏包 |
 | `librocade.lua` | 织造引擎（LuaLaTeX） |
 | `librocadelibrary*.code.tex` | 库 comms、computing、nano、shaders、courses、heritage 与 kids，以及可选库 caustic |
-| `caustics/` | 把织物转化为焦散透镜的工具：`caustic_forge.py`、`setup_blender_scene.py`、`trace_check.py`、`Makefile` 与四个纹样（见手册附录 C） |
+| `caustics/` | 把织物转化为焦散透镜的工具：`caustic_forge.py`、`setup_blender_scene.py`、`trace_check.py`、`Makefile` 与五个纹样（见手册附录 C） |
 | `librocade-doc.tex`、`doc/` | 英文手册的源文件（以 LuaLaTeX 编译得到 `librocade-doc.pdf`） |
 | `librocade-doc-zh.tex`、`doc-zh/` | 简体中文手册的源文件（以 LuaLaTeX 配合 `ctex` 编译，中文字体自动检测） |
 | `CHANGELOG.md` | 各版本的更改 |

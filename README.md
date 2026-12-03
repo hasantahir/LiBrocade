@@ -160,7 +160,7 @@ construction or the full distinctions among the Li techniques.
 | `librocade.sty` | the package |
 | `librocade.lua` | the weaving engine (LuaLaTeX) |
 | `librocadelibrary*.code.tex` | the libraries comms, computing, nano, shaders, courses, heritage and kids, and the optional library caustic |
-| `caustics/` | tools that turn a cloth into a caustic lens: `caustic_forge.py`, `setup_blender_scene.py`, `trace_check.py`, a `Makefile` and four patterns (Appendix C of the manual) |
+| `caustics/` | tools that turn a cloth into a caustic lens: `caustic_forge.py`, `setup_blender_scene.py`, `trace_check.py`, a `Makefile` and five patterns (Appendix C of the manual) |
 | `librocade-doc.tex`, `doc/` | the source of the manual (compile with LuaLaTeX to obtain `librocade-doc.pdf`) |
 | `librocade-doc-zh.tex`, `doc-zh/` | the source of the manual in Simplified Chinese (LuaLaTeX with `ctex`; the Chinese fonts are detected automatically) |
 | `README-zh.md` | this description in Chinese |
