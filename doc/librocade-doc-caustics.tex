@@ -142,53 +142,61 @@ angle of about $174^\circ$. The sparse coconut palm ($12\%$ active area)
 yields a deeper sag ($4.19$\,mm) and steeper slopes ($10.8^\circ$); the
 values for all five patterns are given in Section~\ref{sec:caustic-check}.
 
-\begin{remark}[Preserving sharp $C^0$ creases]
+\begin{remark}[Preserving $C^0$ valleys without faceting smooth swells]
 Never apply flame polishing, vapour polishing, or global mesh smoothing to a
-caustic lens. Rounding a $C^0$ V-valley by even a few degrees refracts stray
-light straight across the dark ground and destroys motif contrast. In
-simulation, combine \texttt{Shade Smooth} with an \texttt{Edge Split}
-modifier set to $0.8^\circ$ (or use raw flat face normals via
-\texttt{--flat} on high-density meshes).
+physical caustic lens: rounding a concave V-valley refracts stray light across
+the dark ground. Conversely, in simulation do \emph{not} set Blender's
+\texttt{Edge Split} threshold below a few degrees ($0.6^\circ$--$0.8^\circ$
+tears curved optical swells and the cylindrical barrel into discrete flat
+facets that project dotted arrays). \file{setup\_blender\_scene.py} keeps the
+entire freeform clear aperture smooth-shaded, marks the rim seam sharp with
+\texttt{--split-angle 35.0}, and paints the non-optical mounting lip and
+barrel matte black.
 \end{remark}
 
 \section{Single-wavelength and white LED sources}\label{sec:caustic-single-source}
 
 The baseline optical bench uses a single monochromatic or broadband warm-white
-point-like emitter positioned at $(0, 0, -700\,\text{mm})$ behind the flat
-entrance face. Because the refracted image is formed purely by ray geometry,
-two source parameters govern projection sharpness and contrast:
+emitter positioned at $(0, 0, -700\,\text{mm})$ behind the flat entrance face.
+Because the refracted image is formed purely by ray geometry, two source
+parameters govern projection sharpness and contrast:
 
 \begin{itemize}
   \item \textbf{Pinhole diameter ($d_{\text{pinhole}}$):} A finite emitter
     introduces geometric blur of width
     $\Delta w \approx d_{\text{pinhole}} \cdot (D / z_s)$ on the screen. At
-    $D/z_s = 0.5$, a $0.8$\,mm circular pinhole yields $\Delta w \approx 0.4$\,mm,
-    resolving stitches down to $\sim 0.7$\,mm cleanly.
-  \item \textbf{Beam cone and aperture baffle:} Covering the $\varnothing 64$\,mm
-    clear aperture from $z_s = 700$\,mm requires a full cone angle of
+    $D/z_s = 0.5$, a $0.8$\,mm emitter (\texttt{--pinhole-mm 0.8}, modeled in
+    BlendLuxCore as a collimated \texttt{Area} light; pass
+    \texttt{--pinhole-mm 0} for an ideal point \texttt{Spot}) yields
+    $\Delta w \approx 0.4$\,mm, resolving stitches down to $\sim 0.7$\,mm
+    cleanly without delta-source stippling.
+  \item \textbf{Beam cone, rotary bezel, and collimator shutters:} Covering
+    the $\varnothing 64$\,mm clear aperture from $z_s = 700$\,mm requires a
+    full cone angle of
     \[
       \theta_{\text{cone}} = 2 \arctan\!\left(\frac{32\,\text{mm}}{700\,\text{mm}}\right) \approx 5.23^\circ.
     \]
-    Any wider cone floods past the clear aperture into the $3$\,mm mounting
-    rim and creates a bright halo around the brocade. Pairing a tight
-    $5.23^\circ$ cone with a matte-black aperture baffle ring at $z = -1$\,mm
-    eliminates rim spill completely.
+    Enclosing the lens perimeter in a 3D matte-black rotary bezel and placing
+    an upstream collimator iris with synchronized shutter blades blocks both
+    rim halo at $0^\circ$ and unrefracted spotlight bypass crescents when the
+    turntable rotates.
 \end{itemize}
 
 Standard camera-first path tracers (such as Blender Cycles without forward
 light transport) fail to converge on small pinhole caustics. Accurate
 simulation requires \textbf{LuxCoreRender} (with hybrid \texttt{Pathtracing}
-and \texttt{Light Tracing} enabled at $50\%$ light partition, or
-\texttt{Bidirectional} with \texttt{Metropolis} sampling) or a forward
-particle tracer such as Mitsuba~3 (\texttt{ptracer}). For single-source
-tests in Blender + BlendLuxCore:
+and \texttt{Light Tracing} enabled at $95\%$ CPU / $100\%$ OpenCL light
+partition, or \texttt{Bidirectional} with \texttt{Metropolis} sampling) or a
+forward particle tracer such as Mitsuba~3 (\texttt{ptracer}). For
+single-source tests in Blender + BlendLuxCore:
 
 \begin{itemize}
-  \item Assign a native LuxCore \texttt{Glass} shader to the PMMA disc
-    (\texttt{IOR = 1.491}, pure white transmission and reflection,
-    \texttt{Rough = False}, \texttt{Architectural = False}, and
-    \texttt{Dispersion = 0.0} for monochromatic checks or \texttt{0.0044}
-    for physical PMMA Cauchy dispersion).
+  \item Assign a native LuxCore \texttt{Glass} shader to the optical clear
+    aperture of the PMMA disc (\texttt{IOR = 1.491}, pure white transmission
+    and reflection, \texttt{Rough = False}, \texttt{Architectural = False},
+    and \texttt{Dispersion = 0.0} for monochromatic checks or \texttt{0.0044}
+    for physical PMMA Cauchy dispersion), and matte black to the mechanical
+    mounting lip and cylindrical barrel.
   \item Set the World background to \texttt{None} (darkroom) and place a
     matte white receiver plane ($0.16 \times 0.16$\,m) at $z = +0.35$\,m.
   \item Lock the camera tonemapper to manual \texttt{TONEMAP\_LINEAR}
@@ -583,12 +591,12 @@ make hq-still PATTERN=patterns/li_heritage_caustic.tex \
 make render PATTERN=../examples/coconut-pinzi.json FORGE_FLAGS="--trim" \
     MESH_RES=384 OT_ITERS=240 POLAR_R=256 POLAR_TH=720 \
     RES=1024 GAIN=1.6 LED_OFFSET=0.8 \
-    EXTRA_FLAGS="--color --tri-led --split-angle 0.8"
+    EXTRA_FLAGS="--color --tri-led"
 
 # 4. Fast exposure or colour relight without re-solving the STL
 make relight PATTERN=patterns/li_heritage_caustic.tex \
     RES=768 GAIN=1.8 EXPOSURE=0.0 LED_OFFSET=1.8 \
-    EXTRA_FLAGS="--tri-led --bloom --split-angle 0.8"
+    EXTRA_FLAGS="--tri-led --bloom"
 
 # 5. Preview without Blender: solve and ray-trace through the colour mask
 make trace PATTERN=patterns/li_coconut_caustic.tex FORGE_FLAGS="--trim"
@@ -596,7 +604,7 @@ make trace PATTERN=patterns/li_coconut_caustic.tex FORGE_FLAGS="--trim"
 # 6. Fast 30-frame kinetic preview (~90 s), then full 120-frame HQ MP4
 make preview PATTERN=patterns/li_heritage_caustic.tex GAIN=1.8 LED_OFFSET=1.8
 make hq-video PATTERN=patterns/li_heritage_caustic.tex GAIN=1.8 LED_OFFSET=1.5 \
-    TINT_STRENGTH=0.25 EXTRA_FLAGS="--color --tri-led --bloom --split-angle 0.8"
+    TINT_STRENGTH=0.25 EXTRA_FLAGS="--color --tri-led --bloom"
 
 # 7. Seamless 360-degree greyscale loop: 720p preview (60 frames),
 #    then 1080p (240 frames, 8 s at 30 fps)

@@ -37,13 +37,13 @@ def read_stl(path: Path) -> np.ndarray:
     return tris["v"].astype(np.float64)
 
 
-def exit_surface(tris: np.ndarray, ca_mm: float, grid: int):
-    """Height grid of the upper (exit) surface inside the clear aperture."""
+def exit_surface(tris: np.ndarray, span_mm: float, grid: int):
+    """Height grid of the upper (exit) surface inside the optical exit aperture."""
     v = tris.reshape(-1, 3)
     top = v[v[:, 2] > 0.5]                       # exclude the flat base at z = 0
-    keep = np.hypot(top[:, 0], top[:, 1]) <= 0.5 * ca_mm + 1.0
+    keep = np.hypot(top[:, 0], top[:, 1]) <= 0.5 * span_mm + 1.0
     pts = np.unique(np.round(top[keep], 6), axis=0)
-    axis = ((np.arange(grid) + 0.5) / grid - 0.5) * ca_mm
+    axis = ((np.arange(grid) + 0.5) / grid - 0.5) * span_mm
     X, Y = np.meshgrid(axis, axis, indexing="xy")
     h = griddata(pts[:, :2], pts[:, 2], (X, Y), method="linear")
     h = np.where(np.isnan(h), np.nanmedian(h), h)
@@ -51,7 +51,7 @@ def exit_surface(tris: np.ndarray, ca_mm: float, grid: int):
 
 
 def trace(meta: dict, h: np.ndarray, axis: np.ndarray, n_rays: int, img_res: int,
-          mask: np.ndarray | None, seed: int = 1):
+          mask: np.ndarray | None, pinhole_mm: float = 0.0, seed: int = 1):
     rng = np.random.default_rng(seed)
     ca, zs, D, n_ior = meta["clear_ap_mm"], meta["source_mm"], meta["screen_mm"], meta["ior"]
     proj = meta["proj_mm"]
@@ -59,8 +59,15 @@ def trace(meta: dict, h: np.ndarray, axis: np.ndarray, n_rays: int, img_res: int
     r = 0.5 * ca * np.sqrt(rng.random(n_rays))
     t = 2.0 * np.pi * rng.random(n_rays)
     x0, y0 = r * np.cos(t), r * np.sin(t)
-    # incident direction from the point source, refracted at the flat face
-    d = np.stack([x0, y0, np.full(n_rays, zs)], axis=1)
+    # incident direction from point or finite circular pinhole source, refracted at the flat face
+    if pinhole_mm > 0.0:
+        rp = 0.5 * pinhole_mm * np.sqrt(rng.random(n_rays))
+        tp = 2.0 * np.pi * rng.random(n_rays)
+        xs, ys = rp * np.cos(tp), rp * np.sin(tp)
+    else:
+        xs = np.zeros(n_rays)
+        ys = np.zeros(n_rays)
+    d = np.stack([x0 - xs, y0 - ys, np.full(n_rays, zs)], axis=1)
     d /= np.linalg.norm(d, axis=1, keepdims=True)
     din = d.copy()
     din[:, :2] /= n_ior
@@ -74,10 +81,10 @@ def trace(meta: dict, h: np.ndarray, axis: np.ndarray, n_rays: int, img_res: int
     for _ in range(8):
         xe, ye = x0 + z * din[:, 0] / din[:, 2], y0 + z * din[:, 1] / din[:, 2]
         coords = np.vstack([to_idx(ye), to_idx(xe)])
-        z = map_coordinates(h, coords, order=1, mode="nearest")
+        z = map_coordinates(h, coords, order=3, mode="nearest")
     coords = np.vstack([to_idx(ye), to_idx(xe)])
-    hx = map_coordinates(gx, coords, order=1, mode="nearest")
-    hy = map_coordinates(gy, coords, order=1, mode="nearest")
+    hx = map_coordinates(gx, coords, order=3, mode="nearest")
+    hy = map_coordinates(gy, coords, order=3, mode="nearest")
     nrm = np.stack([-hx, -hy, np.ones(n_rays)], axis=1)
     nrm /= np.linalg.norm(nrm, axis=1, keepdims=True)
     # Snell's law in vector form, glass (n) to air (1)
@@ -115,6 +122,7 @@ def main():
     ap.add_argument("--rays", type=int, default=4_000_000)
     ap.add_argument("--res", type=int, default=400, help="Screen image resolution (pixels)")
     ap.add_argument("--grid", type=int, default=512, help="Resolution of the rebuilt height grid")
+    ap.add_argument("--pinhole-mm", type=float, default=0.0, help="Optional circular pinhole diameter in mm (0 = point source)")
     ap.add_argument("--color", action="store_true", help="Tint rays by the OTM colour mask")
     ap.add_argument("--out", default=None, help="Output PNG (default <stem>_trace.png)")
     args = ap.parse_args()
@@ -122,11 +130,12 @@ def main():
     mpath = Path(args.manifest).resolve()
     meta = json.loads(mpath.read_text())
     tris = read_stl(Path(meta["stl_path"]))
-    h, axis = exit_surface(tris, meta["clear_ap_mm"], args.grid)
+    span_mm = float(meta.get("exit_clear_ap_mm", meta["clear_ap_mm"]))
+    h, axis = exit_surface(tris, span_mm, args.grid)
     mask = None
     if args.color:
         mask = np.asarray(Image.open(meta["colormask_path"]).convert("RGB"), dtype=np.float64) / 255.0
-    img, tir = trace(meta, h, axis, args.rays, args.res, mask)
+    img, tir = trace(meta, h, axis, args.rays, args.res, mask, pinhole_mm=args.pinhole_mm)
     img = img / max(np.percentile(img.max(axis=2), 99.5), 1e-9)
     out = Path(args.out) if args.out else mpath.with_name(f"{meta['stem']}_trace.png")
     Image.fromarray((np.clip(np.flipud(img), 0, 1) ** (1 / 2.2) * 255).astype(np.uint8)).save(out)

@@ -98,38 +98,41 @@ $\nabla h = (\partial h/\partial x, \partial h/\partial y)$ 偏折，
 稀疏的椰树纹（有效亮区 $12\%$）则产生更深的矢高（$4.19$\,mm）与更大的倾角（$10.8^\circ$）。
 五个纹样的数值见第~\ref{sec:caustic-check}~节。
 
-\begin{remark}[保持 $C^0$ 折谷尖锐度]
-切勿对焦散透镜进行火焰抛光、蒸汽熏蒸或全局网格平滑。即使仅将 $C^0$ V 型折谷倒圆几度，
-也会把杂散光线折射进暗色底纹，显著降低图案对比度。在三维仿真中，应将 \texttt{Shade Smooth}
-与 $0.8^\circ$ 的 \texttt{Edge Split} 修改器配合使用（或在高密度网格上直接通过 \texttt{--flat} 使用原始面法线）。
+\begin{remark}[保持 $C^0$ 折谷与平滑光学曲面]
+切勿对实体焦散透镜进行火焰抛光、蒸汽熏蒸或全局网格平滑：将凹形 V 型折谷倒圆会把杂散光线折射进暗色底纹。
+反之，在三维仿真中也切勿将 Blender 的 \texttt{Edge Split} 阈值设得过小（$0.6^\circ$--$0.8^\circ$
+会把平滑弯曲的折射面与圆柱侧壁拆成离散平面小棱镜，投出点阵状伪影）。\file{setup\_blender\_scene.py}
+保持有效通光孔径平滑着色，仅在涂黑法兰边界标记锐边并配 \texttt{--split-angle 35.0}，同时将安装法兰与圆柱侧壁设为哑光黑。
 \end{remark}
 
 \section{单波长与白光 LED 点光源}\label{sec:caustic-single-source}
 
-基准光路在平面入射面后方 $(0, 0, -700\,\text{mm})$ 处放置单个单色或高显色暖白光点状光源。
+基准光路在平面入射面后方 $(0, 0, -700\,\text{mm})$ 处放置单个单色或高显色暖白光光源。
 由于焦散成像完全由几何折射决定，以下两项光源参数直接决定投影锐度与对比度：
 
 \begin{itemize}
   \item \textbf{针孔孔径（$d_{\text{pinhole}}$）：} 有限发光尺寸会在幕布上引入宽度约为
     $\Delta w \approx d_{\text{pinhole}} \cdot (D / z_s)$ 的几何模糊。当 $D/z_s = 0.5$ 时，
-    $\varnothing 0.8$\,mm 针孔对应的模糊斑仅约 $0.4$\,mm，可清晰分辨 $0.7$\,mm 以上的单针细节。
-  \item \textbf{光束锥角与遮光光阑：} 从 $z_s = 700$\,mm 处恰好照满 $\varnothing 64$\,mm 有效通光孔径所需的全锥角为
+    $0.8$\,mm 针孔光源（\texttt{--pinhole-mm 0.8}，在 BlendLuxCore 中建模为准直 \texttt{Area} 面光源；
+    传 \texttt{--pinhole-mm 0} 则恢复理想点状 \texttt{Spot}）对应的模糊斑仅约 $0.4$\,mm，
+    既能清晰分辨 $0.7$\,mm 以上的单针细节，又可消除理想点光源的离散噪点颗粒。
+  \item \textbf{光束锥角、旋转镜座与准直遮光片：} 从 $z_s = 700$\,mm 处照满 $\varnothing 64$\,mm 有效通光孔径所需的全锥角为
     \[
       \theta_{\text{cone}} = 2 \arctan\!\left(\frac{32\,\text{mm}}{700\,\text{mm}}\right) \approx 5.23^\circ.
     \]
-    光锥过宽会使光线穿过外周 $3$\,mm 安装边，在图案外形成刺眼亮环。将聚光灯锥角设为 $5.23^\circ$
-    并在 $z = -1$\,mm 处紧贴一块哑光黑环形遮光阑，即可彻底消除杂散边缘光晕。
+    以三维哑光黑旋转镜座包覆透镜外周，并在入射光路前方配置固定孔径光阑与随转角同步开合的准直遮光叶片，
+    既消除 $0^\circ$ 边缘光晕，又防止转台大角度偏转时未折射的原始光束绕过镜座在幕布上形成灰白月牙亮斑。
 \end{itemize}
 
 常规从相机出发的路径追踪器（如未开启前向光路传输的 Blender Cycles）难以收敛微小针孔焦散。
 高保真仿真需使用 \textbf{LuxCoreRender}（开启混合 \texttt{Pathtracing} + \texttt{Light Tracing}，
-并将光路追踪算力占比设为 $50\%$；或使用 \texttt{Bidirectional} + \texttt{Metropolis}），
+并将光路追踪算力占比设为 CPU $95\%$ / OpenCL $100\%$；或使用 \texttt{Bidirectional} + \texttt{Metropolis}），
 也可使用 Mitsuba~3 的前向粒子追踪器（\texttt{ptracer}）。在 Blender + BlendLuxCore 中配置单光源测试的要点如下：
 
 \begin{itemize}
-  \item 为 PMMA 圆盘指定原生 LuxCore \texttt{Glass} 材质（\texttt{IOR = 1.491}，透射与反射色均为纯白，
+  \item 为 PMMA 圆盘的有效通光区指定原生 LuxCore \texttt{Glass} 材质（\texttt{IOR = 1.491}，透射与反射色均为纯白，
     关闭 \texttt{Rough} 与 \texttt{Architectural}；单色快速验证时设 \texttt{Dispersion = 0.0}，
-    模拟真实 PMMA 柯西色散时设为 \texttt{0.0044}）。
+    模拟真实 PMMA 柯西色散时设为 \texttt{0.0044}），并将外周安装法兰与圆柱侧壁设为哑光黑。
   \item 将世界背景设为 \texttt{None}（暗室环境），在 $z = +0.35$\,m 处放置 $0.16 \times 0.16$\,m 的哑光白漫反射幕布。
   \item 将相机色调映射锁定为手动 \texttt{TONEMAP\_LINEAR}（\texttt{linear\_scale = 1.0}，关闭自动亮度），
     并配合 Blender 的 \texttt{AgX - Medium High Contrast} 视图变换。
@@ -449,12 +452,12 @@ make hq-still PATTERN=patterns/li_heritage_caustic.tex \
 make render PATTERN=../examples/coconut-pinzi.json FORGE_FLAGS="--trim" \
     MESH_RES=384 OT_ITERS=240 POLAR_R=256 POLAR_TH=720 \
     RES=1024 GAIN=1.6 LED_OFFSET=0.8 \
-    EXTRA_FLAGS="--color --tri-led --split-angle 0.8"
+    EXTRA_FLAGS="--color --tri-led"
 
 # 4. Fast exposure or colour relight without re-solving the STL
 make relight PATTERN=patterns/li_heritage_caustic.tex \
     RES=768 GAIN=1.8 EXPOSURE=0.0 LED_OFFSET=1.8 \
-    EXTRA_FLAGS="--tri-led --bloom --split-angle 0.8"
+    EXTRA_FLAGS="--tri-led --bloom"
 
 # 5. Preview without Blender: solve and ray-trace through the colour mask
 make trace PATTERN=patterns/li_coconut_caustic.tex FORGE_FLAGS="--trim"
@@ -462,7 +465,7 @@ make trace PATTERN=patterns/li_coconut_caustic.tex FORGE_FLAGS="--trim"
 # 6. Fast 30-frame kinetic preview (~90 s), then full 120-frame HQ MP4
 make preview PATTERN=patterns/li_heritage_caustic.tex GAIN=1.8 LED_OFFSET=1.8
 make hq-video PATTERN=patterns/li_heritage_caustic.tex GAIN=1.8 LED_OFFSET=1.5 \
-    TINT_STRENGTH=0.25 EXTRA_FLAGS="--color --tri-led --bloom --split-angle 0.8"
+    TINT_STRENGTH=0.25 EXTRA_FLAGS="--color --tri-led --bloom"
 
 # 7. Seamless 360-degree greyscale loop: 720p preview (60 frames),
 #    then 1080p (240 frames, 8 s at 30 fps)

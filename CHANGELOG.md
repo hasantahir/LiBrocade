@@ -30,6 +30,11 @@ Licensed under `AGPL-3.0-or-later OR LicenseRef-Commercial`.
 - **Appendix C:** the 360-degree loop, the frame size and framing, the two new targets and a command example.
 - **`.gitignore`:** Python virtual environments and caches, LaTeX auxiliary files, the outputs of building the manuals at the repository root, `build/` folders, Blender scenes and backups, STL and MP4 files, archives, and operating-system and editor files.
 
+### Fixed (physical accuracy of Blender/LuxCore caustics)
+- **`caustic_forge.py`:** vectorized separable 2D Power diagrams; crease-preserving intra-stroke transport regularization (removes discrete Power-cell stippling inside motifs while keeping sharp $C^0$ jumps across dark voids); non-paraxial thick-slab exit-aperture expansion (`exit_clear_ap_mm`) so perimeter rays never graze the rim blend ramp; `order=3` cubic spline polar resampling with explicit rings at the entrance and exit clear apertures (`384` solver grid and `220 x 540` polar mesh by default).
+- **`setup_blender_scene.py`:** smooth clear-aperture shading (`--split-angle 35.0` default with explicit sharp seam edges at the blackened rim boundary, replacing `0.8` / `0.6` deg thresholds that faceted curved optical faces and cylinder walls into dotted rays); native collimated `AREA` LED pinhole emitter (`--pinhole-mm 0.8` default, `0` for an ideal point `SPOT`) with exact radiometric flux matching; `95%` CPU / `100%` OpenCL forward light-tracing partition; matte-black optical rim/barrel masking, a 3D rotary bezel collar, and a stationary collimator iris with synchronized shutter blades so tilted `--kinetic` and `--spin-360` frames never leak raw unrefracted spotlight crescents onto the screen.
+- **`trace_check.py`, `Makefile` and Appendix C:** `trace_check.py` reconstructs over `exit_clear_ap_mm` with cubic interpolation and optional `--pinhole-mm`; `Makefile` exposes `PINHOLE_MM ?= 0.8`, updates mesh defaults (`384`, `220 x 540`) and drops low `--split-angle` overrides; Appendix C (both languages) and `caustics/README.md` updated to match.
+
 ---
 
 ## [3.1.3] - 2026-12-03: Documentation and Release Consistency

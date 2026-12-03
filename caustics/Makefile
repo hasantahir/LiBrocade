@@ -4,10 +4,10 @@ PATTERN       ?= patterns/li_diamond.tex
 STEM          := $(basename $(notdir $(PATTERN)))
 
 # Mesh & solver parameters
-MESH_RES      ?= 256
-OT_ITERS      ?= 160
-POLAR_R       ?= 140
-POLAR_TH      ?= 360
+MESH_RES      ?= 384
+OT_ITERS      ?= 180
+POLAR_R       ?= 220
+POLAR_TH      ?= 540
 TINT_STRENGTH ?= 1.0
 
 # Render & animation parameters
@@ -17,6 +17,7 @@ FPS           ?= 30
 STEP          ?= 1
 DEVICE        ?= CPU
 DISPERSION    ?= 0.0
+PINHOLE_MM    ?= 0.8
 LED_OFFSET    ?= 1.5
 CRF           ?= 17
 EXTRA_FLAGS   ?= --color --denoise
@@ -52,14 +53,15 @@ blend: stl
 		"$(BUILD_DIR)/$(STEM)_scene.json" \
 		--kinetic --res-x $(RES_X) --res-y $(RES_Y) --frames $(FRAMES) \
 		--halt-time $(HALT_TIME) --device $(DEVICE) --dispersion $(DISPERSION) \
-		--led-offset-mm $(LED_OFFSET) --gain $(GAIN) --exposure $(EXPOSURE) \
+		--pinhole-mm $(PINHOLE_MM) --led-offset-mm $(LED_OFFSET) \
+		--gain $(GAIN) --exposure $(EXPOSURE) \
 		--no-overwrite $(EXTRA_FLAGS)
 
 render: stl
 	"$(BLENDER)" --background --python-exit-code 1 --python setup_blender_scene.py -- \
 		"$(BUILD_DIR)/$(STEM)_scene.json" \
 		--res $(RES) --halt-time 45 --device $(DEVICE) \
-		--dispersion $(DISPERSION) --led-offset-mm $(LED_OFFSET) \
+		--dispersion $(DISPERSION) --pinhole-mm $(PINHOLE_MM) --led-offset-mm $(LED_OFFSET) \
 		--gain $(GAIN) --exposure $(EXPOSURE) \
 		$(EXTRA_FLAGS) --render
 
@@ -85,9 +87,9 @@ encode:
 # Fast 720p monochrome 360-deg preview (60 frames, ~3 min on CPU)
 mono-360-preview:
 	$(MAKE) clean-frames
-	$(MAKE) video RES_X=1280 RES_Y=720 FRAMES=240 STEP=4 FPS=15 HALT_TIME=3 \
+	$(MAKE) video RES_X=1280 RES_Y=720 FRAMES=240 STEP=4 FPS=15 HALT_TIME=4 \
 		DISPERSION=0.0 CRF=18 \
-		EXTRA_FLAGS="--spin-360 --split-angle 0.6 --denoise" \
+		EXTRA_FLAGS="--spin-360 --denoise" \
 		FFMPEG_VF="format=gray,pad=ceil(iw/2)*2:ceil(ih/2)*2" \
 		VIDEO_FILE="$(BUILD_DIR)/$(STEM)_mono360_720p_preview.mp4"
 
@@ -97,7 +99,7 @@ mono-360-hd:
 	$(MAKE) video MESH_RES=384 OT_ITERS=240 POLAR_R=256 POLAR_TH=720 \
 		RES_X=1920 RES_Y=1080 FRAMES=240 STEP=1 FPS=30 HALT_TIME=12 \
 		DISPERSION=0.0 CRF=15 \
-		EXTRA_FLAGS="--spin-360 --split-angle 0.6 --denoise" \
+		EXTRA_FLAGS="--spin-360 --denoise" \
 		FFMPEG_VF="format=gray,pad=ceil(iw/2)*2:ceil(ih/2)*2" \
 		VIDEO_FILE="$(BUILD_DIR)/$(STEM)_mono360_1080p.mp4"
 
@@ -112,29 +114,29 @@ preview:
 
 HQ_POLAR_R   ?= 256
 HQ_POLAR_TH  ?= 720
-HQ_FLAGS     ?= --tri-led --split-angle 0.6
+HQ_FLAGS     ?= --tri-led
 
 hq-still:
 	$(MAKE) stl MESH_RES=384 OT_ITERS=240 POLAR_R=$(HQ_POLAR_R) POLAR_TH=$(HQ_POLAR_TH)
 	"$(BLENDER)" --background --python-exit-code 1 --python setup_blender_scene.py -- \
 		"$(BUILD_DIR)/$(STEM)_scene.json" \
-		--led-offset-mm $(LED_OFFSET) --gain $(GAIN) --exposure $(EXPOSURE) \
+		--pinhole-mm $(PINHOLE_MM) --led-offset-mm $(LED_OFFSET) --gain $(GAIN) --exposure $(EXPOSURE) \
 		--res 1440 --halt-time 60 --device $(DEVICE) $(HQ_FLAGS) --render
 
 
 uhd-still:
-	$(MAKE) stl MESH_RES=384 OT_ITERS=240 POLAR_R=220 POLAR_TH=540
+	$(MAKE) stl MESH_RES=384 OT_ITERS=240 POLAR_R=256 POLAR_TH=720
 	"$(BLENDER)" --background --python-exit-code 1 --python setup_blender_scene.py -- \
 		"$(BUILD_DIR)/$(STEM)_scene.json" \
-		--tri-led --led-offset-mm $(LED_OFFSET) --gain $(GAIN) --exposure $(EXPOSURE) \
-		--bloom --split-angle 2.8 \
+		--tri-led --pinhole-mm $(PINHOLE_MM) --led-offset-mm $(LED_OFFSET) --gain $(GAIN) --exposure $(EXPOSURE) \
+		--bloom \
 		--res 7680 --halt-time 60 --device $(DEVICE) --render
 
 hq-video:
 	$(MAKE) clean-frames
-	$(MAKE) video MESH_RES=384 OT_ITERS=240 POLAR_R=220 POLAR_TH=540 \
+	$(MAKE) video MESH_RES=384 OT_ITERS=240 POLAR_R=256 POLAR_TH=720 \
 		RES=1440 HALT_TIME=25 STEP=1 FPS=30 CRF=15 \
-		EXTRA_FLAGS="--tri-led --bloom --split-angle 2.8" \
+		EXTRA_FLAGS="--tri-led --bloom" \
 		VIDEO_FILE="$(BUILD_DIR)/$(STEM)_hq_kinetic.mp4"
 
 relight:
@@ -142,7 +144,7 @@ relight:
 		"$(BUILD_DIR)/$(STEM)_scene.json" \
 		--res-x $(RES_X) --res-y $(RES_Y) \
 		--halt-time $(HALT_TIME) --device $(DEVICE) \
-		--dispersion $(DISPERSION) --led-offset-mm $(LED_OFFSET) \
+		--dispersion $(DISPERSION) --pinhole-mm $(PINHOLE_MM) --led-offset-mm $(LED_OFFSET) \
 		--gain $(GAIN) --exposure $(EXPOSURE) \
 		$(EXTRA_FLAGS) --render
 

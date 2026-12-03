@@ -311,59 +311,71 @@ def rasterize_pdf(pdf_path: Path, target_res: int = 64, invert: bool = False, bl
     return lum, rgb, {"source_mode": "pdf_raster", "active_coverage_pct": round(float(np.mean(lum > 0) * 100.0), 2)}
 
 
-def _lower_envelope_1d(f_vals: np.ndarray, y_coords: np.ndarray, x_coords: np.ndarray):
-    valid = np.where(np.isfinite(f_vals))[0]
-    n_x = len(x_coords)
-    if len(valid) == 0:
-        return np.full(n_x, np.inf), np.full(n_x, -1, dtype=np.int32)
-    v = np.empty(len(valid), dtype=np.int32)
-    z = np.empty(len(valid) + 1, dtype=np.float64)
-    k = 0
-    v[0], z[0], z[1] = valid[0], -np.inf, np.inf
-    for idx in range(1, len(valid)):
-        q = valid[idx]
-        yq, fq = y_coords[q], f_vals[q]
-        while True:
-            r = v[k]
-            yr, fr = y_coords[r], f_vals[r]
-            s = ((fq + 0.5 * yq * yq) - (fr + 0.5 * yr * yr)) / (yq - yr)
-            if s <= z[k]:
-                k -= 1
-            else:
-                break
-        k += 1
-        v[k], z[k], z[k + 1] = q, s, np.inf
-    min_vals = np.empty(n_x, dtype=np.float64)
-    argmin_q = np.empty(n_x, dtype=np.int32)
-    j = 0
-    for i in range(n_x):
-        x = x_coords[i]
-        while z[j + 1] < x:
-            j += 1
-        q = v[j]
-        dx = x - y_coords[q]
-        min_vals[i] = 0.5 * dx * dx + f_vals[q]
-        argmin_q[i] = q
-    return min_vals, argmin_q
-
-
 def power_diagram_2d(weights: np.ndarray, active_mask: np.ndarray, y_axis: np.ndarray, x_axis: np.ndarray):
+    """Exact separable 2D Power diagram via L3-chunked Legendre transform."""
     ny, ms = weights.shape[0], len(x_axis)
-    f = np.where(active_mask, -weights, np.inf)
+    f = np.where(active_mask, -weights, 1e30)
+    half_y2 = 0.5 * (y_axis * y_axis)
+    half_x2 = 0.5 * (x_axis * x_axis)
+    neg_xy = -np.outer(x_axis, y_axis)  # (ms, ny)
+
     row_vals = np.empty((ny, ms), dtype=np.float64)
     row_argx = np.empty((ny, ms), dtype=np.int32)
-    for iy in range(ny):
-        row_vals[iy], row_argx[iy] = _lower_envelope_1d(f[iy], y_axis, x_axis)
+    step_r = max(1, 2_000_000 // max(ms * ny, 1))
+    g_x = f + half_y2[None, :]
+    for r0 in range(0, ny, step_r):
+        r1 = min(ny, r0 + step_r)
+        cand = neg_xy[None, :, :] + g_x[r0:r1, None, :]
+        idx = np.argmin(cand, axis=2)
+        row_argx[r0:r1] = idx
+        row_vals[r0:r1] = np.take_along_axis(cand, idx[..., None], axis=2)[..., 0] + half_x2[None, :]
+
     assign_iy = np.empty((ms, ms), dtype=np.int32)
-    assign_ix = np.empty((ms, ms), dtype=np.int32)
-    for ix_s in range(ms):
-        _, arg_y = _lower_envelope_1d(row_vals[:, ix_s], y_axis, x_axis)
-        assign_iy[:, ix_s] = arg_y
-        assign_ix[:, ix_s] = row_argx[arg_y, ix_s]
+    step_c = max(1, 2_000_000 // max(ms * ny, 1))
+    g_y = row_vals + half_y2[:, None]
+    for c0 in range(0, ms, step_c):
+        c1 = min(ms, c0 + step_c)
+        cand = neg_xy[:, :, None] + g_y[None, :, c0:c1]
+        assign_iy[:, c0:c1] = np.argmin(cand, axis=1)
+    assign_ix = row_argx[assign_iy, np.arange(ms)[None, :]]
     return assign_iy, assign_ix
 
 
-def solve_circular_otm(target_lum: np.ndarray, mesh_res: int = 256, ot_iters: int = 160):
+def regularize_transport_within_strokes(u_map: np.ndarray, v_map: np.ndarray, n_target: int, passes: int = 6):
+    """
+    Suppress discrete Power-cell quantization ripples inside contiguous bright strokes
+    while strictly preserving sharp C0 transport jumps across dark ground voids.
+    """
+    thresh = 1.65 / max(n_target, 1)
+    thresh2 = thresh * thresh
+    sigma2 = (0.8 * thresh) ** 2
+    u_s, v_s = u_map.copy(), v_map.copy()
+    for _ in range(passes):
+        u_acc = 2.0 * u_s
+        v_acc = 2.0 * v_s
+        w_acc = np.full_like(u_s, 2.0)
+        for dy, dx in [(-1, 0), (1, 0), (0, -1), (0, 1)]:
+            un = np.roll(u_s, (dy, dx), axis=(0, 1))
+            vn = np.roll(v_s, (dy, dx), axis=(0, 1))
+            dist2 = (un - u_s) ** 2 + (vn - v_s) ** 2
+            cond = np.where(dist2 <= thresh2, np.exp(-dist2 / sigma2), 0.0)
+            if dy == -1:
+                cond[-1, :] = 0.0
+            elif dy == 1:
+                cond[0, :] = 0.0
+            if dx == -1:
+                cond[:, -1] = 0.0
+            elif dx == 1:
+                cond[:, 0] = 0.0
+            u_acc += cond * un
+            v_acc += cond * vn
+            w_acc += cond
+        u_s = u_acc / w_acc
+        v_s = v_acc / w_acc
+    return u_s, v_s
+
+
+def solve_circular_otm(target_lum: np.ndarray, mesh_res: int = 384, ot_iters: int = 180):
     """Multi-scale Power-diagram optimal transport from a circular aperture to a square target."""
     n_t = target_lum.shape[0]
     active = target_lum > 1e-7
@@ -410,6 +422,7 @@ def solve_circular_otm(target_lum: np.ndarray, mesh_res: int = 256, ot_iters: in
     v_map = (
         y_axis[iy].ravel() + np.clip(dy_c / np.maximum(np.sqrt(3.0 * vy[flat_id]), 1e-4), -1.0, 1.0) * 0.5 * dy_pix
     ).reshape(mesh_res, mesh_res)
+    u_map, v_map = regularize_transport_within_strokes(u_map, v_map, n_t)
     return u_map, v_map, w, active, y_axis
 
 
@@ -432,91 +445,161 @@ def integrate_neumann(gx: np.ndarray, gy: np.ndarray, dx: float) -> np.ndarray:
     return idctn(h_hat, type=2, norm="ortho")
 
 
-def solve_heightfield(u_norm, v_norm, clear_ap_mm, proj_mm, screen_mm, source_mm, ior, min_thick_mm=8.0):
+def solve_heightfield(
+    u_norm,
+    v_norm,
+    clear_ap_mm,
+    outer_dia_mm,
+    proj_mm,
+    screen_mm,
+    source_mm,
+    ior,
+    min_thick_mm=8.0,
+):
+    """
+    Solve the freeform exit surface z = h(X_exit, Y_exit) over an expanded exit aperture
+    that accommodates lateral beam divergence inside the thick PMMA slab, tracing each
+    exit point back to its flat-face entrance coordinate (x0, y0, 0).
+    """
     n_src = u_norm.shape[0]
-    dx = clear_ap_mm / n_src
-    coords = ((np.arange(n_src) + 0.5) / n_src - 0.5) * clear_ap_mm
-    Y, X = np.meshgrid(coords, coords, indexing="ij")
-    U, V = u_norm * proj_mm, v_norm * proj_mm
+    r_act = 0.5 * clear_ap_mm
+    r_out = 0.5 * outer_dia_mm
 
-    r_inc = np.sqrt(X**2 + Y**2 + source_mm**2)
-    din_x, din_y = (X / r_inc) / ior, (Y / r_inc) / ior
-    din_z = np.sqrt(np.clip(1.0 - din_x**2 - din_y**2, 1e-6, 1.0))
-    in_circ = (X**2 + Y**2) <= (0.5 * clear_ap_mm)**2
+    # Diverging beam expands radially inside the thick slab by ~ h * tan(asin(sin(theta)/ior))
+    sin_in = (r_act / math.hypot(r_act, source_mm)) / ior
+    tan_in = sin_in / math.sqrt(max(1.0 - sin_in * sin_in, 1e-6))
+    est_shift_mm = (min_thick_mm + 4.0) * tan_in + 0.35
+    r_opt_exit = min(r_act + est_shift_mm, r_out - 0.8)
+    solve_span_mm = min(2.0 * (r_opt_exit + 0.35), outer_dia_mm - 0.6)
+
+    dx = solve_span_mm / n_src
+    coords = ((np.arange(n_src) + 0.5) / n_src - 0.5) * solve_span_mm
+    Y, X = np.meshgrid(coords, coords, indexing="ij")
+    in_circ = (X**2 + Y**2) <= r_act**2
+    in_exit = (X**2 + Y**2) <= r_opt_exit**2
 
     h = np.full((n_src, n_src), min_thick_mm + 1.5, dtype=np.float64)
-    for _ in range(6):
-        xe = X + h * (din_x / din_z)
-        ye = Y + h * (din_y / din_z)
-        vx, vy, vz = U - xe, V - ye, screen_mm - h
+    for _ in range(8):
+        x0, y0 = X.copy(), Y.copy()
+        for _ in range(3):
+            r_inc = np.sqrt(x0**2 + y0**2 + source_mm**2)
+            din_x, din_y = (x0 / r_inc) / ior, (y0 / r_inc) / ior
+            din_z = np.sqrt(np.clip(1.0 - din_x**2 - din_y**2, 1e-6, 1.0))
+            x0 = X - h * (din_x / din_z)
+            y0 = Y - h * (din_y / din_z)
+
+        r0 = np.hypot(x0, y0)
+        sc0 = np.where(r0 > r_act, r_act / np.maximum(r0, 1e-12), 1.0)
+        iu = np.clip((x0 * sc0 / clear_ap_mm + 0.5) * n_src - 0.5, 0.0, n_src - 1.0)
+        iv = np.clip((y0 * sc0 / clear_ap_mm + 0.5) * n_src - 0.5, 0.0, n_src - 1.0)
+        U = map_coordinates(u_norm, np.vstack([iv.ravel(), iu.ravel()]), order=1, mode="nearest").reshape(n_src, n_src) * proj_mm
+        V = map_coordinates(v_norm, np.vstack([iv.ravel(), iu.ravel()]), order=1, mode="nearest").reshape(n_src, n_src) * proj_mm
+
+        vx, vy, vz = U - X, V - Y, screen_mm - h
         vn = np.sqrt(vx**2 + vy**2 + vz**2)
         nx_v, ny_v, nz_v = ior * din_x - vx / vn, ior * din_y - vy / vn, ior * din_z - vz / vn
         h = integrate_neumann(-nx_v / nz_v, -ny_v / nz_v, dx)
-        h = h - np.min(h[in_circ]) + min_thick_mm
-    return h, X, Y, in_circ
+        h = h - np.min(h[in_exit]) + min_thick_mm
+    return h, X, Y, in_circ, solve_span_mm, 2.0 * r_opt_exit
 
 
-def sample_disk_height(x_mm, y_mm, h_grid, clear_ap_mm, outer_dia_mm, rim_z):
+def sample_disk_height(x_mm, y_mm, h_grid, solve_span_mm, exit_clear_ap_mm, outer_dia_mm, rim_z):
     n = h_grid.shape[0]
-    r = np.sqrt(x_mm**2 + y_mm**2)
-    r_act, r_out = 0.5 * clear_ap_mm, 0.5 * outer_dia_mm
-    scale = np.where(r > r_act, r_act / np.maximum(r, 1e-12), 1.0)
-    u = np.clip((x_mm * scale / clear_ap_mm + 0.5) * n - 0.5, 0.0, n - 1.0)
-    v = np.clip((y_mm * scale / clear_ap_mm + 0.5) * n - 0.5, 0.0, n - 1.0)
-    z_act = map_coordinates(h_grid, np.vstack([v, u]), order=1, mode="nearest")
-    t = np.clip((r - r_act) / max(r_out - r_act, 1e-6), 0.0, 1.0)
+    r = np.hypot(x_mm, y_mm)
+    r_opt, r_out = 0.5 * exit_clear_ap_mm, 0.5 * outer_dia_mm
+    scale = np.where(r > r_opt, r_opt / np.maximum(r, 1e-12), 1.0)
+    u = np.clip((x_mm * scale / solve_span_mm + 0.5) * n - 0.5, 0.0, n - 1.0)
+    v = np.clip((y_mm * scale / solve_span_mm + 0.5) * n - 0.5, 0.0, n - 1.0)
+    # Cubic B-spline interpolation avoids piecewise-bilinear Cartesian grid slope kinks on polar rings
+    z_act = map_coordinates(h_grid, np.vstack([v, u]), order=3, mode="nearest")
+    t = np.clip((r - r_opt) / max(r_out - r_opt, 1e-6), 0.0, 1.0)
     blend = 0.5 * (1.0 - np.cos(np.pi * t))
     return (1.0 - blend) * z_act + blend * rim_z
+
+
+def _build_polar_radii(r_act: float, r_opt_exit: float, r_out: float, n_r: int) -> tuple[np.ndarray, int]:
+    """Build radial ring positions with exact rings at r_act and r_opt_exit for clean rim masking."""
+    base = np.linspace(0.0, r_out, max(n_r - 1, 8))
+    # Drop base points too close to r_act or r_opt_exit to avoid sliver rings, then insert exact radii
+    min_gap = 0.25 * (r_out / max(n_r, 1))
+    keep = (np.abs(base - r_act) > min_gap) & (np.abs(base - r_opt_exit) > min_gap)
+    radii = np.unique(np.concatenate([base[keep], [0.0, r_act, r_opt_exit, r_out]]))
+    k_act = int(np.argmin(np.abs(radii[1:] - r_act)))
+    return radii, k_act
 
 
 def export_circular_stl(
     h_grid,
     X,
     Y,
+    solve_span_mm,
     clear_ap_mm,
+    exit_clear_ap_mm,
     outer_dia_mm,
     stl_path: Path,
     flat_margin_mm: float = 0.8,
-    n_r: int = 140,
-    n_th: int = 360,
+    n_r: int = 220,
+    n_th: int = 540,
 ):
-    r_act, r_out = 0.5 * clear_ap_mm, 0.5 * outer_dia_mm
-    ring = (np.sqrt(X**2 + Y**2) >= r_act - 1.0) & (np.sqrt(X**2 + Y**2) <= r_act)
+    r_act = 0.5 * clear_ap_mm
+    r_opt = 0.5 * exit_clear_ap_mm
+    r_out = 0.5 * outer_dia_mm
+    ring = (np.hypot(X, Y) >= r_opt - 0.8) & (np.hypot(X, Y) <= r_opt)
     rim_z = float(np.median(h_grid[ring]))
     flat_y = r_out - flat_margin_mm
 
-    radii = np.linspace(0.0, r_out, n_r + 1)
+    radii, k_act = _build_polar_radii(r_act, r_opt, r_out, n_r)
+    nr_eff = len(radii) - 1
     thetas = np.linspace(0.0, 2.0 * np.pi, n_th, endpoint=False)
-    z_c = float(sample_disk_height(np.array([0.0]), np.array([0.0]), h_grid, clear_ap_mm, outer_dia_mm, rim_z)[0])
+    z_c = float(
+        sample_disk_height(
+            np.array([0.0]), np.array([0.0]), h_grid, solve_span_mm, exit_clear_ap_mm, outer_dia_mm, rim_z
+        )[0]
+    )
 
     RR, TT = np.meshgrid(radii[1:], thetas, indexing="ij")
     XX = RR * np.cos(TT)
     YY = np.minimum(RR * np.sin(TT), flat_y)
-    ZZ = sample_disk_height(XX.ravel(), YY.ravel(), h_grid, clear_ap_mm, outer_dia_mm, rim_z).reshape(n_r, n_th)
+    ZZ = sample_disk_height(
+        XX.ravel(), YY.ravel(), h_grid, solve_span_mm, exit_clear_ap_mm, outer_dia_mm, rim_z
+    ).reshape(nr_eff, n_th)
 
-    tris = []
-    p_ct, p_cb = np.array([0.0, 0.0, z_c]), np.array([0.0, 0.0, 0.0])
-    for m in range(n_th):
-        mn = (m + 1) % n_th
-        tris.append((p_ct, np.array([XX[0, m], YY[0, m], ZZ[0, m]]), np.array([XX[0, mn], YY[0, mn], ZZ[0, mn]])))
-    for k in range(n_r - 1):
-        for m in range(n_th):
-            mn = (m + 1) % n_th
-            p00 = np.array([XX[k, m], YY[k, m], ZZ[k, m]])
-            p10 = np.array([XX[k + 1, m], YY[k + 1, m], ZZ[k + 1, m]])
-            p11 = np.array([XX[k + 1, mn], YY[k + 1, mn], ZZ[k + 1, mn]])
-            p01 = np.array([XX[k, mn], YY[k, mn], ZZ[k, mn]])
-            tris.append((p00, p10, p11))
-            tris.append((p00, p11, p01))
-    for m in range(n_th):
-        mn = (m + 1) % n_th
-        b0, b1 = np.array([XX[-1, m], YY[-1, m], 0.0]), np.array([XX[-1, mn], YY[-1, mn], 0.0])
-        t0, t1 = np.array([XX[-1, m], YY[-1, m], ZZ[-1, m]]), np.array([XX[-1, mn], YY[-1, mn], ZZ[-1, mn]])
-        tris.append((b0, b1, t1))
-        tris.append((b0, t1, t0))
-        tris.append((p_cb, b1, b0))
+    m = np.arange(n_th)
+    mn = (m + 1) % n_th
 
-    arr = np.asarray(tris, dtype=np.float32)
+    # 1. Top center fan (n_th tris)
+    p_ct = np.broadcast_to(np.array([0.0, 0.0, z_c]), (n_th, 3))
+    r0_m = np.column_stack([XX[0, m], YY[0, m], ZZ[0, m]])
+    r0_mn = np.column_stack([XX[0, mn], YY[0, mn], ZZ[0, mn]])
+    fan_top = np.stack([p_ct, r0_m, r0_mn], axis=1)
+
+    # 2. Top polar quads (2 * (nr_eff - 1) * n_th tris)
+    P00 = np.stack([XX[:-1, m], YY[:-1, m], ZZ[:-1, m]], axis=-1).reshape(-1, 3)
+    P10 = np.stack([XX[1:, m], YY[1:, m], ZZ[1:, m]], axis=-1).reshape(-1, 3)
+    P11 = np.stack([XX[1:, mn], YY[1:, mn], ZZ[1:, mn]], axis=-1).reshape(-1, 3)
+    P01 = np.stack([XX[:-1, mn], YY[:-1, mn], ZZ[:-1, mn]], axis=-1).reshape(-1, 3)
+    quads_top_1 = np.stack([P00, P10, P11], axis=1)
+    quads_top_2 = np.stack([P00, P11, P01], axis=1)
+
+    # 3. Outer cylindrical barrel wall (2 * n_th tris)
+    b_out_m = np.column_stack([XX[-1, m], YY[-1, m], np.zeros(n_th)])
+    b_out_mn = np.column_stack([XX[-1, mn], YY[-1, mn], np.zeros(n_th)])
+    t_out_m = np.column_stack([XX[-1, m], YY[-1, m], ZZ[-1, m]])
+    t_out_mn = np.column_stack([XX[-1, mn], YY[-1, mn], ZZ[-1, mn]])
+    wall_1 = np.stack([b_out_m, b_out_mn, t_out_mn], axis=1)
+    wall_2 = np.stack([b_out_m, t_out_mn, t_out_m], axis=1)
+
+    # 4. Bottom flat face split cleanly at r_act so optical entrance vs mounting lip are distinct (3 * n_th tris)
+    p_cb = np.broadcast_to(np.array([0.0, 0.0, 0.0]), (n_th, 3))
+    b_in_m = np.column_stack([XX[k_act, m], YY[k_act, m], np.zeros(n_th)])
+    b_in_mn = np.column_stack([XX[k_act, mn], YY[k_act, mn], np.zeros(n_th)])
+    bot_ann_1 = np.stack([b_in_m, b_out_mn, b_out_m], axis=1)
+    bot_ann_2 = np.stack([b_in_m, b_in_mn, b_out_mn], axis=1)
+    bot_fan = np.stack([p_cb, b_in_mn, b_in_m], axis=1)
+
+    arr = np.concatenate(
+        [fan_top, quads_top_1, quads_top_2, wall_1, wall_2, bot_ann_1, bot_ann_2, bot_fan], axis=0
+    ).astype(np.float32)
     v0, v1, v2 = arr[:, 0], arr[:, 1], arr[:, 2]
     nrm = np.cross(v1 - v0, v2 - v0)
     nrm /= np.maximum(np.linalg.norm(nrm, axis=1, keepdims=True), 1e-12)
@@ -560,11 +643,11 @@ def main():
     ap.add_argument("--librocade-dir", default=None, help="Directory containing librocade.sty & librocade.lua")
     ap.add_argument("--trim", action="store_true", help="Crop empty ground margins on sparse single figures")
     ap.add_argument("--strict", action="store_true", help="Abort if optical compliance checks raise warnings")
-    ap.add_argument("--target-res", type=int, default=96, help="Target OT grid resolution (64-128)")
-    ap.add_argument("--mesh-res", type=int, default=256, help="Solver grid resolution (384 for HQ)")
-    ap.add_argument("--ot-iters", type=int, default=160, help="Fine-level OT iterations (240 for HQ)")
-    ap.add_argument("--polar-r", type=int, default=140, help="Radial STL rings (220 for HQ)")
-    ap.add_argument("--polar-th", type=int, default=360, help="Angular STL segments (540 for HQ)")
+    ap.add_argument("--target-res", type=int, default=96, help="Target OT grid resolution (64-160)")
+    ap.add_argument("--mesh-res", type=int, default=384, help="Solver grid resolution (384 default, 512 for ultra-HQ)")
+    ap.add_argument("--ot-iters", type=int, default=180, help="Fine-level OT iterations (240 for ultra-HQ)")
+    ap.add_argument("--polar-r", type=int, default=220, help="Radial STL rings (256 for HQ)")
+    ap.add_argument("--polar-th", type=int, default=540, help="Angular STL segments (720 for HQ)")
     ap.add_argument("--tint-strength", type=float, default=1.0, help="OTM colour saturation (0.25-1.0)")
     ap.add_argument("--outer-dia-mm", type=float, default=70.0, help="Outer PMMA disc diameter (mm)")
     ap.add_argument("--clear-ap-mm", type=float, default=64.0, help="Active optical aperture (mm)")
@@ -612,11 +695,19 @@ def main():
     )
 
     print("4) Integrating non-paraxial Snell heightfield...")
-    h, X, Y, in_circ = solve_heightfield(
-        u_norm, v_norm, args.clear_ap_mm, args.proj_mm, args.screen_mm, args.source_mm, args.ior, args.min_thick_mm
+    h, X, Y, in_circ, solve_span_mm, exit_clear_ap_mm = solve_heightfield(
+        u_norm,
+        v_norm,
+        args.clear_ap_mm,
+        args.outer_dia_mm,
+        args.proj_mm,
+        args.screen_mm,
+        args.source_mm,
+        args.ior,
+        args.min_thick_mm,
     )
     sag = float(np.ptp(h[in_circ]))
-    dh_dy, dh_dx = np.gradient(h, args.clear_ap_mm / args.mesh_res)
+    dh_dy, dh_dx = np.gradient(h, solve_span_mm / args.mesh_res)
     max_slope = float(np.max(np.degrees(np.arctan(np.sqrt(dh_dx**2 + dh_dy**2)))[in_circ]))
     print(f"   Active sag = {sag:.3f} mm | Max slope = {max_slope:.2f} deg")
 
@@ -626,7 +717,16 @@ def main():
 
     print("5) Exporting watertight STL, OTM color mask, and Blender manifest...")
     rim_z, n_tris = export_circular_stl(
-        h, X, Y, args.clear_ap_mm, args.outer_dia_mm, stl_path, n_r=args.polar_r, n_th=args.polar_th
+        h,
+        X,
+        Y,
+        solve_span_mm,
+        args.clear_ap_mm,
+        exit_clear_ap_mm,
+        args.outer_dia_mm,
+        stl_path,
+        n_r=args.polar_r,
+        n_th=args.polar_th,
     )
     export_otm_colormask(
         w, active, y_axis, rgb, args.clear_ap_mm, args.outer_dia_mm, mask_path, tint_strength=args.tint_strength
@@ -639,6 +739,7 @@ def main():
         "colormask_path": str(mask_path),
         "outer_dia_mm": args.outer_dia_mm,
         "clear_ap_mm": args.clear_ap_mm,
+        "exit_clear_ap_mm": round(exit_clear_ap_mm, 4),
         "proj_mm": args.proj_mm,
         "screen_mm": args.screen_mm,
         "source_mm": args.source_mm,
