@@ -457,6 +457,17 @@ palettes \pal{crayon} and \pal{candy} (Section~\ref{sec:lib-kids}).
 \begin{valuegrid}{6}{palette}{olive,cotton,cobalt,jade,gilt,peacock,ember,orchid,neon,porcelain,vermilion,terracotta}
 \lifigure[seed=3, palette=\V, fit-height=1.9cm]{peacock}
 \end{valuegrid}
+
+Version~3.1 adds four Hainan palettes, \pal{hainan-indigo},
+\pal{hainan-ochre}, \pal{hainan-forest} and \pal{hainan-festival}; each
+name may also be written with an underscore, as in
+\texttt{hainan\_indigo}. The change log describes them as sampled from
+photographed cloths; their sources are not yet recorded in
+Appendix~\ref{app:provenance}.
+
+\begin{valuegrid}{4}{palette}{hainan-indigo,hainan-ochre,hainan-forest,hainan-festival}
+\lifigure[seed=3, palette=\V, fit-height=1.9cm]{peacock}
+\end{valuegrid}
 \end{keydef}
 
 \begin{keydef}{ground}{\meta{colour}}{initially from the palette}
@@ -543,33 +554,69 @@ The bands from which \val{random} chooses. The styles
 \end{codeexample}
 \end{keydef}
 
-\begin{keydef}{border}{\choices{dotted|dashed|braid|none}}{initially \val{dotted}}
+\begin{keydef}{border}{\choices{dotted|dashed|braid|twined|none}}{initially \val{dotted}}
 The border along each long edge, and the style of the dividers: three
 rows of single stitches, dotted or dashed; or a braid, the twined heading
 cord of two colours that closes many Li cloths before the fringe, woven
-as five rows of chevrons; or none.
+as five rows of chevrons; or, from version~3.1, \val{twined}, the same
+cord drawn as a twisted cord of two colours laid on the face of the cloth
+rather than woven into it; or none.
 
-\begin{valuegrid}{4}{border}{dotted,dashed,braid,none}
+\begin{valuegrid}{5}{border}{dotted,dashed,braid,twined,none}
 \librocade[seed=6, border=\V, width=5cm, height=5.6cm, figures=1,
   fringe=none, fit-width=\linewidth]
 \end{valuegrid}
 \end{keydef}
 
-\begin{keydef}{selvedge}{\choices{stripes|none}}{initially \val{stripes}}
-Striped side edges, five stitches wide, woven as warp stripes.
+\begin{keydef}{selvedge}{\choices{stripes|hainan|none}}{initially \val{stripes}}
+Striped side edges, woven as warp stripes: five stitches wide
+(\val{stripes}), or, from version~3.1, six stitches of several stripes
+(\val{hainan}).
 
-\begin{valuegrid}{3}{selvedge}{stripes,none}
+\begin{valuegrid}{3}{selvedge}{stripes,hainan,none}
 \librocade[seed=6, selvedge=\V, width=5cm, height=5.6cm, figures=1,
   fringe=none, fit-width=\linewidth]
 \end{valuegrid}
 \end{keydef}
 
-\begin{keydef}{fringe}{\choices{none|bottom|both}}{initially \val{bottom}}
-Loose warp ends below the cloth, or below and above it.
+\begin{keydef}{fringe}{\choices{none|bottom|both|sides|left|right}}{initially \val{bottom}}
+Loose warp ends below the cloth, or below and above it. From version~3.1
+the fringe may also leave the side edges, on both sides (\val{sides}),
+on the left or on the right, each strand in the colour of the yarn at the
+end of its row. The strands are bundled every three stitches, so their
+thickness follows \key{stitch-size}.
 
 \begin{valuegrid}{3}{fringe}{none,bottom,both}
 \librocade[seed=6, fringe=\V, width=5cm, height=5.6cm, figures=1,
   fit-width=\linewidth]
+\end{valuegrid}
+
+\begin{valuegrid}{3}{fringe}{sides,left,right}
+\librocade[seed=6, fringe=\V, width=5cm, height=5.6cm, figures=1,
+  fit-width=\linewidth]
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{fringe-direction}{\choices{auto|vertical|horizontal}}{initially \val{auto}}
+Where \keyv{fringe}{bottom} and \keyv{fringe}{both} place the fringe
+(version~3.1). \val{auto} and \val{vertical} keep it at the ends of the
+warp, below and above the cloth; \val{horizontal} moves it to the sides,
+\val{bottom} to the left edge and \val{both} to both edges. The values
+\val{sides}, \val{left} and \val{right} of \key{fringe} are not
+affected. Side fringes extend the bounding box of the cloth and add the
+anchors \texttt{fringe west} and \texttt{fringe east}.
+\end{keydef}
+
+\begin{keydef}{twined-cord}{\meta{boolean}}{initially \val{false}}
+Lays a twined cord of two colours, the first two thread colours of the
+palette, along the edges that carry the fringe (version~3.1): below and
+above the cloth, or along both side edges when the fringe leaves the
+sides. Like \keyv{border}{twined}, the cord is drawn on the face of the
+cloth. \key{twined-cord} alone means \val{true}.
+
+\begin{valuegrid}{3}{twined-cord}{false,true}
+\librocade[seed=6, twined-cord=\V, fringe=both, width=5cm, height=5.6cm,
+  figures=1, fit-width=\linewidth]
 \end{valuegrid}
 \end{keydef}
 

@@ -43,10 +43,11 @@ three kinds of material:
 \subsection{A symmetric pinzi panel}
 \modebadge{\heritagebadge\enspace\studybadge}
 
+{\emergencystretch=4em
 \keyv{symmetry}{both} pairs the upper and lower halves while keeping figures
-upright (\keyv{top-bottom}{structural}); \key{structure=backstrap brocade}
+upright (\keyv{top-bottom}{structural}); \keyv{structure}{backstrap brocade}
 applies the warp-faced backstrap aspect ratio (\val{0.78}) and
-\keyv{lattice}{pinzi}.
+\keyv{lattice}{pinzi}.\par}
 
 \begin{codeexample}[wide]
 \librocade[seed=21, palette=cobalt, structure=backstrap brocade,
@@ -92,10 +93,11 @@ formats with one command (\cs{liexportall}, Chapter~\ref{ch:export}).
 
 \section{Installation, loading and engines}\label{sec:install}\label{sec:engines}
 
+{\emergencystretch=4em
 Place \file{librocade.sty}, \file{librocade.lua}, and the seven library
-files (\file{librocadelibrary\meta{name}.code.tex}) in your document folder
+files (\file{librocadelibrary\allowbreak\meta{name}.code.tex}) in your document folder
 or in \file{texmf/tex/latex/librocade/}. Requirements: \LaTeX{} 2020-10-01+,
-\TikZ, \pkg{pgfopts}, and \pkg{graphicx}.
+\TikZ, \pkg{pgfopts}, and \pkg{graphicx}.\par}
 
 \begin{codeonly}
 \usepackage{librocade}                         % core + all libraries

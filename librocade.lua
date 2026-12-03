@@ -2483,7 +2483,7 @@ end
 -- shaft; "straight": a shaft per end), plan ("liftplan" for a dobby or
 -- Jacquard loom; "treadles": a tie-up and a treadling, one treadle per
 -- distinct shed), title, author, maxfloat (0: that of the cloth).
-M.version = "3.0"
+M.version = "3.1.3"
 local function key255(c)
   return string.format("%d,%d,%d", floor(clamp(c[1]) * 255 + 0.5),
     floor(clamp(c[2]) * 255 + 0.5), floor(clamp(c[3]) * 255 + 0.5))

@@ -384,6 +384,14 @@
 \begin{valuegrid}{6}{palette}{olive,cotton,cobalt,jade,gilt,peacock,ember,orchid,neon,porcelain,vermilion,terracotta}
 \lifigure[seed=3, palette=\V, fit-height=1.9cm]{peacock}
 \end{valuegrid}
+
+3.1 版新增四款海南配色：\pal{hainan-indigo}、\pal{hainan-ochre}、\pal{hainan-forest} 与
+\pal{hainan-festival}；名称也可用下划线书写，例如 \texttt{hainan\_indigo}。更新日志称其取样自织物照片，
+但其来源尚未记入附录~\ref{app:provenance}。
+
+\begin{valuegrid}{4}{palette}{hainan-indigo,hainan-ochre,hainan-forest,hainan-festival}
+\lifigure[seed=3, palette=\V, fit-height=1.9cm]{peacock}
+\end{valuegrid}
 \end{keydef}
 
 \begin{keydef}{ground}{\meta{colour}}{初始值取自调色板}
@@ -460,31 +468,56 @@
 \end{codeexample}
 \end{keydef}
 
-\begin{keydef}{border}{\choices{dotted|dashed|braid|none}}{初始值 \val{dotted}}
+\begin{keydef}{border}{\choices{dotted|dashed|braid|twined|none}}{初始值 \val{dotted}}
 沿每条长边的边框，也是分隔行的样式：三行单针，点状或短划状；或者编织边，
-即许多黎锦在流苏之前收口用的双色绞编头绳，织成五行人字纹；或者没有。
+即许多黎锦在流苏之前收口用的双色绞编头绳，织成五行人字纹；或者自 3.1 版起的 \val{twined}，
+把同样的头绳画成铺在织物正面的双色绞绳，而不是织入织物；或者没有。
 
-\begin{valuegrid}{4}{border}{dotted,dashed,braid,none}
+\begin{valuegrid}{5}{border}{dotted,dashed,braid,twined,none}
 \librocade[seed=6, border=\V, width=5cm, height=5.6cm, figures=1,
   fringe=none, fit-width=\linewidth]
 \end{valuegrid}
 \end{keydef}
 
-\begin{keydef}{selvedge}{\choices{stripes|none}}{初始值 \val{stripes}}
-带条纹的侧边，宽五针，以经向条纹织出。
+\begin{keydef}{selvedge}{\choices{stripes|hainan|none}}{初始值 \val{stripes}}
+带条纹的侧边，以经向条纹织出：宽五针（\val{stripes}），或自 3.1 版起，由多条彩经组成、宽六针（\val{hainan}）。
 
-\begin{valuegrid}{3}{selvedge}{stripes,none}
+\begin{valuegrid}{3}{selvedge}{stripes,hainan,none}
 \librocade[seed=6, selvedge=\V, width=5cm, height=5.6cm, figures=1,
   fringe=none, fit-width=\linewidth]
 \end{valuegrid}
 \end{keydef}
 
-\begin{keydef}{fringe}{\choices{none|bottom|both}}{初始值 \val{bottom}}
-织物下方，或下方与上方的松散经纱端头。
+\begin{keydef}{fringe}{\choices{none|bottom|both|sides|left|right}}{初始值 \val{bottom}}
+织物下方，或下方与上方的松散经纱端头。自 3.1 版起，流苏也可以从侧边伸出：两侧（\val{sides}）、
+左侧或右侧，每根流苏取其所在行末端纱线的颜色。流苏每三针成一束，因此其粗细随 \key{stitch-size} 变化。
 
 \begin{valuegrid}{3}{fringe}{none,bottom,both}
 \librocade[seed=6, fringe=\V, width=5cm, height=5.6cm, figures=1,
   fit-width=\linewidth]
+\end{valuegrid}
+
+\begin{valuegrid}{3}{fringe}{sides,left,right}
+\librocade[seed=6, fringe=\V, width=5cm, height=5.6cm, figures=1,
+  fit-width=\linewidth]
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{fringe-direction}{\choices{auto|vertical|horizontal}}{初始值 \val{auto}}
+\keyv{fringe}{bottom} 与 \keyv{fringe}{both} 放置流苏的位置（3.1 版）。\val{auto} 与 \val{vertical}
+把流苏留在经纱两端，即织物的下方与上方；\val{horizontal} 把它移到侧边：\val{bottom} 移到左边，
+\val{both} 移到两边。\key{fringe} 的取值 \val{sides}、\val{left} 与 \val{right} 不受影响。
+侧边流苏会扩大织物的外框，并增加锚点 \texttt{fringe west} 与 \texttt{fringe east}。
+\end{keydef}
+
+\begin{keydef}{twined-cord}{\meta{boolean}}{初始值 \val{false}}
+沿带流苏的边铺一条双色绞绳，颜色为调色板的前两种纱线颜色（3.1 版）：在织物的下方与上方，
+或在流苏从侧边伸出时沿两条侧边。与 \keyv{border}{twined} 一样，绞绳画在织物正面。
+单独写 \key{twined-cord} 即为 \val{true}。
+
+\begin{valuegrid}{3}{twined-cord}{false,true}
+\librocade[seed=6, twined-cord=\V, fringe=both, width=5cm, height=5.6cm,
+  figures=1, fit-width=\linewidth]
 \end{valuegrid}
 \end{keydef}
 

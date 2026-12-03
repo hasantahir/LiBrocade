@@ -5,6 +5,21 @@ Licensed under `AGPL-3.0-or-later OR LicenseRef-Commercial`.
 
 ---
 
+## [3.1.3] - 2026-12-03: Documentation and Release Consistency
+
+### Fixed
+- **Version reported by the engine (`librocade.lua`):** `M.version` is now `3.1.3` (it still read `3.0`), so WIF, SVG, JSON and chart files record the version that wrote them. `\ProvidesPackage` is v3.1.3.
+- **Undocumented keys of version 3.1 (`doc/`, `doc-zh/`):** reference entries for `yarn-finish`, `fringe=sides|left|right`, `fringe-direction`, `border=twined`, `twined-cord`, `selvedge=hainan` and the palettes `hainan-indigo`, `hainan-ochre`, `hainan-forest` and `hainan-festival`; `loom-model` and `max-float` now state the initial `max-float=3` (5 before 3.1).
+- **Version history of the manuals:** entries for 2.9, 3.1, 3.1.1, 3.1.2 and 3.1.3.
+- **Overfull lines in the English Start chapter:** `\keyv{structure}{backstrap brocade}` and a break point in the library file name.
+- **README.md:** the licence section states the AGPL and commercial dual licence (it still named the LPPL); the file table lists `CHANGELOG.md`, the licence files and every example with the files it writes, and no longer lists manual PDFs that are not distributed; the opening describes the pinzi lattice. README-zh.md updated to match.
+- **Release date of 2.9** in this file aligned with README.md (2026-11-30, after 2.8 of 2026-11-29).
+- **Examples:** recompiled, so that the committed PDFs and exported files (`*.wif`, `*.svg`, `*.png`, `*.txt`, `*.csv`, `*.json`) come from this version.
+
+No design changes.
+
+---
+
 ## [3.1.2] — 2026-12-03 — Chinese Manual Font Auto-Detection & Cross-Reference Fixes
 
 ### Fixed
@@ -54,7 +69,7 @@ Licensed under `AGPL-3.0-or-later OR LicenseRef-Commercial`.
 
 ---
 
-## [2.9] — 2026-11-28 — Pinzi Staggered Brick Lattice Default
+## [2.9] — 2026-11-30 — Pinzi Staggered Brick Lattice Default
 
 ### Changed
 - Set `lattice=pinzi` (`品字斜格`) as the default physical backstrap loom geometry, preserving upright 1-2-1 symmetry for vertical stems and traditional Hainan motifs.

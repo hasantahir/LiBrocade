@@ -41,6 +41,18 @@
 \end{valuegrid}
 \end{keydef}
 
+\begin{keydef}{yarn-finish}{\choices{matte|glossy|classic}}{初始值 \val{matte}}
+花纬纱线的质感（3.1 版）。\val{matte} 绘制手纺棉纱：排列紧密、两端平齐的浮线，各段浮线粗细略有起伏，
+底面有柔和的阴影而没有镜面高光，并带有 \key{twist} 的合股纹路与清晰的固结纱端。\val{glossy} 绘制
+3.0 版圆润而有高光的浮线；\val{classic} 是其同义词。\cs{lisvg} 与 \cs{lipng} 也使用这一质感。
+下面的特写中每针宽 1.5\,mm。
+
+\begin{valuegrid}{3}{yarn-finish}{matte,glossy}
+\liband[seed=2, stitch-size=0.15cm, width=5cm, yarn-finish=\V,
+  fit-width=\linewidth]{lattice}
+\end{valuegrid}
+\end{keydef}
+
 \begin{keydef}{stitch}{\meta{number}}{初始值 \val{2}}
 一针每边的经纱根数（以及纬数）：线迹的细度。它不改变设计。
 
@@ -143,7 +155,7 @@ S 捻的倾斜方向与字母 S 的中间笔画相同，Z 捻与字母 Z 的相�
 
 \begin{keydef}{loom-model}{\choices{physical|free}}{初始值
   \val{physical}}
-整体设定的织机模型。\val{physical} 设定 \keyv{max-float}{5}、\keyv{tie-pattern}{twill}、
+整体设定的织机模型。\val{physical} 设定 \keyv{max-float}{3}（3.1 版以前为 5）、\keyv{tie-pattern}{twill}、
 \keyv{float-direction}{horizontal}、\keyv{fringe-mode}{warp} 与 \keyv{assembly}{auto}。
 \val{free} 设定 \keyv{max-float}{0}、\keyv{float-direction}{vertical}、
 \keyv{fringe-mode}{knotted} 与 \keyv{assembly}{free}：即 1.1 版点阵的自由着色，
@@ -156,9 +168,11 @@ S 捻的倾斜方向与字母 S 的中间笔画相同，Z 捻与字母 Z 的相�
 \end{valuegrid}
 \end{keydef}
 
-\begin{keydef}{max-float}{\meta{stitches}}{初始值 \val{5}}
+\begin{keydef}{max-float}{\meta{stitches}}{初始值 \val{3}}
 浮线在两个固结点之间的最长段。沿一纬相邻的同色针构成一段浮线，至少每 \meta{stitches}
-针就有一根地经提起压住它。取 \val{0} 时每一针都织成单独的方块。
+针就有一根地经提起压住它。取 \val{0} 时每一针都织成单独的方块。由 \keyv{loom-model}{physical}
+设定的初始值自 3.1 版起为 3（原为 5），填满的纹样因此固结得更密，带有细密的斜向纹理；
+\keyv{structure}{backstrap brocade} 仍取 5。
 
 \begin{valuegrid}{4}{max-float}{0,2,5,12}
 \lifigure[seed=3, max-float=\V, stitch-size=0.1cm, tile-size=3cm,
