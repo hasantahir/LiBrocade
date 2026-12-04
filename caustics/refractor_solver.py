@@ -923,9 +923,9 @@ def solve_exact_refractor(
     nu_eff = nu.copy()
     assign = None
     t_best = None
-    n_dc = max(6, min(max_iters, 12))
+    n_dc = max(8, min(max_iters, 14))
 
-    best_l1 = 1e9
+    best_score = (10**9, 1, 1e9, 1e9)
     best_pack = None
 
     for dc in range(n_dc):
@@ -989,16 +989,20 @@ def solve_exact_refractor(
                 f"L1={l1:.6f} | max_rel={max_rel*100:5.2f}% | p95={p95_rel*100:4.2f}% | <=10%: {pct_ok:6.2f}% | empty={n_empty}"
             )
 
-        if l1 < best_l1:
-            best_l1 = l1
+        # Rank iterates prioritizing zero empty cells, then max_rel <= 8%, then lowest max_rel & L1
+        score = (n_empty, 0 if max_rel <= 0.08 else 1, max_rel, l1)
+        if score < best_score:
+            best_score = score
             best_pack = (psi.copy(), assign.copy(), t_best.copy(), mu_ex.copy())
 
         if max_rel <= tol_max_rel and n_empty == 0:
             break
 
-        # Exact defect-correction update on nu_eff (damped for rock-solid convergence)
-        damp = 0.85 if dc < 4 else 0.65
-        nu_eff = np.clip(nu_eff + damp * err, 0.15 * nu, 3.5 * nu)
+        # Adaptive per-site defect-correction damping: gentle on high-error thin ribbons
+        # so they glide smoothly to nu without oscillating between empty and 2x!
+        base_damp = 0.85 if dc < 3 else 0.70
+        damp_vec = np.where(rel > 0.25, 0.35, base_damp)
+        nu_eff = np.clip(nu_eff + damp_vec * err, 0.15 * nu, 3.5 * nu)
         nu_eff /= np.sum(nu_eff)
 
     psi, assign, t_best, mu = best_pack

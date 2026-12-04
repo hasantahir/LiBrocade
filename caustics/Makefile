@@ -7,7 +7,7 @@ STEM          := $(basename $(notdir $(PATTERN)))
 # Exact Meyron-Merigot-Thibert solver & mesh parameters
 TARGET_RES    ?= 0
 MESH_RES      ?= 640
-NEWTON_ITERS  ?= 8
+NEWTON_ITERS  ?= 12
 TINT_STRENGTH ?= 1.0
 BEAM_WAIST_MM ?= 0.0
 

@@ -203,8 +203,8 @@ def load_librocade_json(
 
     min_pinzi_res = int(math.ceil(1.5 * side / max(warp_aspect, 1e-6))) if is_pinzi else int(math.ceil(side))
     if target_res <= 0:
-        # Auto-select clean resolution that reliably resolves pinzi half-stitch stagger
-        target_res = max(min_pinzi_res, min(180, int(math.ceil(2.2 * side))))
+        # Auto-select clean pinzi-resolving resolution (e.g. 140 px for standard 10cm Hainan panels)
+        target_res = max(min_pinzi_res, 96)
 
     # Build honest linear RGB and optical flux LUTs:
     # Normalize against the brightest thread peak so max channel transmittance <= 1.0,
@@ -630,7 +630,7 @@ def main():
     ap.add_argument("--strict", action="store_true", help="Abort on optical compliance, STS mfg, or ray-trace gate failures")
     ap.add_argument("--target-res", type=int, default=0, help="Target OT grid resolution (0 = auto pinzi-resolving; up to 370 for 4 px/stitch)")
     ap.add_argument("--mesh-res", type=int, default=640, help="Solver/OBJ grid resolution (640 default)")
-    ap.add_argument("--newton-iters", type=int, default=8, help="Outer non-paraxial defect-correction iterations (default 8)")
+    ap.add_argument("--newton-iters", type=int, default=12, help="Max outer non-paraxial defect-correction iterations (default 12)")
     ap.add_argument("--tint-strength", type=float, default=1.0, help="OTM colour mask strength (0.0-1.0)")
     ap.add_argument("--min-thread-luma", type=float, default=0.25, help="Minimum linear flux floor for dark threads (preserves dark green tones)")
     ap.add_argument("--stitch-relief", type=float, default=0.0, help="Optional woven-stitch edge shading (0.0=flat stitch, 0.15-0.25=woven relief)")
@@ -647,7 +647,7 @@ def main():
     ap.add_argument("--max-slope-deg", type=float, default=15.0, help="STS diamond tool relief-angle slope budget (deg)")
     ap.add_argument("--rgb-lasers", action="store_true", help="Design 3 independent wavelength-matched lenses for R(638nm), G(520nm), B(450nm) lasers")
     ap.add_argument("--rgb-channel-thresh", type=float, default=0.06, help="Relative per-channel floor in --rgb-lasers mode (default 0.06)")
-    ap.add_argument("--verify-rays", type=int, default=1_500_000, help="Number of rays for automated pass/fail verification")
+    ap.add_argument("--verify-rays", type=int, default=3_000_000, help="Number of rays for automated pass/fail verification")
     ap.add_argument("--no-verify", action="store_true", help="Skip automated ray-trace pass/fail verification")
     ap.add_argument("--invert", action="store_true", help="Invert dark-on-white plain PDFs")
     # Backward-compatible ignored flags so old Makefile invocations keep working cleanly

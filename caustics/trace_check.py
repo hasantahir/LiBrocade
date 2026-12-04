@@ -159,9 +159,9 @@ def _sample_aperture_rays(
         step = clear_ap_mm / G
         ax = ((np.arange(G) + 0.5) / G - 0.5) * clear_ap_mm
         Y, X = np.meshgrid(ax, ax, indexing="ij")
-        # Mild jitter within each cell prevents aliasing with mesh grid lines while keeping zero clumping!
-        X = X + (rng.random(X.shape) - 0.5) * (0.9 * step)
-        Y = Y + (rng.random(Y.shape) - 0.5) * (0.9 * step)
+        # Unbiased stratified jitter (0.90*step) eliminates Moire aliasing against the mesh grid
+        X = X + (rng.random(X.shape) - 0.5) * (0.90 * step)
+        Y = Y + (rng.random(Y.shape) - 0.5) * (0.90 * step)
         in_c = (X * X + Y * Y) <= (r_ap * r_ap)
         x0 = X[in_c].ravel()
         y0 = Y[in_c].ravel()
@@ -854,7 +854,7 @@ def run_rgb_laser_manifest(mpath: Path, rgb_meta: dict, args) -> bool:
 def main():
     ap = argparse.ArgumentParser(description="Exact forward ray trace & automated pass/fail verifier for caustic lenses.")
     ap.add_argument("manifest", help="*_scene.json or *_rgb_scene.json written by caustic_forge.py")
-    ap.add_argument("--rays", type=int, default=1_500_000, help="Number of rays to trace (default 1.5M stratified)")
+    ap.add_argument("--rays", type=int, default=3_000_000, help="Number of rays to trace (default 3M stratified)")
     ap.add_argument("--res", type=int, default=512, help="Output PNG screen resolution")
     ap.add_argument("--pinhole-mm", type=float, default=0.0, help="Circular pinhole / diffuser diameter in mm (0 = point source)")
     ap.add_argument("--color", action="store_true", help="Tint rays by the OTM colour mask")
