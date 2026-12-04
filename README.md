@@ -242,7 +242,7 @@ Option names may be written with hyphens or spaces (`figure-scale` or
 
 ## Authors
 
-Hasan T Abbas and Guiying (Sarah) Fu (符桂英).
+Hasan T Abbas, Guiying (Sarah) Fu (符桂英), Wang Fang (王芳), and Yang Meijiao(杨美娇)}
 
 ## Licence
 

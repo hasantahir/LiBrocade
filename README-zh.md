@@ -136,7 +136,7 @@ lualatex librocade-doc-zh.tex   # 运行三次；每个示例都在排版时织�
 
 ## 作者
 
-Hasan T Abbas 与符桂英（Guiying (Sarah) Fu）。
+Hasan T Abbas 与符桂英（Guiying (Sarah) Fu）王芳（Wang Fang）杨美娇（Yang Meijiao。
 
 ## 许可
 
