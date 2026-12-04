@@ -1,0 +1,16 @@
+% !TEX program = lualatex
+% This has only one motif in the figure
+\documentclass[border=0pt]{standalone}
+\usepackage{librocade}
+\uselibrocadelibrary{caustic, kids}
+
+\begin{document}
+\lifigure[seed=100,
+  palette=neon,
+  caustic,
+  lattice=pinzi,
+  warp-aspect=0.78,
+  tile-size=7.0cm,
+  stitch-size=0.14cm]{turtle}%
+\licausticexport[turtle]{li_turtle_motif}
+\end{document}

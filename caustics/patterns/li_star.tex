@@ -1,0 +1,14 @@
+% !TEX program = lualatex
+% This has only one motif in the figure
+\documentclass[border=0pt]{standalone}
+\usepackage{librocade}
+\uselibrocadelibrary{caustic, heritage}
+
+\begin{document}
+\lifigure[seed=100,
+  palette=neon,
+  caustic,
+  lattice=pinzi,
+  stitch-size=0.04cm]{star}%
+\licausticexport[star]{li_star}
+\end{document}
