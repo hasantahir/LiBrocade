@@ -23,6 +23,7 @@ PINHOLE_MM    ?= 0.8
 LED_OFFSET    ?= 1.5
 CRF           ?= 17
 EXTRA_FLAGS   ?= --color
+RENDER_FLAGS  ?=
 ENCODE_FLAGS  ?=
 GAIN          ?= 1.2
 EXPOSURE      ?= 0.0
@@ -76,16 +77,16 @@ rgb-trace: rgb-lasers
 rgb-render: rgb-lasers
 	$(PYTHON) render_mitsuba.py "$(BUILD_DIR)/$(STEM)_rgb_scene.json" \
 		--backend $(BACKEND) --res $(RES) --spp $(SPP) \
-		--gain $(GAIN) --exposure $(EXPOSURE)
+		--gain $(GAIN) --exposure $(EXPOSURE) $(RENDER_FLAGS)
 
 # GPU-accelerated 3-lens RGB laser kinetic turntable animation -> MP4
 rgb-video: rgb-lasers
 	$(MAKE) clean-frames
 	$(PYTHON) render_mitsuba.py "$(BUILD_DIR)/$(STEM)_rgb_scene.json" \
-		--backend $(BACKEND) --kinetic --res-x $(RES_X) --res-y $(RES_Y) \
+		--backend $(BACKEND) $(ANIM_MODE_FLAG) --res-x $(RES_X) --res-y $(RES_Y) \
 		--frames $(FRAMES) --step $(STEP) --spp $(ANIM_SPP) \
 		--gain $(GAIN) --exposure $(EXPOSURE) \
-		--frames-dir "$(FRAMES_DIR)" --no-overwrite \
+		--frames-dir "$(FRAMES_DIR)" --no-overwrite $(RENDER_FLAGS) \
 		--video "$(BUILD_DIR)/$(STEM)_rgb_kinetic.mp4" --fps $(FPS) --crf $(CRF) --ffmpeg "$(FFMPEG)"
 
 # Physically realistic single-LED still render via Mitsuba 3 GPU (default)
@@ -94,23 +95,23 @@ render: lens
 		--backend $(BACKEND) --res $(RES) --spp $(SPP) \
 		--dispersion $(DISPERSION) --pinhole-mm $(PINHOLE_MM) \
 		--gain $(GAIN) --exposure $(EXPOSURE) \
-		$(EXTRA_FLAGS)
+		$(EXTRA_FLAGS) $(RENDER_FLAGS)
 
 # Separate artistic mode (tri-LED + optical HDR bloom + AgX Medium High Contrast look)
 artistic-still: lens
 	$(PYTHON) render_mitsuba.py "$(BUILD_DIR)/$(STEM)_scene.json" \
 		--backend $(BACKEND) --artistic --res $(RES) --spp $(SPP) \
 		--pinhole-mm $(PINHOLE_MM) --led-offset-mm $(LED_OFFSET) \
-		--gain $(GAIN) --exposure $(EXPOSURE)
+		--gain $(GAIN) --exposure $(EXPOSURE) $(RENDER_FLAGS)
 
 # Physical cast-PMMA Cauchy spectral dispersion preview (nd=1.492659, vd=57.98)
 dispersion-still: lens
 	$(PYTHON) render_mitsuba.py "$(BUILD_DIR)/$(STEM)_scene.json" \
 		--backend $(BACKEND) --dispersion 0.0044 --res $(RES) --spp $(SPP) \
 		--pinhole-mm $(PINHOLE_MM) --gain $(GAIN) --exposure $(EXPOSURE) \
-		--out "$(BUILD_DIR)/$(STEM)_dispersion_mitsuba_render.png"
+		--out "$(BUILD_DIR)/$(STEM)_dispersion_mitsuba_render.png" $(RENDER_FLAGS)
 
-# Render animation frames directly on GPU (default: -50..+50 deg --kinetic; pass EXTRA_FLAGS="--spin-360" for 360 loop)
+# Render animation frames directly on GPU (default: -50..+50 deg --kinetic; pass ANIM_MODE_FLAG="--spin-360" for 360 loop)
 ANIM_MODE_FLAG ?= --kinetic
 
 frames: lens
@@ -121,7 +122,7 @@ frames: lens
 		--frames $(FRAMES) --step $(STEP) --spp $(ANIM_SPP) \
 		--dispersion $(DISPERSION) --pinhole-mm $(PINHOLE_MM) --led-offset-mm $(LED_OFFSET) \
 		--gain $(GAIN) --exposure $(EXPOSURE) \
-		--frames-dir "$(FRAMES_DIR)" --no-overwrite $(EXTRA_FLAGS)
+		--frames-dir "$(FRAMES_DIR)" --no-overwrite $(EXTRA_FLAGS) $(RENDER_FLAGS)
 
 # Encode frames to MP4 (auto-uses system ffmpeg or bundled imageio-ffmpeg)
 encode:
@@ -159,14 +160,14 @@ hq-still:
 	$(PYTHON) render_mitsuba.py "$(BUILD_DIR)/$(STEM)_scene.json" \
 		--backend $(BACKEND) --pinhole-mm $(PINHOLE_MM) \
 		--gain $(GAIN) --exposure $(EXPOSURE) \
-		--res 1440 --spp 512 $(HQ_FLAGS)
+		--res 1440 --spp 512 $(HQ_FLAGS) $(RENDER_FLAGS)
 
 uhd-still:
 	$(MAKE) lens TARGET_RES=280 MESH_RES=640
 	$(PYTHON) render_mitsuba.py "$(BUILD_DIR)/$(STEM)_scene.json" \
 		--backend $(BACKEND) --pinhole-mm $(PINHOLE_MM) \
 		--gain $(GAIN) --exposure $(EXPOSURE) \
-		--res 7680 --spp 256 $(HQ_FLAGS)
+		--res 7680 --spp 256 $(HQ_FLAGS) $(RENDER_FLAGS)
 
 hq-video:
 	$(MAKE) clean-frames
@@ -181,7 +182,7 @@ relight:
 		--backend $(BACKEND) --res-x $(RES_X) --res-y $(RES_Y) --spp $(SPP) \
 		--dispersion $(DISPERSION) --pinhole-mm $(PINHOLE_MM) --led-offset-mm $(LED_OFFSET) \
 		--gain $(GAIN) --exposure $(EXPOSURE) \
-		$(EXTRA_FLAGS)
+		$(EXTRA_FLAGS) $(RENDER_FLAGS)
 
 clean-frames:
 	rm -rf "$(FRAMES_DIR)"

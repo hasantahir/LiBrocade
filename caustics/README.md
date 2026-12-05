@@ -83,3 +83,110 @@ make preview PATTERN=patterns/hainan_deer_caustic.tex
 make mono-360-hd PATTERN=patterns/hainan_deer_caustic.tex
 make rgb-video PATTERN=patterns/hainan_deer_caustic.tex BEAM_WAIST_MM=45.0
 ```
+
+## Quality Tuning Guide (Stills & Video)
+
+Render quality is controlled by three layers: **(1) lens/optics fidelity**, **(2) Mitsuba 3 GPU ray tracing**, and **(3) H.264 video encoding**.
+
+### 1. Lens & Optical Resolution (Biggest Visual Impact)
+
+These parameters are passed to `caustic_forge.py` (via `Makefile` variables or `FORGE_FLAGS`):
+
+| Variable / Flag | Default | High Quality | Ultra / Archival | Visual Effect |
+| --- | --- | --- | --- | --- |
+| `TARGET_RES` (`--target-res`) | `0` (auto ~`139`) | `280` | `370` | Controls optical target cells per side. `0` yields a crisp dot-matrix stitch look; `280` (~3 px/stitch) merges stitches into smooth, continuous woven strokes under a `0.8 mm` pinhole; `370` (~4 px/stitch) maximizes pinzi (品字格) half-stitch detail for close-ups and print. |
+| `MESH_RES` (`--mesh-res`) | `640` | `640` | `960` | Controls conformal Laguerre triangle subdivision (`h_sub` = `0.22 mm` at `640`, `0.15 mm` at `960`). `640` already passes all 3 gates with `0.00%` stray light; `960` refines curved domes for extreme oblique turntable angles or raw flat-STL inspection. |
+| `--stitch-relief` (via `FORGE_FLAGS`) | `0.0` | `0.15`–`0.20` | `0.20` | Adds subtle woven-thread micro-shading across each stitch while preserving honest thread colours. |
+
+> **Tip**: Once a high-resolution lens (`TARGET_RES=280`) is forged, use `make relight` to iterate on resolution, exposure, pinhole size, or SPP **without re-solving the lens**.
+
+### 2. Still Image Quality (`render_mitsuba.py`)
+
+| Variable / Flag | Default | High Quality | Ultra / Print | Visual Effect |
+| --- | --- | --- | --- | --- |
+| `RES` (`--res`, `--res-x`, `--res-y`) | `1024` | `1440`–`2048` | `4096`–`7680` | Output pixel resolution (`uhd-still` renders `7680×7680` safely via auto-capped wavefront passes). |
+| `SPP` (`--spp`) | `256` | `512` | `1024`–`2048` | Particle-tracing samples/pixel. Higher `SPP` removes Monte Carlo noise and smooths faint 4% double-bounce internal Fresnel reflections in the dark background. |
+| `--pinhole-samples` (in `RENDER_FLAGS`) | `16` | `32` | `64` | Vogel-spiral points across the circular emitter disk (`PINHOLE_MM > 0`). Increase at `>= 1440 px` or large pinholes (`>= 1.0 mm`) for completely band-free penumbras. |
+| `PINHOLE_MM` (`--pinhole-mm`) | `0.8` (LED) / `0.5` (RGB) | `0.8` or `0.5` | `0.0` (ideal point) | Physical emitter diameter. `0.8 mm` gives realistic `0.4 mm` screen blur; `0.5 mm` matches a rotating laser diffuser; `0.0` produces razor-sharp point-source caustics. |
+| `--spectral-samples` (in `RENDER_FLAGS`) | `9` | `15` | `21` | Wavelength bands when `DISPERSION=0.0044` (eliminates discrete rainbow stepping on high-res dispersion renders). |
+| `--exr` (in `RENDER_FLAGS`) | off | on | on | Writes a 32-bit float linear OpenEXR alongside the PNG for lossless HDR colour grading. |
+| `GAIN` / `EXPOSURE` | `1.2` / `0.0` | `1.0`–`1.2` / `0.0` | tune via `relight` | Avoid highlight clipping on bright white borders (`EXPOSURE=-0.2` adds highlight headroom). |
+
+#### Copy-Paste Still Recipes
+
+```sh
+# 1. Built-in high-quality 1440px colour still (TARGET_RES=280, 512 spp)
+make hq-still PATTERN=patterns/hainan_deer_caustic.tex
+
+# 2. Archival 4K (4096x4096) colour still + 32-bit linear EXR (370px target, 1024 spp, 32 pinhole pts)
+make render PATTERN=patterns/hainan_deer_caustic.tex \
+    TARGET_RES=370 MESH_RES=960 RES=4096 SPP=1024 \
+    RENDER_FLAGS="--pinhole-samples 32 --exr"
+
+# 3. Publication-grade 3-lens chromatic-free RGB laser still (2048px, 512 spp, 45 mm Gaussian beam)
+make rgb-render PATTERN=patterns/hainan_deer_caustic.tex \
+    TARGET_RES=280 RES=2048 SPP=512 BEAM_WAIST_MM=45.0 \
+    RENDER_FLAGS="--pinhole-samples 32 --exr"
+
+# 4. Smooth physical PMMA spectral dispersion still (2048px, 15 Cauchy wavelengths)
+make dispersion-still PATTERN=patterns/hainan_deer_caustic.tex \
+    TARGET_RES=280 RES=2048 SPP=512 \
+    RENDER_FLAGS="--pinhole-samples 16 --spectral-samples 15"
+
+# 5. Fast exposure / resolution tweak on an already-forged lens (skips solver)
+make relight PATTERN=patterns/hainan_deer_caustic.tex \
+    RES=2048 SPP=512 EXPOSURE=-0.2 RENDER_FLAGS="--pinhole-samples 32"
+```
+
+### 3. Video & Animation Quality (`--kinetic` & `--spin-360`)
+
+| Variable / Flag | Preview | HD Production | 4K / Master | Visual Effect |
+| --- | --- | --- | --- | --- |
+| `TARGET_RES` | `0` | `220`–`280` | `280` | Higher `TARGET_RES` prevents stipple flicker as refractive ribbons sweep across the screen. |
+| `RES_X` / `RES_Y` | `512×512` or `1280×720` | `1440×1440` or `1920×1080` | `2560×1440` or `3840×2160` | Frame dimensions (`16:9` widescreen or `1:1` square). |
+| `FRAMES` / `FPS` / `STEP` | `120` / `10` / `4` | `240` / `30` / `1` | `360`–`480` / `60` / `1` | `STEP=1` renders every frame; `60 fps` makes fast kinetic light sweeps silky smooth. |
+| `ANIM_SPP` | `64` | `128`–`192` | `256`–`384` | Reduces frame-to-frame grain on grazing-angle caustics and dark-background reflections. |
+| `--pinhole-samples` (in `RENDER_FLAGS`) | `8` (anim default) | `16` | `16`–`32` | Eliminates penumbra stepping during slow rotation. |
+| `CRF` | `18` | `15` | `12`–`14` | H.264 quality factor (lower = higher bitrate; `14` preserves fine dark-background caustic filaments without banding). |
+
+> **Resuming long animations**: `frames` and `video` enable `--no-overwrite` by default, so if you stop a 4K/60 fps render midway, re-running the same `make video` command resumes cleanly from the last rendered PNG frame. Run `make clean-frames` only when starting fresh at a different resolution or lighting setting.
+
+#### Copy-Paste Video Recipes
+
+```sh
+# 1. Built-in HD colour kinetic sweep (-50 -> 0 -> +50 deg, 1440x1440, 192 spp, 30 fps, CRF 15)
+make hq-video PATTERN=patterns/hainan_deer_caustic.tex
+
+# 2. Built-in 1080p monochrome 360-degree seamless loop (240 frames, 30 fps, CRF 15)
+make mono-360-hd PATTERN=patterns/hainan_deer_caustic.tex
+
+# 3. 1080p 60 fps colour 360-degree showcase loop (360 frames = 6s @ 60 fps, 256 spp, CRF 14)
+make clean-frames PATTERN=patterns/hainan_deer_caustic.tex
+make video PATTERN=patterns/hainan_deer_caustic.tex \
+    TARGET_RES=280 RES_X=1920 RES_Y=1080 FRAMES=360 STEP=1 FPS=60 \
+    ANIM_SPP=256 CRF=14 ANIM_MODE_FLAG="--spin-360" \
+    RENDER_FLAGS="--pinhole-samples 16" \
+    VIDEO_FILE="$(pwd)/build/hainan_deer_caustic_color360_1080p60.mp4"
+
+# 4. 4K (3840x2160) 30 fps kinetic colour master (CRF 13)
+make clean-frames PATTERN=patterns/hainan_deer_caustic.tex
+make video PATTERN=patterns/hainan_deer_caustic.tex \
+    TARGET_RES=280 RES_X=3840 RES_Y=2160 FRAMES=240 STEP=1 FPS=30 \
+    ANIM_SPP=256 CRF=13 RENDER_FLAGS="--pinhole-samples 16" \
+    VIDEO_FILE="$(pwd)/build/hainan_deer_caustic_4k_kinetic.mp4"
+
+# 5. High-quality 3-lens RGB laser kinetic animation (1440x1440, 192 spp, 30 fps, CRF 14)
+make rgb-video PATTERN=patterns/hainan_deer_caustic.tex \
+    TARGET_RES=280 BEAM_WAIST_MM=45.0 RES_X=1440 RES_Y=1440 \
+    FRAMES=180 FPS=30 ANIM_SPP=192 CRF=14 RENDER_FLAGS="--pinhole-samples 16"
+```
+
+### 4. GPU Tuning Notes (Apple Silicon Metal & NVIDIA CUDA)
+
+- `BACKEND=auto` automatically selects `cuda_ad_rgb` (NVIDIA CUDA + OptiX) or `metal_ad_rgb` (Apple Silicon Metal).
+- Wavefront launches are automatically capped to `<= 16M` active rays/pass so 4K/8K renders never run out of VRAM. On high-VRAM GPUs (24 GB+ CUDA or 32 GB+ Apple Silicon unified memory), you can keep `SPP` high (`512`–`1024`) with minimal wall-clock penalty.
+- Re-encoding existing PNG frames at a lower `CRF` or different `FPS` takes only a couple of seconds without re-rendering:
+  ```sh
+  make encode PATTERN=patterns/hainan_deer_caustic.tex FPS=60 CRF=13 \
+      VIDEO_FILE="$(pwd)/build/hainan_deer_caustic_reencoded.mp4"
+  ```
