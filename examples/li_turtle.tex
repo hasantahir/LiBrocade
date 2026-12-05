@@ -1,0 +1,24 @@
+% !TEX program = lualatex
+\documentclass[border=0pt]{standalone}
+\usepackage{librocade}
+\uselibrocadelibrary{heritage, caustic}
+
+\begin{document}
+\librocade[seed=16,
+  palette=caustic,
+  caustic,
+  lattice=pinzi,
+  warp-aspect=0.78,
+  width=10cm, height=10cm,
+  stitch-size=0.14cm,
+  density=sparse,
+  dividers=false,
+  symmetry=both,
+  lower-band=crosses,
+  upper-band=crosses,
+  figure-sequence={turtle},
+  figure-scale=1.6,
+  separator=none
+]%
+\licausticexport[Li Turtle]{li_tutle}
+\end{document}
