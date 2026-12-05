@@ -46,6 +46,8 @@ from refractor_solver import (
     RGB_LASER_WAVELENGTHS_NM,
     beam_irradiance_profile,
     pmma_ior,
+    sector_geometry,
+    sector_mask_xy,
     simulate_diamond_tool_envelope,
 )
 
@@ -143,20 +145,26 @@ def _sample_aperture_rays(
     beam_waist_mm: float = 0.0,
     stratified: bool = True,
     seed: int = 1,
+    sector_angles_deg: tuple[float, float] | None = None,
+    spoke_margin_mm: float = 0.5,
 ):
     """
     Generate entrance points (x0, y0), ray weights (for beam irradiance profile),
     and glass-interior ray directions din = (dx, dy, dz).
-    When stratified=True and pinhole_mm==0, uses a jittered regular grid inside the
-    circular clear aperture for ultra-low-noise deterministic optical verification.
+    When stratified=True and pinhole_mm==0, uses a golden-angle rotated lattice inside
+    the active clear aperture (full disk or baffled circular sector) for ultra-low-noise
+    deterministic optical verification.
     """
     rng = np.random.default_rng(seed)
     r_ap = 0.5 * clear_ap_mm
+    sec = (
+        sector_geometry(r_ap, float(sector_angles_deg[0]), float(sector_angles_deg[1]), spoke_margin_mm)
+        if sector_angles_deg is not None else None
+    )
 
     if stratified:
-        # Golden-angle rotated square lattice inside r <= r_ap (slope = 1/phi, Hurwitz-optimal):
-        # exact uniform area measure, zero dead band, zero aliasing against horizontal/vertical/45-deg cells!
-        G = max(64, int(round(math.sqrt(n_rays * 4.0 / math.pi))))
+        area_ratio = (sec["area_mm2"] / (math.pi * r_ap * r_ap)) if sec is not None else 1.0
+        G = max(64, int(round(math.sqrt(n_rays * 4.0 / (math.pi * max(area_ratio, 0.05))))))
         ax = ((np.arange(G) + 0.5) / G - 0.5) * clear_ap_mm
         Y, X = np.meshgrid(ax, ax, indexing="ij")
         in_c = (X * X + Y * Y) <= (r_ap * r_ap)
@@ -166,10 +174,22 @@ def _sample_aperture_rays(
         ct, st = math.cos(th), math.sin(th)
         x0 = ct * xr - st * yr
         y0 = st * xr + ct * yr
+        if sec is not None:
+            m_sec = sector_mask_xy(x0, y0, sec)
+            x0, y0 = x0[m_sec], y0[m_sec]
     else:
-        r = r_ap * np.sqrt(rng.random(n_rays))
-        t = 2.0 * np.pi * rng.random(n_rays)
-        x0, y0 = r * np.cos(t), r * np.sin(t)
+        if sec is not None:
+            area_ratio = max(sec["area_mm2"] / (math.pi * r_ap * r_ap), 0.05)
+            n_draw = int(math.ceil(n_rays / area_ratio * 1.15))
+            r = r_ap * np.sqrt(rng.random(n_draw))
+            t = 2.0 * np.pi * rng.random(n_draw)
+            x0, y0 = r * np.cos(t), r * np.sin(t)
+            m_sec = sector_mask_xy(x0, y0, sec)
+            x0, y0 = x0[m_sec][:n_rays], y0[m_sec][:n_rays]
+        else:
+            r = r_ap * np.sqrt(rng.random(n_rays))
+            t = 2.0 * np.pi * rng.random(n_rays)
+            x0, y0 = r * np.cos(t), r * np.sin(t)
 
     N = len(x0)
     weights = beam_irradiance_profile(x0, y0, beam_waist_mm=beam_waist_mm, source_mm=source_mm)
@@ -206,6 +226,8 @@ def trace_mesh_exact(
     beam_waist_mm: float | None = None,
     stratified: bool = True,
     seed: int = 1,
+    sector_angles_deg: tuple[float, float] | None = None,
+    spoke_margin_mm: float = 0.5,
 ):
     """
     Exact 3D Möller-Trumbore ray tracing through the exported mesh's sculpted exit
@@ -283,7 +305,9 @@ def trace_mesh_exact(
 
     # Sample entrance rays
     x0, y0, din, weights = _sample_aperture_rays(
-        ca, zs, ior, n_rays, pinhole_mm=pinhole_mm, beam_waist_mm=bw, stratified=stratified, seed=seed
+        ca, zs, ior, n_rays, pinhole_mm=pinhole_mm, beam_waist_mm=bw,
+        stratified=stratified, seed=seed,
+        sector_angles_deg=sector_angles_deg, spoke_margin_mm=spoke_margin_mm,
     )
     N = len(x0)
 
@@ -852,9 +876,65 @@ def run_rgb_laser_manifest(mpath: Path, rgb_meta: dict, args) -> bool:
     return all_ok
 
 
+def run_rgb_sectors_manifest(mpath: Path, rgb_meta: dict, args) -> bool:
+    """Trace and verify a unified single-disk 3-sector partitioned RGB lens (*_rgb_sectors_scene.json)."""
+    print(f"\n=== Unified Single-Disk 3-Sector RGB Verification: {rgb_meta['stem']} ===")
+    obj_path = Path(rgb_meta["obj_path"])
+    tri_v, tri_n = read_obj_triangles(obj_path)
+    tag = f"unified 3-sector OBJ ({len(tri_v):,} tris)"
+    spoke_margin_mm = float(rgb_meta.get("spoke_margin_mm", 0.5))
+    channels = rgb_meta["channels"]
+    img_rgb = np.zeros((args.res, args.res, 3), dtype=np.float64)
+    all_ok = True
+
+    for c_idx, ch in enumerate(["R", "G", "B"]):
+        if ch not in channels:
+            continue
+        ch_info = channels[ch]
+        wl = float(ch_info["wavelength_nm"])
+        n_wl = float(ch_info["ior"])
+        pwr = float(ch_info["relative_power"])
+        sec_ang = tuple(ch_info["sector_angles_deg"])
+        ch_meta = {
+            **rgb_meta,
+            "ior": n_wl,
+            "wavelength_nm": wl,
+        }
+        surf = None
+        if ch_info.get("surface_npz") and Path(ch_info["surface_npz"]).is_file():
+            surf = dict(np.load(ch_info["surface_npz"]))
+        tr = trace_mesh_exact(
+            tri_v,
+            tri_n,
+            ch_meta,
+            n_rays=max(args.rays, 6_000_000),
+            pinhole_mm=args.pinhole_mm,
+            ior_override=n_wl,
+            stratified=True,
+            seed=20 + c_idx,
+            sector_angles_deg=sec_ang,
+            spoke_margin_mm=spoke_margin_mm,
+        )
+        metrics = evaluate_optical_gates(tr, ch_meta, surf=surf)
+        print_scorecard(
+            f"{ch} sector [{sec_ang[0]:.0f}..{sec_ang[1]:.0f} deg, {wl:.0f} nm, n={n_wl:.5f}, pwr={pwr:.3f}] ({tag})",
+            metrics,
+        )
+        if not metrics.get("all_pass", False):
+            all_ok = False
+        ch_img = rasterize_trace_image(tr, ch_meta, img_res=args.res, mask=None, view=args.view)
+        img_rgb[..., c_idx] = ch_img[..., 0] * pwr
+
+    out = Path(args.out) if args.out else mpath.with_name(f"{rgb_meta['stem']}_rgb_sectors_trace.png")
+    save_linear_png(img_rgb, out)
+    print(f"\n  Combined single-disk 3-sector RGB caustic written to: {out}")
+    print(f"  Overall Single-Disk 3-Sector RGB Verification: {'PASS' if all_ok else 'FAIL'}")
+    return all_ok
+
+
 def main():
     ap = argparse.ArgumentParser(description="Exact forward ray trace & automated pass/fail verifier for caustic lenses.")
-    ap.add_argument("manifest", help="*_scene.json or *_rgb_scene.json written by caustic_forge.py")
+    ap.add_argument("manifest", help="*_scene.json, *_rgb_scene.json, or *_rgb_sectors_scene.json written by caustic_forge.py")
     ap.add_argument("--rays", type=int, default=3_000_000, help="Number of rays to trace (default 3M stratified)")
     ap.add_argument("--res", type=int, default=512, help="Output PNG screen resolution")
     ap.add_argument("--pinhole-mm", type=float, default=0.0, help="Circular pinhole / diffuser diameter in mm (0 = point source)")
@@ -874,6 +954,12 @@ def main():
 
     if meta.get("mode") == "rgb_lasers":
         ok = run_rgb_laser_manifest(mpath, meta, args)
+        if args.check and not ok:
+            sys.exit(1)
+        return
+
+    if meta.get("mode") == "rgb_sectors":
+        ok = run_rgb_sectors_manifest(mpath, meta, args)
         if args.check and not ok:
             sys.exit(1)
         return

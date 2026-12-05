@@ -10,12 +10,24 @@ simulation, fabrication and commands) is Appendix C of the manual
 
 | File | Role |
 | --- | --- |
-| `refractor_solver.py` | Exact continuous Meyron–Mérigot–Thibert (2018) Cartesian-oval near-field refractor solver (tangent-lifted Qhull KMT Newton, zero Poisson integration), conformal watertight Laguerre-cell OBJ/STL exporter with exact analytical split normals, PMMA Cauchy dispersion model, Gaussian beam profile support, and Slow Tool Servo (STS) diamond-turning manufacturability diagnostics |
-| `caustic_forge.py` | `librocade` `.tex`/`.json` (or `.pdf`) -> `<stem>_lens.obj` (exact split normals), `<stem>_lens.stl`, `<stem>_surface.npz`, honest `<stem>_colormask.png`, `<stem>_scene.json` (plus `--rgb-lasers` 3-lens chromatic-free RGB laser system) |
-| `trace_check.py` | Exact vectorized 3D Möller–Trumbore ray tracer with golden-angle aperture sampling, automated 3-gate pass/fail optical verifier (`--check`), chromatic dispersion analyser (`--chromatic-check`), STS tool-fillet check, and 3-lens RGB laser verifier |
-| `render_mitsuba.py` | GPU-accelerated **Mitsuba 3** (`ptracer` light tracer) caustic renderer & turntable animator exploiting **Apple Silicon Metal (`metal_ad_rgb`)** and **NVIDIA CUDA/OptiX (`cuda_ad_rgb`)** with automatic CPU fallback (`llvm_ad_rgb` / `scalar_rgb`). Imports exact-normal OBJ directly, supports realistic `0.8 mm` pinhole LED & `0.5 mm` rotating-diffuser sources, exact Gaussian laser beam textures, honest OTM colour filters, 3-lens RGB lasers, physical PMMA Cauchy dispersion, separate `--artistic` mode (tri-LED + bloom + AgX), and in-place GPU `--kinetic` / `--spin-360` MP4 animations |
-| `Makefile` | `lens`, `verify`, `trace`, `chromatic-check`, `rgb-lasers`, `rgb-trace`, `rgb-render`, `rgb-video`, `render`, `artistic-still`, `dispersion-still`, `relight`, `frames`, `encode`, `video`, `preview`, `mono-360-preview`, `mono-360-hd`, `hq-still`, `uhd-still`, `hq-video` |
+| `refractor_solver.py` | Exact continuous Meyron–Mérigot–Thibert (2018) Cartesian-oval near-field refractor solver (full-disk and 120° circular-sector Qhull KMT Newton, zero Poisson integration), conformal watertight Laguerre-cell & unified 3-sector OBJ/STL exporter with exact analytical split normals, PMMA Cauchy dispersion model, Gaussian beam profile support, and Slow Tool Servo (STS) diamond-turning manufacturability diagnostics |
+| `caustic_forge.py` | `librocade` `.tex`/`.json` (or `.pdf`) -> `<stem>_lens.obj` (exact split normals), `<stem>_lens.stl`, `<stem>_surface.npz`, honest `<stem>_colormask.png`, `<stem>_scene.json`, plus `--rgb-lasers` (Model A: 3 dichroic-combined lenses) and `--rgb-sectors` (Model B: ONE unified single PMMA disk partitioned into three baffled 120° RGB sectors) |
+| `trace_check.py` | Exact vectorized 3D Möller–Trumbore ray tracer with golden-angle aperture sampling, automated 3-gate pass/fail optical verifier (`--check`), chromatic dispersion analyser (`--chromatic-check`), STS tool-fillet check, 3-lens RGB laser verifier, and unified 3-sector single-disk RGB verifier |
+| `render_mitsuba.py` | GPU-accelerated **Mitsuba 3** (`ptracer` light tracer) caustic renderer & turntable animator exploiting **Apple Silicon Metal (`metal_ad_rgb`)** and **NVIDIA CUDA/OptiX (`cuda_ad_rgb`)** with automatic CPU fallback (`llvm_ad_rgb` / `scalar_rgb`). Explicitly separates **Track 1 (White LED + colorless PMMA)** with phosphor-white SPD (`InGaN 450 nm + YAG:Ce 565 nm`), linear CIE 1931 XYZ dispersion, circular/square LED dies, GGX surface finish (`diamond-turned`, `vapor-polished`, `etched`), gallery ambient floor, and baffle control from **Track 2 (RGB Hardware Models A, B, C, D)** including alignment-tolerance simulation (`--rgb-misalign-mm`, `--rgb-tilt-deg`) and unmasked single-disk cross-talk (`--rgb-crosstalk`) |
+| `Makefile` | Separated targets for **White LED** (`white-render`, `white-hq-still`, `white-video`), **OTM Colour Filter** (`color-render`, `color-video`), **Model A 3-Lens RGB Lasers** (`rgb-lasers`, `rgb-trace`, `rgb-render`, `rgb-video`), **Model B Single-Disk 3-Sector RGB** (`rgb-sectors`, `rgb-sectors-trace`, `rgb-sectors-render`, `rgb-sectors-video`), **Model C Unmasked 3-LED Cross-Talk** (`rgb-crosstalk`), plus `verify`, `trace`, `chromatic-check`, `relight`, `hq-still`, `uhd-still`, `hq-video` |
 | `patterns/` | `li_diamond.tex` (plain TikZ), `li_heritage_caustic.tex`, `li_coconut_caustic.tex`, `li_lozenges_caustic.tex`, `hainan_deer_caustic.tex` |
+
+## Optical Excitation Modes (White LED vs. RGB Hardware Models)
+
+A colorless freeform PMMA surface has only **one local surface normal** $\nabla h(x, y)$ at each point, so White LED illumination and multi-wavelength RGB colour projection obey fundamentally different optical constraints. The pipeline keeps them explicitly separated:
+
+| Track / Model | Hardware Architecture | `Makefile` Targets / Flags | Optical Physics & Trade-Offs |
+| --- | --- | --- | --- |
+| **Track 1: White LED** | Single colorless cast-PMMA disk + phosphor-white LED (`0.8 mm` circular pinhole or square CSP/SMD die) | `white-render`, `white-hq-still`, `white-video` (`--spd phosphor-white`, `--dispersion 0.0044`, `--finish diamond-turned`, `--ambient 0.002`) | Exact linear CIE 1931 XYZ accumulation across cast-PMMA Cauchy dispersion (`nd=1.492659, vd=57.98`) + InGaN 450 nm / YAG:Ce 565 nm LED spectrum + GGX surface finish (`ideal=0`, `diamond-turned=0.003`, `vapor-polished=0.010`, `etched=0.045`). Subtle warm/cool edge dispersion fringes appear naturally. |
+| **Model A: 3-Lens RGB Lasers** | Three separate wavelength-matched PMMA lenses (`638 / 520 / 450 nm`) combined via dichroics + `0.5 mm` rotating diffuser | `rgb-lasers`, `rgb-trace`, `rgb-render`, `rgb-video` (`--rgb-misalign-mm`, `--rgb-tilt-deg`) | Full `64 mm` aperture per channel, lowest slope (`~10°`), tightest diffraction limit, zero cross-talk when aligned. Use `--rgb-misalign-mm` / `--rgb-tilt-deg` to inspect dichroic alignment sensitivity. |
+| **Model B: Single-Disk 3-Sector RGB** | **ONE unified watertight PMMA disk** partitioned into three baffled 120° sectors (`R: 0–120°`, `G: 120–240°`, `B: 240–360°`) + physical 3-blade radial opaque baffle | `rgb-sectors`, `rgb-sectors-trace`, `rgb-sectors-render`, `rgb-sectors-video` (`--spoke-margin-mm 0.5`, `--rgb-misalign-mm`, `--no-baffle`) | Spins as one single physical piece on a turntable with zero cross-talk when aligned and baffled. Honestly reflects `1/3`-aperture diffraction blur (`~0.49 mm`), steeper off-axis slope (`~21°` at `350 mm` throw; `<15°` at `500 mm`), and physical baffle-leak cross-talk if misaligned (`--rgb-misalign-mm`) or unbaffled (`--no-baffle`). |
+| **Model C: Unmasked 3-LED Cross-Talk** | **ONE shared unmasked PMMA disk** illuminated by 3 offset narrowband RGB LEDs (`638 / 520 / 450 nm`) | `rgb-crosstalk` (`--rgb-crosstalk`, `--led-offset-mm 1.5`) | Honestly exposes single-surface cross-talk, wavelength-dependent dispersion shifts, and overlapping RGB ghost lobes when three offset LEDs share one unbaffled refractive surface. |
+| **Model D: OTM Colour Filter** | Single PMMA disk + entrance-plane patterned architectural colour filter (`thindielectric`) + White LED | `color-render`, `color-video` (`--color`) | Zero-refraction patterned dye/dichroic filter aligned 1-to-1 to the exact Laguerre diagram; keeps passive transmittance `<= 1.0` so dark threads retain authentic tone. |
 
 ## GPU Rendering Backends (Mitsuba 3)
 
@@ -64,24 +76,32 @@ python3 -m pip install --upgrade numpy scipy pymupdf pillow mitsuba imageio-ffmp
 # Forge & run automated 3-gate pass/fail verification
 make verify PATTERN=patterns/hainan_deer_caustic.tex
 
-# Realistic single-LED 0.8 mm pinhole GPU render (Apple Silicon Metal / NVIDIA CUDA)
-make render PATTERN=patterns/hainan_deer_caustic.tex FORGE_FLAGS="--target-res 280"
+# Track 1: Realistic single White LED + colorless PMMA (phosphor-white SPD, PMMA dispersion, diamond-turned finish)
+make white-render PATTERN=patterns/hainan_deer_caustic.tex FORGE_FLAGS="--target-res 280"
+make white-hq-still PATTERN=patterns/hainan_deer_caustic.tex
+make white-video PATTERN=patterns/hainan_deer_caustic.tex
+
+# Track 2 — Model D: White LED + honest entrance-plane OTM Colour Filter
+make color-render PATTERN=patterns/hainan_deer_caustic.tex FORGE_FLAGS="--target-res 280"
+make color-video PATTERN=patterns/hainan_deer_caustic.tex
+
+# Track 2 — Model A: 3-Lens dichroic-combined RGB lasers (638 / 520 / 450 nm)
+make rgb-trace PATTERN=patterns/hainan_deer_caustic.tex BEAM_WAIST_MM=45.0
+make rgb-render PATTERN=patterns/hainan_deer_caustic.tex BEAM_WAIST_MM=45.0
+make rgb-video PATTERN=patterns/hainan_deer_caustic.tex BEAM_WAIST_MM=45.0
+
+# Track 2 — Model B: Unified single-disk 3-sector partitioned RGB (one disk + 3-blade baffle)
+make rgb-sectors-trace PATTERN=patterns/hainan_deer_caustic.tex BEAM_WAIST_MM=45.0
+make rgb-sectors-render PATTERN=patterns/hainan_deer_caustic.tex BEAM_WAIST_MM=45.0
+make rgb-sectors-video PATTERN=patterns/hainan_deer_caustic.tex BEAM_WAIST_MM=45.0
+# Alignment-tolerance / baffle-leak inspection:
+make rgb-sectors-render PATTERN=patterns/hainan_deer_caustic.tex BEAM_WAIST_MM=45.0 RGB_MISALIGN=1.5
+
+# Track 2 — Model C: Honest single-disk unmasked 3-LED cross-talk & ghost-lobe simulation
+make rgb-crosstalk PATTERN=patterns/hainan_deer_caustic.tex LED_OFFSET=2.5
 
 # Separate artistic mode (tri-LED + optical HDR bloom + AgX contrast look)
 make artistic-still PATTERN=patterns/hainan_deer_caustic.tex
-
-# Physical cast-PMMA spectral dispersion render
-make dispersion-still PATTERN=patterns/hainan_deer_caustic.tex
-
-# Quantify single-lens RGB chromatic fringing vs 3-lens RGB laser system
-make chromatic-check PATTERN=patterns/hainan_deer_caustic.tex
-make rgb-trace PATTERN=patterns/hainan_deer_caustic.tex BEAM_WAIST_MM=45.0
-make rgb-render PATTERN=patterns/hainan_deer_caustic.tex BEAM_WAIST_MM=45.0
-
-# GPU-accelerated kinetic turntable animation -> MP4 video
-make preview PATTERN=patterns/hainan_deer_caustic.tex
-make mono-360-hd PATTERN=patterns/hainan_deer_caustic.tex
-make rgb-video PATTERN=patterns/hainan_deer_caustic.tex BEAM_WAIST_MM=45.0
 ```
 
 ## Quality Tuning Guide (Stills & Video)

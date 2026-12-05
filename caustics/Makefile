@@ -18,11 +18,18 @@ SPP           ?= 256
 ANIM_SPP      ?= 128
 FPS           ?= 30
 STEP          ?= 1
-DISPERSION    ?= 0.0
+DISPERSION    ?= 0.0044
+SPD           ?= phosphor-white
+FINISH        ?= diamond-turned
+EMITTER_SHAPE ?= disk
+AMBIENT       ?= 0.002
 PINHOLE_MM    ?= 0.8
 LED_OFFSET    ?= 1.5
+SPOKE_MARGIN  ?= 0.5
+RGB_MISALIGN  ?= 0.0
+RGB_TILT_DEG  ?= 0.0
 CRF           ?= 17
-EXTRA_FLAGS   ?= --color
+EXTRA_FLAGS   ?=
 RENDER_FLAGS  ?=
 ENCODE_FLAGS  ?=
 GAIN          ?= 1.2
@@ -37,7 +44,12 @@ FRAMES        ?= 120
 RES_X         ?= $(RES)
 RES_Y         ?= $(RES)
 
-.PHONY: lens stl verify trace chromatic-check rgb-lasers rgb-trace rgb-render rgb-video \
+.PHONY: lens stl verify trace chromatic-check \
+	white-render white-hq-still white-video \
+	color-render color-video \
+	rgb-lasers rgb-trace rgb-render rgb-video \
+	rgb-sectors rgb-sectors-trace rgb-sectors-render rgb-sectors-video \
+	rgb-crosstalk \
 	render artistic-still dispersion-still relight frames encode video preview \
 	mono-360-preview mono-360-hd hq-still uhd-still hq-video clean-frames clean
 
@@ -63,7 +75,65 @@ trace: lens
 chromatic-check: lens
 	$(PYTHON) trace_check.py "$(BUILD_DIR)/$(STEM)_scene.json" --chromatic-check
 
-# Design 3 independent wavelength-matched PMMA lenses for R(638nm), G(520nm), B(450nm) lasers
+# =============================================================================
+# TRACK 1: Single Bright White LED + Colorless Cast PMMA (Realistic Physics)
+# =============================================================================
+white-render: lens
+	$(PYTHON) render_mitsuba.py "$(BUILD_DIR)/$(STEM)_scene.json" \
+		--backend $(BACKEND) --res $(RES) --spp $(SPP) \
+		--dispersion $(DISPERSION) --spd $(SPD) \
+		--finish $(FINISH) --ambient $(AMBIENT) \
+		--pinhole-mm $(PINHOLE_MM) --emitter-shape $(EMITTER_SHAPE) \
+		--gain $(GAIN) --exposure $(EXPOSURE) \
+		$(EXTRA_FLAGS) $(RENDER_FLAGS)
+
+white-hq-still:
+	$(MAKE) lens TARGET_RES=280 MESH_RES=640
+	$(PYTHON) render_mitsuba.py "$(BUILD_DIR)/$(STEM)_scene.json" \
+		--backend $(BACKEND) --res 1440 --spp 512 \
+		--dispersion $(DISPERSION) --spd $(SPD) --spectral-samples 15 \
+		--finish $(FINISH) --ambient $(AMBIENT) \
+		--pinhole-mm $(PINHOLE_MM) --emitter-shape $(EMITTER_SHAPE) --pinhole-samples 32 \
+		--gain $(GAIN) --exposure $(EXPOSURE) $(RENDER_FLAGS)
+
+white-video: lens
+	$(MAKE) clean-frames
+	$(PYTHON) render_mitsuba.py "$(BUILD_DIR)/$(STEM)_scene.json" \
+		--backend $(BACKEND) $(ANIM_MODE_FLAG) --res-x $(RES_X) --res-y $(RES_Y) \
+		--frames $(FRAMES) --step $(STEP) --spp $(ANIM_SPP) \
+		--dispersion $(DISPERSION) --spd $(SPD) \
+		--finish $(FINISH) --ambient $(AMBIENT) \
+		--pinhole-mm $(PINHOLE_MM) --emitter-shape $(EMITTER_SHAPE) \
+		--gain $(GAIN) --exposure $(EXPOSURE) \
+		--frames-dir "$(FRAMES_DIR)" --no-overwrite $(RENDER_FLAGS) \
+		--video "$(BUILD_DIR)/$(STEM)_white_kinetic.mp4" --fps $(FPS) --crf $(CRF) --ffmpeg "$(FFMPEG)"
+
+# =============================================================================
+# TRACK 2 — Model D: White LED + Patterned OTM Architectural Colour Filter
+# =============================================================================
+color-render: lens
+	$(PYTHON) render_mitsuba.py "$(BUILD_DIR)/$(STEM)_scene.json" \
+		--backend $(BACKEND) --color --res $(RES) --spp $(SPP) \
+		--dispersion $(DISPERSION) --spd $(SPD) \
+		--finish $(FINISH) --ambient $(AMBIENT) \
+		--pinhole-mm $(PINHOLE_MM) --emitter-shape $(EMITTER_SHAPE) \
+		--gain $(GAIN) --exposure $(EXPOSURE) $(RENDER_FLAGS)
+
+color-video: lens
+	$(MAKE) clean-frames
+	$(PYTHON) render_mitsuba.py "$(BUILD_DIR)/$(STEM)_scene.json" \
+		--backend $(BACKEND) --color $(ANIM_MODE_FLAG) --res-x $(RES_X) --res-y $(RES_Y) \
+		--frames $(FRAMES) --step $(STEP) --spp $(ANIM_SPP) \
+		--dispersion $(DISPERSION) --spd $(SPD) \
+		--finish $(FINISH) --ambient $(AMBIENT) \
+		--pinhole-mm $(PINHOLE_MM) --emitter-shape $(EMITTER_SHAPE) \
+		--gain $(GAIN) --exposure $(EXPOSURE) \
+		--frames-dir "$(FRAMES_DIR)" --no-overwrite $(RENDER_FLAGS) \
+		--video "$(BUILD_DIR)/$(STEM)_color_kinetic.mp4" --fps $(FPS) --crf $(CRF) --ffmpeg "$(FFMPEG)"
+
+# =============================================================================
+# TRACK 2 — Model A: 3-Lens Dichroic-Combined RGB Lasers (638 / 520 / 450 nm)
+# =============================================================================
 rgb-lasers:
 	$(PYTHON) caustic_forge.py "$(PATTERN)" --outdir "$(BUILD_DIR)" \
 		--librocade-dir "$(LIBROCADE_DIR)" \
@@ -73,29 +143,67 @@ rgb-lasers:
 rgb-trace: rgb-lasers
 	$(PYTHON) trace_check.py "$(BUILD_DIR)/$(STEM)_rgb_scene.json" --pinhole-mm 0.5
 
-# GPU-accelerated 3-lens chromatic-free RGB laser render (Apple Silicon Metal / NVIDIA CUDA)
 rgb-render: rgb-lasers
 	$(PYTHON) render_mitsuba.py "$(BUILD_DIR)/$(STEM)_rgb_scene.json" \
 		--backend $(BACKEND) --res $(RES) --spp $(SPP) \
+		--finish $(FINISH) --ambient $(AMBIENT) \
+		--rgb-misalign-mm $(RGB_MISALIGN) --rgb-tilt-deg $(RGB_TILT_DEG) \
 		--gain $(GAIN) --exposure $(EXPOSURE) $(RENDER_FLAGS)
 
-# GPU-accelerated 3-lens RGB laser kinetic turntable animation -> MP4
 rgb-video: rgb-lasers
 	$(MAKE) clean-frames
 	$(PYTHON) render_mitsuba.py "$(BUILD_DIR)/$(STEM)_rgb_scene.json" \
 		--backend $(BACKEND) $(ANIM_MODE_FLAG) --res-x $(RES_X) --res-y $(RES_Y) \
 		--frames $(FRAMES) --step $(STEP) --spp $(ANIM_SPP) \
+		--finish $(FINISH) --ambient $(AMBIENT) \
+		--rgb-misalign-mm $(RGB_MISALIGN) --rgb-tilt-deg $(RGB_TILT_DEG) \
 		--gain $(GAIN) --exposure $(EXPOSURE) \
 		--frames-dir "$(FRAMES_DIR)" --no-overwrite $(RENDER_FLAGS) \
 		--video "$(BUILD_DIR)/$(STEM)_rgb_kinetic.mp4" --fps $(FPS) --crf $(CRF) --ffmpeg "$(FFMPEG)"
 
-# Physically realistic single-LED still render via Mitsuba 3 GPU (default)
-render: lens
-	$(PYTHON) render_mitsuba.py "$(BUILD_DIR)/$(STEM)_scene.json" \
+# =============================================================================
+# TRACK 2 — Model B: Unified Single-Disk 3-Sector Partitioned RGB (Baffled 120-deg)
+# =============================================================================
+rgb-sectors:
+	$(PYTHON) caustic_forge.py "$(PATTERN)" --outdir "$(BUILD_DIR)" \
+		--librocade-dir "$(LIBROCADE_DIR)" \
+		--rgb-sectors --spoke-margin-mm $(SPOKE_MARGIN) \
+		--target-res $(TARGET_RES) --mesh-res $(MESH_RES) \
+		--beam-waist-mm $(BEAM_WAIST_MM) $(FORGE_FLAGS)
+
+rgb-sectors-trace: rgb-sectors
+	$(PYTHON) trace_check.py "$(BUILD_DIR)/$(STEM)_rgb_sectors_scene.json" --pinhole-mm 0.5
+
+rgb-sectors-render: rgb-sectors
+	$(PYTHON) render_mitsuba.py "$(BUILD_DIR)/$(STEM)_rgb_sectors_scene.json" \
 		--backend $(BACKEND) --res $(RES) --spp $(SPP) \
-		--dispersion $(DISPERSION) --pinhole-mm $(PINHOLE_MM) \
+		--finish $(FINISH) --ambient $(AMBIENT) \
+		--rgb-misalign-mm $(RGB_MISALIGN) \
+		--gain $(GAIN) --exposure $(EXPOSURE) $(RENDER_FLAGS)
+
+rgb-sectors-video: rgb-sectors
+	$(MAKE) clean-frames
+	$(PYTHON) render_mitsuba.py "$(BUILD_DIR)/$(STEM)_rgb_sectors_scene.json" \
+		--backend $(BACKEND) $(ANIM_MODE_FLAG) --res-x $(RES_X) --res-y $(RES_Y) \
+		--frames $(FRAMES) --step $(STEP) --spp $(ANIM_SPP) \
+		--finish $(FINISH) --ambient $(AMBIENT) \
+		--rgb-misalign-mm $(RGB_MISALIGN) \
 		--gain $(GAIN) --exposure $(EXPOSURE) \
-		$(EXTRA_FLAGS) $(RENDER_FLAGS)
+		--frames-dir "$(FRAMES_DIR)" --no-overwrite $(RENDER_FLAGS) \
+		--video "$(BUILD_DIR)/$(STEM)_rgb_sectors_kinetic.mp4" --fps $(FPS) --crf $(CRF) --ffmpeg "$(FFMPEG)"
+
+# =============================================================================
+# TRACK 2 — Model C: Single Unmasked PMMA Disk + 3 Offset RGB LEDs (Cross-Talk)
+# =============================================================================
+rgb-crosstalk: lens
+	$(PYTHON) render_mitsuba.py "$(BUILD_DIR)/$(STEM)_scene.json" \
+		--backend $(BACKEND) --rgb-crosstalk --res $(RES) --spp $(SPP) \
+		--led-offset-mm $(LED_OFFSET) --pinhole-mm $(PINHOLE_MM) --emitter-shape $(EMITTER_SHAPE) \
+		--finish $(FINISH) --ambient $(AMBIENT) \
+		--gain $(GAIN) --exposure $(EXPOSURE) $(RENDER_FLAGS)
+
+# Default `render` invokes realistic colorless White LED physics (use `color-render` for OTM filter)
+render: white-render
 
 # Separate artistic mode (tri-LED + optical HDR bloom + AgX Medium High Contrast look)
 artistic-still: lens
@@ -104,11 +212,13 @@ artistic-still: lens
 		--pinhole-mm $(PINHOLE_MM) --led-offset-mm $(LED_OFFSET) \
 		--gain $(GAIN) --exposure $(EXPOSURE) $(RENDER_FLAGS)
 
-# Physical cast-PMMA Cauchy spectral dispersion preview (nd=1.492659, vd=57.98)
+# Physical cast-PMMA Cauchy spectral dispersion preview (nd=1.492659, vd=57.98, 15 bands)
 dispersion-still: lens
 	$(PYTHON) render_mitsuba.py "$(BUILD_DIR)/$(STEM)_scene.json" \
-		--backend $(BACKEND) --dispersion 0.0044 --res $(RES) --spp $(SPP) \
-		--pinhole-mm $(PINHOLE_MM) --gain $(GAIN) --exposure $(EXPOSURE) \
+		--backend $(BACKEND) --dispersion 0.0044 --spd $(SPD) --spectral-samples 15 \
+		--finish $(FINISH) --ambient $(AMBIENT) \
+		--res $(RES) --spp $(SPP) --pinhole-mm $(PINHOLE_MM) \
+		--gain $(GAIN) --exposure $(EXPOSURE) \
 		--out "$(BUILD_DIR)/$(STEM)_dispersion_mitsuba_render.png" $(RENDER_FLAGS)
 
 # Render animation frames directly on GPU (default: -50..+50 deg --kinetic; pass ANIM_MODE_FLAG="--spin-360" for 360 loop)
@@ -120,7 +230,8 @@ frames: lens
 		--backend $(BACKEND) $(ANIM_MODE_FLAG) \
 		--res-x $(RES_X) --res-y $(RES_Y) \
 		--frames $(FRAMES) --step $(STEP) --spp $(ANIM_SPP) \
-		--dispersion $(DISPERSION) --pinhole-mm $(PINHOLE_MM) --led-offset-mm $(LED_OFFSET) \
+		--dispersion $(DISPERSION) --spd $(SPD) --finish $(FINISH) --ambient $(AMBIENT) \
+		--pinhole-mm $(PINHOLE_MM) --emitter-shape $(EMITTER_SHAPE) --led-offset-mm $(LED_OFFSET) \
 		--gain $(GAIN) --exposure $(EXPOSURE) \
 		--frames-dir "$(FRAMES_DIR)" --no-overwrite $(EXTRA_FLAGS) $(RENDER_FLAGS)
 

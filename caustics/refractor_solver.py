@@ -867,6 +867,364 @@ def _recover_missing_grid_sites(
     return a_new, t_new, True
 
 
+# ---------------------------------------------------------------------------
+# 4b. Exact Circular-Sector Clipping & Unified Single-Disk 3-Sector RGB Solver
+# ---------------------------------------------------------------------------
+def sector_geometry(r_ap: float, a0_deg: float, a1_deg: float, spoke_margin_mm: float = 0.5) -> dict:
+    """Exact geometry of convex circular sector theta in [a0_deg, a1_deg], r <= r_ap, offset by spoke_margin_mm."""
+    th0, th1 = math.radians(a0_deg), math.radians(a1_deg)
+    th_mid = 0.5 * (th0 + th1)
+    half_ang = 0.5 * (th1 - th0)
+    d = max(0.0, float(spoke_margin_mm))
+    t0 = np.array([math.cos(th0), math.sin(th0)], dtype=np.float64)
+    n0 = np.array([-math.sin(th0), math.cos(th0)], dtype=np.float64)
+    t1 = np.array([math.cos(th1), math.sin(th1)], dtype=np.float64)
+    n1 = np.array([math.sin(th1), -math.cos(th1)], dtype=np.float64)
+    r_apex = d / max(math.sin(half_ang), 1e-9)
+    apex = np.array([r_apex * math.cos(th_mid), r_apex * math.sin(th_mid)], dtype=np.float64)
+    s_apex = float(np.dot(apex, t0))
+    s_max = math.sqrt(max(r_ap * r_ap - d * d, 1e-9))
+    dth_rim = math.asin(min(d / max(r_ap, 1e-9), 0.999))
+    th0_rim = th0 + dth_rim
+    th1_rim = th1 - dth_rim
+    area_exact = 0.5 * r_ap * r_ap * (th1_rim - th0_rim) - d * (s_max - s_apex)
+    return {
+        "r_ap": r_ap,
+        "a0_deg": a0_deg,
+        "a1_deg": a1_deg,
+        "th0": th0,
+        "th1": th1,
+        "th_mid": th_mid,
+        "d": d,
+        "t0": t0,
+        "n0": n0,
+        "t1": t1,
+        "n1": n1,
+        "apex": apex,
+        "s_apex": s_apex,
+        "s_max": s_max,
+        "th0_rim": th0_rim,
+        "th1_rim": th1_rim,
+        "area_mm2": area_exact,
+    }
+
+
+def sector_mask_xy(x: np.ndarray, y: np.ndarray, sec: dict) -> np.ndarray:
+    """Boolean mask of points (x, y) lying strictly inside the convex circular sector."""
+    r2 = x * x + y * y
+    d = sec["d"]
+    n0, n1 = sec["n0"], sec["n1"]
+    return (
+        (r2 <= sec["r_ap"] * sec["r_ap"])
+        & ((n0[0] * x + n0[1] * y) >= d)
+        & ((n1[0] * x + n1[1] * y) >= d)
+    )
+
+
+def _clip_segments_to_sector(x1, y1, x2, y2, sec: dict):
+    """Clip segments (x1,y1)->(x2,y2) to convex sector (r<=r_ap, n0·p>=d, n1·p>=d)."""
+    r_ap, d = sec["r_ap"], sec["d"]
+    n0, n1 = sec["n0"], sec["n1"]
+    dx, dy = x2 - x1, y2 - y1
+    a_q = dx * dx + dy * dy
+    b_q = 2.0 * (x1 * dx + y1 * dy)
+    c_q = x1 * x1 + y1 * y1 - r_ap * r_ap
+    disc = b_q * b_q - 4.0 * a_q * c_q
+    valid = (a_q > 1e-18) & (disc > 0.0)
+    sq = np.sqrt(np.maximum(disc, 0.0))
+    t_lo = np.where(valid, np.clip((-b_q - sq) / np.maximum(2.0 * a_q, 1e-18), 0.0, 1.0), 1.0)
+    t_hi = np.where(valid, np.clip((-b_q + sq) / np.maximum(2.0 * a_q, 1e-18), 0.0, 1.0), 0.0)
+    # Boundary codes: 0=interior, 1=rim, 2=spoke0, 3=spoke1
+    b_lo = np.where(t_lo > 1e-10, 1, 0)
+    b_hi = np.where(t_hi < 1.0 - 1e-10, 1, 0)
+
+    for code, n_vec in ((2, n0), (3, n1)):
+        f1 = n_vec[0] * x1 + n_vec[1] * y1 - d
+        df = n_vec[0] * dx + n_vec[1] * dy
+        par = np.abs(df) <= 1e-14
+        valid &= (~par) | (f1 >= -1e-12)
+        t_cut = -f1 / np.where(par, 1.0, df)
+        ent = (~par) & (df > 0.0)
+        upd_lo = ent & (t_cut > t_lo)
+        t_lo = np.where(upd_lo, t_cut, t_lo)
+        b_lo = np.where(upd_lo, code, b_lo)
+        ext = (~par) & (df < 0.0)
+        upd_hi = ext & (t_cut < t_hi)
+        t_hi = np.where(upd_hi, t_cut, t_hi)
+        b_hi = np.where(upd_hi, code, b_hi)
+
+    keep = valid & (t_hi > t_lo + 1e-11)
+    return keep, t_lo[keep], t_hi[keep], b_lo[keep], b_hi[keep]
+
+
+def _sector_perim_param(px: float, py: float, code: int, sec: dict) -> float:
+    if code == 2:
+        s = px * sec["t0"][0] + py * sec["t0"][1]
+        return float(np.clip((s - sec["s_apex"]) / max(sec["s_max"] - sec["s_apex"], 1e-12), 0.0, 1.0))
+    if code == 1:
+        th = math.atan2(py, px)
+        while th < sec["th0_rim"] - 0.1:
+            th += 2.0 * math.pi
+        while th > sec["th0_rim"] + 2.0 * math.pi - 0.1:
+            th -= 2.0 * math.pi
+        return 1.0 + float(np.clip((th - sec["th0_rim"]) / max(sec["th1_rim"] - sec["th0_rim"], 1e-12), 0.0, 1.0))
+    s = px * sec["t1"][0] + py * sec["t1"][1]
+    return 2.0 + float(np.clip((sec["s_max"] - s) / max(sec["s_max"] - sec["s_apex"], 1e-12), 0.0, 1.0))
+
+
+def _sector_point_at_u(u: float, sec: dict) -> tuple[float, float]:
+    u = u % 3.0
+    if u <= 1.0:
+        s = sec["s_apex"] + u * (sec["s_max"] - sec["s_apex"])
+        p = s * sec["t0"] + sec["d"] * sec["n0"]
+        return float(p[0]), float(p[1])
+    if u <= 2.0:
+        th = sec["th0_rim"] + (u - 1.0) * (sec["th1_rim"] - sec["th0_rim"])
+        return sec["r_ap"] * math.cos(th), sec["r_ap"] * math.sin(th)
+    s = sec["s_max"] - (u - 2.0) * (sec["s_max"] - sec["s_apex"])
+    p = s * sec["t1"] + sec["d"] * sec["n1"]
+    return float(p[0]), float(p[1])
+
+
+def _eval_sector_laguerre(
+    a_j: np.ndarray,
+    b_j: np.ndarray,
+    c_j: np.ndarray,
+    u_s: np.ndarray,
+    v_s: np.ndarray,
+    psi: np.ndarray,
+    sec: dict,
+    screen_mm: float,
+    source_mm: float,
+    ior: float,
+    beam_waist_mm: float = 0.0,
+    mode: str = "tangent",
+    D_eff: float = 340.0,
+    shrink: float = 1.0,
+    build_jacobian: bool = True,
+    return_geom: bool = False,
+):
+    """Exact continuous Laguerre flux, Jacobian, centroids, and boundary geometry clipped to convex sector `sec`."""
+    M = len(u_s)
+    r_ap = sec["r_ap"]
+    n_bnd = 16
+    th_b = np.linspace(0.0, 2.0 * np.pi, n_bnd, endpoint=False)
+    R_cut = max(2.5 * r_ap, 90.0)
+    slope_b = max(float(np.max(np.hypot(a_j, b_j))) * 2.5, 1.0)
+    a_all = np.concatenate([a_j, slope_b * np.cos(th_b)])
+    b_all = np.concatenate([b_j, slope_b * np.sin(th_b)])
+    c_all = np.concatenate([c_j, np.full(n_bnd, float(np.min(c_j)) - slope_b * R_cut)])
+
+    s_ab = max(float(np.max(np.hypot(a_all, b_all))), 1e-6)
+    s_c = max(float(np.ptp(c_all)), 1e-6)
+    pts3 = np.column_stack([a_all / s_ab, b_all / s_ab, -c_all / s_c])
+    hull = ConvexHull(pts3)
+    eq = hull.equations
+    lower = eq[:, 2] < -1e-12
+    simplices = hull.simplices[lower]
+    eq_lo = eq[lower]
+    vx = (eq_lo[:, 0] / (-eq_lo[:, 2])) * (s_c / s_ab)
+    vy = (eq_lo[:, 1] / (-eq_lo[:, 2])) * (s_c / s_ab)
+
+    n_v = len(simplices)
+    e_a = np.concatenate([simplices[:, 0], simplices[:, 1], simplices[:, 2]])
+    e_b = np.concatenate([simplices[:, 1], simplices[:, 2], simplices[:, 0]])
+    v_id = np.tile(np.arange(n_v, dtype=np.int32), 3)
+    lo, hi = np.minimum(e_a, e_b), np.maximum(e_a, e_b)
+    ekey = lo.astype(np.int64) * (M + n_bnd + 1) + hi.astype(np.int64)
+    ord_e = np.argsort(ekey)
+    sk, sv, slo, shi = ekey[ord_e], v_id[ord_e], lo[ord_e], hi[ord_e]
+    p_idx = np.where(sk[:-1] == sk[1:])[0]
+    sa, sb, v1, v2 = slo[p_idx], shi[p_idx], sv[p_idx], sv[p_idx + 1]
+    real_e = (sa < M) | (sb < M)
+    sa, sb, v1, v2 = sa[real_e], sb[real_e], v1[real_e], v2[real_e]
+
+    x1, y1, x2, y2 = vx[v1], vy[v1], vx[v2], vy[v2]
+    keep, t_lo, t_hi, b_lo, b_hi = _clip_segments_to_sector(x1, y1, x2, y2, sec)
+    sa, sb = sa[keep], sb[keep]
+    p1x, p1y = x1[keep] + t_lo * (x2[keep] - x1[keep]), y1[keep] + t_lo * (y2[keep] - y1[keep])
+    p2x, p2y = x1[keep] + t_hi * (x2[keep] - x1[keep]), y1[keep] + t_hi * (y2[keep] - y1[keep])
+
+    flip = ((p2y - p1y) * (a_all[sb] - a_all[sa]) - (p2x - p1x) * (b_all[sb] - b_all[sa])) < 0.0
+    ax1, ay1 = np.where(flip, p2x, p1x), np.where(flip, p2y, p1y)
+    ax2, ay2 = np.where(flip, p1x, p2x), np.where(flip, p1y, p2y)
+    ab1, ab2 = np.where(flip, b_hi, b_lo), np.where(flip, b_lo, b_hi)
+
+    gl_t = np.array([0.11270166537925831, 0.5, 0.8872983346207417])
+    gl_w = np.array([0.2777777777777778, 0.4444444444444444, 0.2777777777777778])
+    ex = ax1[:, None] + (ax2 - ax1)[:, None] * gl_t[None, :]
+    ey = ay1[:, None] + (ay2 - ay1)[:, None] * gl_t[None, :]
+    F_e = _radial_green_F(ex * ex + ey * ey, source_mm, beam_waist_mm)
+    cross = ax1 * ay2 - ax2 * ay1
+    edge_flux = cross * np.sum(F_e * gl_w[None, :], axis=1)
+
+    flux = np.zeros(M, dtype=np.float64)
+    area_c = np.zeros(M, dtype=np.float64)
+    cx_num = np.zeros(M, dtype=np.float64)
+    cy_num = np.zeros(M, dtype=np.float64)
+    in_a, in_b = sa < M, sb < M
+    np.add.at(flux, sa[in_a], edge_flux[in_a])
+    np.add.at(flux, sb[in_b], -edge_flux[in_b])
+    np.add.at(area_c, sa[in_a], 0.5 * cross[in_a])
+    np.add.at(area_c, sb[in_b], -0.5 * cross[in_b])
+    np.add.at(cx_num, sa[in_a], (ax1[in_a] + ax2[in_a]) * cross[in_a] / 6.0)
+    np.add.at(cx_num, sb[in_b], -(ax1[in_b] + ax2[in_b]) * cross[in_b] / 6.0)
+    np.add.at(cy_num, sa[in_a], (ay1[in_a] + ay2[in_a]) * cross[in_a] / 6.0)
+    np.add.at(cy_num, sb[in_b], -(ay1[in_b] + ay2[in_b]) * cross[in_b] / 6.0)
+
+    perim_u, perim_ow = [], []
+    for idx in np.where(ab2 > 0)[0]:
+        perim_u.append(_sector_perim_param(float(ax2[idx]), float(ay2[idx]), int(ab2[idx]), sec))
+        perim_ow.append(int(sa[idx]))
+    for idx in np.where(ab1 > 0)[0]:
+        perim_u.append(_sector_perim_param(float(ax1[idx]), float(ay1[idx]), int(ab1[idx]), sec))
+        perim_ow.append(int(sb[idx]))
+
+    F_rim = float(_radial_green_F(np.array([r_ap * r_ap]), source_mm, beam_waist_mm)[0])
+    arc_t1_list, arc_t2_list, arc_ow_list = [], [], []
+    spoke_segs: list[tuple[float, float, float, float, int, int]] = []  # (x1, y1, x2, y2, ow, piece_id)
+    if perim_u:
+        ord_p = np.argsort(perim_u)
+        us = [perim_u[i] for i in ord_p]
+        ows = [perim_ow[i] for i in ord_p]
+        n_p = len(us)
+        seg_p1x, seg_p1y, seg_p2x, seg_p2y, seg_ow = [], [], [], [], []
+        for k in range(n_p):
+            u_start = us[k]
+            u_end = us[k + 1] if k + 1 < n_p else (us[0] + 3.0)
+            ow = ows[k]
+            if ow >= M or u_end <= u_start + 1e-12:
+                continue
+            cur = u_start
+            while cur < u_end - 1e-12:
+                nxt_int = math.floor(cur) + 1.0
+                seg_end = min(u_end, nxt_int)
+                piece = int(math.floor(cur)) % 3
+                if piece == 1:
+                    th_a = sec["th0_rim"] + (cur - math.floor(cur)) * (sec["th1_rim"] - sec["th0_rim"])
+                    th_b_a = sec["th0_rim"] + (seg_end - math.floor(cur)) * (sec["th1_rim"] - sec["th0_rim"])
+                    arc_t1_list.append(th_a)
+                    arc_t2_list.append(th_b_a)
+                    arc_ow_list.append(ow)
+                else:
+                    q1x, q1y = _sector_point_at_u(cur, sec)
+                    q2x, q2y = _sector_point_at_u(seg_end, sec)
+                    seg_p1x.append(q1x)
+                    seg_p1y.append(q1y)
+                    seg_p2x.append(q2x)
+                    seg_p2y.append(q2y)
+                    seg_ow.append(ow)
+                    if return_geom:
+                        spoke_segs.append((q1x, q1y, q2x, q2y, ow, piece))
+                cur = seg_end
+
+        if arc_ow_list:
+            t1_a = np.array(arc_t1_list, dtype=np.float64)
+            t2_a = np.array(arc_t2_list, dtype=np.float64)
+            ao_a = np.array(arc_ow_list, dtype=np.int32)
+            dth = t2_a - t1_a
+            np.add.at(flux, ao_a, F_rim * r_ap * r_ap * dth)
+            np.add.at(area_c, ao_a, 0.5 * r_ap * r_ap * dth)
+            np.add.at(cx_num, ao_a, (r_ap ** 3 / 3.0) * (np.sin(t2_a) - np.sin(t1_a)))
+            np.add.at(cy_num, ao_a, (r_ap ** 3 / 3.0) * (np.cos(t1_a) - np.cos(t2_a)))
+        if seg_ow:
+            sp1x, sp1y = np.array(seg_p1x), np.array(seg_p1y)
+            sp2x, sp2y = np.array(seg_p2x), np.array(seg_p2y)
+            so_a = np.array(seg_ow, dtype=np.int32)
+            sex = sp1x[:, None] + (sp2x - sp1x)[:, None] * gl_t[None, :]
+            sey = sp1y[:, None] + (sp2y - sp1y)[:, None] * gl_t[None, :]
+            sF = _radial_green_F(sex * sex + sey * sey, source_mm, beam_waist_mm)
+            scr = sp1x * sp2y - sp2x * sp1y
+            np.add.at(flux, so_a, scr * np.sum(sF * gl_w[None, :], axis=1))
+            np.add.at(area_c, so_a, 0.5 * scr)
+            np.add.at(cx_num, so_a, (sp1x + sp2x) * scr / 6.0)
+            np.add.at(cy_num, so_a, (sp1y + sp2y) * scr / 6.0)
+
+    flux_sum = float(np.sum(flux))
+    mu = np.maximum(flux, 0.0) / max(flux_sum, 1e-15)
+    c_def_x = 0.55 * r_ap * math.cos(sec["th_mid"])
+    c_def_y = 0.55 * r_ap * math.sin(sec["th_mid"])
+    cx_new = np.where(area_c > 1e-12, cx_num / np.maximum(area_c, 1e-12), c_def_x)
+    cy_new = np.where(area_c > 1e-12, cy_num / np.maximum(area_c, 1e-12), c_def_y)
+
+    J = None
+    if build_jacobian:
+        both = in_a & in_b
+        sa_j, sb_j = sa[both], sb[both]
+        seg_len = np.hypot(ax2[both] - ax1[both], ay2[both] - ay1[both])
+        mx, my = 0.5 * (ax1[both] + ax2[both]), 0.5 * (ay1[both] + ay2[both])
+        rho_m = beam_irradiance_profile(mx, my, beam_waist_mm=beam_waist_mm, source_mm=source_mm)
+        if mode == "power":
+            dist_u = np.maximum(np.hypot(u_s[sa_j] - u_s[sb_j], v_s[sa_j] - v_s[sb_j]), 1e-9)
+            c_val = seg_len * rho_m * (D_eff * shrink / dist_u) / max(flux_sum, 1e-15)
+            J = coo_matrix(
+                (np.concatenate([-c_val, -c_val, c_val, c_val]),
+                 (np.concatenate([sa_j, sb_j, sa_j, sb_j]), np.concatenate([sb_j, sa_j, sa_j, sb_j]))),
+                shape=(M, M),
+            ).tocsc()
+        else:
+            mL0, mdx, mdy, mdz = precompute_source_rays(mx, my, source_mm, ior)
+            _, dta, *_ = eval_cartesian_oval_full(mx, my, mL0, mdx, mdy, mdz, u_s[sa_j], v_s[sa_j], screen_mm, psi[sa_j], ior)
+            _, dtb, *_ = eval_cartesian_oval_full(mx, my, mL0, mdx, mdy, mdz, u_s[sb_j], v_s[sb_j], screen_mm, psi[sb_j], ior)
+            gnorm = np.maximum(np.hypot(a_j[sa_j] - a_j[sb_j], b_j[sa_j] - b_j[sb_j]), 1e-8)
+            c_ab = seg_len * rho_m * dtb / (gnorm * max(flux_sum, 1e-15))
+            c_ba = seg_len * rho_m * dta / (gnorm * max(flux_sum, 1e-15))
+            J = coo_matrix(
+                (np.concatenate([-c_ab, -c_ba, c_ba, c_ab]),
+                 (np.concatenate([sa_j, sb_j, sa_j, sb_j]), np.concatenate([sb_j, sa_j, sa_j, sb_j]))),
+                shape=(M, M),
+            ).tocsc()
+
+    geom = None
+    if return_geom:
+        geom = {
+            "sa": sa,
+            "sb": sb,
+            "ax1": ax1,
+            "ay1": ay1,
+            "ax2": ax2,
+            "ay2": ay2,
+            "th_s": np.array(arc_t1_list, dtype=np.float64),
+            "th_next": np.array(arc_t2_list, dtype=np.float64),
+            "ow_s": np.array(arc_ow_list, dtype=np.int32),
+            "spoke_segs": spoke_segs,
+            "sec": sec,
+            "cx": cx_new,
+            "cy": cy_new,
+            "r_ap": r_ap,
+        }
+    return mu, J, (cx_new, cy_new), int((flux <= 1e-12).sum()), geom
+
+
+def _exact_tangent_sector_laguerre(
+    u_s, v_s, psi, cx, cy, sec, screen_mm, source_mm, ior, beam_waist_mm=0.0,
+    build_jacobian=True, return_geom=False,
+):
+    eps = 1e-4
+    L0c, dxc, dyc, dzc = precompute_source_rays(cx, cy, source_mm, ior)
+    tc = eval_cartesian_oval_t(cx, cy, L0c, dxc, dyc, dzc, u_s, v_s, screen_mm, psi, ior)
+    L0x, dxx, dyx, dzx = precompute_source_rays(cx + eps, cy, source_mm, ior)
+    tx = eval_cartesian_oval_t(cx + eps, cy, L0x, dxx, dyx, dzx, u_s, v_s, screen_mm, psi, ior)
+    L0xm, dxxm, dyxm, dzxm = precompute_source_rays(cx - eps, cy, source_mm, ior)
+    txm = eval_cartesian_oval_t(cx - eps, cy, L0xm, dxxm, dyxm, dzxm, u_s, v_s, screen_mm, psi, ior)
+    L0y, dxy, dyy, dzy = precompute_source_rays(cx, cy + eps, source_mm, ior)
+    ty = eval_cartesian_oval_t(cx, cy + eps, L0y, dxy, dyy, dzy, u_s, v_s, screen_mm, psi, ior)
+    gx, gy = (tx - tc) / eps, (ty - tc) / eps
+    k0 = float(np.median((tx - 2.0 * tc + txm) / (eps * eps)))
+    a_j = gx - k0 * cx
+    b_j = gy - k0 * cy
+    c_j = tc - 0.5 * k0 * (cx * cx + cy * cy) - a_j * cx - b_j * cy
+    mu, J, (cx_o, cy_o), n_emp, geom = _eval_sector_laguerre(
+        a_j, b_j, c_j, u_s, v_s, psi, sec, screen_mm, source_mm, ior, beam_waist_mm,
+        mode="tangent", build_jacobian=build_jacobian, return_geom=return_geom,
+    )
+    cx_o = np.where(mu > 1e-12, cx_o, cx)
+    cy_o = np.where(mu > 1e-12, cy_o, cy)
+    if geom is not None:
+        geom["cx"], geom["cy"] = cx_o, cy_o
+    return mu, J, (cx_o, cy_o), n_emp, geom
+
+
 def _exact_tangent_cartesian_laguerre(
     u_s: np.ndarray,
     v_s: np.ndarray,
@@ -1080,6 +1438,8 @@ def solve_exact_refractor(
     max_iters: int = 12,
     tol_max_rel: float = 0.002,
     verbose: bool = True,
+    sector_angles_deg: tuple[float, float] | None = None,
+    spoke_margin_mm: float = 0.5,
 ) -> dict:
     """
     Exact Continuous Meyron-Merigot-Thibert (2018) Near-Field Refractor Solver:
@@ -1090,6 +1450,10 @@ def solve_exact_refractor(
       3. Single exact Cartesian-oval grid evaluation for STS manufacturability
          analysis, colour-mask rendering, and surface.npz diagnostics, paired with
          exact conformal Laguerre-cell geometry for watertight OBJ/STL export.
+
+    When `sector_angles_deg=(a0, a1)` is provided, the domain is clipped analytically
+    to the convex circular sector theta in [a0, a1], r <= clear_ap_mm/2, inset by
+    `spoke_margin_mm` from each radial divider spoke (for unified single-disk 3-sector RGB).
     """
     t0 = time.perf_counter()
     n_t = target_lum.shape[0]
@@ -1106,30 +1470,106 @@ def solve_exact_refractor(
     nu /= np.sum(nu)
     site_nbrs = _build_site_neighbors(iy_act, ix_act, n_t)
 
-    # Stage 1: Exact continuous 2D Power-diagram KMT Newton warm-start
-    psi, _, _ = _exact_radial_tangent_init(
-        u_sites, v_sites, clear_ap_mm, screen_mm, source_mm, ior, min_thick_mm
+    r_ap = 0.5 * clear_ap_mm
+    is_sector = sector_angles_deg is not None
+    sec = (
+        sector_geometry(r_ap, float(sector_angles_deg[0]), float(sector_angles_deg[1]), spoke_margin_mm)
+        if is_sector else None
     )
-    psi, _, (cx, cy) = _solve_exact_power_kmt(
-        u_sites, v_sites, nu, psi, clear_ap_mm, screen_mm, source_mm, ior,
-        min_thick_mm=min_thick_mm, beam_waist_mm=beam_waist_mm,
-        max_iters=24, tol_max_rel=0.002,
+    sec_pad = (
+        sector_geometry(r_ap + 0.02, float(sector_angles_deg[0]), float(sector_angles_deg[1]), spoke_margin_mm)
+        if is_sector else None
     )
-    # Anchor minimum glass thickness at min_thick_mm before exact Cartesian-oval KMT Newton
-    L0_c, dx_c, dy_c, dz_c = precompute_source_rays(cx, cy, source_mm, ior)
-    zc_est = eval_cartesian_oval_t(cx, cy, L0_c, dx_c, dy_c, dz_c, u_sites, v_sites, screen_mm, psi, ior) * dz_c
-    psi += (ior - 1.0) * (min_thick_mm - float(np.min(zc_est)))
+
+    if is_sector:
+        # Stage 1 (Sector): Exact continuous 2D Power-diagram KMT Newton inside the circular sector
+        c0_x = 0.58 * r_ap * math.cos(sec["th_mid"])
+        c0_y = 0.58 * r_ap * math.sin(sec["th_mid"])
+        scale_init = (0.20 * r_ap) / max(float(np.max(np.hypot(u_sites, v_sites))), 1.0)
+        z_nom = min_thick_mm + 1.5
+        D_eff = screen_mm - z_nom
+        shrink = 1.0 / (1.0 + z_nom / (ior * source_mm)) if (source_mm > 0 and math.isfinite(source_mm)) else 1.0
+        psi = (
+            (1.0 - scale_init / shrink) * (u_sites * u_sites + v_sites * v_sites)
+            - 2.0 * (c0_x * u_sites + c0_y * v_sites) / shrink
+        ) / (2.0 * D_eff)
+        a_p = u_sites / (D_eff * shrink)
+        b_p = v_sites / (D_eff * shrink)
+        u2_term = (u_sites * u_sites + v_sites * v_sites) / (2.0 * D_eff)
+        cx = np.full(M, c0_x, dtype=np.float64)
+        cy = np.full(M, c0_y, dtype=np.float64)
+
+        for _ in range(30):
+            psi_c = psi - psi.mean()
+            mu_p, J_p, (cx, cy), n_emp_p, _ = _eval_sector_laguerre(
+                a_p, b_p, psi_c - u2_term, u_sites, v_sites, psi, sec,
+                screen_mm, source_mm, ior, beam_waist_mm,
+                mode="power", D_eff=D_eff, shrink=shrink, build_jacobian=True, return_geom=False,
+            )
+            err_p = nu - mu_p
+            if float((np.abs(err_p) / nu).max()) < tol_max_rel and n_emp_p == 0:
+                break
+            dJ_p = J_p.diagonal()
+            med_dJ_p = float(np.median(dJ_p[dJ_p > 0])) if np.any(dJ_p > 0) else 1.0
+            reg_p = np.where(dJ_p > 1e-12 * med_dJ_p, 1e-7 * med_dJ_p, 0.25 * med_dJ_p)
+            A_p = J_p + coo_matrix((reg_p, (np.arange(M), np.arange(M))), shape=(M, M)).tocsc()
+            dpsi_p = spsolve(A_p, err_p)
+            dpsi_p -= dpsi_p.mean()
+            l2_p = float(np.linalg.norm(err_p))
+            alpha_p = 1.0
+            acc_p = False
+            for _ in range(18):
+                pt = psi + alpha_p * dpsi_p
+                ptc = pt - pt.mean()
+                mt, _, (cxt, cyt), ne, _ = _eval_sector_laguerre(
+                    a_p, b_p, ptc - u2_term, u_sites, v_sites, pt, sec,
+                    screen_mm, source_mm, ior, beam_waist_mm,
+                    mode="power", D_eff=D_eff, shrink=shrink, build_jacobian=False, return_geom=False,
+                )
+                if ne <= n_emp_p and float(np.linalg.norm(nu - mt)) < (1.0 - 0.05 * alpha_p) * l2_p:
+                    psi, cx, cy = pt, cxt, cyt
+                    acc_p = True
+                    break
+                alpha_p *= 0.5
+            if not acc_p:
+                break
+
+        # Anchor centered Stage-1 psi to the physical optical path length baseline before Stage 2!
+        L0_c, dx_c, dy_c, dz_c = precompute_source_rays(cx, cy, source_mm, ior)
+        psi = psi - psi.mean() + (float(np.mean(L0_c)) + ior * z_nom + (screen_mm - z_nom))
+        zc_est = eval_cartesian_oval_t(cx, cy, L0_c, dx_c, dy_c, dz_c, u_sites, v_sites, screen_mm, psi, ior) * dz_c
+        psi += (ior - 1.0) * (min_thick_mm - float(np.min(zc_est)))
+    else:
+        # Stage 1 (Full Disk): Exact continuous 2D Power-diagram KMT Newton warm-start
+        psi, _, _ = _exact_radial_tangent_init(
+            u_sites, v_sites, clear_ap_mm, screen_mm, source_mm, ior, min_thick_mm
+        )
+        psi, _, (cx, cy) = _solve_exact_power_kmt(
+            u_sites, v_sites, nu, psi, clear_ap_mm, screen_mm, source_mm, ior,
+            min_thick_mm=min_thick_mm, beam_waist_mm=beam_waist_mm,
+            max_iters=24, tol_max_rel=0.002,
+        )
+        # Anchor minimum glass thickness at min_thick_mm before exact Cartesian-oval KMT Newton
+        L0_c, dx_c, dy_c, dz_c = precompute_source_rays(cx, cy, source_mm, ior)
+        zc_est = eval_cartesian_oval_t(cx, cy, L0_c, dx_c, dy_c, dz_c, u_sites, v_sites, screen_mm, psi, ior) * dz_c
+        psi += (ior - 1.0) * (min_thick_mm - float(np.min(zc_est)))
 
     # Stage 2: Exact continuous tangent-plane Cartesian-oval KMT Newton (quadratic convergence!)
-    n_kmt = max(6, min(max_iters, 16))
+    n_kmt = max(28, max_iters) if is_sector else max(6, min(max_iters, 16))
     best_score = (10**9, 1e9, 1e9)
     best_pack = None
 
     for it in range(n_kmt):
-        mu, J, (cx_n, cy_n), n_empty, _ = _exact_tangent_cartesian_laguerre(
-            u_sites, v_sites, psi, cx, cy, clear_ap_mm, screen_mm, source_mm, ior,
-            beam_waist_mm=beam_waist_mm, build_jacobian=True, return_geom=False,
-        )
+        if is_sector:
+            mu, J, (cx_n, cy_n), n_empty, _ = _exact_tangent_sector_laguerre(
+                u_sites, v_sites, psi, cx, cy, sec, screen_mm, source_mm, ior,
+                beam_waist_mm=beam_waist_mm, build_jacobian=True, return_geom=False,
+            )
+        else:
+            mu, J, (cx_n, cy_n), n_empty, _ = _exact_tangent_cartesian_laguerre(
+                u_sites, v_sites, psi, cx, cy, clear_ap_mm, screen_mm, source_mm, ior,
+                beam_waist_mm=beam_waist_mm, build_jacobian=True, return_geom=False,
+            )
         err = nu - mu
         l1 = float(np.abs(err).sum())
         rel = np.abs(err) / nu
@@ -1138,8 +1578,9 @@ def solve_exact_refractor(
         pct_ok = float((rel <= 0.10).mean() * 100.0)
 
         if verbose:
+            tag = f"MMT Sec {it+1:2d}/{n_kmt}" if is_sector else f"MMT KMT {it+1:2d}/{n_kmt}"
             print(
-                f"    [MMT KMT {it+1:2d}/{n_kmt}, M={M:5d}] ({time.perf_counter()-t0:4.2f}s): "
+                f"    [{tag}, M={M:5d}] ({time.perf_counter()-t0:4.2f}s): "
                 f"L1={l1:.6f} | max_rel={max_rel*100:5.2f}% | p95={p95_rel*100:4.2f}% | <=10%: {pct_ok:6.2f}% | empty={n_empty}"
             )
 
@@ -1153,44 +1594,71 @@ def solve_exact_refractor(
 
         dJ = J.diagonal()
         med_dJ = float(np.median(dJ[dJ > 0])) if np.any(dJ > 0) else 1.0
-        reg = np.where(dJ > 1e-12 * med_dJ, 1e-11 * med_dJ, 0.25 * med_dJ)
-        A = J + coo_matrix((reg, (np.arange(M), np.arange(M))), shape=(M, M)).tocsc()
-        dpsi = spsolve(A, err)
-        dpsi -= dpsi.mean()
-
         l2 = float(np.linalg.norm(err))
-        alpha = 1.0
         accepted = False
-        for _ in range(12):
-            pt = psi + alpha * dpsi
-            mt, _, (cxt, cyt), ne, _ = _exact_tangent_cartesian_laguerre(
-                u_sites, v_sites, pt, cx_n, cy_n, clear_ap_mm, screen_mm, source_mm, ior,
-                beam_waist_mm=beam_waist_mm, build_jacobian=False, return_geom=False,
-            )
-            if ne <= n_empty and float(np.linalg.norm(nu - mt)) < (1.0 - 0.05 * alpha) * l2:
-                psi, cx, cy = pt, cxt, cyt
-                accepted = True
-                break
-            alpha *= 0.5
+
+        if is_sector:
+            base_lm = 1e-3 * med_dJ if (n_empty > 0 or l1 > 0.01) else 1e-9 * med_dJ
+            for lm_mul in (1.0, 10.0, 100.0):
+                reg = np.where(dJ > 1e-8 * med_dJ, base_lm * lm_mul, 0.005 * med_dJ * lm_mul)
+                A = J + coo_matrix((reg, (np.arange(M), np.arange(M))), shape=(M, M)).tocsc()
+                dpsi = spsolve(A, err)
+                dpsi -= dpsi.mean()
+                alpha = 1.0
+                for _ in range(14):
+                    pt = psi + alpha * dpsi
+                    mt, _, (cxt, cyt), ne, _ = _exact_tangent_sector_laguerre(
+                        u_sites, v_sites, pt, cx_n, cy_n, sec, screen_mm, source_mm, ior,
+                        beam_waist_mm=beam_waist_mm, build_jacobian=False, return_geom=False,
+                    )
+                    if ne <= n_empty and float(np.linalg.norm(nu - mt)) < (1.0 - 0.02 * alpha) * l2:
+                        psi, cx, cy = pt, cxt, cyt
+                        accepted = True
+                        break
+                    alpha *= 0.5
+                if accepted:
+                    break
+        else:
+            reg = np.where(dJ > 1e-12 * med_dJ, 1e-11 * med_dJ, 0.25 * med_dJ)
+            A = J + coo_matrix((reg, (np.arange(M), np.arange(M))), shape=(M, M)).tocsc()
+            dpsi = spsolve(A, err)
+            dpsi -= dpsi.mean()
+            alpha = 1.0
+            for _ in range(12):
+                pt = psi + alpha * dpsi
+                mt, _, (cxt, cyt), ne, _ = _exact_tangent_cartesian_laguerre(
+                    u_sites, v_sites, pt, cx_n, cy_n, clear_ap_mm, screen_mm, source_mm, ior,
+                    beam_waist_mm=beam_waist_mm, build_jacobian=False, return_geom=False,
+                )
+                if ne <= n_empty and float(np.linalg.norm(nu - mt)) < (1.0 - 0.05 * alpha) * l2:
+                    psi, cx, cy = pt, cxt, cyt
+                    accepted = True
+                    break
+                alpha *= 0.5
         if not accepted:
             break
 
     psi, cx, cy, mu = best_pack
 
     # Extract final continuous Laguerre cell polygons slightly padded (+0.04 mm diameter)
-    # so 100.00% of circular aperture rays r <= clear_ap_mm/2 stay strictly inside active polygons
-    _, _, (cx, cy), _, laguerre_geom = _exact_tangent_cartesian_laguerre(
-        u_sites, v_sites, psi, cx, cy, clear_ap_mm + 0.04, screen_mm, source_mm, ior,
-        beam_waist_mm=beam_waist_mm, build_jacobian=False, return_geom=True,
-    )
+    # so 100.00% of active aperture rays stay strictly inside active polygons
+    if is_sector:
+        _, _, (cx, cy), _, laguerre_geom = _exact_tangent_sector_laguerre(
+            u_sites, v_sites, psi, cx, cy, sec_pad, screen_mm, source_mm, ior,
+            beam_waist_mm=beam_waist_mm, build_jacobian=False, return_geom=True,
+        )
+    else:
+        _, _, (cx, cy), _, laguerre_geom = _exact_tangent_cartesian_laguerre(
+            u_sites, v_sites, psi, cx, cy, clear_ap_mm + 0.04, screen_mm, source_mm, ior,
+            beam_waist_mm=beam_waist_mm, build_jacobian=False, return_geom=True,
+        )
     laguerre_geom["clear_ap_mm"] = clear_ap_mm
 
     # Stage 3: Single exact Cartesian-oval grid evaluation for STS mfg, colour mask, and surface.npz
-    r_ap = 0.5 * clear_ap_mm
     r_span = r_ap * (1.0 + 4.0 / max(grid_res - 1, 1))
     coords = np.linspace(-r_span, r_span, grid_res)
     y0, x0 = np.meshgrid(coords, coords, indexing="ij")
-    in_ap = (x0 * x0 + y0 * y0) <= r_ap * r_ap
+    in_ap = sector_mask_xy(x0, y0, sec) if is_sector else ((x0 * x0 + y0 * y0) <= r_ap * r_ap)
     rho = beam_irradiance_profile(x0, y0, beam_waist_mm=beam_waist_mm, source_mm=source_mm)
     L0, dx, dy, dz = precompute_source_rays(x0, y0, source_mm, ior)
 
@@ -1201,18 +1669,48 @@ def solve_exact_refractor(
         init_assign=None, full_jfa=True, site_nbrs=site_nbrs, seed_ij=(seed_ri, seed_ci),
     )
 
-    # Final exact height anchor so min glass thickness inside r <= r_ap is exactly min_thick_mm
+    # Final exact height anchor so min glass thickness inside active domain is exactly min_thick_mm,
+    # followed by a fast 1-3 iter Newton polish so shifting z does not perturb off-axis sector cell areas.
     dz_s = min_thick_mm - float(np.min((t_best * dz)[in_ap]))
     if abs(dz_s) > 1e-3:
         psi = psi + (ior - 1.0) * dz_s
+        for _ in range(4):
+            if is_sector:
+                mu_p, J_p, (cx, cy), ne_p, _ = _exact_tangent_sector_laguerre(
+                    u_sites, v_sites, psi, cx, cy, sec, screen_mm, source_mm, ior,
+                    beam_waist_mm=beam_waist_mm, build_jacobian=True, return_geom=False,
+                )
+            else:
+                mu_p, J_p, (cx, cy), ne_p, _ = _exact_tangent_cartesian_laguerre(
+                    u_sites, v_sites, psi, cx, cy, clear_ap_mm, screen_mm, source_mm, ior,
+                    beam_waist_mm=beam_waist_mm, build_jacobian=True, return_geom=False,
+                )
+            err_p = nu - mu_p
+            if float((np.abs(err_p) / nu).max()) <= tol_max_rel and ne_p == 0:
+                mu = mu_p
+                break
+            dJ_p = J_p.diagonal()
+            med_dJ_p = float(np.median(dJ_p[dJ_p > 0])) if np.any(dJ_p > 0) else 1.0
+            reg_p = np.where(dJ_p > 1e-10 * med_dJ_p, 1e-10 * med_dJ_p, 0.01 * med_dJ_p)
+            A_p = J_p + coo_matrix((reg_p, (np.arange(M), np.arange(M))), shape=(M, M)).tocsc()
+            dpsi_p = spsolve(A_p, err_p)
+            dpsi_p -= dpsi_p.mean()
+            psi = psi + dpsi_p
+            mu = mu_p
         assign, t_best = compute_laguerre_grid(
             x0, y0, L0, dx, dy, dz, u_sites, v_sites, screen_mm, psi, ior,
             init_assign=assign, full_jfa=False, site_nbrs=site_nbrs, seed_ij=(seed_ri, seed_ci),
         )
-        _, _, (cx, cy), _, laguerre_geom = _exact_tangent_cartesian_laguerre(
-            u_sites, v_sites, psi, cx, cy, clear_ap_mm + 0.04, screen_mm, source_mm, ior,
-            beam_waist_mm=beam_waist_mm, build_jacobian=False, return_geom=True,
-        )
+        if is_sector:
+            _, _, (cx, cy), _, laguerre_geom = _exact_tangent_sector_laguerre(
+                u_sites, v_sites, psi, cx, cy, sec_pad, screen_mm, source_mm, ior,
+                beam_waist_mm=beam_waist_mm, build_jacobian=False, return_geom=True,
+            )
+        else:
+            _, _, (cx, cy), _, laguerre_geom = _exact_tangent_cartesian_laguerre(
+                u_sites, v_sites, psi, cx, cy, clear_ap_mm + 0.04, screen_mm, source_mm, ior,
+                beam_waist_mm=beam_waist_mm, build_jacobian=False, return_geom=True,
+            )
         laguerre_geom["clear_ap_mm"] = clear_ap_mm
 
     # Final exact exit positions & analytical Snell normals on the diagnostic grid
@@ -1269,6 +1767,8 @@ def solve_exact_refractor(
         "ior": ior,
         "min_thick_mm": min_thick_mm,
         "beam_waist_mm": beam_waist_mm,
+        "sector_angles_deg": list(sector_angles_deg) if sector_angles_deg is not None else None,
+        "spoke_margin_mm": float(spoke_margin_mm) if sector_angles_deg is not None else 0.0,
         "solve_time_s": round(time.perf_counter() - t0, 2),
         "laguerre_exactness_mismatches": mismatches,
         "solver_l1_err": float(np.abs(mu - nu).sum()),
@@ -1376,6 +1876,19 @@ def _build_conformal_laguerre_top_surface(
             ang = t1 + (t2 - t1) * (m / k_sub)
             cell_vids[ow].add(get_vid(r_ap * math.cos(ang), r_ap * math.sin(ang), ow))
 
+    # 2b. Subdivide straight radial spoke segments (present in circular-sector solves)
+    for q1x, q1y, q2x, q2y, ow, _piece in geom.get("spoke_segs", []):
+        ow_i = int(ow)
+        if ow_i >= M:
+            continue
+        L_sp = math.hypot(q2x - q1x, q2y - q1y)
+        k_sub = max(1, int(math.ceil(L_sp / h_sub)))
+        for m in range(k_sub + 1):
+            frac = m / k_sub
+            px = q1x + (q2x - q1x) * frac
+            py = q1y + (q2y - q1y) * frac
+            cell_vids[ow_i].add(get_vid(px, py, ow_i))
+
     n_bnd_v = len(bnd_xy)
     bx_arr = np.array([p[0] for p in bnd_xy], dtype=np.float64)
     by_arr = np.array([p[1] for p in bnd_xy], dtype=np.float64)
@@ -1419,20 +1932,31 @@ def _build_conformal_laguerre_top_surface(
         if L_loop < 3:
             cell_loops.append([])
             continue
-        # Strictly interior center for convex CCW ordering: analytical centroid (fallback to vertex mean)
-        cx_j, cy_j = float(cx[j]), float(cy[j])
+        # Strictly interior center for convex CCW ordering:
+        # Vertex mean is mathematically guaranteed strictly inside ANY convex polygon
+        # (even ultra-thin diagonal ribbons where an unupdated centroid can fall outside!).
         lx_u, ly_u = bx_arr[vids], by_arr[vids]
-        if not (lx_u.min() <= cx_j <= lx_u.max() and ly_u.min() <= cy_j <= ly_u.max()):
-            cx_j, cy_j = float(np.mean(lx_u)), float(np.mean(ly_u))
-        ang_ord = np.argsort(np.arctan2(ly_u - cy_j, lx_u - cx_j))
+        mx_u, my_u = float(np.mean(lx_u)), float(np.mean(ly_u))
+        ang_ord = np.argsort(np.arctan2(ly_u - my_u, lx_u - mx_u))
         loop = [vids[int(k)] for k in ang_ord]
         cell_loops.append(loop)
 
         lx, ly = bx_arr[loop], by_arr[loop]
         lx2, ly2 = np.roll(lx, -1), np.roll(ly, -1)
+        # Exact shoelace centroid of the CCW-ordered convex polygon (guaranteed strictly interior!)
+        cr_p = lx * ly2 - lx2 * ly
+        area2_p = float(np.sum(cr_p))
+        if area2_p > 1e-10:
+            cx_j = float(np.sum((lx + lx2) * cr_p) / (3.0 * area2_p))
+            cy_j = float(np.sum((ly + ly2) * cr_p) / (3.0 * area2_p))
+        else:
+            cx_j, cy_j = mx_u, my_u
         edx, edy = lx2 - lx, ly2 - ly
         elen = np.maximum(np.hypot(edx, edy), 1e-12)
-        r_in = float(np.min(np.abs((cx_j - lx) * edy - (cy_j - ly) * edx) / elen))
+        r_in = float(np.min(((cx_j - lx) * (-edy) + (cy_j - ly) * edx) / elen))
+        if r_in <= 1e-5:
+            cx_j, cy_j = mx_u, my_u
+            r_in = float(np.min(np.abs((cx_j - lx) * edy - (cy_j - ly) * edx) / elen))
         r_max = float(np.max(np.hypot(lx - cx_j, ly - cy_j)))
         n_rings = 1 if r_in < 0.08 else max(1, min(5, int(math.ceil(r_max / h_sub))))
         cell_n_rings[j] = n_rings
@@ -1678,27 +2202,46 @@ def build_exact_crease_split_mesh(
         top_v = np.concatenate(tri_v_parts, axis=0)
         top_n = np.concatenate(tri_n_parts, axis=0)
 
+    return _wrap_top_surface_to_solid(
+        top_v, top_n,
+        outer_dia_mm=outer_dia_mm,
+        flat_margin_mm=flat_margin_mm,
+        rim_rings=rim_rings,
+    )
+
+
+def _wrap_top_surface_to_solid(
+    top_v: np.ndarray,
+    top_n: np.ndarray,
+    outer_dia_mm: float = 70.0,
+    flat_margin_mm: float = 0.8,
+    rim_rings: int = 8,
+):
+    """
+    Wrap any single-boundary-loop CCW optical top surface (top_v, top_n) into a
+    100% watertight solid PMMA cylinder with cosine-blended outer mounting rim,
+    alignment flat, cylindrical barrel wall, and flat entrance face at z = 0.
+    """
+    r_out = 0.5 * outer_dia_mm
+    flat_y = r_out - flat_margin_mm
+
     # --- Extract exact directed boundary loop of the active top disk for 100% watertight rim/barrel/base ---
-    # Deduplicate vertices at 1e-5 mm precision to find directed boundary half-edges
     v_flat = top_v.reshape(-1, 3)
     v_keys = np.round(v_flat * 1e5).astype(np.int64)
     _, uniq_idx, inv = np.unique(v_keys, axis=0, return_index=True, return_inverse=True)
     uniq_pts = v_flat[uniq_idx]
     faces_idx = inv.reshape(-1, 3)
 
-    # Directed half-edges (u -> v); interior edges appear as both (u,v) and (v,u)
     e_u = np.concatenate([faces_idx[:, 0], faces_idx[:, 1], faces_idx[:, 2]])
     e_v = np.concatenate([faces_idx[:, 1], faces_idx[:, 2], faces_idx[:, 0]])
     non_deg = e_u != e_v
     e_u, e_v = e_u[non_deg], e_v[non_deg]
     e_lo = np.minimum(e_u, e_v)
     e_hi = np.maximum(e_u, e_v)
-    # Pack unordered edge pair into single int64 key
     n_u = len(uniq_pts) + 1
     undir_key = e_lo * n_u + e_hi
     order = np.argsort(undir_key)
     sk = undir_key[order]
-    # Unpaired edges (count == 1) are the exact boundary half-edges!
     is_dup = np.zeros(len(sk), dtype=bool)
     same_next = sk[:-1] == sk[1:]
     is_dup[:-1] |= same_next
@@ -1713,7 +2256,6 @@ def build_exact_crease_split_mesh(
     exit_clear_ap_mm = float(2.0 * np.median(exit_r))
     rim_z = float(np.median(p_bu[:, 2]))
 
-    # Smooth radial rim collar from boundary loop (p_bu -> p_bv) out to outer barrel r_out (with alignment flat)
     def project_to_outer(p_in: np.ndarray) -> np.ndarray:
         th = np.arctan2(p_in[:, 1], p_in[:, 0])
         xo = r_out * np.cos(th)
@@ -1723,15 +2265,6 @@ def build_exact_crease_split_mesh(
     p_ou = project_to_outer(p_bu)
     p_ov = project_to_outer(p_bv)
 
-    # Build rim_rings radial strips with smooth cosine height blend & geometric normals
-    # Note: for boundary edge (bu -> bv) of CCW top face, outward normal points to the RIGHT of (bu -> bv),
-    # so outward strip quad is (bu, outer_u, outer_v, bv)? Wait: check winding!
-    # Inside top face has CCW edge (bu -> bv), so interior is to the LEFT (toward origin), exterior is to the RIGHT!
-    # Therefore quad (bu, outer_u, outer_v, bv) has (outer_u - bu) x (outer_v - bu):
-    # (radially outward) x (tangential CCW) = +Z!! Wait: let's check!
-    # At (r, 0): bu=(r,0), bv=(r, +dy) [CCW!]. outer_u=(R,0), outer_v=(R, +dy).
-    # (outer_u - bu) = (+dr, 0, 0). (outer_v - bu) = (+dr, +dy, 0). Cross = (0, 0, +dr*dy) = +Z!!
-    # So CCW outward triangles are (bu, outer_u, outer_v) and (bu, outer_v, bv)!!
     rim_v_list = []
     rim_n_list = []
     ts = np.linspace(0.0, 1.0, rim_rings + 1)
@@ -1755,11 +2288,9 @@ def build_exact_crease_split_mesh(
             rim_v_list.append(tri)
             rim_n_list.append(np.broadcast_to(n_f[:, None, :], tri.shape).copy())
 
-    # Outer cylindrical barrel wall (from outer rim down to z = 0) with exact smooth cylinder / flat normals!
     top_ou, top_ov = ring_u[-1], ring_v[-1]
     bot_ou = np.column_stack([top_ou[:, :2], np.zeros(len(top_ou))])
     bot_ov = np.column_stack([top_ov[:, :2], np.zeros(len(top_ov))])
-    # Outward normal at (R, 0): (bot_ou -> bot_ov -> top_ov): (+dy) x (+z) = (+x) OUTWARD!
     wall_1 = np.stack([bot_ou, bot_ov, top_ov], axis=1)
     wall_2 = np.stack([bot_ou, top_ov, top_ou], axis=1)
 
@@ -1770,14 +2301,12 @@ def build_exact_crease_split_mesh(
         n_flat = np.broadcast_to(np.array([0.0, 1.0, 0.0]), pts.shape)
         return np.where(on_flat[:, None], n_flat, n_cyl)
 
-    # Check if whole edge lies on alignment flat vs cylinder
     edge_flat = (top_ou[:, 1] >= flat_y - 1e-4) & (top_ov[:, 1] >= flat_y - 1e-4)
     n_ou = np.where(edge_flat[:, None], np.array([0.0, 1.0, 0.0]), wall_normal(top_ou))
     n_ov = np.where(edge_flat[:, None], np.array([0.0, 1.0, 0.0]), wall_normal(top_ov))
     wall_n1 = np.stack([n_ou, n_ov, n_ov], axis=1)
     wall_n2 = np.stack([n_ou, n_ov, n_ou], axis=1)
 
-    # Flat entrance face at z = 0 (outward normal = (0, 0, -1), CW from +Z = (center, bot_ov, bot_ou))
     center = np.zeros_like(bot_ou)
     bot_fan = np.stack([center, bot_ov, bot_ou], axis=1)
     bot_n = np.broadcast_to(np.array([0.0, 0.0, -1.0]), bot_fan.shape).copy()
@@ -1785,6 +2314,156 @@ def build_exact_crease_split_mesh(
     all_v = np.concatenate([top_v, *rim_v_list, wall_1, wall_2, bot_fan], axis=0)
     all_n = np.concatenate([top_n, *rim_n_list, wall_n1, wall_n2, bot_n], axis=0)
     return all_v, all_n, rim_z, exit_clear_ap_mm
+
+
+def _extract_sector_spoke_chains(top_v: np.ndarray, sec: dict) -> tuple[np.ndarray, np.ndarray]:
+    """
+    Walk the exact topological CCW boundary loop of a sector's conformal top surface
+    and return (spoke0_pts, spoke1_pts), each ordered monotonically from apex -> rim.
+    """
+    v_flat = top_v.reshape(-1, 3)
+    v_keys = np.round(v_flat * 1e5).astype(np.int64)
+    _, uniq_idx, inv = np.unique(v_keys, axis=0, return_index=True, return_inverse=True)
+    uniq_pts = v_flat[uniq_idx]
+    faces_idx = inv.reshape(-1, 3)
+
+    e_u = np.concatenate([faces_idx[:, 0], faces_idx[:, 1], faces_idx[:, 2]])
+    e_v = np.concatenate([faces_idx[:, 1], faces_idx[:, 2], faces_idx[:, 0]])
+    non_deg = e_u != e_v
+    e_u, e_v = e_u[non_deg], e_v[non_deg]
+    e_lo = np.minimum(e_u, e_v)
+    e_hi = np.maximum(e_u, e_v)
+    n_u = len(uniq_pts) + 1
+    undir_key = e_lo * n_u + e_hi
+    order = np.argsort(undir_key)
+    sk = undir_key[order]
+    is_dup = np.zeros(len(sk), dtype=bool)
+    same_next = sk[:-1] == sk[1:]
+    is_dup[:-1] |= same_next
+    is_dup[1:] |= same_next
+    b_edges = order[~is_dup]
+    bu, bv = e_u[b_edges], e_v[b_edges]
+
+    nxt = {int(u): int(v) for u, v in zip(bu, bv)}
+    if len(nxt) != len(bu):
+        raise RuntimeError("Sector top surface has non-manifold boundary loop.")
+    start = int(bu[0])
+    loop_ids = [start]
+    cur = nxt[start]
+    while cur != start and len(loop_ids) <= len(bu):
+        loop_ids.append(cur)
+        cur = nxt[cur]
+    if len(loop_ids) != len(bu):
+        raise RuntimeError(f"Sector top surface boundary disconnected ({len(loop_ids)} vs {len(bu)}).")
+
+    pts = uniq_pts[loop_ids]
+    r = np.hypot(pts[:, 0], pts[:, 1])
+    ang = np.arctan2(pts[:, 1], pts[:, 0])
+    # Wrap relative angle around th_mid into (-pi, pi]
+    rel_ang = (ang - sec["th_mid"] + math.pi) % (2.0 * math.pi) - math.pi
+
+    idx_apex = int(np.argmin(r))
+    idx_rim0 = int(np.argmin(rel_ang))
+    idx_rim1 = int(np.argmax(rel_ang))
+
+    L = len(loop_ids)
+    # Spoke 0: walk CCW from idx_apex -> idx_rim0 (already ordered apex -> rim)
+    s0_idx = []
+    k = idx_apex
+    while True:
+        s0_idx.append(k)
+        if k == idx_rim0:
+            break
+        k = (k + 1) % L
+
+    # Spoke 1: walk CCW from idx_rim1 -> idx_apex, then reverse to apex -> rim
+    s1_idx = []
+    k = idx_rim1
+    while True:
+        s1_idx.append(k)
+        if k == idx_apex:
+            break
+        k = (k + 1) % L
+    s1_idx.reverse()
+
+    return pts[s0_idx], pts[s1_idx]
+
+
+def build_unified_3sector_mesh(
+    sols_rgb: dict,
+    outer_dia_mm: float = 70.0,
+    flat_margin_mm: float = 0.8,
+    rim_rings: int = 8,
+):
+    """
+    Merge three 120-degree circular-sector refractor solutions (R: 0..120 deg,
+    G: 120..240 deg, B: 240..360 deg) into ONE single closed, watertight,
+    genus-0 PMMA lens disk (OBJ + STL) with exact split normals inside each
+    sector and clean advancing-front radial divider bridges behind the opaque
+    3-blade baffle.
+    """
+    ch_order = ("R", "G", "B")
+    top_v_parts = []
+    top_n_parts = []
+    spoke0 = {}
+    spoke1 = {}
+    t_spoke = {}
+
+    for ch in ch_order:
+        sol = sols_rgb[ch]
+        grid_res = int(sol.get("grid_res", sol["x0"].shape[0]))
+        h_sub = max(0.14, min(0.35, 2.2 * float(sol["clear_ap_mm"]) / max(grid_res, 128)))
+        tv, tn = _build_conformal_laguerre_top_surface(sol, h_sub=h_sub)
+        top_v_parts.append(tv)
+        top_n_parts.append(tn)
+        sec = sol["laguerre_geom"]["sec"]
+        s0, s1 = _extract_sector_spoke_chains(tv, sec)
+        spoke0[ch] = s0
+        spoke1[ch] = s1
+        t_spoke[ch] = sec["t1"]  # unit vector along outgoing shared divider spoke (120, 240, 360/0 deg)
+
+    # Zip each adjacent sector pair (A, B) across their shared divider channel:
+    #   (R, G) at 120 deg, (G, B) at 240 deg, (B, R) at 0 deg.
+    bridge_tris = []
+    for ch_a, ch_b in (("R", "G"), ("G", "B"), ("B", "R")):
+        P = spoke1[ch_a]  # apex -> rim along spoke1 of ch_a
+        Q = spoke0[ch_b]  # apex -> rim along spoke0 of ch_b
+        tv_dir = t_spoke[ch_a]
+        sP = P[:, 0] * tv_dir[0] + P[:, 1] * tv_dir[1]
+        sQ = Q[:, 0] * tv_dir[0] + Q[:, 1] * tv_dir[1]
+        i, j = 0, 0
+        m, n = len(P) - 1, len(Q) - 1
+        while i < m or j < n:
+            if i == m:
+                bridge_tris.append((P[m], Q[j + 1], Q[j]))
+                j += 1
+            elif j == n:
+                bridge_tris.append((P[i], P[i + 1], Q[n]))
+                i += 1
+            elif sP[i + 1] <= sQ[j + 1]:
+                bridge_tris.append((P[i], P[i + 1], Q[j]))
+                i += 1
+            else:
+                bridge_tris.append((P[i], Q[j + 1], Q[j]))
+                j += 1
+
+    # Central CCW triangle closing the 3 sector apices (apex_R at 60 deg, apex_G at 180 deg, apex_B at 300 deg)
+    bridge_tris.append((spoke0["R"][0], spoke0["G"][0], spoke0["B"][0]))
+
+    bridge_v = np.array(bridge_tris, dtype=np.float64)
+    bn = np.cross(bridge_v[:, 1] - bridge_v[:, 0], bridge_v[:, 2] - bridge_v[:, 0])
+    bn /= np.maximum(np.linalg.norm(bn, axis=1, keepdims=True), 1e-12)
+    bridge_n = np.broadcast_to(bn[:, None, :], bridge_v.shape).copy()
+
+    top_v = np.concatenate([*top_v_parts, bridge_v], axis=0)
+    top_n = np.concatenate([*top_n_parts, bridge_n], axis=0)
+
+    return _wrap_top_surface_to_solid(
+        top_v, top_n,
+        outer_dia_mm=outer_dia_mm,
+        flat_margin_mm=flat_margin_mm,
+        rim_rings=rim_rings,
+    )
 
 
 def export_exact_obj(
@@ -2011,9 +2690,13 @@ def analyze_manufacturability(
     ior_shift_med_mm = float(np.median(ior_shift))
     ior_shift_p95_mm = float(np.percentile(ior_shift, 95.0))
 
-    # Diffraction blur estimate from typical Laguerre cell diameter
+    # Diffraction blur estimate from typical Laguerre cell diameter (honest sector area when partitioned)
     M = len(sol["u_sites"])
-    ap_area_mm2 = math.pi * (0.5 * sol["clear_ap_mm"]) ** 2
+    lg = sol.get("laguerre_geom") or {}
+    if "sec" in lg and lg["sec"] is not None:
+        ap_area_mm2 = float(lg["sec"]["area_mm2"])
+    else:
+        ap_area_mm2 = math.pi * (0.5 * sol["clear_ap_mm"]) ** 2
     mean_cell_dia_mm = 2.0 * math.sqrt(ap_area_mm2 / max(M * math.pi, 1.0))
     diffraction_blur_mm = 1.22 * (wavelength_nm * 1e-6) * D / max(mean_cell_dia_mm, 0.05)
 

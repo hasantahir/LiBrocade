@@ -27,6 +27,7 @@ from refractor_solver import (
     RGB_LASER_WAVELENGTHS_NM,
     analyze_manufacturability,
     build_exact_crease_split_mesh,
+    build_unified_3sector_mesh,
     compute_laguerre_grid,
     export_exact_obj,
     export_stl_from_tris,
@@ -646,7 +647,9 @@ def main():
     ap.add_argument("--tool-radius-mm", type=float, default=0.5, help="Diamond tool nose radius for STS verification (mm)")
     ap.add_argument("--max-slope-deg", type=float, default=15.0, help="STS diamond tool relief-angle slope budget (deg)")
     ap.add_argument("--rgb-lasers", action="store_true", help="Design 3 independent wavelength-matched lenses for R(638nm), G(520nm), B(450nm) lasers")
-    ap.add_argument("--rgb-channel-thresh", type=float, default=0.06, help="Relative per-channel floor in --rgb-lasers mode (default 0.06)")
+    ap.add_argument("--rgb-sectors", action="store_true", help="Design ONE unified single PMMA disk partitioned into three baffled 120-deg RGB sectors (638/520/450nm)")
+    ap.add_argument("--spoke-margin-mm", type=float, default=0.5, help="Half-width of each radial opaque baffle spoke in --rgb-sectors mode (mm, default 0.5 -> 1.0mm divider)")
+    ap.add_argument("--rgb-channel-thresh", type=float, default=0.06, help="Relative per-channel floor in --rgb-lasers / --rgb-sectors mode (default 0.06)")
     ap.add_argument("--verify-rays", type=int, default=3_000_000, help="Number of rays for automated pass/fail verification")
     ap.add_argument("--no-verify", action="store_true", help="Skip automated ray-trace pass/fail verification")
     ap.add_argument("--invert", action="store_true", help="Invert dark-on-white plain PDFs")
@@ -771,6 +774,204 @@ def main():
         print(f"\nDone! Written 3-lens RGB laser manifest: {rgb_meta_path.name}")
         if args.strict and not all_passed:
             sys.exit(1)
+        return
+
+    if args.rgb_sectors:
+        print("\n=== UNIFIED SINGLE-DISK 3-SECTOR PARTITIONED RGB MODE (R:0-120 / G:120-240 / B:240-360 deg) ===")
+        sector_defs = [
+            ("R", 0, (0.0, 120.0), RGB_LASER_WAVELENGTHS_NM["R"]),
+            ("G", 1, (120.0, 240.0), RGB_LASER_WAVELENGTHS_NM["G"]),
+            ("B", 2, (240.0, 360.0), RGB_LASER_WAVELENGTHS_NM["B"]),
+        ]
+        spoke_m = max(0.15, float(args.spoke_margin_mm))
+        ch_totals = {ch: float(np.sum(rgb_lin[..., c])) for ch, c, _, _ in sector_defs}
+        max_tot = max(ch_totals.values(), default=1.0)
+        sols_rgb = {}
+        ch_lums = {}
+        ch_mfgs = {}
+
+        for ch, c_idx, sec_ang, wl in sector_defs:
+            ch_lum = rgb_lin[..., c_idx].copy()
+            ch_peak = float(np.max(ch_lum))
+            if ch_peak <= 1e-6:
+                raise ValueError(
+                    f"--rgb-sectors requires non-empty R, G, and B channels ({ch} is empty). "
+                    "Use --rgb-lasers for 1- or 2-channel palettes."
+                )
+            ch_lum = np.where(ch_lum >= args.rgb_channel_thresh * ch_peak, ch_lum, 0.0)
+            n_wl = pmma_ior(wl)
+            print(
+                f"\n--- Solving 120-deg sector {ch} [{sec_ang[0]:.0f}..{sec_ang[1]:.0f} deg]: "
+                f"{stem}_sec_{ch} (IOR={n_wl:.5f}, lambda={wl:.0f} nm, spoke_margin={spoke_m:.2f} mm) ---"
+            )
+            sol = solve_exact_refractor(
+                ch_lum,
+                clear_ap_mm=args.clear_ap_mm,
+                proj_mm=args.proj_mm,
+                screen_mm=args.screen_mm,
+                source_mm=args.source_mm,
+                ior=n_wl,
+                min_thick_mm=args.min_thick_mm,
+                grid_res=args.mesh_res,
+                beam_waist_mm=args.beam_waist_mm,
+                max_iters=args.newton_iters,
+                tol_max_rel=0.005,
+                verbose=True,
+                sector_angles_deg=sec_ang,
+                spoke_margin_mm=spoke_m,
+            )
+            mfg, _ = analyze_manufacturability(
+                sol,
+                tool_radius_mm=args.tool_radius_mm,
+                max_slope_limit_deg=args.max_slope_deg,
+                wavelength_nm=wl,
+            )
+            print(
+                f"  [STS Mfg {ch}] sag={mfg['sag_mm']:.3f} mm | max_slope={mfg['max_slope_deg']:.2f} deg "
+                f"(margin +{mfg['slope_margin_deg']:.1f} deg) | mean_cell={mfg['mean_cell_dia_mm']:.3f} mm | "
+                f"diffraction_blur={mfg['diffraction_blur_mm']:.3f} mm"
+            )
+            for w_msg in mfg["warnings"]:
+                print(f"  [MFG WARNING {ch}] {w_msg}")
+            sols_rgb[ch] = sol
+            ch_lums[ch] = ch_lum
+            ch_mfgs[ch] = mfg
+
+        obj_path = out_dir / f"{stem}_rgb_sectors_lens.obj"
+        stl_path = out_dir / f"{stem}_rgb_sectors_lens.stl"
+        print("\n  Building ONE unified watertight 3-sector PMMA disk (OBJ + STL)...")
+        tri_v, tri_n, rim_z, exit_clear_ap_mm = build_unified_3sector_mesh(
+            sols_rgb, outer_dia_mm=args.outer_dia_mm
+        )
+        n_tris, n_verts, n_norms = export_exact_obj(
+            tri_v, tri_n, obj_path,
+            comment=f"librocade unified 3-sector RGB PMMA disk D{args.outer_dia_mm:.0f}mm CA{args.clear_ap_mm:.0f}mm",
+        )
+        export_stl_from_tris(
+            tri_v, stl_path,
+            header=f"caustic_forge 3-sector RGB D{args.outer_dia_mm:.0f}mm",
+        )
+        print(f"  Written unified disk: {obj_path.name} ({n_tris:,} tris, {n_verts:,} verts, {n_norms:,} exact normals), {stl_path.name}")
+
+        channels_meta = {}
+        all_passed = True
+        all_machinable = True
+        img_rgb_verify = np.zeros((512, 512, 3), dtype=np.float64)
+
+        for ch, c_idx, sec_ang, wl in sector_defs:
+            sol = sols_rgb[ch]
+            mfg = ch_mfgs[ch]
+            if not mfg.get("sts_machinable", True):
+                all_machinable = False
+            n_wl = pmma_ior(wl)
+            rel_pwr = ch_totals[ch] / max(max_tot, 1e-12)
+            npz_path = out_dir / f"{stem}_sec_{ch}_surface.npz"
+            np.savez_compressed(
+                npz_path,
+                x0=sol["x0"],
+                y0=sol["y0"],
+                xe=sol["xe"],
+                ye=sol["ye"],
+                ze=sol["ze"],
+                nx=sol["nx"],
+                ny=sol["ny"],
+                nz=sol["nz"],
+                in_ap=sol["in_ap"],
+                assign=sol["assign"],
+                u_sites=sol["u_sites"],
+                v_sites=sol["v_sites"],
+                psi=sol["psi"],
+                target_lum=ch_lums[ch],
+                target_rgb_lin=rgb_lin,
+            )
+
+            v_metrics = {}
+            if not args.no_verify:
+                from trace_check import (
+                    evaluate_optical_gates,
+                    print_scorecard,
+                    rasterize_trace_image,
+                    save_linear_png,
+                    trace_mesh_exact,
+                )
+                ch_meta_v = {
+                    "clear_ap_mm": args.clear_ap_mm,
+                    "outer_dia_mm": args.outer_dia_mm,
+                    "proj_mm": args.proj_mm,
+                    "screen_mm": args.screen_mm,
+                    "source_mm": args.source_mm,
+                    "beam_waist_mm": args.beam_waist_mm,
+                    "ior": n_wl,
+                }
+                tr = trace_mesh_exact(
+                    tri_v, tri_n, ch_meta_v,
+                    n_rays=max(args.verify_rays, 6_000_000), pinhole_mm=0.0, ior_override=n_wl,
+                    stratified=True, seed=30 + c_idx,
+                    sector_angles_deg=sec_ang, spoke_margin_mm=spoke_m,
+                )
+                surf_dict = {
+                    "x0": sol["x0"],
+                    "y0": sol["y0"],
+                    "assign": sol["assign"],
+                    "u_sites": sol["u_sites"],
+                    "v_sites": sol["v_sites"],
+                    "target_lum": ch_lums[ch],
+                }
+                v_metrics = evaluate_optical_gates(tr, ch_meta_v, surf=surf_dict)
+                print_scorecard(f"{stem} sector {ch} [{sec_ang[0]:.0f}..{sec_ang[1]:.0f} deg, {wl:.0f} nm]", v_metrics)
+                if not v_metrics.get("all_pass", False):
+                    all_passed = False
+                ch_img = rasterize_trace_image(
+                    tr, ch_meta_v, img_res=512, mask=None,
+                    view="front" if not args.rear_projection else "rear",
+                )
+                img_rgb_verify[..., c_idx] = ch_img[..., 0] * rel_pwr
+
+            channels_meta[ch] = {
+                "sector_angles_deg": [sec_ang[0], sec_ang[1]],
+                "wavelength_nm": wl,
+                "ior": round(n_wl, 6),
+                "relative_power": round(rel_pwr, 5),
+                "surface_npz": str(npz_path),
+                "manufacturability": mfg,
+                "verification": v_metrics,
+                "verification_pass": v_metrics.get("all_pass", None),
+            }
+
+        if not args.no_verify:
+            from trace_check import save_linear_png
+            save_linear_png(img_rgb_verify, out_dir / f"{stem}_rgb_sectors_verify_trace.png")
+
+        sec_manifest = {
+            "mode": "rgb_sectors",
+            "stem": stem,
+            "architecture": "single_disk_three_baffled_120deg_sectors",
+            "obj_path": str(obj_path),
+            "stl_path": str(stl_path),
+            "spoke_margin_mm": spoke_m,
+            "beam_waist_mm": args.beam_waist_mm,
+            "recommended_diffuser_mm": 0.5,
+            "outer_dia_mm": args.outer_dia_mm,
+            "clear_ap_mm": args.clear_ap_mm,
+            "exit_clear_ap_mm": round(exit_clear_ap_mm, 4),
+            "proj_mm": args.proj_mm,
+            "screen_mm": args.screen_mm,
+            "source_mm": args.source_mm,
+            "rim_z_mm": round(rim_z, 4),
+            "triangles": n_tris,
+            "obj_vertices": n_verts,
+            "obj_normals": n_norms,
+            "channels": channels_meta,
+            **source_meta,
+        }
+        sec_meta_path = out_dir / f"{stem}_rgb_sectors_scene.json"
+        sec_meta_path.write_text(json.dumps(sec_manifest, indent=2), encoding="utf-8")
+        print(f"\nDone! Written unified single-disk 3-sector RGB manifest: {sec_meta_path.name}")
+        if args.strict:
+            if not all_machinable:
+                raise RuntimeError("Aborted due to --strict STS manufacturability warning in 3-sector disk.")
+            if not args.no_verify and not all_passed:
+                raise RuntimeError("Aborted due to --strict ray-trace pass/fail verification failure in 3-sector disk.")
         return
 
     meta_path, manifest = forge_single_lens(
