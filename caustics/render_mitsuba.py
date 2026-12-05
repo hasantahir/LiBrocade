@@ -469,16 +469,17 @@ class MitsubaCausticRig:
                 d["texture"] = spot_tex_dict
             return d
 
-        # Auto-cap wavefront batch size so GPU VRAM stays safely bounded even at 4K/8K UHD
-        # (<= ~16M active rays per Metal/CUDA kernel launch)
-        eff_spp_pass = max(1, min(int(samples_per_pass), 16_000_000 // max(int(res_x) * int(res_y), 1)))
+        # Auto-cap wavefront batch size to a clean power of 2 so GPU VRAM stays safely bounded
+        # even at 4K/8K UHD (<= ~16M active rays/launch) and sample_count is always divisible.
+        raw_batch = max(1, min(int(samples_per_pass), 16_000_000 // max(int(res_x) * int(res_y), 1)))
+        self.eff_spp_pass = 1 << (raw_batch.bit_length() - 1)
 
         scene_dict = {
             "type": "scene",
             "integrator": {
                 "type": "ptracer",
                 "max_depth": int(max_depth),
-                "samples_per_pass": eff_spp_pass,
+                "samples_per_pass": self.eff_spp_pass,
                 "hide_emitters": True,
             },
             "sensor": {
@@ -489,7 +490,7 @@ class MitsubaCausticRig:
                 "to_world": mi.ScalarTransform4f().look_at(
                     origin=[0.0, 0.0, cam_z], target=[0.0, 0.0, self.scr_z], up=[0.0, 1.0, 0.0]
                 ),
-                "sampler": {"type": "independent", "sample_count": eff_spp_pass},
+                "sampler": {"type": "independent", "sample_count": self.eff_spp_pass},
                 "film": {
                     "type": "hdrfilm",
                     "width": int(res_x),
@@ -651,9 +652,15 @@ class MitsubaCausticRig:
             bands = [(532.0, self.base_ior, np.array([1.0, 1.0, 1.0], dtype=np.float32))]
 
         n_passes = n_pts * len(bands)
-        spp_per_pass = max(1, int(math.ceil(spp / n_passes)))
+        # Mitsuba's ptracer (AdjointIntegrator) requires sample_count % samples_per_pass == 0
+        spp_per_pass = max(
+            self.eff_spp_pass,
+            int(math.ceil(spp / (n_passes * self.eff_spp_pass))) * self.eff_spp_pass,
+        )
         acc = np.zeros((self.res_y, self.res_x, 3), dtype=np.float64)
 
+        integrator = self.scene.integrator()
+        sensor = self.scene.sensors()[0]
         pass_idx = 0
         for _, n_wl, w_rgb in bands:
             if dispersion > 1e-6:
@@ -661,7 +668,9 @@ class MitsubaCausticRig:
             for dx_m, dy_m in pts:
                 self._set_emitter_offset(dx_m, dy_m)
                 self.params.update()
-                img = mi.render(self.scene, spp=spp_per_pass, seed=seed + pass_idx * 9973)
+                img = integrator.render(
+                    self.scene, sensor, seed=seed + pass_idx * 9973, spp=spp_per_pass, evaluate=True
+                )
                 dr.eval(img)
                 arr = np.asarray(img, dtype=np.float64)
                 acc += arr * w_rgb[None, None, :]
@@ -862,6 +871,10 @@ def render_single_or_rgb(meta: dict, args, out_dir: Path):
     else:
         pinhole_samples = max(1, int(args.pinhole_samples))
 
+    disp_val = 0.0 if is_rgb else float(args.dispersion)
+    n_passes_est = (pinhole_samples if pinhole_mm > 1e-6 else 1) * (args.spectral_samples if disp_val > 1e-6 else 1)
+    pass_spp_cap = min(int(args.samples_per_pass), max(1, int(math.ceil(args.spp / n_passes_est))))
+
     # Build one rig (single-lens) or three rigs (3-lens RGB laser system)
     rigs: list[tuple[str, MitsubaCausticRig]] = []
     if is_rgb:
@@ -886,11 +899,10 @@ def render_single_or_rgb(meta: dict, args, out_dir: Path):
                 gain=args.gain,
                 power_scale=pwr,
                 max_depth=args.max_depth,
-                samples_per_pass=args.samples_per_pass,
+                samples_per_pass=pass_spp_cap,
                 tri_led=False,
             )
             rigs.append((ch, rig))
-        disp_val = 0.0  # Monochromatic lasers have zero dispersion
     else:
         rig = MitsubaCausticRig(
             meta,
@@ -902,13 +914,12 @@ def render_single_or_rgb(meta: dict, args, out_dir: Path):
             gain=args.gain,
             power_scale=1.0,
             max_depth=args.max_depth,
-            samples_per_pass=args.samples_per_pass,
+            samples_per_pass=pass_spp_cap,
             tri_led=args.tri_led,
             led_offset_mm=args.led_offset_mm,
         )
         print(f"  [Mesh] {rig.mesh_desc} | IOR={rig.base_ior:.5f} | color_filter={rig.use_color}")
         rigs.append(("mono", rig))
-        disp_val = float(args.dispersion)
 
     mode_str = "ARTISTIC (tri-LED/bloom/AgX)" if args.artistic else ("3-LENS RGB LASERS" if is_rgb else "REALISTIC (single emitter, neutral sRGB)")
     print(
