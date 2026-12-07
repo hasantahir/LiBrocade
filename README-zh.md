@@ -183,5 +183,5 @@ Hasan T Abbas 与符桂英（Guiying (Sarah) Fu）。
 ### 可选多根并股格、纱线内部纤维纹理与高密度弹性流苏
 
 - **单格 1 至 3 根并排花纬（`grid-threads=1|2|3|1-3`，默认 `1`）**：可选将每个纹样格子细分为 2 根或 3 根紧密并排的细手纺纱线，或使用 `grid-threads=1-3`（同义词 `mixed`、`auto`）在纹样中自然组合 1、2 与 3 根并排纱线。
-- **纱线内部螺旋合股纤维纹理（`fibres=true|false`／`fibers`，默认 `false`；`fibre-density`，默认 `1`；`yarn-detail=fibre`）**：沿捻向在每根花纬纱线内部绘制细腻紧凑的合股纤维细丝，保持均匀染色色度与光洁边缘（无外翘毛刺）。
+- **全幅合股捻纹与纺纱纤维质感（`fibres=true|false`／`fibers`，默认 `false`；`fibre-density`，默认 `1`；`yarn-detail=fibre`）**：沿捻向为花纬浮线与单格纹样点、立体地组织经纬颗粒与彩经条带、带压痕阴影的固结经纱以及双色辫子边绘制随明度自适应的合股捻槽、受光脊线与紧密收拢的内部细丝，保持均匀染色与光洁边缘（无外翘毛刺）。
 - **高密度垂坠经纱流苏（`fringe-style=classic|dense`，默认 `classic`）**：`fringe-style=dense` 采用不可伸长弹性杆（elastica）积分生成连续细密的经纱流苏（织边垂直出纱 `θ(0) = 0`、自由端弯矩为零 `κ(L) = 0`、三层景深流畅 S 形丝束），并沿切向连续计算 Kajiya–Kay 柱面高光。
