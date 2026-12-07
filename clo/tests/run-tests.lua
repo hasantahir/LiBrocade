@@ -11,6 +11,7 @@ local X = require("clo-export")
 local K = require("clo-calibrate")
 local DC = require("clo-district")
 local DR = require("clo-drape")
+local RC = require("clo-recipe")
 
 local pass, fail = 0, 0
 local function check(name, cond, detail)
@@ -256,6 +257,39 @@ do
   local h = (s:byte(21) << 24) | (s:byte(22) << 16) | (s:byte(23) << 8) | s:byte(24)
   check("renderer writes a PNG of the requested size", s:sub(1, 8) == "\137PNG\r\n\26\n" and w == 60 and h == 40,
     w .. "x" .. h)
+  -- pinked & fringed mill swatch edges
+  local png_p = tmp .. "-pinked.png"
+  local inf_p = R.render(cloth, { width_mm = 6, height_mm = 4, ppmm = 8, edge = "pinked", seed = 2 }, png_p)
+  os.remove(png_p)
+  check("pinked edge pads canvas around cloth", inf_p.width_px > 48 and inf_p.height_px > 32)
+  local png_f = tmp .. "-fringed.png"
+  local inf_f = R.render(cloth, { width_mm = 6, height_mm = 4, ppmm = 8, edge = "fringed", seed = 2 }, png_f)
+  os.remove(png_f)
+  check("fringed edge pads canvas around cloth", inf_f.width_px > inf_p.width_px and inf_f.height_px > inf_p.height_px)
+  local png_s = tmp .. "-strip.png"
+  local inf_s = R.render_scale_strip(cloth, yarns.K, { width_px = 160, height_px = 40, seed = 2 }, png_s)
+  os.remove(png_s)
+  check("four-scale strip renders PNG of expected height", inf_s.width_px >= 140 and inf_s.height_px == 40)
+end
+
+---------------------------------------------------------------- inverse blend recipes
+do
+  local p = RC.get_palette("hebridean")
+  check("hebridean illustrative palette loads 16 fleeces with 31-band spectra",
+    #p.items == 16 and #p.items[1].R == 31 and p.illustrative == true)
+  local res = RC.invert_blend("384754", "hebridean", { dispersion = 0.75, tolerance = 1.5 })
+  local sum_pct = 0
+  for _, r in ipairs(res.recipe) do sum_pct = sum_pct + r.pct end
+  check("inverse Stearns-Noechel recipes sum to 100%", sum_pct == 100, tostring(sum_pct))
+  check("inverse Stearns-Noechel matches moorland slate within Delta E00 < 2.0",
+    res.delta_e00 < 2.0 and res.illustrative == true, string.format("dE00=%.2f", res.delta_e00))
+  check("positive dispersion yields multi-fibre blend with dispersion > 20 dE",
+    res.dispersion_de > 20 and #res.recipe >= 3, string.format("disp=%.1f n=%d", res.dispersion_de, #res.recipe))
+  local st = RC.invert_blend("315056", "studio", { dispersion = 0.72, tolerance = 1.5 })
+  check("studio illustrative palette matches target within tolerance <= 1.5",
+    st.delta_e00 < 1.5 and st.within_tolerance == true, string.format("dE00=%.2f", st.delta_e00))
+  local wv = RC.compose_weave("tartan", { warp = "w", weft = "f", accent1 = "a", accent2 = "b" })
+  check("compose_weave generates symmetrical tartan threadcount", wv.threadcount ~= nil and wv.threadcount:find("/") ~= nil)
 end
 
 print(string.format("\n%d passed, %d failed", pass, fail))

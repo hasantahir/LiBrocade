@@ -9,7 +9,7 @@
 LUALATEX ?= lualatex
 TEXLUA   ?= texlua
 HERE     := $(CURDIR)
-EXAMPLES := clo-houndstooth clo-tartan clo-hebridean-tweed clo-district-checks
+EXAMPLES := clo-houndstooth clo-tartan clo-hebridean-tweed clo-district-checks clo-patternbook
 
 .PHONY: all test test-tools doc examples clean distclean
 all: test doc examples
@@ -20,6 +20,8 @@ test:
 PYTHON ?= python3
 test-tools:
 	$(PYTHON) tools/clo_measure.py --self-test
+	$(PYTHON) tools/clo_palette.py --self-test
+	$(PYTHON) tools/clo_drape_render.py --self-test
 	@if $(PYTHON) -c "import mitsuba" 2>/dev/null; then $(PYTHON) tools/clo_irawan.py --self-test; \
 	else echo "Mitsuba 3 is not installed: skipping the self-test of clo_irawan.py"; fi
 

@@ -21,10 +21,12 @@ local X = require("clo-export")
 local K = require("clo-calibrate")
 local DC = require("clo-district")
 local DR = require("clo-drape")
+local RC = require("clo-recipe")
 
 local clo = { version = "0.2.0", date = "2026/12/08" }
-clo.colour, clo.draft, clo.yarn, clo.process, clo.render, clo.export = C, D, Y, P, R, X
+clo.colour, clo.draft, clo.yarn, clo.process, clo.render, clo.export, clo.recipe_solver = C, D, Y, P, R, X, RC
 clo.fibres, clo.yarns, clo.cloths = {}, {}, {}
+clo.recipes = {}         -- inverse Stearns-Noechel recipes keyed by yarn name
 clo.measurements = {}   -- in the order given
 clo.raw = { fibre = {}, yarn = {}, cloth = {} }
 
@@ -275,12 +277,21 @@ function clo.swatch(name, kv)
   local o = clo.parse_kv(kv)
   local w = mm(o.width, "width") or 40
   local h = mm(o.height, "height") or w
+  local edge = (o.edge or "clean"):lower()
+  if edge ~= "clean" and edge ~= "pinked" and edge ~= "fringed" then
+    err("edge must be clean, pinked or fringed")
+  end
+  local paper
+  if o.paper then
+    local pr, pg, pb = C.hex_to_srgb(o.paper)
+    paper = { C.to_linear(pr), C.to_linear(pg), C.to_linear(pb) }
+  end
   local opts = { width_mm = w, height_mm = h, ppmm = num(o.resolution, "resolution, pixels per mm") or 14,
                  view = o.view or "face", seed = num(o.seed, "seed") or 1,
                  relief = num(o.relief, "relief"), light_az = num(o.azimuth, "azimuth"),
-                 light_el = num(o.elevation, "elevation") }
-  local key = signature(c, string.format("%s|%s|%s|%s|%s|%s|%s|%s", w, h, opts.ppmm, opts.view, opts.seed,
-    tostring(opts.relief), tostring(opts.light_az), tostring(opts.light_el)))
+                 light_el = num(o.elevation, "elevation"), edge = edge, paper = paper }
+  local key = signature(c, string.format("%s|%s|%s|%s|%s|%s|%s|%s|%s|%s", w, h, opts.ppmm, opts.view, opts.seed,
+    tostring(opts.relief), tostring(opts.light_az), tostring(opts.light_el), edge, tostring(o.paper)))
   local file = outdir() .. "/" .. name:gsub("[^%w%-]", "_") .. "-" .. key:sub(1, 12) .. ".png"
   if not lfs.isfile(file) then
     local t0 = os.clock()
@@ -820,12 +831,244 @@ function clo.drapereport(name, kv)
   tex.sprint(table.concat(out, " "))
 end
 
+function clo.drapeexport(name, path, kv)
+  local c = get("cloth", name)
+  local o = clo.parse_kv(kv)
+  local p = drape_params(c, o)
+  local r = drape_result(c, p)
+  DR.save(path, r)
+end
+
+---------------------------------------------------------------------------
+-- Inverse Stearns-Noechel blend recipes and pattern-book figures
+---------------------------------------------------------------------------
+function clo.fibrepalette(kv)
+  local o = clo.parse_kv(kv)
+  local pname = o.palette or o[1] or "hebridean"
+  local prefix = o.prefix or ""
+  local p = RC.get_palette(pname, num(o["sn-b"] or o.sn_b, "sn-b") or 0.15)
+  for _, it in ipairs(p.items) do
+    local fid = prefix .. it.id
+    clo.fibres[fid] = Y.make_fibre(fid, { srgb = it.srgb, label = it.label })
+    clo.raw.fibre[fid] = "srgb=" .. it.srgb
+  end
+end
+
+function clo.invertblend(yname, target_hex, kv)
+  local o = clo.parse_kv(kv)
+  local pname = o.palette or "hebridean"
+  local prefix = o.prefix or ""
+  local res = RC.invert_blend(target_hex, pname, {
+    dispersion = num(o.dispersion, "dispersion"),
+    max_fibres = num(o["max-fibres"] or o.max_fibres, "max-fibres"),
+    min_fraction = num(o["min-fraction"] or o.min_fraction, "min-fraction"),
+    tolerance = num(o.tolerance, "tolerance"),
+    sn_b = num(o["sn-b"] or o.sn_b, "sn-b"),
+  })
+  local bparts = {}
+  for _, r in ipairs(res.recipe) do
+    local fid = prefix .. r.fibre
+    if not clo.fibres[fid] then
+      clo.fibres[fid] = Y.make_fibre(fid, { srgb = r.hex, label = r.label })
+      clo.raw.fibre[fid] = "srgb=" .. r.hex
+    end
+    bparts[#bparts + 1] = string.format("%s:%d", fid, r.pct)
+  end
+  local blend_str = table.concat(bparts, ", ")
+  local yopts = {
+    blend = blend_str,
+    model = "sn",
+    count = o.count or "Nm 5",
+    twist = o.twist or "Z 310",
+    spinning = o.spinning or "woollen",
+    flecks = o.flecks,
+    code = o.code,
+    ["sn-b"] = o["sn-b"] or o.sn_b,
+    hairiness = o.hairiness,
+    slubs = o.slubs,
+    irregularity = o.irregularity,
+    label = o.label or yname,
+  }
+  clo.yarns[yname] = Y.make_yarn(yname, yopts, clo.fibres)
+  clo.raw.yarn[yname] = string.format("blend={%s}, count=%s, spinning=%s, flecks=%s",
+    blend_str, yopts.count, yopts.spinning, tostring(yopts.flecks or ""))
+  clo.recipes[yname] = res
+end
+
+function clo.scalestrip(cloth_name, yarn_name, kv)
+  local c = get("cloth", cloth_name)
+  local y = get("yarn", yarn_name)
+  local o = clo.parse_kv(kv)
+  local disp = o.display or "\\linewidth"
+  local wpx = floor(num(o["width-px"], "width-px") or 1200)
+  local hpx = floor(num(o["height-px"], "height-px") or 260)
+  local seed = num(o.seed, "seed") or 7
+  local paper
+  if o.paper then
+    local pr, pg, pb = C.hex_to_srgb(o.paper)
+    paper = { C.to_linear(pr), C.to_linear(pg), C.to_linear(pb) }
+  end
+  local key = signature(c, string.format("scalestrip|%s|%d|%d|%s|%s|%s",
+    yarn_name, wpx, hpx, tostring(seed), tostring(o.paper), tostring(o["macro-mm"])))
+  local file = outdir() .. "/scale-strip-" .. cloth_name:gsub("[^%w%-]", "_") .. "-" .. key:sub(1, 12) .. ".png"
+  if not lfs.isfile(file) then
+    local t0 = os.clock()
+    R.render_scale_strip(c, y, {
+      width_px = wpx, height_px = hpx, seed = seed, paper = paper,
+      macro_mm = num(o["macro-mm"], "macro-mm"),
+      distance_mm = num(o["distance-mm"], "distance-mm"),
+    }, file)
+    texio.write_nl("log", string.format("clo: rendered scale strip %s (%.1f s)", file, os.clock() - t0))
+  end
+  tex.sprint(string.format("\\includegraphics[width=%s]{%s}", disp, file))
+end
+
+-- 31-band visible reflectance curve plot (TikZ) for a blended yarn
+function clo.spectrumplot(yname, kv)
+  local y = get("yarn", yname)
+  local o = clo.parse_kv(kv)
+  local W = mm(o.width, "width") or 72
+  local H = mm(o.height, "height") or 34
+  local rec = clo.recipes[yname]
+  local out = {}
+  local function add(s) out[#out + 1] = s end
+  local function hexrgb(h)
+    return string.format("{rgb,255:red,%d;green,%d;blue,%d}",
+      tonumber(h:sub(1, 2), 16), tonumber(h:sub(3, 4), 16), tonumber(h:sub(5, 6), 16))
+  end
+  local ymax = 0.65
+  for _, cp in ipairs(y.components) do
+    local R = clo.fibres[cp.fibre].R
+    for i = 1, #R do if R[i] > ymax then ymax = R[i] end end
+  end
+  ymax = math.min(1.0, math.ceil(ymax * 10) / 10 + 0.05)
+
+  add(string.format("\\begin{tikzpicture}[x=%.4fmm,y=%.4fmm]", W / 300, H / ymax))
+  add(string.format("\\fill[fill={rgb,255:red,252;green,250;blue,245}] (0,0) rectangle (300,%.3f);", ymax))
+  for _, gy in ipairs({ 0.2, 0.4, 0.6, 0.8, 1.0 }) do
+    if gy <= ymax then
+      add(string.format("\\draw[black!12,line width=0.25pt] (0,%.2f) -- (300,%.2f);", gy, gy))
+      add(string.format("\\node[anchor=east,font=\\fontsize{5.5}{6}\\selectfont,black!60,inner sep=1.5pt] at (0,%.2f) {%.1f};", gy, gy))
+    end
+  end
+  for wl = 400, 700, 100 do
+    local x = wl - 400
+    add(string.format("\\draw[black!10,line width=0.25pt] (%d,0) -- (%d,%.3f);", x, x, ymax))
+    add(string.format("\\node[anchor=north,font=\\fontsize{5.5}{6}\\selectfont,black!65,inner sep=2pt] at (%d,-%.3f) {%d};",
+      x, ymax * 0.06, wl))
+  end
+  local spec_bar = {
+    { 0,   "4B1E78" }, { 40,  "2B48A8" }, { 80,  "1C82B5" }, { 120, "249A5E" },
+    { 160, "88AE28" }, { 195, "E0B420" }, { 230, "DC641E" }, { 270, "B82424" }, { 300, "7A1822" },
+  }
+  for i = 1, #spec_bar - 1 do
+    local x0, x1 = spec_bar[i][1], spec_bar[i + 1][1]
+    add(string.format("\\fill[fill=%s,opacity=0.85] (%d,-%.4f) rectangle (%d,0);",
+      hexrgb(spec_bar[i][2]), x0, ymax * 0.045, x1))
+  end
+
+  local function path_of(R)
+    local pts = {}
+    for i = 1, #C.lambda do
+      pts[i] = string.format("(%d,%.4f)", C.lambda[i] - 400, math.min(ymax, R[i]))
+    end
+    return table.concat(pts, " -- ")
+  end
+
+  -- Component fleece reflectance curves (illustrative when upsampled from sRGB)
+  for _, cp in ipairs(y.components) do
+    local f = clo.fibres[cp.fibre]
+    local fh = C.linear_to_hex(f.lin[1], f.lin[2], f.lin[3])
+    local lw = 0.55 + 0.75 * cp.fraction
+    add(string.format("\\draw[color=%s,line width=%.2fpt,opacity=0.85] %s;", hexrgb(fh), lw, path_of(f.R)))
+  end
+
+  -- Stearns-Noechel blended reflectance curve (solid dark line)
+  add(string.format("\\draw[color={rgb,255:red,28;green,24;blue,21},line width=1.35pt] %s;", path_of(y.R)))
+
+  -- Target reflectance curve (dashed) if produced by invertblend
+  if rec and rec.target_R then
+    add(string.format("\\draw[color={rgb,255:red,184;green,56;blue,32},line width=0.85pt,densely dashed] %s;",
+      path_of(rec.target_R)))
+  end
+
+  add(string.format("\\draw[black!45,line width=0.35pt] (0,0) rectangle (300,%.3f);", ymax))
+  add(string.format("\\node[anchor=north,font=\\fontsize{5.5}{6}\\selectfont,black!60] at (150,-%.3f) {Wavelength $\\lambda$ (nm)};",
+    ymax * 0.17))
+  if rec then
+    local src_note = rec.illustrative and ", \\emph{illustrative}" or ""
+    add(string.format("\\node[anchor=north west,font=\\fontsize{5.5}{6.5}\\selectfont,fill=white,fill opacity=0.84,text opacity=1,inner sep=2pt,rounded corners=1pt] at (6,%.3f) {\\textbf{Stearns--Noechel} (solid) vs.\\ target (dashed) $\\cdot$ $\\Delta E_{00}=%.2f$%s};",
+      ymax * 0.96, rec.delta_e00, src_note))
+  end
+  add("\\end{tikzpicture}")
+  tex.sprint(table.concat(out, " "))
+end
+
+-- Carding recipe summary (stacked fleece bar, percentages, target comparison)
+function clo.recipe(yname, kv)
+  local y = get("yarn", yname)
+  local o = clo.parse_kv(kv)
+  local rec = clo.recipes[yname]
+  local bar_w = mm(o.width, "width") or 72
+  local function hexrgb(h)
+    return string.format("{rgb,255:red,%d;green,%d;blue,%d}",
+      tonumber(h:sub(1, 2), 16), tonumber(h:sub(3, 4), 16), tonumber(h:sub(5, 6), 16))
+  end
+  local out = {}
+  local function add(s) out[#out + 1] = s end
+
+  add(string.format("\\begin{tikzpicture}[x=%.4fmm,y=1mm]", bar_w / 100))
+  local x = 0
+  for _, cp in ipairs(y.components) do
+    local f = clo.fibres[cp.fibre]
+    local fh = C.linear_to_hex(f.lin[1], f.lin[2], f.lin[3])
+    local pct = cp.fraction * 100
+    add(string.format("\\fill[fill=%s] (%.2f,0) rectangle (%.2f,5.2);", hexrgb(fh), x, x + pct))
+    if pct >= 11 then
+      local lum = 0.2126 * f.lin[1] + 0.7152 * f.lin[2] + 0.0722 * f.lin[3]
+      local tc = (lum > 0.22) and "black!85" or "white"
+      add(string.format("\\node[font=\\fontsize{5.5}{6}\\selectfont\\sffamily\\bfseries,text=%s] at (%.2f,2.6) {%.0f\\%%};",
+        tc, x + pct / 2, pct))
+    end
+    x = x + pct
+  end
+  add("\\draw[black!45,line width=0.35pt] (0,0) rectangle (100,5.2);")
+  add("\\end{tikzpicture}\\par\\vspace{2.5pt}")
+
+  local items = {}
+  for _, cp in ipairs(y.components) do
+    local f = clo.fibres[cp.fibre]
+    local fh = C.linear_to_hex(f.lin[1], f.lin[2], f.lin[3])
+    local lbl = texesc(f.label or cp.fibre):gsub(" ", "~")
+    items[#items + 1] = string.format("\\mbox{\\textcolor[HTML]{%s}{\\rule{0.75em}{0.75em}}\\,%s\\,\\textbf{%.0f\\%%}}",
+      fh, lbl, cp.fraction * 100)
+  end
+  add("{\\raggedright\\fontsize{7.5}{9.8}\\selectfont " .. table.concat(items, " \\hspace{0.7em} ") .. "\\par}")
+
+  if rec then
+    local tol_note
+    if rec.within_tolerance then
+      tol_note = string.format("($\\le %.1f$)", rec.tolerance)
+    else
+      tol_note = string.format("\\textcolor[HTML]{9E331A}{(\\emph{exceeds %.1f target})}", rec.tolerance)
+    end
+    local illus_note = rec.illustrative and " \\quad \\emph{illustrative spectra}" or ""
+    add(string.format("\\vspace{2pt}{\\raggedright\\fontsize{6.8}{8.5}\\selectfont\\color{black!72}"
+      .. "Target %s \\texttt{\\#%s} $\\rightarrow$ Blend %s \\texttt{\\#%s} "
+      .. "\\quad $\\Delta E_{00}=%.2f$ %s \\quad \\mbox{Dispersion~$%.1f\\,\\Delta E$}%s\\par}",
+      swatchbox(rec.target_hex), rec.target_hex, swatchbox(y.hex), y.hex,
+      rec.delta_e00, tol_note, rec.dispersion_de, illus_note))
+  end
+  tex.sprint(table.concat(out, " "))
+end
+
 -- protected entry points for the LaTeX commands
 clo.tex = {}
 for _, n in ipairs({ "define_fibre", "define_yarn", "define_cloth", "swatch", "yarnswatch", "draftdiagram",
                      "floatreport", "yarninfo", "blendtable", "specsheet", "wif", "irawan",
                      "measured", "calibration", "fitblend", "shrinkage", "pickspacing",
-                     "district", "districts", "drape", "drapereport" }) do
+                     "district", "districts", "drape", "drapereport", "drapeexport",
+                     "fibrepalette", "invertblend", "scalestrip", "spectrumplot", "recipe" }) do
   clo.tex[n] = function(...) protect(clo[n], ...) end
 end
 

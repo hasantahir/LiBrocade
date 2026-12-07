@@ -80,6 +80,20 @@
   \directlua{clo.tex.drape("\luaescapestring{#2}", "\luaescapestring{\detokenize{#1}}")}}
 \newcommand\clodrapereport[2][]{%
   \directlua{clo.tex.drapereport("\luaescapestring{#2}", "\luaescapestring{\detokenize{#1}}")}}
+\newcommand\clodrapeexport[3][]{%
+  \directlua{clo.tex.drapeexport("\luaescapestring{#2}", "\luaescapestring{#3}", "\luaescapestring{\detokenize{#1}}")}}
+
+% inverse blend recipes and pattern-book figures
+\newcommand\clofibrepalette[1][palette=hebridean]{%
+  \directlua{clo.tex.fibrepalette("\luaescapestring{\detokenize{#1}}")}}
+\newcommand\cloinvertblend[3][]{%
+  \directlua{clo.tex.invertblend("\luaescapestring{#2}", "\luaescapestring{#3}", "\luaescapestring{\detokenize{#1}}")}}
+\newcommand\closcalestrip[3][]{%
+  \directlua{clo.tex.scalestrip("\luaescapestring{#2}", "\luaescapestring{#3}", "\luaescapestring{\detokenize{#1}}")}}
+\newcommand\clospectrumplot[2][]{%
+  \directlua{clo.tex.spectrumplot("\luaescapestring{#2}", "\luaescapestring{\detokenize{#1}}")}}
+\newcommand\clorecipe[2][]{%
+  \directlua{clo.tex.recipe("\luaescapestring{#2}", "\luaescapestring{\detokenize{#1}}")}}
 
 \newcommand\cloversion{\directlua{tex.sprint(clo.version)}}
 \endinput

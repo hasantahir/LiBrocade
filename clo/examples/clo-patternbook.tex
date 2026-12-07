@@ -1,0 +1,315 @@
+% clo-patternbook.tex: two pattern-book plates illustrating clo's open-source
+% image-to-recipe-to-weave-to-loom pipeline.
+% Compile from clo/examples with:
+%   TEXINPUTS="..:../..:" lualatex clo-patternbook.tex
+\documentclass[a4paper,10pt]{article}
+\usepackage[margin=13.5mm,top=12mm,bottom=12mm]{geometry}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{clo}
+
+\definecolor{millpaper}{HTML}{F7F3EA}
+\definecolor{millink}{HTML}{231E1A}
+\definecolor{millmuted}{HTML}{5E554C}
+\definecolor{millrule}{HTML}{B9A48A}
+\definecolor{millaccent}{HTML}{7A3E1D}
+
+\pagecolor{millpaper}
+\color{millink}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+
+% Image with extracted (u, v) colour-role sample pins
+\newcommand\photoanchored[3]{% #1=width, #2=image path, #3=pin list u/v/num/hex
+  \begin{tikzpicture}
+    \node[anchor=south west, inner sep=0pt] (img) at (0,0)
+      {\includegraphics[width=#1]{#2}};
+    \begin{scope}[x={(img.south east)}, y={(img.north west)}]
+      \draw[millink!40, line width=0.5pt] (0,0) rectangle (1,1);
+      \foreach \u/\v/\num/\hx in {#3} {
+        \definecolor{pincol}{HTML}{\hx}
+        \fill[white, opacity=0.92] (\u,\v) circle[radius=0.036];
+        \fill[fill=pincol] (\u,\v) circle[radius=0.028];
+        \draw[millink, line width=0.45pt] (\u,\v) circle[radius=0.036];
+        \node[font=\fontsize{5.5}{6}\selectfont\sffamily\bfseries, text=white]
+          at (\u,\v) {\num};
+      }
+    \end{scope}
+  \end{tikzpicture}%
+}
+
+\newcommand\plateheader[3]{% #1=kicker, #2=title, #3=subtitle
+  {\fontsize{7.2}{8.8}\selectfont\sffamily\bfseries\color{millaccent}\MakeUppercase{#1}}\par
+  \vspace{1.2pt}
+  {\fontsize{15.5}{18.5}\selectfont\bfseries #2}\par
+  \vspace{1.2pt}
+  {\fontsize{8}{9.8}\selectfont\color{millmuted}\itshape #3}\par
+  \vspace{3.5pt}
+  {\color{millrule}\hrule height 0.65pt}\par
+  \vspace{5pt}
+}
+
+\newcommand\sectionkicker[1]{%
+  {\fontsize{6.8}{8.2}\selectfont\sffamily\bfseries\color{millaccent}\MakeUppercase{#1}}\par
+  \vspace{1.8pt}%
+}
+
+\begin{document}
+
+% =========================================================================
+% PLATE I: AUTUMN MOORLAND -> WINDOWPANE TWEED (ILLUSTRATIVE)
+% =========================================================================
+\clofibrepalette[palette=hebridean]
+\cloinvertblend[palette=hebridean, dispersion=0.78, tolerance=1.5, count=Nm 5, spinning=woollen, flecks=gorse:18]{gc-warp}{593B19}
+\cloinvertblend[palette=hebridean, dispersion=0.78, tolerance=1.5, count=Nm 5, spinning=woollen, flecks=heather:14]{gc-weft}{363C46}
+\cloinvertblend[palette=hebridean, dispersion=0.45, tolerance=1.5, count=Nm 5, spinning=woollen]{gc-acc1}{955722}
+\cloinvertblend[palette=hebridean, dispersion=0.45, tolerance=1.5, count=Nm 5, spinning=woollen]{gc-acc2}{5F2E35}
+
+\clocloth{glencoe}{
+  weave={twill 2/2 Z},
+  warp={22 gc-warp, 2 gc-acc1},
+  weft={22 gc-weft, 2 gc-acc2},
+  epc=8.5, ppc=8.5, loom=hattersley, finishing=waulking}
+
+\clowif{glencoe}{glencoe-tweed.wif}
+
+\plateheader{Pattern-Book Plate I \textperiodcentered\ Image-to-Loom Pipeline \textperiodcentered\ Illustrative Fibre Palette}%
+  {Moorland Windowpane Tweed (2/2 Z Twill)}%
+  {Stearns--Noechel recipe solver (16 illustrative sRGB-upsampled fleeces) $\cdot$ Hattersley loom $\cdot$ Waulking}
+
+% Row 1: Source image with pins + Carding recipes & 31-band reflectance plot
+\begin{minipage}[t]{0.46\linewidth}
+  \vspace{0pt}
+  \sectionkicker{1. Source Image \& Extracted Colour Roles}
+  \photoanchored{\linewidth}{../images/glencoe-moor.jpg}{%
+    0.784/0.366/1/593B19, 0.759/0.693/2/363C46, 0.597/0.349/3/955722, 0.247/0.340/4/5F2E35}
+  \vspace{2.5pt}
+  {\fontsize{6.9}{8.8}\selectfont\color{millmuted}\raggedright
+    \textbf{1}\,Warp ground \texttt{\#593B19} \quad
+    \textbf{2}\,Weft ground \texttt{\#363C46}\\
+    \textbf{3}\,Warp overcheck \texttt{\#955722} \quad
+    \textbf{4}\,Weft overcheck \texttt{\#5F2E35}\\
+    \textit{Synthetic illustrative landscape image generated for this example; roles clustered in CIELAB by \texttt{tools/clo\_palette.py}.}}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.51\linewidth}
+  \vspace{0pt}
+  \sectionkicker{2. Inverse Stearns--Noechel Recipes (Target $\Delta E_{00}\le 1.5$)}
+  {\fontsize{7.3}{8.8}\selectfont\bfseries Weft Ground (\texttt{gc-weft})}\par\vspace{1.2pt}
+  \clorecipe[width=90mm]{gc-weft}\par\vspace{4.5pt}
+  {\fontsize{7.3}{8.8}\selectfont\bfseries Warp Ground (\texttt{gc-warp}) + Gorse Flecks}\par\vspace{1.2pt}
+  \clorecipe[width=90mm]{gc-warp}\par\vspace{4.5pt}
+  \sectionkicker{3. 31-Band Reflectance Curves (Weft Yarn, Illustrative)}
+  \clospectrumplot[width=82mm, height=25.5mm]{gc-weft}
+\end{minipage}
+
+\vspace{5.5pt}
+{\color{millrule!60}\hrule height 0.4pt}
+\vspace{4.5pt}
+
+% Row 2: Four-Scale Progression Strip
+\sectionkicker{4. Four-Scale Progression: Carded Fibre Locks to Viewing Distance}
+\closcalestrip[display=\linewidth, width-px=1600, height-px=280, macro-mm=11, seed=7, paper=F7F3EA]{glencoe}{gc-weft}\par
+\vspace{1.5pt}
+{\fontsize{7}{8.6}\selectfont\color{millmuted}%
+  \makebox[0.245\linewidth][c]{\textbf{A.} Carded fibre locks}\hfill
+  \makebox[0.245\linewidth][c]{\textbf{B.} Spun yarn helix (5$\times$)}\hfill
+  \makebox[0.245\linewidth][c]{\textbf{C.} Macro twill + fibre locks}\hfill
+  \makebox[0.245\linewidth][c]{\textbf{D.} Viewing distance ($\sim$2\,m)}}
+
+\vspace{5.5pt}
+{\color{millrule!60}\hrule height 0.4pt}
+\vspace{5pt}
+
+% Row 3: Pinked Swatch + Physical Cusick Drape Render
+\begin{minipage}[t]{0.42\linewidth}
+  \vspace{0pt}
+  \sectionkicker{5. Thread-Level Swatch (Pinked Edge)}
+  \centering
+  \closwatch[width=64mm, height=44mm, display=0.98\linewidth, edge=pinked, paper=F7F3EA, resolution=13, seed=7]{glencoe}\par
+  \vspace{2pt}
+  {\fontsize{6.8}{8.6}\selectfont\color{millmuted}\raggedright
+    Finished 9.7 ends/cm $\times$ 9.0 picks/cm, 200\,tex (Nm\,5) woollen-spun,
+    2/2\,Z twill with 2-thread overcheck. WIF exported to \texttt{glencoe-tweed.wif}.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.55\linewidth}
+  \vspace{0pt}
+  \sectionkicker{6. Cusick Drape Simulation (Mitsuba 3, Irawan--Marschner BSDF)}
+  \begin{tikzpicture}
+    \node[anchor=south west, inner sep=0pt] (h1) at (0,0)
+      {\includegraphics[width=\linewidth]{../images/glencoe-drape.png}};
+    \draw[millink!40, line width=0.5pt] (h1.south west) rectangle (h1.north east);
+  \end{tikzpicture}\par
+  \vspace{2pt}
+  {\fontsize{6.8}{8.6}\selectfont\color{millmuted}\raggedright
+    30\,cm circular specimen on an 18\,cm disc solved by \texttt{clo-drape.lua}
+    (404\,g/m$^2$, illustrative bending length $c=2.3$\,cm; drape coefficient $0.54$, 8~folds),
+    rendered directly with \texttt{clo\_irawan.py} / \texttt{clo\_drape\_render.py} (GPL-3.0-only, pure Irawan BSDF, sRGB).}
+\end{minipage}
+
+\vspace{5pt}
+{\color{millrule!50}\hrule height 0.35pt}
+\vspace{3pt}
+{\fontsize{6.6}{8.4}\selectfont\color{millmuted}\raggedright
+  \textbf{Methodological note.} Predicting wool blend recipes from reflectance spectra is established colour science
+  (Stearns and Noechel, 1944); what this plate demonstrates is an open-source pipeline from image to recipe, draft,
+  Cusick drape and WIF/Irawan files inside Lua\LaTeX. All 16 palette spectra here are \emph{illustrative}
+  Jakob--Hanika upsamplings from sRGB, not measurements. Note that \texttt{gc-warp} ($\Delta E_{00}=2.03$) and
+  overcheck \texttt{gc-acc1} ($\Delta E_{00}=3.19$) exceed the $1.5$ tolerance under the illustrative palette's gamut
+  and 1\% rounding; \texttt{gc-weft} ($1.37$) and \texttt{gc-acc2} ($0.13$) meet it.}
+
+\newpage
+
+% =========================================================================
+% PLATE II: HAINAN COAST & RAINFOREST -> ILLUSTRATIVE SYMMETRICAL TARTAN
+% =========================================================================
+\clofibrepalette[palette=studio, prefix=st-]
+\cloinvertblend[palette=studio, prefix=st-, dispersion=0.72, tolerance=1.5, count=Nm 5, spinning=woollen, code=M]{hn-mtn}{356173}
+\cloinvertblend[palette=studio, prefix=st-, dispersion=0.72, tolerance=1.5, count=Nm 5, spinning=woollen, code=G]{hn-palm}{646F2B}
+\cloinvertblend[palette=studio, prefix=st-, dispersion=0.55, tolerance=1.5, count=Nm 5, spinning=woollen, code=B]{hn-sea}{2697C2}
+\cloinvertblend[palette=studio, prefix=st-, dispersion=0.55, tolerance=1.5, count=Nm 5, spinning=woollen, code=S]{hn-sand}{EDCEA1}
+\cloinvertblend[palette=studio, prefix=st-, dispersion=0.40, tolerance=1.5, count=Nm 5, spinning=woollen, code=R]{hn-red}{BB432C}
+
+\clocloth{hainan}{
+  weave={twill 2/2 Z},
+  threadcount={B/12 S4 G10 M12 R/2},
+  epc=9.0, ppc=9.0, loom=hattersley, finishing=milling}
+
+\clowif{hainan}{hainan-tartan.wif}
+
+\plateheader{Pattern-Book Plate II \textperiodcentered\ Image-to-Loom Pipeline \textperiodcentered\ Illustrative Tartan}%
+  {Hainan Coast \& Rainforest Tartan (\texttt{B/12 S4 G10 M12 R/2})}%
+  {19 illustrative sRGB-upsampled fleeces $\cdot$ Hattersley loom $\cdot$ Milling (invented symmetrical sett, not registered)}
+
+% Row 1: Source image with pins + Carding recipes & 31-band reflectance plot
+\begin{minipage}[t]{0.46\linewidth}
+  \vspace{0pt}
+  \sectionkicker{1. Source Image \& Extracted Colour Roles}
+  \photoanchored{\linewidth}{../images/hainan-coast.jpg}{%
+    0.472/0.621/1/356173, 0.185/0.560/2/646F2B, 0.850/0.440/3/2697C2, 0.472/0.201/4/EDCEA1, 0.091/0.145/5/BB432C}
+  \vspace{2.5pt}
+  {\fontsize{6.8}{8.6}\selectfont\color{millmuted}\raggedright
+    \textbf{1}\,Rainforest mountains \texttt{M} (\texttt{\#356173}) \quad
+    \textbf{2}\,Coconut \& betel palms \texttt{G} (\texttt{\#646F2B})\\
+    \textbf{3}\,Sea \& sunny sky \texttt{B} (\texttt{\#2697C2}) \quad
+    \textbf{4}\,Sandy beach \texttt{S} (\texttt{\#EDCEA1}) \quad
+    \textbf{5}\,Blossom \texttt{R} (\texttt{\#BB432C})\\
+    \textit{Synthetic illustrative daytime Hainan image generated for this example; sett invented for illustration and unchecked against the Scottish Register of Tartans.}}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.51\linewidth}
+  \vspace{0pt}
+  \sectionkicker{2. Inverse Stearns--Noechel Recipes (Target $\Delta E_{00}\le 1.5$)}
+  {\fontsize{7.3}{8.8}\selectfont\bfseries Rainforest Mountains \texttt{M} (\texttt{hn-mtn}) --- Five-Fleece Blend}\par\vspace{1.2pt}
+  \clorecipe[width=90mm]{hn-mtn}\par\vspace{4.5pt}
+  {\fontsize{7.3}{8.8}\selectfont\bfseries Coconut \& Betel Nut Palms \texttt{G} (\texttt{hn-palm})}\par\vspace{1.2pt}
+  \clorecipe[width=90mm]{hn-palm}\par\vspace{4.5pt}
+  \sectionkicker{3. 31-Band Reflectance Curves (Yarn \texttt{M}, Illustrative)}
+  \clospectrumplot[width=82mm, height=25.5mm]{hn-mtn}
+\end{minipage}
+
+\vspace{5.5pt}
+{\color{millrule!60}\hrule height 0.4pt}
+\vspace{4.5pt}
+
+% Row 2: Four-Scale Progression Strip
+\sectionkicker{4. Four-Scale Progression: Carded Fibre Locks to Viewing Distance}
+\closcalestrip[display=\linewidth, width-px=1600, height-px=280, macro-mm=11, seed=11, paper=F7F3EA]{hainan}{hn-mtn}\par
+\vspace{1.5pt}
+{\fontsize{7}{8.6}\selectfont\color{millmuted}%
+  \makebox[0.245\linewidth][c]{\textbf{A.} Carded fibre locks}\hfill
+  \makebox[0.245\linewidth][c]{\textbf{B.} Spun yarn helix (5$\times$)}\hfill
+  \makebox[0.245\linewidth][c]{\textbf{C.} Macro twill + fibre locks}\hfill
+  \makebox[0.245\linewidth][c]{\textbf{D.} Viewing distance ($\sim$2\,m)}}
+
+\vspace{5.5pt}
+{\color{millrule!60}\hrule height 0.4pt}
+\vspace{5pt}
+
+% Row 3: Fringed Tartan Swatch + Physical Cusick Drape Render
+\begin{minipage}[t]{0.42\linewidth}
+  \vspace{0pt}
+  \sectionkicker{5. Thread-Level Swatch (Fringed Edge)}
+  \centering
+  \closwatch[width=64mm, height=44mm, display=0.98\linewidth, edge=fringed, paper=F7F3EA, resolution=13, seed=11]{hainan}\par
+  \vspace{2pt}
+  {\fontsize{6.8}{8.6}\selectfont\color{millmuted}\raggedright
+    Symmetrical sett \texttt{B/12 S4 G10 M12 R/2} (66-thread repeat: sea, sand,
+    palms, rainforest mountains and blossom) in 2/2\,Z twill, milled finish. WIF exported to \texttt{hainan-tartan.wif}.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.55\linewidth}
+  \vspace{0pt}
+  \sectionkicker{6. Cusick Drape Simulation (Mitsuba 3, Irawan--Marschner BSDF)}
+  \begin{tikzpicture}
+    \node[anchor=south west, inner sep=0pt] (h2) at (0,0)
+      {\includegraphics[width=\linewidth]{../images/hainan-drape.png}};
+    \draw[millink!40, line width=0.5pt] (h2.south west) rectangle (h2.north east);
+  \end{tikzpicture}\par
+  \vspace{2pt}
+  {\fontsize{6.8}{8.6}\selectfont\color{millmuted}\raggedright
+    30\,cm circular specimen on an 18\,cm disc solved by \texttt{clo-drape.lua}
+    (427\,g/m$^2$, illustrative milling bending length $c=2.5$\,cm; drape coefficient $0.60$, 5~folds ---
+    stiffer than the waulked cloth on Plate~I), pure Irawan BSDF in Mitsuba~3.}
+\end{minipage}
+
+\vspace{5pt}
+{\color{millrule!50}\hrule height 0.35pt}
+\vspace{3pt}
+{\fontsize{6.6}{8.4}\selectfont\color{millmuted}\raggedright
+  \textbf{Model limits and match honesty.} The Stearns--Noechel model ($b=0.15$) is least reliable when blending
+  strongly contrasting fleeces, which is precisely where a high dispersion weight (such as \texttt{M} at
+  $47.2\,\Delta E$) pushes the solver. Validating this regime requires a physical test: dye four contrasting fleeces,
+  card and spin a predicted recipe, measure constituents and blend spectrophotometrically, and refit $b$ with
+  \texttt{\textbackslash clofitblend}. Under the illustrative 19-fleece palette, \texttt{hn-mtn} ($\Delta E_{00}=0.23$),
+  \texttt{hn-sand} ($0.84$) and \texttt{hn-red} ($1.35$) meet the $1.5$ target; \texttt{hn-sea} ($1.52$) and
+  \texttt{hn-palm} ($1.76$) exceed it.}
+
+\newpage
+
+% =========================================================================
+% PLATE III: HIGH-RESOLUTION 3D MACRO FIBRE CLOSE-UPS (MITSUBA 3)
+% =========================================================================
+\plateheader{Pattern-Book Plate III \textperiodcentered\ 3D Macro Surface \& Fibre Detail \textperiodcentered\ Mitsuba 3 (GPL-3.0-only)}%
+  {Cusick Fold-Crest Close-Ups with 3D Surface Fibres}%
+  {Solved Cusick drape geometry $\cdot$ Irawan--Marschner BSDF + \texttt{clo-render.lua} fibre map $\cdot$ 14\,000 fine 3D \texttt{linearcurve} wool fibres (1280$\times$720, 128\,spp)}
+
+\sectionkicker{A. Plate I --- Moorland Windowpane Tweed (Waulked, 2/2 Z Twill)}
+{\centering
+\begin{tikzpicture}
+  \node[anchor=south west, inner sep=0pt] (c1) at (0,0)
+    {\includegraphics[width=0.90\linewidth]{../images/glencoe-closeup.png}};
+  \draw[millink!40, line width=0.5pt] (c1.south west) rectangle (c1.north east);
+\end{tikzpicture}\par}
+\vspace{2pt}
+{\fontsize{7}{8.6}\selectfont\color{millmuted}\raggedright
+  Macro view across the front overhanging pleat of the solved Cusick specimen (\texttt{glencoe-tweed-drape.lua},
+  $DC=0.54$, 8~folds). Rendered in Mitsuba~3 by \texttt{tools/clo\_drape\_render.py} (\texttt{--closeup --hairs 14000})
+  combining the two-sided Irawan--Marschner BSDF with \texttt{clo-render.lua}'s multi-fibre texture, micro-relief
+  bump map, and 14\,000 fine procedural 3D curling wool fibres rooted directly on the solved mesh triangles.}
+
+\vspace{7pt}
+{\color{millrule!60}\hrule height 0.4pt}
+\vspace{6pt}
+
+\sectionkicker{B. Plate II --- Hainan Coast \& Rainforest Tartan (\texttt{B/12 S4 G10 M12 R/2}, Milled)}
+{\centering
+\begin{tikzpicture}
+  \node[anchor=south west, inner sep=0pt] (c2) at (0,0)
+    {\includegraphics[width=0.90\linewidth]{../images/hainan-closeup.png}};
+  \draw[millink!40, line width=0.5pt] (c2.south west) rectangle (c2.north east);
+\end{tikzpicture}\par}
+\vspace{2pt}
+{\fontsize{7}{8.6}\selectfont\color{millmuted}\raggedright
+  Macro view across the front overhanging pleat of the solved Cusick tartan specimen (\texttt{hainan-tartan-drape.lua},
+  $DC=0.60$, 5~folds). Each fine 3D \texttt{linearcurve} stray fibre is coloured from the underlying weave at its exact
+  material $(u,v)$ root so sea, sand, palm, rainforest and blossom bands each carry matching surface fibres.}
+
+\vspace{5pt}
+{\color{millrule!50}\hrule height 0.35pt}
+\vspace{2.5pt}
+{\fontsize{6.6}{8.4}\selectfont\color{millmuted}\raggedright
+  \textbf{Simulation vs.\ presentation.} The cloth macro-geometry is \texttt{clo-drape.lua}'s Cusick equilibrium mesh
+  and the directional yarn sheen comes from the Irawan--Marschner BSDF (\texttt{clo\_irawan.py}, GPL-3.0-only). The
+  blended thread-level texture (\texttt{clo-render.lua}), micro-bump map, grazing rim light and 14\,000 procedural
+  3D \texttt{linearcurve} stray fibres are explicit presentation layers added to visualise surface hairiness and
+  multi-fibre heathering at macro scale.}
+
+\end{document}
