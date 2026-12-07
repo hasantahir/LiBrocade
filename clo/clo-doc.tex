@@ -14,12 +14,13 @@
 \newcommand\key[1]{\texttt{#1}}
 \newcommand\marg[1]{\texttt{\{#1\}}}
 \newcommand\oarg[1]{\texttt{[#1]}}
+\newcommand\meta[1]{\ensuremath{\langle}\textit{#1}\ensuremath{\rangle}}
 \captionsetup{font=small,labelfont=bf}
 
 \title{\textsf{clo}: Scottish tweed and tartan simulation for Lua\LaTeX\\[2pt]
   \large Version \cloversion}
 \author{The \textsf{clo} authors}
-\date{7 December 2026}
+\date{8 December 2026}
 
 % ---------------------------------------------------------------- materials
 % Fibre colours are illustrative dye colours, not measurements.
@@ -55,6 +56,15 @@
 \clocloth{loomstate}{weave=twill 2/2 Z, warp={6 dark, 2 light}, weft={6 dark, 2 light}, epc=8, loom=handloom}
 \clocloth{waulked}{weave=twill 2/2 Z, warp={6 dark, 2 light}, weft={6 dark, 2 light}, epc=8, loom=handloom, finishing=waulking}
 \clocloth{milled}{weave=twill 2/2 Z, warp={6 dark, 2 light}, weft={6 dark, 2 light}, epc=8, loom=power, finishing=milling}
+\clofibre{slate}{srgb=4E5660}
+\clofibre{navy}{srgb=25304A}
+\clofibre{brown}{srgb=6A4A2F}
+\cloyarn{slate}{fibre=slate, count=Nm 6, twist=Z 330}
+\cloyarn{navy}{fibre=navy, count=Nm 6, twist=Z 330}
+\cloyarn{brown}{fibre=brown, count=Nm 6, twist=Z 330}
+\cloyarn{undyed}{fibre=fleece, count=Nm 6, twist=Z 330}
+\clocloth{glen}{district=glen-urquhart, dark=slate, light=undyed, epc=11, finishing=milling}
+\clocloth{coigach}{district=coigach, light=undyed, dark=navy, second=brown, epc=9, finishing=milling}
 
 \begin{document}
 \maketitle
@@ -65,8 +75,10 @@ Lua\LaTeX. A cloth is described as a weaver would describe it: dyed fibres, the 
 of each yarn, the draft and colour orders, the sett, the loom and the finishing. From that
 description \textsf{clo} computes the over and under pattern and its floats, the colour of each
 fibre blend from reflectance spectra, the geometry of every yarn, and a thread-level picture of the
-finished cloth; it writes weaving drafts (WIF) and the Irawan--Marschner woven-cloth model for
-physically based rendering. Each of these layers can be tested on its own.
+finished cloth, and the drape of the cloth in the Cusick test; it writes weaving drafts (WIF) and the
+Irawan--Marschner woven-cloth model for physically based rendering in Mitsuba~0.6 and, through a port
+included here, Mitsuba~3. Measurements of real samples can be compared with the simulation and used to
+fit its parameters. Each of these layers can be tested on its own.
 \end{abstract}
 
 \section{Aims and principles}
@@ -270,7 +282,7 @@ crotal and natural white.}
 
 \section{Layer 4: processes by hand and by machine}
 
-\subsection{Weaving}
+\subsection{Weaving}\label{sec:weaving}
 The loom sets the regularity of the picks. A hand loom beaten by hand spaces picks less evenly than a
 treadle-powered Hattersley or a power loom; \textsf{clo} varies the pick spacing with a correlated
 random sequence whose coefficient of variation is 5\,\%, 2\,\%, 1.5\,\% and 0.8\,\% for the hand loom,
@@ -330,20 +342,196 @@ of Mitsuba 0.6 with one yarn segment per float, the twist angle of each yarn as 
 and the predicted yarn colours, and \texttt{base.xml}, a scene that uses it
 \cite{irawan2012,mitsuba}. The Irawan--Marschner model describes the reflectance and texture of woven
 cloth from a small set of physically meaningful parameters of the fibres, the yarns and the weave
-\cite{irawan2012}. Mitsuba~3 has no Irawan BSDF; a port is planned.
+\cite{irawan2012}. Options: \key{size} (cm, the side of the square in the scene, default 5), \key{view}
+(\texttt{oblique} or \texttt{top}), \key{umax}, \key{alpha}, \key{beta}, \key{hwidth} and \key{ks}.
+
+\subsection{Mitsuba 3}
+Mitsuba~3 has no Irawan BSDF \cite{mitsuba3}. \cs{cloirawan} therefore also writes
+\texttt{base-mi3.xml}, a Mitsuba~3 scene, and the folder \texttt{tools} holds
+\texttt{clo\_irawan.py}, a port of the Mitsuba~0.6 plugin to a Python BSDF for Mitsuba~3, vectorised with
+Dr.Jit. It reads the same weave pattern files, unchanged, and registers the plugin under its old name:
+\begin{lstlisting}
+python3 clo_irawan.py base-mi3.xml -o cloth.png --spp 64 --res 768
+python3 clo_irawan.py --self-test
+\end{lstlisting}
+The port follows \texttt{irawan.cpp} line by line: staple and filament yarns, the radius of curvature of
+circular, elliptic, parabolic and hyperbolic spines, the von Mises phase function, the Seeliger
+attenuation, the highlight width, the weighting by warp and weft area, the Perlin-noise variation of
+$u_\text{max}$ and the TEA-based intensity variation. Its self-test checks that its vectorised evaluation
+equals a literal scalar transcription of \texttt{irawan.cpp} on 4\,000 random queries (none differ), that
+its pseudo-random numbers are those of Mitsuba~0.6 (Mitsuba~3's own \texttt{sample\_tea\_float32} uses
+the other TEA word, so the port computes the old one), that the BRDF is reciprocal, and that the specular
+albedo under diffuse light equals $k_s$, as the normalisation of the original intends. The port runs on
+the LLVM (CPU), CUDA and Metal variants; the backend is chosen as in \texttt{caustics/render\_mitsuba.py}
+on the \texttt{mitsuba} branch of this repository. Figure~\ref{fig:mi3} shows a render.
+
+Because it is derived from Mitsuba~0.6, \texttt{clo\_irawan.py} is licensed under the GNU General Public
+License version~3 only, like Mitsuba~0.6; unlike the rest of \textsf{clo}, it is not available under the
+commercial licence. It is a separate program: \textsf{clo} itself only writes its input files.
+
+\begin{figure}[ht]\centering
+\includegraphics[width=0.55\linewidth]{images/mitsuba3-twotone.jpg}
+\caption{The two-tone herringbone of \texttt{examples/clo-hebridean-tweed.tex}, written by
+\cs{cloirawan} and rendered in Mitsuba~3.9 with \texttt{clo\_irawan.py} (LLVM, 64 samples per pixel,
+about 5\,s). Warp floats in the heather mixture, weft floats in the blue mixture; the highlights follow
+the twist of the woollen yarns.}\label{fig:mi3}
+\end{figure}
+
+\section{Layer 6: drape}\label{sec:drape}
+\cs{clodrape}\oarg{options}\marg{cloth} simulates the Cusick drape test \cite{cusick1968}: a circular
+specimen, 30\,cm across, is held between two discs 18\,cm across and hangs under its own weight.
+The command \cs{clodrapereport}\oarg{options}\marg{cloth} gives the numbers. The drape coefficient is the share of
+the overhanging ring that the shadow of the draped cloth still covers,
+\[
+  \mathrm{DC}=\frac{A_\text{shadow}-A_\text{disc}}{A_\text{specimen}-A_\text{disc}},
+\]
+1 for a rigid sheet and smaller for a softer cloth. Drape depends on bending and on shear together
+\cite{cusick1965}, so the cloth is modelled as a sheet that is inextensible along the warp and the weft,
+compliant in shear, and resistant to bending, with the bending energy per unit area
+\[
+  \tfrac12\bigl(B_\text{warp}\,|\mathbf{x}_{vv}|^2+B_\text{weft}\,|\mathbf{x}_{uu}|^2\bigr),
+\]
+where $v$ runs along the warp and $u$ along the weft; for an inextensible sheet $|\mathbf{x}_{vv}|$ and
+$|\mathbf{x}_{uu}|$ are the curvatures along the warp and the weft. Twisting rigidity is neglected. The
+flexural rigidities come from Peirce's bending length $c$, the property that a cantilever test measures
+\cite{peirce1930}: $B=w\,g\,c^3$, with $w$ the mass per unit area, which \textsf{clo} computes from the
+finished sett and the yarn counts. The shape is found by dynamic relaxation with kinetic damping
+\cite{barnes1999}, with the warp and weft lines projected to their length after every step.
+
+The model is checked against Peirce's cantilever: a strip of overhang $l$ bends until the chord to its
+tip falls at an angle $\theta$ with $l/c=\bigl(8\tan\theta/\cos\frac\theta2\bigr)^{1/3}$
+\cite{peirce1930}. The simulated strip satisfies this relation to within 3\,\% for overhangs of one to
+two and a half bending lengths (a test in \S\ref{sec:tests}).
+
+Options: \key{bending-length}, or \key{bending-length-warp} and \key{bending-length-weft} (lengths); \key{mass}
+(g/m$^2$); \key{specimen} and \key{support} (lengths); \key{shear} (N/m per radian, default 50,
+\emph{illustrative}); \key{resolution} (grid cells across the specimen, default 24); \key{seed}; and, for
+the picture, \key{view} (\texttt{oblique} or \texttt{top}), \key{size} (a length, default 60\,mm) or
+\key{display} (any \TeX{} width, such as \texttt{0.3\textbackslash linewidth}), \key{azimuth} and
+\key{elevation}. Without measured bending lengths, \textsf{clo} uses \emph{illustrative} values by
+finishing (3.0\,cm in the loom state, 2.8 washed, 2.3 waulked, 2.5 milled); a cantilever test (for
+example ASTM D1388) gives the real ones. A simulation takes about 5\,s and is cached. The number of
+folds is counted from the lobes of the shadow; it is approximate and needs a resolution of 24 or more.
+
+\begin{figure}[ht]\centering
+\clodrape[display=0.28\linewidth]{herringbone}\hfill
+\clodrape[display=0.18\linewidth, view=top]{herringbone}\hfill
+\clodrape[display=0.28\linewidth, bending-length=1.5cm]{herringbone}\hfill
+\clodrape[display=0.18\linewidth, view=top, bending-length=1.5cm]{herringbone}
+\caption{The waulked herringbone of Figure~\ref{fig:three} in the Cusick test, with the illustrative
+bending length of waulked cloth, 2.3\,cm (left pair), and with 1.5\,cm (right pair). The top views show
+the specimen (dashed) and the support disc.}\label{fig:drape}
+\end{figure}
+
+{\small\clodrapereport{herringbone}\par\medskip
+\clodrapereport[bending-length=1.5cm]{herringbone}\par}
+
+\section{District checks}\label{sec:district}
+District checks descend from the black and white plaids of the Border shepherds \cite{hwtweed}. With
+\key{district=}\meta{check}, \cs{clocloth} builds the colour order of a documented check from colour
+roles, in a 2/2 twill unless another weave is given:
+\begin{lstlisting}
+\clocloth{glen}{district=glen-urquhart, dark=slate, light=undyed, epc=11}
+\clocloth{coigach}{district=coigach, light=undyed, dark=navy, second=brown, epc=9}
+\end{lstlisting}
+\key{block}, \key{blocks}, \key{large} and \key{small} change the thread counts.
+\cs{clodistrict}\marg{cloth} states what the sources document, how \textsf{clo} reconstructs it, and the
+sources; \cs{clodistricts} lists the library:
+
+{\small\clodistricts\par}
+
+These are reconstructions: the structure follows the descriptions cited
+\cite{glenwiki,psestates,bordertartan,vfgchecks,srtcoigach}, but the thread counts and colours are
+illustrative and are not the sett of any estate, maker or register entry. Estate tweeds belong to their
+estates, and registered setts to the Scottish Register of Tartans and their owners; the definitive
+account of the district checks, E.\,S. Harrison's \emph{Our Scottish District Checks} (1968), has not
+been consulted.
+
+\begin{figure}[ht]\centering
+\closwatch[width=35mm, display=0.32\linewidth]{glen}\hspace{2em}
+\closwatch[width=35mm, display=0.32\linewidth]{coigach}
+\caption{Reconstructions of the Glen Urquhart check (left) and the Coigach or gun club check (right).}
+\end{figure}
+
+\section{Calibration against measured samples}\label{sec:calibration}
+The defaults marked \emph{illustrative} are to be replaced by measurements. \textsf{clo} compares measured
+colours with the simulation and fits the parameters that measurements determine.
+
+\paragraph{Colour.} \cs{clomeasured}\marg{id}\marg{options} records a measurement of a yarn
+(\key{yarn=}) or of a cloth (\key{cloth=}, with \key{view=face} or \texttt{back}) as CIELAB under D65 with
+the 2\textdegree{} observer (\key{lab=L a b}), as an sRGB colour (\key{srgb=}) or as a 31-value reflectance
+spectrum (\key{spectrum=}). The colour of a cloth is compared with its area average in linear light over
+one repeat, as an instrument with a large aperture sees it. \cs{clocalibration} tabulates the colour
+difference CIEDE2000 \cite{sharma2005}, and \cs{clofitblend}\marg{yarn}\marg{id} fits the constant $b$ of
+the Stearns--Noechel model to a measured blend, by colour difference or, given a spectrum, by the
+spectral difference.
+
+\paragraph{Finishing and weaving.} Two commands use thread counts and spacings.
+\begin{itemize}[nosep]
+\item \cs{closhrinkage}\marg{cloth}\marg{options} computes the shrinkage in width and length,
+  $s=1-n_\text{loom}/n_\text{finished}$, from the ends and picks per centimetre after finishing
+  (\key{epc-finished}, \key{ppc-finished}) and on the loom (\key{epc-loom}, \key{ppc-loom}; by default
+  the sett of the cloth).
+\item \cs{clopickspacing}\marg{cloth}\marg{spacings in mm} computes the coefficient of variation of
+  the pick spacing, to compare with the loom models of \S\ref{sec:weaving}.
+\end{itemize}
+
+\paragraph{Photographs.} \texttt{tools/clo\_measure.py} measures a sample from a photograph. With
+\texttt{colour}, the photograph includes a ColorChecker Classic chart \cite{colorchecker} under the same
+light: the camera is corrected with the 24 patches (a tone curve per channel from the six neutral
+patches, then a $3\times3$ matrix in linear light), the cloth is averaged in linear light, and the
+result is printed as a \cs{clomeasured} line. With \texttt{sett}, it finds the ends and picks per
+centimetre from the periodicity of the weave in a photograph of known scale. Its self-test recovers
+the colour of a synthetic cloth photographed through a camera with a different tone curve and
+primaries to within CIEDE2000 0.2, and its sett to within 0.1\,\%. A raw file converted to a linear
+TIFF is better than a camera JPEG, and the values measured for one's own chart are better than the
+manufacturer's nominal sRGB values used by default.
+
+The numbers in the following example are \emph{invented} to show the commands; they are not
+measurements of a real sample.
+\begin{lstlisting}
+\clomeasured{yarn-1}{yarn=lovatish, lab=34.0 -4.5 8.0}
+\clomeasured{cloth-1}{cloth=herringbone, lab=33.5 -4.0 7.5}
+\clocalibration
+\clofitblend{lovatish}{yarn-1}
+\closhrinkage{herringbone}{epc-finished=9.2, ppc-finished=8.6}
+\clopickspacing{herringbone}{1.27 1.31 1.22 1.25 1.30 1.24 1.28}
+\end{lstlisting}
+\clomeasured{yarn-1}{yarn=lovatish, lab=34.0 -4.5 8.0}
+\clomeasured{cloth-1}{cloth=herringbone, lab=33.5 -4.0 7.5}
+\begin{center}\small\clocalibration\end{center}
+{\small\clofitblend{lovatish}{yarn-1}\par}
+\begin{center}\small\closhrinkage{herringbone}{epc-finished=9.2, ppc-finished=8.6}\end{center}
+{\small\clopickspacing{herringbone}{1.27 1.31 1.22 1.25 1.30 1.24 1.28}\par}
+
+\section{The shared weaving core}
+\textsf{clo} and \textsf{librocade} share \texttt{weavecore.lua}, at the root of the repository: the PNG
+encoder, the WIF reader (sections, numbered lists, the colour palette and its range, rising and sinking
+sheds, tie-up, treadling and lift plan) and the interlacement of an end with a set of lifted shafts.
+Each package keeps its own data model and its own WIF writer. Moving \textsf{librocade} onto the core
+changed none of its outputs: its export and loom examples, whose PNG, WIF, SVG, CSV, JSON, text and
+PDF files were compared byte for byte before and after, are identical. Install \texttt{weavecore.lua}
+with either package.
 
 \section{Tests and validation}\label{sec:tests}
-\texttt{texlua tests/run-tests.lua} (or \texttt{make test}) runs 41 checks layer by layer, among them:
+\texttt{texlua tests/run-tests.lua} (or \texttt{make test}) runs 61 checks layer by layer, among them:
 the D65 white point computed from the observer and the D65 table matches the CIE chromaticity
 (0.3127, 0.3290) to within 0.001; sRGB colours survive the trip to a spectrum and back to within
 $\Delta E<0.5$; blend models order a black and white blend as expected; Z and S twills rise to the right
 and left; floats of plain weave, 2/2 and 3/1 twills and the broken herringbone are correct; threadcounts
 expand as in the Register's notation; the Hattersley check catches excess shafts, shuttles and width;
-yarn diameter and twist angle follow their formulas; a WIF written and read back gives the same cloth.
+yarn diameter and twist angle follow their formulas; a WIF written and read back gives the same cloth;
+CIEDE2000 matches the published test pairs \cite{sharma2005}; the Stearns--Noechel constant is recovered
+from the colour and from the spectrum it predicts; shrinkage follows from the setts; the district checks
+have the documented colour orders and cite known sources; the shared core computes the standard CRC-32
+and reads WIF files with CRLF line ends, comments and palette ranges; the drape model reproduces Peirce's
+cantilever relation within 3\,\% and a stiffer cloth drapes less. \texttt{make test-tools} runs the
+self-tests of \texttt{clo\_measure.py} and, where Mitsuba~3 is installed, of \texttt{clo\_irawan.py}.
 
-Validation against real cloth needs measurements: photographs of woven samples beside a colour chart
-under controlled light, compared with the simulation by $\Delta E_{00}$; thread spacing before and after
-finishing; yarn evenness from a tester. With those, the illustrative defaults can be replaced.
+Validation against real cloth needs measurements of real samples (\S\ref{sec:calibration}): colours
+under controlled light, thread counts before and after finishing, pick spacings, yarn evenness and
+bending lengths. None have been made yet; until they are, the defaults marked illustrative remain
+illustrative.
 
 \section{Gaelic terms}
 These terms are given as reported in the sources cited; they are to be checked by a Gaelic speaker.
@@ -355,9 +543,11 @@ luadh & waulking, the fulling of tweed by hand \cite{nts}\\
 \end{tabular}\end{center}
 
 \section{Roadmap}
-Drape (cloth simulation at the yarn level \cite{cirio2014}) is not yet part of \textsf{clo}. Next steps:
-a shared weaving core with \textsf{librocade}; a Mitsuba~3 port of the Irawan--Marschner model; estate
-and district checks documented with their sources; calibration against woven and finished samples.
+Version 0.2 added the Mitsuba~3 port, the calibration commands and tools, the district checks, the
+shared weaving core and the drape layer. Next: measurements of woven and finished samples, to replace
+the illustrative defaults; more district checks, checked against Harrison (1968) and the Scottish
+Register of Tartans with the permission of their owners; and drape at the level of the yarns
+\cite{cirio2014}.
 
 \begin{thebibliography}{99}\small
 \bibitem{htact} Harris Tweed Act 1993 (c.\,xi), Part III, section 7: Definition of Harris Tweed.
@@ -392,6 +582,32 @@ and district checks documented with their sources; calibration against woven and
   \emph{ACM Transactions on Graphics} 31(1), 2012, article 11.
 \bibitem{mitsuba} W.~Jakob, Mitsuba renderer 0.5/0.6, plugin \texttt{irawan}.
 \bibitem{htwiki} Harris tweed. Wikipedia (Gaelic \emph{Cl\`o m\`or}).
+\bibitem{mitsuba3} W.~Jakob, S.~Speierer, N.~Roussel, M.~Nimier-David, D.~Vicini, T.~Zeltner, B.~Nicolet,
+  M.~Crespo, V.~Leroy and Z.~Zhang, Mitsuba~3 renderer, \url{https://mitsuba-renderer.org}.
+\bibitem{peirce1930} F.\,T.~Peirce, The ``handle'' of cloth as a measurable quantity, \emph{Journal of
+  the Textile Institute Transactions} 21(9), T377--T416, 1930.
+\bibitem{cusick1965} G.\,E.~Cusick, The dependence of fabric drape on bending and shear stiffness,
+  \emph{Journal of the Textile Institute} 56, T596--T606, 1965.
+\bibitem{cusick1968} G.\,E.~Cusick, The measurement of fabric drape, \emph{Journal of the Textile
+  Institute} 59, T253--T260, 1968.
+\bibitem{barnes1999} M.\,R.~Barnes, Form finding and analysis of tension structures by dynamic
+  relaxation, \emph{International Journal of Space Structures} 14(2), 89--104, 1999,
+  doi:10.1260/0266351991494722.
+\bibitem{sharma2005} G.~Sharma, W.~Wu and E.\,N.~Dalal, The CIEDE2000 color-difference formula:
+  implementation notes, supplementary test data, and mathematical observations, \emph{Color Research and
+  Application} 30(1), 21--30, 2005.
+\bibitem{colorchecker} ColorChecker. Wikipedia (the 24 patches and the manufacturer's sRGB values).
+\bibitem{hwtweed} Heriot-Watt University Heritage, The Textile Collection: Tweed (the Border shepherds'
+  plaids as the origin of tweed and of the district checks).
+\bibitem{psestates} Permanent Style, The origins of tweed patterns: Scottish estates and district checks
+  (the Johnstons of Elgin archive: Glen Feshie, Glen Urquhart, Prince of Wales, Coigach, gun club).
+\bibitem{glenwiki} Glen plaid. Wikipedia (two dark and two light alternating with four dark and four
+  light; the Countess of Seafield, 1840s).
+\bibitem{bordertartan} Border tartan. Wikipedia.
+\bibitem{vfgchecks} Vintage Fashion Guild, Fabric Friday: district checks (about a quarter of an inch
+  per colour).
+\bibitem{srtcoigach} Scottish Register of Tartans, record Coigach Tweed (estate check), 1847, as listed
+  by tartandictionary.org.
 \bibitem{cirio2014} G.~Cirio, J.~L\'opez-Moreno, D.~Miraut and M.~A.~Otaduy, Yarn-level simulation of
   woven cloth, \emph{ACM Transactions on Graphics} 33(6), 2014.
 \end{thebibliography}

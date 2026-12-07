@@ -1,13 +1,16 @@
 -- clo unit tests.  Run from the clo folder with:  texlua tests/run-tests.lua
 -- Each layer is tested on its own, as set out in the manual.
 
-package.path = "./?.lua;" .. package.path
+package.path = "./?.lua;../?.lua;" .. package.path   -- clo and the shared weavecore.lua
 local C = require("clo-colour")
 local D = require("clo-draft")
 local Y = require("clo-yarn")
 local P = require("clo-process")
 local R = require("clo-render")
 local X = require("clo-export")
+local K = require("clo-calibrate")
+local DC = require("clo-district")
+local DR = require("clo-drape")
 
 local pass, fail = 0, 0
 local function check(name, cond, detail)
@@ -118,6 +121,113 @@ do
     finishing = P.make_finishing({}) }, { length_m = 1, take_up_warp = 0, take_up_weft = 0, loom_waste_m = 0 })
   -- warp 100 x 1 m, weft 1000 picks x 0.1 m = 200 m at 0.2 g/m = 40 g
   check("yarn quantities: 200 m of 200 tex yarn weigh 40 g", near(q.total_g, 40, 1e-6), tostring(q.total_g))
+end
+
+---------------------------------------------------------------- shared weaving core
+do
+  local core = require("weavecore")
+  check("core: CRC-32 of the standard check string", core.crc32("123456789") == 0xCBF43926,
+    string.format("%08X", core.crc32("123456789")))
+  local S = core.wif_parse("[WIF]\r\nVersion=1.1\r\n; a comment\r\n[weaving]\r\nRising Shed = false\r\n"
+    .. "[THREADING]\r\n1=1\r\n2=2,3\r\n[COLOR PALETTE]\r\nRange=0,999\r\n[COLOR TABLE]\r\n1=999,0,499.5\r\n")
+  local th = core.wif_numbered(S, "THREADING")
+  local c = core.wif_colours(S)[1]
+  check("core: WIF sections, keys, CRLF, comments and lists", S.WIF.VERSION == "1.1"
+    and not core.wif_rising(S) and #core.wif_list(th[2]) == 2)
+  check("core: WIF colours scaled by the palette range", near(c[1], 1, 1e-9) and near(c[3], 0.5, 1e-9))
+  check("core: an end is up if any of its shafts is lifted", core.up({ 2, 3 }, { [3] = true })
+    and not core.up(1, { [2] = true }))
+end
+
+---------------------------------------------------------------- district checks
+do
+  local map = { dark = "D", light = "L", over = "O", second = "S" }
+  local g = DC.colour_order("glen-urquhart", map)
+  local s = table.concat(g)
+  check("glen check: 4 and 4 three times, then 2 and 2 six times (48 threads)",
+    #g == 48 and s == ("DDDDLLLL"):rep(3) .. ("DDLL"):rep(6), s)
+  local pw = table.concat((DC.colour_order("prince-of-wales", map)))
+  local n = select(2, pw:gsub("O", ""))
+  check("Prince of Wales check: the glen check with a two-thread overcheck", n == 2 and #pw == 48)
+  local co = table.concat((DC.colour_order("coigach", map, { block = 4 })))
+  check("Coigach: light, dark, light, second dark", co == "LLLLDDDDLLLLSSSS", co)
+  local ok = pcall(DC.colour_order, "glen-feshie", { dark = "D", light = "L" })
+  check("a missing colour role is an error", not ok)
+  local all_sourced = true
+  for _, k in ipairs(DC.order) do
+    for _, src in ipairs(DC.checks[k].sources) do all_sourced = all_sourced and DC.sources[src] ~= nil end
+  end
+  check("every district check cites known sources", all_sourced)
+end
+
+---------------------------------------------------------------- calibration
+do
+  -- CIEDE2000 test pairs of Sharma, Wu and Dalal (2005)
+  local sharma = {
+    { { 50, 2.6772, -79.7751 }, { 50, 0, -82.7485 }, 2.0425 },
+    { { 50, 3.1571, -77.2803 }, { 50, 0, -82.7485 }, 2.8615 },
+    { { 50, 0, 0 }, { 50, -1, 2 }, 2.3669 },
+    { { 50, 2.5, 0 }, { 73, 25, -18 }, 27.1492 },
+    { { 60.2574, -34.0099, 36.2677 }, { 60.4626, -34.1751, 39.4387 }, 1.2644 },
+  }
+  local ok = true
+  for _, t in ipairs(sharma) do ok = ok and near(C.ciede2000(t[1], t[2]), t[3], 1e-4) end
+  check("CIEDE2000 matches the published test pairs", ok)
+  local L, a, b = C.lab(0.21, 0.13, 0.07)
+  local r, g, bl = C.lab_to_linear(L, a, b)
+  check("CIELAB to linear sRGB inverts the forward transform", near(r, 0.21, 1e-6) and near(g, 0.13, 1e-6) and near(bl, 0.07, 1e-6))
+  -- a Stearns-Noechel constant is recovered from the colour it predicts
+  local fa, fb = C.upsample(0.02, 0.05, 0.20), C.upsample(0.60, 0.45, 0.10)
+  local parts = { { fa, 0.4 }, { fb, 0.6 } }
+  local Rt = C.blend(parts, C.stearns_noechel(0.32))
+  local lab = { C.lab(C.spectrum_to_linear(Rt)) }
+  local bfit, res = K.fit_sn_b(parts, lab)
+  check("fitting recovers the Stearns-Noechel constant from a colour", near(bfit, 0.32, 0.01) and res < 0.05,
+    string.format("b = %.4f, residual %.3f", bfit, res))
+  local bspec = K.fit_sn_b(parts, lab, Rt)
+  check("fitting recovers the Stearns-Noechel constant from a spectrum", near(bspec, 0.32, 0.002),
+    string.format("b = %.4f", bspec))
+  -- shrinkage from thread counts, and the colour of a cloth seen from afar
+  local sw, sl = K.shrinkage(8.5, 8.5, 9.66, 9.04)
+  check("shrinkage from the sett before and after finishing", near(sw, 0.12, 0.001) and near(sl, 0.06, 0.001),
+    string.format("%.4f %.4f", sw, sl))
+  local fib = { k = Y.make_fibre("k", { srgb = "202020" }), w = Y.make_fibre("w", { srgb = "E0E0E0" }) }
+  local yarns = { K = Y.make_yarn("K", { fibre = "k" }, fib), W = Y.make_yarn("W", { fibre = "w" }, fib) }
+  local ht = { draft = D.make_draft({ weave = "twill 2/2 Z" }), warp = D.parse_order("4 K 4 W"),
+               weft = D.parse_order("4 K 4 W"), yarns = yarns }
+  local col = K.cloth_colour(ht, "face")
+  local mid = 0.5 * (yarns.K.lin[1] + yarns.W.lin[1])
+  check("houndstooth seen from afar is the mean of its yarns in linear light", near(col[1], mid, 1e-9))
+  local mean, cv = K.mean_cv({ 1.0, 1.1, 0.9, 1.0 })
+  check("mean and coefficient of variation of pick spacings", near(mean, 1.0, 1e-12) and near(cv, 0.0816, 1e-3))
+end
+
+---------------------------------------------------------------- drape
+do
+  -- Peirce (1930): a strip of overhang l and bending length c bends so that
+  -- the chord to its tip falls at the angle theta with
+  -- l / c = (8 tan(theta) / cos(theta / 2))^(1/3)
+  local ok, worst = true, 0
+  for _, ov in ipairs({ 1.0, 2.0 }) do
+    local ang = DR.cantilever(0.025, 300, { overhang = ov, segments = 40 })
+    local th = math.rad(ang)
+    local lc = (8 * math.tan(th) / math.cos(th / 2)) ^ (1 / 3)
+    worst = math.max(worst, math.abs(lc / ov - 1))
+  end
+  check("drape model reproduces Peirce's cantilever relation within 3 %", worst < 0.03,
+    string.format("largest deviation %.1f %%", 100 * worst))
+  local fib = { a = Y.make_fibre("a", { srgb = "555555" }) }
+  local yarns = { A = Y.make_yarn("A", { fibre = "a", count = "100 tex" }, fib) }
+  local cl = { warp = { "A" }, weft = { "A" }, yarns = yarns, epc = 10, ppc = 10,
+               finishing = P.make_finishing({}) }
+  check("mass per unit area from the sett and the yarns (200 g/m2)",
+    near(DR.mass_per_area(cl, 0), 200, 1e-9), DR.mass_per_area(cl, 0))
+  check("flexural rigidity B = w g c^3", near(DR.rigidity(0.02, 400), 0.4 * 9.81 * 8e-6, 1e-12))
+  local soft = DR.cusick({ c_warp = 0.015, c_weft = 0.015, w = 400, h = 0.3 / 16 })
+  local stiff = DR.cusick({ c_warp = 0.035, c_weft = 0.035, w = 400, h = 0.3 / 16 })
+  check("a stiffer cloth has a larger drape coefficient", soft.drape_coefficient < stiff.drape_coefficient
+    and soft.drape_coefficient > 0 and stiff.drape_coefficient < 1,
+    string.format("%.2f < %.2f", soft.drape_coefficient, stiff.drape_coefficient))
 end
 
 ---------------------------------------------------------------- export and rendering

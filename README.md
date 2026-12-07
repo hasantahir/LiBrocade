@@ -161,6 +161,7 @@ construction or the full distinctions among the Li techniques.
 | --- | --- |
 | `librocade.sty` | the package |
 | `librocade.lua` | the weaving engine (LuaLaTeX) |
+| `weavecore.lua` | the weaving core shared with `clo`: PNG encoding and WIF reading (LuaLaTeX) |
 | `librocadelibrary*.code.tex` | the libraries comms, computing, nano, shaders, courses, heritage and kids |
 | `librocade-doc.tex`, `doc/` | the source of the manual (compile with LuaLaTeX to obtain `librocade-doc.pdf`) |
 | `librocade-doc-zh.tex`, `doc-zh/` | the source of the manual in Simplified Chinese (LuaLaTeX with `ctex`; the Chinese fonts are detected automatically) |
@@ -174,11 +175,11 @@ construction or the full distinctions among the Li techniques.
 | `examples/librocade-v31-matte.tex` | the matte and glossy yarn finishes, side fringes, the twined cord, the Hainan selvedge and palettes; writes the `hainan-matte-v31.*` files |
 | `examples/librocade-weaver-180.tex` | 180-column weaver's drafting chart (`draft-180`, `\lidraft`, `\lichartsvg`), parallel-ground single-face relief cloth and symmetric black-ground medallions; writes `weaver-180.*` including `weaver-180-chart.svg` |
 | `examples/*.pdf` | the compiled examples |
-| `clo/` | `clo`, a sister package for Scottish tweed and tartan (LuaLaTeX, version 0.1.0, in development); see `clo/README.md` |
+| `clo/` | `clo`, a sister package for Scottish tweed and tartan (LuaLaTeX, version 0.2.0, in development); see `clo/README.md` |
 
 ## Installation
 
-Place `librocade.sty`, `librocade.lua` and the seven
+Place `librocade.sty`, `librocade.lua`, `weavecore.lua` and the seven
 `librocadelibrary*.code.tex` files in the folder of your document,
 or in a local TeX tree such as `texmf/tex/latex/librocade/`. The package
 needs LaTeX 2020-10-01 or later, TikZ, `pgfopts` and `graphicx`; the

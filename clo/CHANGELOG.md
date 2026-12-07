@@ -3,6 +3,46 @@
 All notable changes to the `clo` package are documented in this file.
 Licensed under `AGPL-3.0-or-later OR LicenseRef-Commercial`.
 
+## [0.2.0] - 2026-12-08: Mitsuba 3, calibration, district checks, shared core and drape
+
+### Added
+- **Mitsuba 3 (`tools/clo_irawan.py`).** A port of the `irawan` BSDF of
+  Mitsuba 0.6 to a Python BSDF for Mitsuba 3, vectorised with Dr.Jit (LLVM,
+  CUDA and Metal variants). It reads the Mitsuba 0.6 weave pattern files
+  unchanged and follows `irawan.cpp` line by line, including the Perlin
+  variation of `umax` and the TEA intensity variation (with the TEA word of
+  Mitsuba 0.6, which differs from Mitsuba 3's `sample_tea_float32`). Its
+  self-test compares it with a literal transcription of `irawan.cpp`
+  (4,000 queries, none differ) and checks reciprocity and the specular
+  normalisation. Licensed GPL-3.0-only, as derived from Mitsuba 0.6.
+  `\cloirawan` also writes `base-mi3.xml`, a Mitsuba 3 scene, and takes
+  `view=oblique|top`; the Mitsuba 0.6 scene now uses a constant emitter
+  instead of a missing `envmap.exr`.
+- **Calibration (`clo-calibrate.lua`, `tools/clo_measure.py`).**
+  `\clomeasured`, `\clocalibration` (CIEDE2000, checked against the test
+  pairs of Sharma, Wu and Dalal), `\clofitblend` (Stearns–Noechel constant
+  from a measured colour or spectrum), `\closhrinkage` (shrinkage from thread
+  counts) and `\clopickspacing` (pick-spacing regularity). The Python tool
+  measures the colour of a sample from a photograph with a ColorChecker
+  Classic (tone curve and 3 x 3 matrix in linear light) and the sett from
+  the periodicity of the weave; it has a self-test on a synthetic
+  photograph. `sn-b` and `friele-s` set the blend constants of a yarn.
+- **District checks (`clo-district.lua`).** `district=` in `\clocloth` for
+  the shepherd's check, Glen Urquhart, Prince of Wales, Glen Feshie and
+  Coigach (gun club) checks, reconstructed from documented descriptions with
+  their sources; `\clodistrict` and `\clodistricts` state the provenance.
+  New example `clo-district-checks.tex`.
+- **Drape (`clo-drape.lua`).** `\clodrape` and `\clodrapereport`: the
+  Cusick drape test of an inextensible, shear-compliant sheet with warp and
+  weft bending rigidities from Peirce's bending length, solved by dynamic
+  relaxation with kinetic damping; drape coefficient, folds and a TikZ
+  picture; results cached. The solver reproduces Peirce's cantilever
+  relation within 3 %. Bending lengths default to illustrative values by
+  finishing.
+- **Shared weaving core (`../weavecore.lua`).** PNG encoding and WIF
+  reading shared with `librocade`; `librocade`'s outputs are byte-identical
+  before and after. `make test-tools`; 61 unit tests.
+
 ## [0.1.0] - 2026-12-07: First development release
 
 ### Added

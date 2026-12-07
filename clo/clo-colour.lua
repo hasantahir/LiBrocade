@@ -146,6 +146,69 @@ function M.lab(r, g_, b)
   local fx, fy, fz = f(X / xn), f(Y / yn), f(Z / zn)
   return 116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)
 end
+-- CIELAB (D65, 2 degree observer) back to linear sRGB
+function M.lab_to_linear(L, a, b)
+  local xn, yn, zn = 0.95047, 1.0, 1.08883
+  local fy = (L + 16) / 116
+  local fx, fz = fy + a / 500, fy - b / 200
+  local function finv(t)
+    if t > 6 / 29 then return t ^ 3 end
+    return 3 * (6 / 29) ^ 2 * (t - 4 / 29)
+  end
+  local X, Y, Z = xn * finv(fx), yn * finv(fy), zn * finv(fz)
+  return 3.2404542 * X - 1.5371385 * Y - 0.4985314 * Z,
+        -0.9692660 * X + 1.8760108 * Y + 0.0415560 * Z,
+         0.0556434 * X - 0.2040259 * Y + 1.0572252 * Z
+end
+
+-- CIEDE2000 colour difference of two CIELAB colours (Sharma, Wu and Dalal 2005)
+function M.ciede2000(lab1, lab2, kL, kC, kH)
+  kL, kC, kH = kL or 1, kC or 1, kH or 1
+  local L1, a1, b1 = lab1[1], lab1[2], lab1[3]
+  local L2, a2, b2 = lab2[1], lab2[2], lab2[3]
+  local rad, deg = math.pi / 180, 180 / math.pi
+  local C1, C2 = sqrt(a1 * a1 + b1 * b1), sqrt(a2 * a2 + b2 * b2)
+  local Cb = (C1 + C2) / 2
+  local G = 0.5 * (1 - sqrt(Cb ^ 7 / (Cb ^ 7 + 25 ^ 7)))
+  local a1p, a2p = (1 + G) * a1, (1 + G) * a2
+  local C1p, C2p = sqrt(a1p * a1p + b1 * b1), sqrt(a2p * a2p + b2 * b2)
+  local function hue(b, ap)
+    if b == 0 and ap == 0 then return 0 end
+    local h = math.atan(b, ap) * deg
+    if h < 0 then h = h + 360 end
+    return h
+  end
+  local h1p, h2p = hue(b1, a1p), hue(b2, a2p)
+  local dLp, dCp = L2 - L1, C2p - C1p
+  local dhp
+  if C1p * C2p == 0 then dhp = 0
+  elseif math.abs(h2p - h1p) <= 180 then dhp = h2p - h1p
+  elseif h2p - h1p > 180 then dhp = h2p - h1p - 360
+  else dhp = h2p - h1p + 360 end
+  local dHp = 2 * sqrt(C1p * C2p) * math.sin(dhp / 2 * rad)
+  local Lbp, Cbp = (L1 + L2) / 2, (C1p + C2p) / 2
+  local hbp
+  if C1p * C2p == 0 then hbp = h1p + h2p
+  elseif math.abs(h1p - h2p) <= 180 then hbp = (h1p + h2p) / 2
+  elseif h1p + h2p < 360 then hbp = (h1p + h2p + 360) / 2
+  else hbp = (h1p + h2p - 360) / 2 end
+  local T = 1 - 0.17 * math.cos((hbp - 30) * rad) + 0.24 * math.cos(2 * hbp * rad)
+          + 0.32 * math.cos((3 * hbp + 6) * rad) - 0.20 * math.cos((4 * hbp - 63) * rad)
+  local dth = 30 * exp(-((hbp - 275) / 25) ^ 2)
+  local RC = 2 * sqrt(Cbp ^ 7 / (Cbp ^ 7 + 25 ^ 7))
+  local SL = 1 + 0.015 * (Lbp - 50) ^ 2 / sqrt(20 + (Lbp - 50) ^ 2)
+  local SC = 1 + 0.045 * Cbp
+  local SH = 1 + 0.015 * Cbp * T
+  local RT = -math.sin(2 * dth * rad) * RC
+  local tL, tC, tH = dLp / (kL * SL), dCp / (kC * SC), dHp / (kH * SH)
+  return sqrt(tL * tL + tC * tC + tH * tH + RT * tC * tH)
+end
+
+-- CIEDE2000 between two linear sRGB colours
+function M.delta_e00(c1, c2)
+  return M.ciede2000({ M.lab(c1[1], c1[2], c1[3]) }, { M.lab(c2[1], c2[2], c2[3]) })
+end
+
 function M.delta_e76(c1, c2)
   local L1, a1, b1 = M.lab(c1[1], c1[2], c1[3])
   local L2, a2, b2 = M.lab(c2[1], c2[2], c2[3])

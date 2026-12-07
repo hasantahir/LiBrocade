@@ -1,5 +1,6 @@
 # clo: build the manual and the examples, run the tests.
 #   make test       unit tests of every layer (texlua)
+#   make test-tools self-tests of the Python tools (Mitsuba 3 where installed)
 #   make doc        the manual, clo-doc.pdf
 #   make examples   the three examples in examples/
 #   make clean      remove build files and cached pictures
@@ -8,21 +9,27 @@
 LUALATEX ?= lualatex
 TEXLUA   ?= texlua
 HERE     := $(CURDIR)
-EXAMPLES := clo-houndstooth clo-tartan clo-hebridean-tweed
+EXAMPLES := clo-houndstooth clo-tartan clo-hebridean-tweed clo-district-checks
 
-.PHONY: all test doc examples clean distclean
+.PHONY: all test test-tools doc examples clean distclean
 all: test doc examples
 
 test:
 	$(TEXLUA) tests/run-tests.lua
 
+PYTHON ?= python3
+test-tools:
+	$(PYTHON) tools/clo_measure.py --self-test
+	@if $(PYTHON) -c "import mitsuba" 2>/dev/null; then $(PYTHON) tools/clo_irawan.py --self-test; \
+	else echo "Mitsuba 3 is not installed: skipping the self-test of clo_irawan.py"; fi
+
 doc:
-	$(LUALATEX) -interaction=nonstopmode -halt-on-error clo-doc.tex
-	$(LUALATEX) -interaction=nonstopmode -halt-on-error clo-doc.tex
+	TEXINPUTS="$(HERE)//:$(HERE)/..:" $(LUALATEX) -interaction=nonstopmode -halt-on-error clo-doc.tex
+	TEXINPUTS="$(HERE)//:$(HERE)/..:" $(LUALATEX) -interaction=nonstopmode -halt-on-error clo-doc.tex
 
 examples:
 	cd examples && for f in $(EXAMPLES); do \
-	  TEXINPUTS="$(HERE)//:" $(LUALATEX) -interaction=nonstopmode -halt-on-error $$f.tex || exit 1; \
+	  TEXINPUTS="$(HERE)//:$(HERE)/..:" $(LUALATEX) -interaction=nonstopmode -halt-on-error $$f.tex || exit 1; \
 	done
 
 clean:

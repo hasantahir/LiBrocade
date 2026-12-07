@@ -40,6 +40,18 @@
 librocade = librocade or {}
 local M = librocade
 
+-- The weaving core shared with clo (PNG encoding, WIF reading): the file
+-- weavecore.lua, installed next to this one.
+local core = M.core
+if not core then
+  local cf = kpse and (kpse.find_file("weavecore.lua", "lua") or kpse.find_file("weavecore.lua"))
+  if not cf then
+    error("librocade: weavecore.lua was not found; install it next to librocade.lua", 0)
+  end
+  core = dofile(cf)
+  M.core = core
+end
+
 local floor, ceil, abs, sqrt = math.floor, math.ceil, math.abs, math.sqrt
 local min, max = math.min, math.max
 local PT_PER_CM = 72.27 / 2.54
@@ -3426,33 +3438,7 @@ function M.chartsvg(path, o)
 end
 
 -- 2. Native Compressed PNG exporter (\lipng) using LuaTeX's built-in zlib
-local crc_table
-local function crc32(s)
-  if not crc_table then
-    crc_table = {}
-    for n = 0, 255 do
-      local c = n
-      for _ = 1, 8 do
-        if (c & 1) ~= 0 then c = 0xedb88320 ~ (c >> 1) else c = c >> 1 end
-      end
-      crc_table[n] = c
-    end
-  end
-  local c = 0xffffffff
-  for i = 1, #s do
-    c = crc_table[(c ~ s:byte(i)) & 0xff] ~ (c >> 8)
-  end
-  return (c ~ 0xffffffff) & 0xffffffff
-end
-
-local function u32be(n)
-  return string.char((n >> 24) & 0xff, (n >> 16) & 0xff, (n >> 8) & 0xff, n & 0xff)
-end
-
-local function png_chunk(ctype, data)
-  return u32be(#data) .. ctype .. data .. u32be(crc32(ctype .. data))
-end
-
+-- (encoding in weavecore.lua)
 function M.png(path, o)
   o = o or {}
   local Lc = M.last
@@ -3611,23 +3597,18 @@ function M.png(path, o)
     end
   end
 
-  local raw = {}
+  local rows = {}
   local stride = W * 3
   for y = 0, H - 1 do
-    local row_chars = {"\0"}
+    local row_chars = {}
     local base_i = y * stride
     for k = 1, stride, 512 do
       local hi_k = min(stride, k + 511)
       row_chars[#row_chars + 1] = string.char(table.unpack(buf, base_i + k, base_i + hi_k))
     end
-    raw[#raw + 1] = table.concat(row_chars)
+    rows[#rows + 1] = table.concat(row_chars)
   end
-  local compressed = zlib.compress(table.concat(raw), 6)
-  local ihdr = u32be(W) .. u32be(H) .. string.char(8, 2, 0, 0, 0)
-  local png = "\137PNG\r\n\26\n"
-    .. png_chunk("IHDR", ihdr)
-    .. png_chunk("IDAT", compressed)
-    .. png_chunk("IEND", "")
+  local png = core.png_encode(W, H, rows, 6)
 
   local f = io.open(path, "wb")
   if not f then
@@ -3841,46 +3822,17 @@ function M.drawdown(path, o)
     tex.error("librocade: cannot read the WIF file " .. path)
     return
   end
-  local data, sec = {}, nil
-  for line in f:lines() do
-    line = line:gsub("\r", "")
-    local s = line:match("^%s*%[(.-)%]%s*$")
-    if s then
-      sec = s:upper()
-      data[sec] = data[sec] or {}
-    elseif sec and not line:match("^%s*;") then
-      local k, v = line:match("^%s*([^=]-)%s*=%s*(.-)%s*$")
-      if k then data[sec][k:upper()] = v end
-    end
-  end
+  local data = core.wif_parse(f:read("a"))
   f:close()
-  local function get(s, k) return data[s] and data[s][k] end
-  local function list(v)
-    local t = {}
-    for x in tostring(v or ""):gmatch("[^,%s]+") do t[#t + 1] = tonumber(x) end
-    return t
-  end
-  local function truth(v, d)
-    if v == nil then return d end
-    v = v:lower()
-    return v == "true" or v == "yes" or v == "on" or v == "1"
-  end
+  local function get(s, k) return core.wif_get(data, s, k) end
+  local list = core.wif_list
   local ends = tonumber(get("WARP", "THREADS")) or 0
   local npicks = tonumber(get("WEFT", "THREADS")) or 0
   if ends == 0 or npicks == 0 then
     tex.error("librocade: " .. path .. " gives no warp or no weft threads")
     return
   end
-  local range = list(get("COLOR PALETTE", "RANGE") or "0,255")
-  local lo, hi = range[1] or 0, range[2] or 255
-  if hi <= lo then hi = lo + 1 end
-  local ctab = {}
-  for k, v in pairs(data["COLOR TABLE"] or {}) do
-    local c = list(v)
-    if #c >= 3 then
-      ctab[tonumber(k)] = {(c[1] - lo) / (hi - lo), (c[2] - lo) / (hi - lo), (c[3] - lo) / (hi - lo)}
-    end
-  end
+  local ctab = core.wif_colours(data)
   local warpdef = ctab[tonumber(get("WARP", "COLOR") or "")] or {0.15, 0.15, 0.2}
   local weftdef = ctab[tonumber(get("WEFT", "COLOR") or "")] or {0.85, 0.82, 0.75}
   local warpcol, weftcol = {}, {}
@@ -3892,21 +3844,10 @@ function M.drawdown(path, o)
   end
   local thread = {}
   for g = 1, ends do thread[g] = list(get("THREADING", tostring(g))) end
-  local rising = truth(get("WEAVING", "RISING SHED"), true)
+  local rising = core.wif_rising(data)
   local raised = {}
-  local liftplan = truth(get("CONTENTS", "LIFTPLAN"), false) or (data["LIFTPLAN"] ~= nil
-    and data["TREADLING"] == nil)
-  for p = 1, npicks do
-    local set = {}
-    if liftplan then
-      for _, s in ipairs(list(get("LIFTPLAN", tostring(p)))) do set[s] = true end
-    else
-      for _, t in ipairs(list(get("TREADLING", tostring(p)))) do
-        for _, s in ipairs(list(get("TIEUP", tostring(t)))) do set[s] = true end
-      end
-    end
-    raised[p] = set
-  end
+  local liftplan = core.wif_is_liftplan(data)
+  for p = 1, npicks do raised[p] = core.wif_shafts_of_pick(data, p, liftplan) end
   local e0 = max(1, floor(o.e0 or 1)); local e1 = floor(o.e1 or 0)
   if e1 <= 0 or e1 > ends then e1 = ends end
   local p0 = max(1, floor(o.p0 or 1)); local p1 = floor(o.p1 or 0)
@@ -3928,8 +3869,7 @@ function M.drawdown(path, o)
     local y = (p - p0) * ch
     local g = e0
     local function face(e)
-      local up = false
-      for _, s in ipairs(thread[e]) do if raised[p][s] then up = true break end end
+      local up = core.up(thread[e], raised[p])
       if not rising then up = not up end
       return up and warpcol[e] or weftcol[p]
     end

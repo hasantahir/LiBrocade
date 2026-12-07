@@ -18,6 +18,7 @@
 -- Mitsuba that reads the weave from WIF.
 
 local D = require("clo-draft")
+local core = require("weavecore")
 
 local M = {}
 local floor, max, min = math.floor, math.max, math.min
@@ -125,65 +126,29 @@ end
 -- WIF reader: returns draft options and colour data
 ---------------------------------------------------------------------------
 function M.read_wif(path)
-  local f = io.open(path, "r")
-  if not f then err("cannot open the WIF file '" .. path .. "'") end
-  local sec, S = nil, {}
-  for line in f:lines() do
-    line = line:gsub("\r", "")
-    local name = line:match("^%s*%[(.-)%]%s*$")
-    if name then
-      sec = name:upper()
-      S[sec] = S[sec] or {}
-    elseif sec and not line:match("^%s*;") then
-      local k, v = line:match("^%s*(.-)%s*=%s*(.-)%s*$")
-      if k and k ~= "" then S[sec][k:lower()] = v end
-    end
-  end
-  f:close()
-  local function numbered(sec_name)
-    local t, n = {}, 0
-    for k, v in pairs(S[sec_name] or {}) do
-      local i = tonumber(k)
-      if i then t[i] = v; n = max(n, i) end
-    end
-    return t, n
-  end
+  local S, msg = core.wif_read(path)
+  if not S then err(msg) end
   local W = S["WEAVING"] or {}
-  local rising = (W["rising shed"] or "true"):lower() ~= "false"
-  local shafts = tonumber(W["shafts"])
-  local th, nth = numbered("THREADING")
+  local rising = core.wif_rising(S)
+  local shafts = tonumber(W["SHAFTS"])
+  local th, nth = core.wif_numbered(S, "THREADING")
   if nth == 0 then err("the WIF file '" .. path .. "' has no THREADING") end
   local threading = {}
   for e = 1, nth do
-    local v = th[e]
-    -- threads not on any shaft (missing entries) are left out of the draft
-    threading[#threading + 1] = tonumber((v or "1"):match("%d+")) or 1
+    -- threads not on any shaft (missing entries) are put on shaft 1
+    threading[#threading + 1] = tonumber((th[e] or "1"):match("%d+")) or 1
   end
   local o = { threading = threading }
-  if S["LIFTPLAN"] then
-    local lp, n = numbered("LIFTPLAN")
-    local lifts = {}
-    for p = 1, n do
-      local set = {}
-      for s in (lp[p] or ""):gmatch("%d+") do set[#set + 1] = tonumber(s) end
-      lifts[p] = set
-    end
-    o.liftplan = lifts
+  local function sets(sec)
+    local t, n = core.wif_numbered(S, sec)
+    local out = {}
+    for i = 1, n do out[i] = core.wif_list(t[i]) end
+    return out
+  end
+  if core.wif_is_liftplan(S) then
+    o.liftplan = sets("LIFTPLAN")
   else
-    local tu, nt = numbered("TIEUP")
-    local tieup = {}
-    for t = 1, nt do
-      tieup[t] = {}
-      for s in (tu[t] or ""):gmatch("%d+") do tieup[t][#tieup[t] + 1] = tonumber(s) end
-    end
-    local tr, np = numbered("TREADLING")
-    local treadling = {}
-    for p = 1, np do
-      local set = {}
-      for t in (tr[p] or ""):gmatch("%d+") do set[#set + 1] = tonumber(t) end
-      treadling[p] = set
-    end
-    o.tieup, o.treadling = tieup, treadling
+    o.tieup, o.treadling = sets("TIEUP"), sets("TREADLING")
   end
   if not rising then
     -- sinking shed: the tie-up lists the shafts that sink; convert
@@ -205,24 +170,15 @@ function M.read_wif(path)
       o.tieup = tie
     end
   end
-  -- colours
-  local pal = S["COLOR PALETTE"] or {}
-  local range = pal["range"] or "0,255"
-  local lo, hi = range:match("(%-?%d+)%s*,%s*(%-?%d+)")
-  lo, hi = tonumber(lo) or 0, tonumber(hi) or 255
-  local ct, nc = numbered("COLOR TABLE")
+  -- colours, as hexadecimal sRGB
   local colours = {}
-  for i = 1, nc do
-    if ct[i] then
-      local r, g, b = ct[i]:match("(%d+)%s*,%s*(%d+)%s*,%s*(%d+)")
-      local function s(v) return (tonumber(v) - lo) / (hi - lo) end
-      colours[i] = string.format("%02X%02X%02X", floor(s(r) * 255 + 0.5), floor(s(g) * 255 + 0.5),
-        floor(s(b) * 255 + 0.5))
-    end
+  for i, c in pairs(core.wif_colours(S)) do
+    colours[i] = string.format("%02X%02X%02X", floor(c[1] * 255 + 0.5), floor(c[2] * 255 + 0.5),
+      floor(c[3] * 255 + 0.5))
   end
   local function colour_list(sec_name, default_sec, n)
-    local t = numbered(sec_name)
-    local def = tonumber((S[default_sec] or {})["color"] or "")
+    local t = core.wif_numbered(S, sec_name)
+    local def = tonumber(core.wif_get(S, default_sec, "COLOR") or "")
     local out = {}
     for i = 1, n do out[i] = tonumber(t[i] or "") or def or 1 end
     return out
@@ -231,10 +187,10 @@ function M.read_wif(path)
   local npicks = o.liftplan and #o.liftplan or #o.treadling
   o.weft_colours = colour_list("WEFT COLORS", "WEFT", npicks)
   o.colours = colours
-  o.title = (S["TEXT"] or {})["title"]
-  local wsp = tonumber((S["WARP"] or {})["spacing"] or "")
-  local fsp = tonumber((S["WEFT"] or {})["spacing"] or "")
-  local units = ((S["WARP"] or {})["units"] or "centimeters"):lower()
+  o.title = core.wif_get(S, "TEXT", "TITLE")
+  local wsp = tonumber(core.wif_get(S, "WARP", "SPACING") or "")
+  local fsp = tonumber(core.wif_get(S, "WEFT", "SPACING") or "")
+  local units = (core.wif_get(S, "WARP", "UNITS") or "centimeters"):lower()
   local f2cm = (units:match("inch") and 2.54) or (units:match("deci") and 0.254) or 1
   if wsp and wsp > 0 then o.epc = 1 / (wsp * f2cm) end
   if fsp and fsp > 0 then o.ppc = 1 / (fsp * f2cm) end
@@ -370,20 +326,41 @@ function M.write_irawan(path, cloth, o)
 end
 
 -- A Mitsuba 0.6 scene: a square of cloth under a light, viewed from above.
-function M.write_mitsuba06_scene(path, wvfile, cloth, o)
+-- the square of cloth in a scene: its size and the number of weave tiles
+-- across it, after finishing
+local function scene_geometry(cloth, o)
   local Wt = D.lcm(#cloth.draft.threading, #cloth.warp)
   local Ht = D.lcm(#cloth.draft.lifts, #cloth.weft)
   local fin = cloth.finishing
   local size_cm = o.size_cm or 5
   local tile_w_cm = Wt / cloth.epc * (1 - fin.shrink_width)
   local tile_h_cm = Ht / cloth.ppc * (1 - fin.shrink_length)
-  local repU, repV = size_cm / tile_w_cm, size_cm / tile_h_cm
-  local s = string.format([[<?xml version="1.0" encoding="utf-8"?>
+  local cam
+  if o.view == "top" then
+    cam = string.format("0, 0, %.3f", size_cm * 1.87)
+  else
+    cam = string.format("0, -%.3f, %.3f", size_cm * 0.9, size_cm * 1.7)
+  end
+  return size_cm, size_cm / tile_w_cm, size_cm / tile_h_cm, cam
+end
+
+local function write_text(path, s)
+  local f = assert(io.open(path, "w"))
+  f:write(s)
+  f:close()
+end
+
+-- Mitsuba 0.6 scene for the 'irawan' plugin of Mitsuba 0.5/0.6
+function M.write_mitsuba06_scene(path, wvfile, cloth, o)
+  o = o or {}
+  local size_cm, repU, repV, cam = scene_geometry(cloth, o)
+  write_text(path, string.format([[<?xml version="1.0" encoding="utf-8"?>
 <!-- Mitsuba 0.6 scene written by clo: %s.
-     Needs the 'irawan' BSDF of Mitsuba 0.5/0.6 (not part of Mitsuba 3).
+     Needs the 'irawan' BSDF of Mitsuba 0.5/0.6. For Mitsuba 3, use the
+     -mi3.xml scene with tools/clo_irawan.py.
      The square is %.1f cm wide; units are centimetres. -->
 <scene version="0.6.0">
-  <integrator type="path"/>
+  <integrator type="path"><integer name="maxDepth" value="3"/></integrator>
   <shape type="rectangle">
     <transform name="toWorld">
       <scale x="%.4f" y="%.4f"/>
@@ -394,8 +371,8 @@ function M.write_mitsuba06_scene(path, wvfile, cloth, o)
       <float name="repeatV" value="%.4f"/>
     </bsdf>
   </shape>
-  <emitter type="envmap">
-    <string name="filename" value="envmap.exr"/>
+  <emitter type="constant">
+    <spectrum name="radiance" value="0.3"/>
   </emitter>
   <emitter type="directional">
     <vector name="direction" x="0.5" y="-0.5" z="-0.7"/>
@@ -404,7 +381,7 @@ function M.write_mitsuba06_scene(path, wvfile, cloth, o)
   <sensor type="perspective">
     <float name="fov" value="30"/>
     <transform name="toWorld">
-      <lookat origin="0, -%.3f, %.3f" target="0, 0, 0" up="0, 1, 0"/>
+      <lookat origin="%s" target="0, 0, 0" up="0, 1, 0"/>
     </transform>
     <film type="hdrfilm">
       <integer name="width" value="1024"/>
@@ -413,11 +390,54 @@ function M.write_mitsuba06_scene(path, wvfile, cloth, o)
     <sampler type="independent"><integer name="sampleCount" value="256"/></sampler>
   </sensor>
 </scene>
-]], cloth.name or "cloth", size_cm, size_cm / 2, size_cm / 2, wvfile, repU, repV,
-    size_cm * 0.9, size_cm * 1.7)
-  local f = assert(io.open(path, "w"))
-  f:write(s)
-  f:close()
+]], cloth.name or "cloth", size_cm, size_cm / 2, size_cm / 2, wvfile, repU, repV, cam))
+end
+
+-- Mitsuba 3 scene for the Irawan-Marschner port in tools/clo_irawan.py
+function M.write_mitsuba3_scene(path, wvfile, cloth, o)
+  o = o or {}
+  local size_cm, repU, repV, cam = scene_geometry(cloth, o)
+  write_text(path, string.format([[<?xml version="1.0" encoding="utf-8"?>
+<!-- Mitsuba 3 scene written by clo: %s.
+     The 'irawan' BSDF is not part of Mitsuba 3; render with
+       python3 clo_irawan.py %s -o %s.png --spp 64 --res 768
+     where clo_irawan.py (in clo/tools) registers a port of the Mitsuba 0.6 plugin.
+     The square is %.1f cm wide; units are centimetres. -->
+<scene version="3.0.0">
+  <default name="spp" value="64"/>
+  <default name="res" value="768"/>
+  <integrator type="path"><integer name="max_depth" value="3"/></integrator>
+  <shape type="rectangle">
+    <transform name="to_world">
+      <scale x="%.4f" y="%.4f"/>
+    </transform>
+    <bsdf type="irawan">
+      <string name="filename" value="%s"/>
+      <float name="repeatU" value="%.4f"/>
+      <float name="repeatV" value="%.4f"/>
+    </bsdf>
+  </shape>
+  <emitter type="constant">
+    <rgb name="radiance" value="0.3"/>
+  </emitter>
+  <emitter type="directional">
+    <vector name="direction" x="0.5" y="-0.5" z="-0.7"/>
+    <rgb name="irradiance" value="3"/>
+  </emitter>
+  <sensor type="perspective">
+    <float name="fov" value="30"/>
+    <transform name="to_world">
+      <lookat origin="%s" target="0, 0, 0" up="0, 1, 0"/>
+    </transform>
+    <film type="hdrfilm">
+      <integer name="width" value="$res"/>
+      <integer name="height" value="$res"/>
+    </film>
+    <sampler type="independent"><integer name="sample_count" value="$spp"/></sampler>
+  </sensor>
+</scene>
+]], cloth.name or "cloth", path:match("[^/]+$"), (path:match("[^/]+$"):gsub("%.xml$", "")),
+    size_cm, size_cm / 2, size_cm / 2, wvfile, repU, repV, cam))
 end
 
 return M

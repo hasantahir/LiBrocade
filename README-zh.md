@@ -59,6 +59,7 @@
 | --- | --- |
 | `librocade.sty` | 宏包 |
 | `librocade.lua` | 织造引擎（LuaLaTeX） |
+| `weavecore.lua` | 与 `clo` 共用的织造核心：PNG 编码与 WIF 读取（LuaLaTeX） |
 | `librocadelibrary*.code.tex` | 库 comms、computing、nano、shaders、courses、heritage 与 kids |
 | `librocade-doc.tex`、`doc/` | 英文手册的源文件（以 LuaLaTeX 编译得到 `librocade-doc.pdf`） |
 | `librocade-doc-zh.tex`、`doc-zh/` | 简体中文手册的源文件（以 LuaLaTeX 配合 `ctex` 编译，中文字体自动检测） |
@@ -75,7 +76,7 @@
 
 ## 安装
 
-把 `librocade.sty`、`librocade.lua` 与七个 `librocadelibrary*.code.tex` 文件放在文档所在的文件夹中，
+把 `librocade.sty`、`librocade.lua`、`weavecore.lua` 与七个 `librocadelibrary*.code.tex` 文件放在文档所在的文件夹中，
 或放在本地 TeX 目录树中，例如 `texmf/tex/latex/librocade/`。本宏包需要 LaTeX 2020-10-01 或更新版本、
 TikZ、`pgfopts` 与 `graphicx`；键 `colormap`、`cycle-list` 与命令 `\lipalettetopgfplots` 还需要 `pgfplots`。
 

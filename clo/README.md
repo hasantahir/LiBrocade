@@ -9,7 +9,10 @@ over and under pattern and its floats, the colour of each fibre blend from
 reflectance spectra, the geometry of every yarn, the shrinkage of the cloth
 in finishing, and a thread-level picture of the finished cloth. It writes
 weaving drafts (WIF 1.1) and weave patterns for the Irawan–Marschner
-woven-cloth model in Mitsuba 0.6 for physically based rendering.
+woven-cloth model, for physically based rendering in Mitsuba 0.6 or, with
+the port in `tools/`, Mitsuba 3. It simulates the drape of the cloth in the
+Cusick test, reconstructs documented Scottish district checks, and compares
+the simulation with measurements of real samples.
 
 `clo` is a sister package of `librocade` (Hainan Li brocade) in the same
 repository. The two traditions share much, but the cloths are woven
@@ -17,7 +20,7 @@ differently: Li brocade is single-face supplementary-weft work, whereas tweed
 and tartan are mostly twills on treadle looms, where the pattern comes from
 the colour order crossed with the weave. `clo` therefore has its own engine.
 
-Version 0.1.0 is a first development release. The interface may change.
+Version 0.2.0 is a development release. The interface may change.
 
 ## The layers
 
@@ -29,8 +32,16 @@ Each layer is a separate Lua module with its own tests.
 | 2. Colour | `clo-colour.lua` | 31-band reflectance spectra (400 to 700 nm), spectral upsampling of sRGB fibre colours (Jakob–Hanika), CIE D65 and the CIE 1931 observer; fibre-blend prediction with the Stearns–Noechel, single-constant Kubelka–Munk and Friele models; all light mixed in linear sRGB. |
 | 3. Yarn | `clo-yarn.lua` | Yarn count (Nm or tex), diameter from mass and packing, twist angle, mass irregularity, slubs, hairiness and flecks, with hand-spun, woollen and worsted spinning profiles. |
 | 4. Processes | `clo-process.lua` | Pick-spacing regularity by loom; finishing (washing, waulking, milling) as shrinkage in width and length, felting and uniformity; yarn quantities for a length of cloth. |
-| 5. Pictures and export | `clo-render.lua`, `clo-export.lua` | Thread-level swatches and yarn pictures (PNG, cached); WIF 1.1 read and write; Irawan–Marschner `.wv` weave patterns and a Mitsuba 0.6 scene. |
-| 6. Drape | | Not yet implemented (see the roadmap). |
+| 5. Pictures and export | `clo-render.lua`, `clo-export.lua`, `tools/clo_irawan.py` | Thread-level swatches and yarn pictures (PNG, cached); WIF 1.1 read and write; Irawan–Marschner `.wv` weave patterns with scenes for Mitsuba 0.6 and Mitsuba 3, and a Mitsuba 3 port of the Irawan–Marschner BSDF. |
+| 6. Drape | `clo-drape.lua` | The Cusick drape test: an inextensible, shear-compliant sheet with warp and weft bending rigidities from Peirce's bending length, solved by dynamic relaxation; drape coefficient, folds and a picture. Checked against Peirce's cantilever relation (within 3 %). |
+
+Alongside the layers:
+
+| Part | Module | What it does |
+|---|---|---|
+| District checks | `clo-district.lua` | Reconstructions of documented district checks (shepherd's check, Glen Urquhart, Prince of Wales, Glen Feshie, Coigach or gun club), each with its sources. |
+| Calibration | `clo-calibrate.lua`, `tools/clo_measure.py` | Measured colours compared with the simulation by CIEDE2000; the Stearns–Noechel constant fitted to a measured blend; shrinkage from thread counts; pick-spacing regularity; colour and sett from a photograph with a ColorChecker chart. |
+| Shared core | `../weavecore.lua` | PNG encoding and WIF reading, shared with `librocade`. |
 
 ## Requirements
 
@@ -39,11 +50,16 @@ package loads `iftex`, `graphicx`, `xcolor`, `tikz` and `tabularx`. No
 external programs are needed; PNG files are written with the zlib library
 built into LuaTeX.
 
+The tools are optional: `tools/clo_measure.py` needs Python 3 with NumPy
+and Pillow; `tools/clo_irawan.py` needs Mitsuba 3 (`pip install mitsuba`,
+tested with 3.9.1) and runs on its LLVM, CUDA or Metal variants.
+
 ## Installation
 
-Put the folder `clo/` where TeX finds it, for example in
-`texmf/tex/latex/clo` or on `TEXINPUTS`, and compile with `lualatex`.
-`clo.sty` finds the Lua modules next to itself.
+Put the folder `clo/` and the shared core `weavecore.lua` (at the root of
+the repository) where TeX finds them, for example in `texmf/tex/latex/clo`
+or on `TEXINPUTS`, and compile with `lualatex`. `clo.sty` finds its Lua
+modules next to itself and `weavecore.lua` through kpathsea.
 
 ## A first cloth
 
@@ -90,24 +106,34 @@ colours:
 | `\cloblends{yarn}` | The colour of a blend under each blend model. |
 | `\clospec[options]{cloth}` | Sett before and after finishing, and the yarn needed. |
 | `\clowif{cloth}{file}` | Write a WIF 1.1 draft. |
-| `\cloirawan[options]{cloth}{base}` | Write `base.wv` and `base.xml` for the Mitsuba 0.6 `irawan` plugin. |
+| `\cloirawan[options]{cloth}{base}` | Write `base.wv`, `base.xml` (Mitsuba 0.6) and `base-mi3.xml` (Mitsuba 3, with `tools/clo_irawan.py`). |
+| `\clodrape[options]{cloth}` | The cloth in the Cusick drape test (TikZ picture). |
+| `\clodrapereport[options]{cloth}` | Mass per area, bending lengths and rigidities, drape coefficient, folds. |
+| `\clodistrict{cloth}` and `\clodistricts` | Provenance of a district check, and the library. |
+| `\clomeasured{id}{options}` | A measured colour of a yarn or a cloth (`lab=`, `srgb=` or `spectrum=`). |
+| `\clocalibration` | Measured against simulated colours, CIEDE2000. |
+| `\clofitblend{yarn}{id}` | The Stearns–Noechel constant fitted to a measured blend. |
+| `\closhrinkage{cloth}{options}` | Shrinkage from thread counts on the loom and after finishing. |
+| `\clopickspacing{cloth}{spacings}` | Mean and coefficient of variation of measured pick spacings. |
 
 The manual, `clo-doc.pdf`, documents every option.
 
 ## Building and testing
 
 ```sh
-make test       # unit tests of every layer (texlua)
-make doc        # the manual, clo-doc.pdf
-make examples   # the three examples in examples/
-make clean      # remove build files and cached pictures
+make test        # 61 unit tests of every layer (texlua)
+make test-tools  # self-tests of the Python tools (Mitsuba 3 where installed)
+make doc         # the manual, clo-doc.pdf
+make examples    # the four examples in examples/
+make clean       # remove build files and cached pictures
 ```
 
 The examples are a houndstooth and a gun-club style check
 (`clo-houndstooth.tex`), tartans from symmetrical and asymmetrical
-threadcounts (`clo-tartan.tex`), and a heather-mixture herringbone made by
-hand and by machine, with its specification and exports
-(`clo-hebridean-tweed.tex`).
+threadcounts (`clo-tartan.tex`), a heather-mixture herringbone made by
+hand and by machine, with its drape, specification and exports
+(`clo-hebridean-tweed.tex`), and five district checks with their sources
+(`clo-district-checks.tex`).
 
 Pictures are cached in a folder named after the document
 (`<jobname>-clo/`), keyed by an MD5 hash of everything that affects them, so
@@ -119,8 +145,23 @@ seconds.
 `\clowif` writes a WIF file that weaving software and ThunderLoom (the
 Irawan–Marschner model for V-Ray and Mitsuba) can read. `\cloirawan` writes
 a weave pattern for the `irawan` BSDF of Mitsuba 0.6, one yarn segment per
-float, with the yarn twist angle and the blend colours, together with a
-minimal scene. Mitsuba 3 has no Irawan BSDF; a port is on the roadmap.
+float, with the yarn twist angle and the blend colours, together with
+scenes for Mitsuba 0.6 and Mitsuba 3.
+
+Mitsuba 3 has no Irawan BSDF. `tools/clo_irawan.py` is a port of the
+Mitsuba 0.6 plugin to a Python BSDF for Mitsuba 3, vectorised with Dr.Jit,
+reading the same weave pattern files:
+
+```sh
+python3 tools/clo_irawan.py examples/clo-hebridean-twotone-mi3.xml -o twotone.png --spp 64
+python3 tools/clo_irawan.py --self-test
+```
+
+The self-test checks the vectorised port against a literal scalar
+transcription of `irawan.cpp` (4,000 random queries, none differ), the
+pseudo-random numbers against Mitsuba 0.6, reciprocity, and the specular
+normalisation. The backend is chosen as in `caustics/render_mitsuba.py` on
+the `mitsuba` branch.
 
 ## Honesty about the data
 
@@ -132,6 +173,12 @@ minimal scene. Mitsuba 3 has no Irawan BSDF; a port is on the roadmap.
 - Registered tartans belong to their owners and are published by the
   Scottish Register of Tartans. The tartans in the manual and examples are
   invented for illustration.
+- The district checks are reconstructions from documented descriptions of
+  their structure, with the sources cited; their thread counts and colours
+  are illustrative and are not the sett of any estate, maker or register
+  entry.
+- The calibration example in the manual uses invented numbers to show the
+  commands; no real sample has been measured yet.
 - Where a parameter depends on materials and practice (the packing of fibres
   in a yarn, hairiness, shrinkage in finishing, pick-spacing regularity), the
   default is marked *illustrative* in the manual and should be replaced by a
@@ -141,15 +188,22 @@ minimal scene. Mitsuba 3 has no Irawan BSDF; a port is on the roadmap.
 
 ## Roadmap
 
-- Calibration against woven and finished samples: photographs beside a
-  colour chart under controlled light, compared by ΔE₀₀; thread spacing
-  before and after finishing; yarn evenness from a tester.
-- A Mitsuba 3 port of the Irawan–Marschner model.
-- Estate and district checks documented with their sources.
-- A shared weaving core with `librocade`.
-- Drape (cloth simulation at the yarn level), optional.
+- Measurements of woven and finished samples (colour, thread counts before
+  and after finishing, pick spacings, yarn evenness, bending lengths), to
+  replace the illustrative defaults with the calibration commands.
+- More district checks, checked against E. S. Harrison, *Our Scottish
+  District Checks* (1968), and the Scottish Register of Tartans, with the
+  permission of their owners.
+- Drape at the level of the yarns.
 
 ## Licence
 
 `AGPL-3.0-or-later OR LicenseRef-Commercial`, as for `librocade`. See
 `../LICENSE` and `../COMMERCIAL-LICENSE.md`.
+
+The exception is `tools/clo_irawan.py`: it is derived from the `irawan`
+plugin of Mitsuba 0.6 (Wenzel Jakob and others, based on code by Piti
+Irawan), which is licensed under the GNU General Public License version 3,
+and so it is licensed under `GPL-3.0-only` and is not available under the
+commercial licence. It is a separate program; `clo` only writes its input
+files.

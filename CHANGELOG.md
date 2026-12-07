@@ -5,6 +5,15 @@ Licensed under `AGPL-3.0-or-later OR LicenseRef-Commercial`.
 
 ---
 
+## [Unreleased] (branch `clo`): shared weaving core
+
+### Changed
+- `librocade.lua` now loads `weavecore.lua`, the weaving core shared with the sister package `clo`
+  (PNG encoding for `\lipng`, WIF reading for `\lidrawdown`). Install `weavecore.lua` next to
+  `librocade.lua`. The outputs are unchanged: the PNG, WIF, SVG, CSV, JSON, text and PDF files of
+  `examples/librocade-export.tex`, `examples/librocade-loom.tex` and `examples/librocade-pinzi.tex`
+  are byte-identical before and after (built with a fixed `SOURCE_DATE_EPOCH`).
+
 ## [3.2.0] - 2026-12-07: Weaver-Aligned Grid, Parallel Ground Ribs & 180+ Drafting Charts
 
 Directly incorporates practitioner feedback from Hainan Li brocade weavers on realistic ground-thread orientation, grid alignment, motif symmetry, single-face relief terminology, and large downloadable drafting charts (`图纸`).

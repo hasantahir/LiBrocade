@@ -1,0 +1,54 @@
+% clo example: five Scottish district checks, reconstructed from documented
+% descriptions of their structure. The thread counts and colours are
+% ILLUSTRATIVE; they are not the setts of any estate, maker or register entry.
+\documentclass[11pt]{article}
+\usepackage[margin=22mm]{geometry}
+\usepackage{clo}
+\setlength{\parindent}{0pt}
+\clofibre{black}{srgb=211F1D}
+\clofibre{undyed}{srgb=E4DDCB}
+\clofibre{scarlet}{srgb=A8282A}
+\clofibre{navy}{srgb=25304A}
+\clofibre{brown}{srgb=6A4A2F}
+\clofibre{slate}{srgb=4E5660}
+\clofibre{madder}{srgb=8C3A30}
+\cloyarn{black}{fibre=black, count=Nm 6, twist=Z 330}
+\cloyarn{undyed}{fibre=undyed, count=Nm 6, twist=Z 330}
+\cloyarn{scarlet}{fibre=scarlet, count=Nm 6, twist=Z 330}
+\cloyarn{navy}{fibre=navy, count=Nm 6, twist=Z 330}
+\cloyarn{brown}{fibre=brown, count=Nm 6, twist=Z 330}
+\cloyarn{slate}{fibre=slate, count=Nm 6, twist=Z 330}
+\cloyarn{madder}{fibre=madder, count=Nm 6, twist=Z 330}
+
+\clocloth{shepherd}{district=shepherd, dark=black, light=undyed, epc=9, finishing=milling}
+\clocloth{glen}{district=glen-urquhart, dark=slate, light=undyed, epc=11, finishing=milling}
+\clocloth{pow}{district=prince-of-wales, dark=slate, light=undyed, over=madder, epc=11,
+  finishing=milling}
+\clocloth{feshie}{district=glen-feshie, dark=black, light=undyed, over=scarlet, epc=9,
+  finishing=milling}
+\clocloth{coigach}{district=coigach, light=undyed, dark=navy, second=brown, epc=9,
+  finishing=milling}
+
+\newcommand\districtcheck[1]{%
+  \par\medskip\noindent
+  \begin{minipage}[t]{50mm}\vspace{0pt}\closwatch[width=40mm, display=48mm]{#1}\end{minipage}\hfill
+  \begin{minipage}[t]{\dimexpr\linewidth-54mm}\vspace{0pt}\small\clodistrict{#1}\end{minipage}\par}
+
+\begin{document}
+\section*{Scottish district checks}
+District checks descend from the black and white plaids of the Border shepherds. The five below
+are reconstructions: clo follows what the cited sources say about each structure, but the thread
+counts and colours are illustrative. For the setts themselves, consult E.\,S. Harrison,
+\emph{Our Scottish District Checks} (1968), the estates concerned, and the Scottish Register of
+Tartans.
+
+\districtcheck{shepherd}
+\districtcheck{glen}
+\districtcheck{pow}
+\districtcheck{feshie}
+\districtcheck{coigach}
+
+\clearpage
+\section*{The library}
+\small\clodistricts
+\end{document}

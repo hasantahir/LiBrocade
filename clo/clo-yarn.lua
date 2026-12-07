@@ -104,7 +104,7 @@ end
 
 -- yarn options: blend or fibre, model, count, twist, direction, ply,
 -- spinning, packing, irregularity (mass CV), hairiness, slubs (per m),
--- flecks ("fibre:per_m"), code (tartan colour code), sn_b, friele_s
+-- flecks ("fibre:per_m"), code (tartan colour code), sn-b, friele-s
 function M.make_yarn(name, o, fibres)
   local y = { name = name, label = o.label or name }
   local spec = M.spinning[o.spinning or "woollen"]
@@ -151,9 +151,15 @@ function M.make_yarn(name, o, fibres)
   end
   local model = o.model or "sn"
   local mdl = model
-  if model == "sn" and o.sn_b then mdl = C.stearns_noechel(tonumber(o.sn_b)) end
-  if model == "friele" and o.friele_s then mdl = C.friele(tonumber(o.friele_s)) end
+  -- the model constants: sn-b (Stearns-Noechel) and friele-s (Friele);
+  -- the spellings sn_b and friele_s are also accepted
+  local snb = tonumber(o["sn-b"] or o.sn_b)
+  local frs = tonumber(o["friele-s"] or o.friele_s)
+  if model == "sn" and snb then mdl = C.stearns_noechel(snb) end
+  if model == "friele" and frs then mdl = C.friele(frs) end
   y.model = model
+  y.sn_b = snb or 0.15
+  y.friele_s = frs or 0.23
   y.R = C.blend(parts, mdl)
   y.lin = { C.spectrum_to_linear(y.R) }
   y.mean_area_lin = mean_lin

@@ -4,7 +4,7 @@
 %% Copyright (C) 2026 the clo authors.
 %% Licensed under AGPL-3.0-or-later OR LicenseRef-Commercial.
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{clo}[2026/12/07 v0.1.0 Scottish tweed and tartan simulation]
+\ProvidesPackage{clo}[2026/12/08 v0.2.0 Scottish tweed and tartan simulation]
 \RequirePackage{iftex}
 \RequireLuaTeX
 \RequirePackage{graphicx}
@@ -14,6 +14,7 @@
 
 % Find clo.lua wherever TeX finds this package (an installed texmf tree, a
 % project folder, or TEXINPUTS), so the Lua modules load from there too.
+% The weaving core shared with librocade, weavecore.lua, is found by kpse.
 \directlua{
   local f = kpse.find_file("clo.lua", "tex") or kpse.find_file("clo.lua", "lua")
   local dir = f and f:match("^(.*)/")
@@ -22,6 +23,9 @@
       local fn = dir .. "/" .. name .. ".lua"
       local h = io.open(fn, "r")
       if h then h:close() return loadfile(fn), fn end
+      % the shared weaving core (weavecore.lua) is installed with librocade
+      local k = kpse.find_file(name .. ".lua", "lua") or kpse.find_file(name .. ".lua", "tex")
+      if k then return loadfile(k), k end
       return "\string\n\string\tno file '" .. fn .. "'"
     end)
   end
@@ -55,6 +59,27 @@
 \newcommand\clowif[2]{\directlua{clo.tex.wif("\luaescapestring{#1}", "\luaescapestring{#2}")}}
 \newcommand\cloirawan[3][]{%
   \directlua{clo.tex.irawan("\luaescapestring{#2}", "\luaescapestring{#3}", "\luaescapestring{\detokenize{#1}}")}}
+
+% calibration against measured samples
+\newcommand\clomeasured[2]{%
+  \directlua{clo.tex.measured("\luaescapestring{#1}", "\luaescapestring{\detokenize{#2}}")}}
+\newcommand\clocalibration{\directlua{clo.tex.calibration()}}
+\newcommand\clofitblend[2]{%
+  \directlua{clo.tex.fitblend("\luaescapestring{#1}", "\luaescapestring{#2}")}}
+\newcommand\closhrinkage[2]{%
+  \directlua{clo.tex.shrinkage("\luaescapestring{#1}", "\luaescapestring{\detokenize{#2}}")}}
+\newcommand\clopickspacing[2]{%
+  \directlua{clo.tex.pickspacing("\luaescapestring{#1}", "\luaescapestring{\detokenize{#2}}")}}
+
+% district checks
+\newcommand\clodistrict[1]{\directlua{clo.tex.district("\luaescapestring{#1}")}}
+\newcommand\clodistricts{\directlua{clo.tex.districts()}}
+
+% drape (the Cusick drape test)
+\newcommand\clodrape[2][]{%
+  \directlua{clo.tex.drape("\luaescapestring{#2}", "\luaescapestring{\detokenize{#1}}")}}
+\newcommand\clodrapereport[2][]{%
+  \directlua{clo.tex.drapereport("\luaescapestring{#2}", "\luaescapestring{\detokenize{#1}}")}}
 
 \newcommand\cloversion{\directlua{tex.sprint(clo.version)}}
 \endinput

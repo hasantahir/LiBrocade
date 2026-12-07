@@ -18,10 +18,14 @@ local Y = require("clo-yarn")
 local P = require("clo-process")
 local R = require("clo-render")
 local X = require("clo-export")
+local K = require("clo-calibrate")
+local DC = require("clo-district")
+local DR = require("clo-drape")
 
-local clo = { version = "0.1.0", date = "2026/12/07" }
+local clo = { version = "0.2.0", date = "2026/12/08" }
 clo.colour, clo.draft, clo.yarn, clo.process, clo.render, clo.export = C, D, Y, P, R, X
 clo.fibres, clo.yarns, clo.cloths = {}, {}, {}
+clo.measurements = {}   -- in the order given
 clo.raw = { fibre = {}, yarn = {}, cloth = {} }
 
 local floor, max, min = math.floor, math.max, math.min
@@ -173,11 +177,23 @@ function clo.define_cloth(name, kv)
                                         spinning = o["wif-spinning"] or "woollen" }, clo.fibres)
     end
   else
+    if o.district and not o.weave and not o.threading then o.weave = "twill 2/2 Z" end
     c.draft = D.make_draft(o)
   end
   -- colour orders
   local codes = yarn_codes()
-  if o.threadcount then
+  if o.district then
+    local map = {}
+    for _, r in ipairs({ "dark", "light", "over", "second" }) do map[r] = o[r] end
+    local opts = {}
+    for _, k in ipairs({ "block", "blocks", "large", "small" }) do
+      opts[k] = num(o[k], k) and floor(num(o[k], k))
+      if opts[k] and opts[k] < 1 then err(k .. " must be at least 1") end
+    end
+    local order, chk = DC.colour_order(o.district, map, opts)
+    c.warp, c.district = order, { key = o.district, check = chk }
+    if o.weft == nil then o.weft = "same" end
+  elseif o.threadcount then
     c.warp, c.symmetric = D.parse_threadcount(o.threadcount, codes)
   elseif o.warp then
     c.warp = D.parse_order(o.warp)
@@ -521,15 +537,295 @@ function clo.irawan(name, base, kv)
   local o = clo.parse_kv(kv)
   local info = X.write_irawan(base .. ".wv", c, { umax = num(o.umax, "umax"), alpha = num(o.alpha, "alpha"),
     beta = num(o.beta, "beta"), hWidth = num(o.hwidth, "hwidth"), ks = num(o.ks, "ks") })
-  X.write_mitsuba06_scene(base .. ".xml", base:match("[^/]+$") .. ".wv", c, { size_cm = num(o.size, "size, cm") or 5 })
-  texio.write_nl("log", string.format("clo: wrote %s.wv (%d x %d tile, %d segments) and %s.xml",
-    base, info.tile_w, info.tile_h, info.segments, base))
+  local so = { size_cm = num(o.size, "size, cm") or 5, view = o.view or "oblique" }
+  if so.view ~= "oblique" and so.view ~= "top" then err("view must be oblique or top") end
+  local wv = base:match("[^/]+$") .. ".wv"
+  X.write_mitsuba06_scene(base .. ".xml", wv, c, so)
+  X.write_mitsuba3_scene(base .. "-mi3.xml", wv, c, so)
+  texio.write_nl("log", string.format("clo: wrote %s.wv (%d x %d tile, %d segments), %s.xml (Mitsuba 0.6) "
+    .. "and %s-mi3.xml (Mitsuba 3)", base, info.tile_w, info.tile_h, info.segments, base, base))
+end
+
+---------------------------------------------------------------------------
+-- calibration against measured samples
+---------------------------------------------------------------------------
+local function lab_str(lab) return string.format("%.1f, %.1f, %.1f", lab[1], lab[2], lab[3]) end
+
+function clo.measured(id, kv)
+  local o = clo.parse_kv(kv)
+  local m = { id = id, note = o.note }
+  if o.yarn then get("yarn", o.yarn); m.kind, m.target = "yarn", o.yarn
+  elseif o.cloth then get("cloth", o.cloth); m.kind, m.target = "cloth", o.cloth
+  else err("a measurement needs yarn=<name> or cloth=<name>") end
+  m.view = o.view or "face"
+  if m.view ~= "face" and m.view ~= "back" then err("view must be face or back") end
+  m.lin, m.lab, m.R = K.measured_colour(o)
+  if not clo.measurements[id] then clo.measurements[#clo.measurements + 1] = id end
+  clo.measurements[id] = m
+end
+
+local function simulated(m)
+  if m.kind == "yarn" then return clo.yarns[m.target].lin end
+  return K.cloth_colour(clo.cloths[m.target], m.view)
+end
+
+function clo.calibration()
+  if #clo.measurements == 0 then err("no measurements have been given (\\clomeasured)") end
+  local out = { "\\begin{tabular}{@{}llllr@{\\quad}l@{}}",
+    "Sample & Simulated & Measured & Measured $L^*a^*b^*$ & $\\Delta E_{00}$ & \\\\" }
+  local sum, worst = 0, 0
+  for _, id in ipairs(clo.measurements) do
+    local m = clo.measurements[id]
+    local sim = simulated(m)
+    local de = C.delta_e00(sim, m.lin)
+    sum, worst = sum + de, math.max(worst, de)
+    local label = texesc(id) .. " (" .. texesc(m.target) .. (m.kind == "cloth" and (", " .. m.view) or "") .. ")"
+    out[#out + 1] = string.format("%s & %s & %s & %s & %.2f & %s\\\\", label,
+      swatchbox(C.linear_to_hex(sim[1], sim[2], sim[3])),
+      swatchbox(C.linear_to_hex(math.max(0, m.lin[1]), math.max(0, m.lin[2]), math.max(0, m.lin[3]))),
+      lab_str(m.lab), de, K.verdict(de))
+  end
+  out[#out + 1] = string.format("\\multicolumn{4}{@{}l}{Mean and largest of %d} & %.2f & largest %.2f\\\\",
+    #clo.measurements, sum / #clo.measurements, worst)
+  out[#out + 1] = "\\end{tabular}"
+  tex.sprint(table.concat(out, " "))
+end
+
+function clo.fitblend(yname, id)
+  local y = get("yarn", yname)
+  local m = clo.measurements[id]
+  if not m then err("no measurement called '" .. tostring(id) .. "'") end
+  if #y.components < 2 then err("yarn '" .. yname .. "' is not a blend of fibres") end
+  local parts = {}
+  for _, cp in ipairs(y.components) do parts[#parts + 1] = { clo.fibres[cp.fibre].R, cp.fraction } end
+  local b, res = K.fit_sn_b(parts, m.lab, m.R)
+  local before = K.sn_delta(parts, y.sn_b, m.lab)
+  local after = K.sn_delta(parts, b, m.lab)
+  clo.fits = clo.fits or {}
+  clo.fits[yname] = b
+  tex.sprint(string.format("Stearns--Noechel constant fitted to %s for yarn %s: $b=%.3f$ "
+    .. "($\\Delta E_{00}$ %.2f with $b=%.2f$; %.2f with the fitted value%s). "
+    .. "To use it: \\texttt{sn-b=%.3f}.", texesc(id), texesc(yname), b, before, y.sn_b, after,
+    m.R and string.format("; fitted to the spectrum, RMS %.4f", res) or "", b))
+end
+
+function clo.shrinkage(name, kv)
+  local c = get("cloth", name)
+  local o = clo.parse_kv(kv)
+  local el = num(o["epc-loom"], "epc-loom") or c.epc
+  local pl = num(o["ppc-loom"], "ppc-loom") or c.ppc
+  local ef, pf = num(o["epc-finished"], "epc-finished"), num(o["ppc-finished"], "ppc-finished")
+  local sw, sl = K.shrinkage(el, pl, ef, pf)
+  local fin = c.finishing
+  local out = { "\\begin{tabular}{@{}lrrrr@{}}",
+    "& On the loom & Finished & Shrinkage & Model\\\\",
+    string.format("Ends per cm & %.2f & %.2f & %.1f\\,\\%% & %.1f\\,\\%%\\\\", el, ef, 100 * sw, 100 * fin.shrink_width),
+    string.format("Picks per cm & %.2f & %.2f & %.1f\\,\\%% & %.1f\\,\\%%\\\\", pl, pf, 100 * sl, 100 * fin.shrink_length),
+    "\\end{tabular}\\par\\smallskip",
+    string.format("To use the measurement: \\texttt{finishing=%s, shrink-width=%.3f, shrink-length=%.3f}.",
+      texesc(fin.process or "none"), sw, sl) }
+  tex.sprint(table.concat(out, " "))
+end
+
+function clo.pickspacing(name, values)
+  local c = get("cloth", name)
+  local v = K.parse_list(values)
+  local mean, cv = K.mean_cv(v)
+  local model = c.loom and c.loom.pick_cv or 0
+  tex.sprint(string.format("%d pick spacings: mean %.3f\\,mm (%.2f picks per cm), coefficient of "
+    .. "variation %.1f\\,\\%%; the model for %s uses %.1f\\,\\%%.", #v, mean, 10 / mean, 100 * cv,
+    texesc(c.loom.label or "this loom"), 100 * model))
+end
+
+---------------------------------------------------------------------------
+-- district checks: provenance
+---------------------------------------------------------------------------
+local function cite_list(keys)
+  local t = {}
+  for _, k in ipairs(keys) do t[#t + 1] = texesc(DC.sources[k]) end
+  return table.concat(t, "; ")
+end
+
+function clo.district(name)
+  local c = get("cloth", name)
+  if not c.district then err("cloth '" .. name .. "' is not a district check (district=...)") end
+  local chk = c.district.check
+  tex.sprint(string.format("\\textbf{%s.} Documented: %s Reconstructed by clo: %s "
+    .. "The thread counts and colours are illustrative; they are not the sett of an estate, "
+    .. "a maker or the Scottish Register of Tartans. Sources: %s.",
+    texesc(chk.label), texesc(chk.documented), texesc(chk.reconstruction), cite_list(chk.sources)))
+end
+
+function clo.districts()
+  local out = { "\\begin{tabularx}{\\linewidth}{@{}>{\\raggedright\\arraybackslash}p{0.2\\linewidth}"
+    .. "@{\\quad}>{\\raggedright\\arraybackslash}X@{\\quad}>{\\raggedright\\arraybackslash}p{0.13\\linewidth}@{}}",
+    "\\texttt{district=} & Documented structure & Colour roles\\\\" }
+  for _, k in ipairs(DC.order) do
+    local chk = DC.checks[k]
+    out[#out + 1] = string.format("\\texttt{%s} & %s & %s\\\\[2pt]", k, texesc(chk.documented),
+      table.concat(chk.roles, ", "))
+  end
+  out[#out + 1] = "\\end{tabularx}"
+  tex.sprint(table.concat(out, " "))
+end
+
+---------------------------------------------------------------------------
+-- drape (layer 6): the Cusick drape test
+---------------------------------------------------------------------------
+local function drape_params(c, o)
+  local fin = c.finishing
+  local cdef = (DR.default_bending_cm[fin.process] or 2.5) * 10
+  local cb = mm(o["bending-length"], "bending-length")
+  local cw = mm(o["bending-length-warp"], "bending-length-warp") or cb
+  local cf = mm(o["bending-length-weft"], "bending-length-weft") or cb
+  local p = { measured_c = (cw ~= nil) or (cf ~= nil), cw = cw or cdef, cf = cf or cdef,
+              measured_w = o.mass ~= nil, w = num(o.mass, "mass, g/m2") or DR.mass_per_area(c),
+              spec = mm(o.specimen, "specimen") or 300, sup = mm(o.support, "support") or 180,
+              res = floor(num(o.resolution, "resolution") or 24), shear = num(o.shear, "shear") or 50,
+              seed = num(o.seed, "seed") or 1 }
+  if p.cw <= 0 or p.cf <= 0 then err("bending lengths must be positive") end
+  if p.res < 8 or p.res > 80 then err("resolution must lie between 8 and 80 cells across") end
+  return p
+end
+
+local function drape_result(c, p)
+  local key = md5.sumhexa(table.concat({ clo.version, string.format("%.6g|%.6g|%.6g|%.6g|%.6g|%d|%.6g|%.6g",
+    p.cw, p.cf, p.w, p.spec, p.sup, p.res, p.shear, p.seed) }, "|"))
+  clo.drapes = clo.drapes or {}
+  if clo.drapes[key] then return clo.drapes[key] end
+  local file = outdir() .. "/drape-" .. key:sub(1, 12) .. ".lua"
+  local r = lfs.isfile(file) and DR.load(file)
+  if not r then
+    local t0 = os.clock()
+    r = DR.cusick({ c_warp = p.cw / 1000, c_weft = p.cf / 1000, w = p.w, specimen = p.spec / 1000,
+                    support = p.sup / 1000, h = p.spec / 1000 / p.res, shear = p.shear, seed = p.seed })
+    DR.save(file, r)
+    texio.write_nl("log", string.format("clo: drape of %s simulated (%d nodes, %d iterations, %.1f s)",
+      c.name, r.sheet.n, r.iterations, os.clock() - t0))
+  end
+  clo.drapes[key] = r
+  return r
+end
+
+local function rgb255(lin)
+  local function e(v) return floor(C.to_srgb(math.min(1, math.max(0, v))) * 255 + 0.5) end
+  return string.format("{rgb,255:red,%d;green,%d;blue,%d}", e(lin[1]), e(lin[2]), e(lin[3]))
+end
+
+function clo.drape(name, kv)
+  local c = get("cloth", name)
+  local o = clo.parse_kv(kv)
+  local p = drape_params(c, o)
+  local r = drape_result(c, p)
+  local sh, R = r.sheet, r.R
+  local view = o.view or "oblique"
+  if view ~= "oblique" and view ~= "top" then err("view must be oblique or top") end
+  local el = math.rad(view == "top" and 90 or (num(o.elevation, "elevation") or 22))
+  local az = math.rad(num(o.azimuth, "azimuth") or -25)
+  local size = mm(o.size, "size") or 60
+  local unit = size / (2.25 * R * 1000)        -- mm per mm of cloth
+  local ca, sa, ce, se = math.cos(az), math.sin(az), math.cos(el), math.sin(el)
+  local function proj(i)
+    local x, y, z = sh.x[i], sh.y[i], sh.z[i]
+    local xr, yr = x * ca - y * sa, x * sa + y * ca
+    return xr * 1000, (yr * se + z * ce) * 1000, -yr * ce + z * se
+  end
+  local face, back = K.cloth_colour(c, "face"), K.cloth_colour(c, "back")
+  local L = { -0.35, -0.45, 0.82 }
+  -- toward the viewer, in the world frame (the rotated frame looks along +y)
+  local cam = { -sa * ce, -ca * ce, se }
+  local cells = {}
+  local at, N = sh.at, r.N
+  local function poly(ids)
+    local nx, ny, nz
+    if #ids == 4 then
+      local a, b, cc, d = ids[1], ids[2], ids[3], ids[4]
+      local ux, uy, uz = sh.x[cc] - sh.x[a], sh.y[cc] - sh.y[a], sh.z[cc] - sh.z[a]
+      local vx, vy, vz = sh.x[d] - sh.x[b], sh.y[d] - sh.y[b], sh.z[d] - sh.z[b]
+      nx, ny, nz = uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx
+    else
+      local a, b, cc = ids[1], ids[2], ids[3]
+      local ux, uy, uz = sh.x[b] - sh.x[a], sh.y[b] - sh.y[a], sh.z[b] - sh.z[a]
+      local vx, vy, vz = sh.x[cc] - sh.x[a], sh.y[cc] - sh.y[a], sh.z[cc] - sh.z[a]
+      nx, ny, nz = uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx
+    end
+    local nl = math.sqrt(nx * nx + ny * ny + nz * nz)
+    if nl == 0 then return end
+    nx, ny, nz = nx / nl, ny / nl, nz / nl
+    local front = nx * cam[1] + ny * cam[2] + nz * cam[3] >= 0
+    local sgn = front and 1 or -1
+    local diff = math.max(0, sgn * (nx * L[1] + ny * L[2] + nz * L[3]) / math.sqrt(L[1] ^ 2 + L[2] ^ 2 + L[3] ^ 2))
+    local base = front and face or back
+    local k = 0.30 + 0.75 * diff
+    local col = rgb255({ base[1] * k, base[2] * k, base[3] * k })
+    local pts, depth = {}, 0
+    for _, id in ipairs(ids) do
+      local X, Y, d = proj(id)
+      pts[#pts + 1] = string.format("(%.2f,%.2f)", X, Y)
+      depth = depth + d
+    end
+    cells[#cells + 1] = { d = depth / #ids, s = string.format("\\fill[fill=%s,draw=%s,line width=0.3pt] %s -- cycle;",
+      col, col, table.concat(pts, " -- ")) }
+  end
+  for j = -N, N - 1 do
+    for i = -N, N - 1 do
+      local a, b, cc, d = at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)
+      if a and b and cc and d then poly({ a, b, cc, d })
+      elseif a and b and cc then poly({ a, b, cc })
+      elseif a and cc and d then poly({ a, cc, d })
+      elseif a and b and d then poly({ a, b, d })
+      elseif b and cc and d then poly({ b, cc, d }) end
+    end
+  end
+  table.sort(cells, function(p1, p2) return p1.d < p2.d end)
+  local out = { string.format("\\begin{tikzpicture}[x=%.5fmm,y=%.5fmm,line join=round]", unit, unit) }
+  if view == "oblique" then
+    -- the stand under the support disc
+    local rs = 0.018 * 1000
+    local depth_m = (R - r.Rd + 0.06) * 1000
+    out[#out + 1] = string.format("\\fill[black!55] (%.2f,0) rectangle (%.2f,%.2f);", -rs, rs, -depth_m * ce)
+    out[#out + 1] = string.format("\\fill[black!40] (0,%.2f) ellipse [x radius=%.2f, y radius=%.2f];",
+      -depth_m * ce, 3.2 * rs, 3.2 * rs * se)
+  end
+  for _, cell in ipairs(cells) do out[#out + 1] = cell.s end
+  if view == "top" then
+    out[#out + 1] = string.format("\\draw[black!60,densely dashed,line width=0.3pt] (0,0) circle [radius=%.2f];", R * 1000)
+    out[#out + 1] = string.format("\\draw[black!60,line width=0.3pt] (0,0) circle [radius=%.2f];", r.Rd * 1000)
+  end
+  out[#out + 1] = "\\end{tikzpicture}"
+  local pic = table.concat(out, " ")
+  -- display: any TeX width (e.g. 0.3\linewidth), applied by scaling
+  if o.display then pic = "\\resizebox{" .. o.display .. "}{!}{" .. pic .. "}" end
+  tex.sprint(pic)
+end
+
+function clo.drapereport(name, kv)
+  local c = get("cloth", name)
+  local o = clo.parse_kv(kv)
+  local p = drape_params(c, o)
+  local r = drape_result(c, p)
+  local function src(m) return m and "given" or "\\emph{illustrative}" end
+  local rows = {
+    { "Test", string.format("Cusick: %.0f\\,cm specimen on a %.0f\\,cm disc", p.spec / 10, p.sup / 10) },
+    { "Mass per unit area", string.format("%.0f\\,g/m$^2$ (%s)", p.w, p.measured_w and "given" or "from the sett and the yarns") },
+    { "Bending length, warp and weft", string.format("%.1f and %.1f\\,cm (%s)", p.cw / 10, p.cf / 10, src(p.measured_c)) },
+    { "Flexural rigidity, warp and weft", string.format("%.1f and %.1f\\,$\\mu$N\\,m", r.B_warp * 1e6, r.B_weft * 1e6) },
+    { "Drape coefficient", string.format("%.2f", r.drape_coefficient) },
+    { "Folds", string.format("%d", r.folds) },
+    { "Model", string.format("%d nodes, %d iterations of dynamic relaxation", r.sheet.n, r.iterations) },
+  }
+  local out = { "\\begin{tabularx}{\\linewidth}{@{}l@{\\quad}>{\\raggedright\\arraybackslash}X@{}}" }
+  for _, row in ipairs(rows) do out[#out + 1] = row[1] .. " & " .. row[2] .. "\\\\" end
+  out[#out + 1] = "\\end{tabularx}"
+  tex.sprint(table.concat(out, " "))
 end
 
 -- protected entry points for the LaTeX commands
 clo.tex = {}
 for _, n in ipairs({ "define_fibre", "define_yarn", "define_cloth", "swatch", "yarnswatch", "draftdiagram",
-                     "floatreport", "yarninfo", "blendtable", "specsheet", "wif", "irawan" }) do
+                     "floatreport", "yarninfo", "blendtable", "specsheet", "wif", "irawan",
+                     "measured", "calibration", "fitblend", "shrinkage", "pickspacing",
+                     "district", "districts", "drape", "drapereport" }) do
   clo.tex[n] = function(...) protect(clo[n], ...) end
 end
 

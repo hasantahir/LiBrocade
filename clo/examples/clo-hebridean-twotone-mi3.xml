@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mitsuba 3 scene written by clo: twotone.
+     The 'irawan' BSDF is not part of Mitsuba 3; render with
+       python3 clo_irawan.py clo-hebridean-twotone-mi3.xml -o clo-hebridean-twotone-mi3.png --spp 64 --res 768
+     where clo_irawan.py (in clo/tools) registers a port of the Mitsuba 0.6 plugin.
+     The square is 5.0 cm wide; units are centimetres. -->
+<scene version="3.0.0">
+  <default name="spp" value="64"/>
+  <default name="res" value="768"/>
+  <integrator type="path"><integer name="max_depth" value="3"/></integrator>
+  <shape type="rectangle">
+    <transform name="to_world">
+      <scale x="2.5000" y="2.5000"/>
+    </transform>
+    <bsdf type="irawan">
+      <string name="filename" value="clo-hebridean-twotone.wv"/>
+      <float name="repeatU" value="2.0123"/>
+      <float name="repeatV" value="11.3032"/>
+    </bsdf>
+  </shape>
+  <emitter type="constant">
+    <rgb name="radiance" value="0.3"/>
+  </emitter>
+  <emitter type="directional">
+    <vector name="direction" x="0.5" y="-0.5" z="-0.7"/>
+    <rgb name="irradiance" value="3"/>
+  </emitter>
+  <sensor type="perspective">
+    <float name="fov" value="30"/>
+    <transform name="to_world">
+      <lookat origin="0, -4.500, 8.500" target="0, 0, 0" up="0, 1, 0"/>
+    </transform>
+    <film type="hdrfilm">
+      <integer name="width" value="$res"/>
+      <integer name="height" value="$res"/>
+    </film>
+    <sampler type="independent"><integer name="sample_count" value="$spp"/></sampler>
+  </sensor>
+</scene>

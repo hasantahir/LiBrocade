@@ -15,6 +15,7 @@
 
 local C = require("clo-colour")
 local D = require("clo-draft")
+local core = require("weavecore")
 
 local M = {}
 local floor, ceil, sqrt, max, min, abs, sin, cos, asin, pi, log =
@@ -57,23 +58,11 @@ end
 M.vnoise = vnoise
 
 ---------------------------------------------------------------------------
--- PNG writer (8-bit RGB, zlib from LuaTeX)
+-- PNG writer (8-bit RGB; the encoder is in weavecore.lua)
 ---------------------------------------------------------------------------
-local function u32(n)
-  return string.char((n >> 24) & 255, (n >> 16) & 255, (n >> 8) & 255, n & 255)
-end
-local function chunk(t, data)
-  return u32(#data) .. t .. data .. u32(zlib.crc32(zlib.crc32(0, t), data))
-end
 function M.write_png(path, w, h, rows)
-  local f = assert(io.open(path, "wb"))
-  f:write("\137PNG\r\n\26\n")
-  f:write(chunk("IHDR", u32(w) .. u32(h) .. string.char(8, 2, 0, 0, 0)))
-  local raw = {}
-  for y = 1, h do raw[y] = "\0" .. rows[y] end
-  f:write(chunk("IDAT", zlib.compress(table.concat(raw), 9)))
-  f:write(chunk("IEND", ""))
-  f:close()
+  local ok, msg = core.png_write(path, w, h, rows, 9)
+  if not ok then error("clo: " .. msg, 0) end
 end
 
 ---------------------------------------------------------------------------
