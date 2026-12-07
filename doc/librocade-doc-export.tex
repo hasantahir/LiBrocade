@@ -6,9 +6,10 @@
 
 Every cloth woven under \LuaLaTeX{} keeps its complete stitch grid, yarn
 colours, binding points, pattern rods, and weavability screening in memory
-until the next cloth is woven. Six native Lua exporters write the cloth
-directly to standard craft, vector, raster, spreadsheet, and web formats
-during compilation---with no external converters and no \texttt{-shell-escape}.
+until the next cloth is woven. Seven native Lua exports write the cloth
+and its weaver's drafting chart directly to standard craft, vector, raster,
+spreadsheet, and web formats during compilation---with no external converters
+and no \texttt{-shell-escape}.
 
 \section{Summary of export formats}\label{sec:export-summary}
 
@@ -18,14 +19,15 @@ during compilation---with no external converters and no \texttt{-shell-escape}.
 Command & Format & Best use \\
 \midrule
 \cs{liwif} & \val{.wif} (WIF 1.1) & Weaving software (Fiberworks, WeaveIt, AdaCAD) and dobby/Jacquard looms \\
-\cs{lisvg} & \val{.svg} (Vector) & Web pages, Slidev, Inkscape, Illustrator, laser/print scaling \\
+\cs{lisvg} & \val{.svg} (Vector) & Realistic woven cloth SVG for web, slides, Inkscape, Illustrator (\val{mode=chart} exports the drafting chart) \\
+\cs{lichartsvg} & \val{-chart.svg} (Vector) & Print-ready downloadable weaver's drafting chart (5/10-cell blue guides, row/column/rod numbers, tie-downs, yarn legend) \\
 \cs{lipng} & \val{.png} (Raster) & Ready-to-share PNG via Lua\TeX's built-in \texttt{zlib} (no \texttt{pdftoppm}) \\
 \cs{lichart} & \val{.txt} / \val{.csv} & Printable ASCII stitch charts with rod numbers; CSV matrices for Python/MATLAB/Excel \\
-\cs{lijson} & \val{.json} & Structured textile record (palette, RLE rows, rods, screening) for apps \& archives \\
-\cs{liexportall} & All 6 files & One-line bundle writing \val{.wif}, \val{.svg}, \val{.png}, \val{.txt}, \val{.csv}, and \val{.json} \\
+\cs{lijson} & \val{.json} & Structured textile record (palette, RLE rows, rods, ground direction, screening) for apps \& archives \\
+\cs{liexportall} & All 7 files & One-line bundle writing \val{.wif}, \val{.svg}, \val{-chart.svg}, \val{.png}, \val{.txt}, \val{.csv}, and \val{.json} \\
 \bottomrule
 \end{tabularx}
-\caption{Native export commands of \lrc{} v3.0 (\LuaLaTeX{}).}\label{tab:exports}
+\caption{Native export commands of \lrc{} v3.2 (\LuaLaTeX{}).}\label{tab:exports}
 \end{table}
 
 \section{Weaving Information Files (\val{.wif}) and drawdowns}\label{sec:export-wif}
@@ -51,11 +53,25 @@ WIF 1.1: \liwifvalue{ends} ends, \liwifvalue{picks} picks
 
 \begin{cmddef}{lisvg}{\oarg{options}\marg{file}}
 Writes a standalone vector SVG of the last woven cloth (appending \val{.svg}
-if omitted), preserving \key{lattice}, \key{warp-aspect}, warp beads,
-rounded floats, binding ends, and \keyv{side}{back} mirroring. Options:
-\val{scale} (pixels per stitch height, initially \val{12}), \val{padding}
-(initially \val{8}), \val{title}, and \val{threads=true|false} (initially
-\val{true}).
+if omitted), preserving \key{lattice}, \key{ground-direction},
+\key{warp-aspect}, parallel ground ribs, matte or glossy floats, binding ends,
+and \keyv{side}{back} mirroring. Options: \val{scale} (pixels per stitch
+height, initially \val{12}), \val{padding} (initially \val{8}), \val{title},
+\val{threads=true|false} (initially \val{true}), and \val{mode=cloth|chart}
+(initially \val{cloth}; \val{chart} delegates to \cs{lichartsvg}).
+\end{cmddef}
+
+\begin{cmddef}{lichartsvg}{\oarg{options}\marg{file}}
+Writes a standalone print-ready vector SVG drafting chart for hand weavers
+(added in version~3.2, supporting 180+ grid cells), with crisp cell borders,
+10-cell bold blue and 5-cell medium counting guides, top/bottom column
+numbers, left pick numbers, right pattern-rod indices, float tie-down dots,
+and a yarn-swatch legend with stitch counts. Options: \val{cell} (pixels per
+grid cell, initially \val{10}), \val{guides} (initially \val{10}),
+\val{title}, \val{numbers=true|false}, \val{rods=true|false},
+\val{ties=true|false}, and \val{legend=true|false}. Pair with the
+\texttt{draft-180} style preset for 180-column loom designs (see
+\file{examples/librocade-weaver-180.tex}).
 \end{cmddef}
 
 \begin{cmddef}{lipng}{\oarg{options}\marg{file}}
@@ -78,23 +94,24 @@ into the companion WeChat Mini Program (\licjk{织锦小工坊}).
 
 \begin{cmddef}{lijson}{\oarg{options}\marg{file}}
 Writes a structured JSON file holding dimensions (\val{w}, \val{h}),
-\val{lattice}, \val{warp\_aspect}, \val{palette}, run-length-encoded
-\val{rows}, per-row \val{rods}, and the complete \val{screening} metrics.
-Option: \val{title}.
+\val{lattice}, \val{ground\_direction}, \val{weave\_style},
+\val{warp\_aspect}, \val{palette}, run-length-encoded \val{rows}, per-row
+\val{rods}, and the complete \val{screening} metrics. Option: \val{title}.
 \end{cmddef}
 
 \begin{cmddef}{liexportall}{\oarg{title}\marg{prefix}}
-Writes all six files at once: \file{\meta{prefix}.wif}, \val{.svg},
-\val{.png}, \val{.txt}, \val{.csv}, and \val{.json}.
+Writes all seven files at once: \file{\meta{prefix}.wif}, \val{.svg},
+\val{-chart.svg}, \val{.png}, \val{.txt}, \val{.csv}, and \val{.json}.
 \end{cmddef}
 
 \begin{codeonly}
-\lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.08cm]{coconut}
-\liexportall[Hainan Coconut Palm]{coconut-pinzi}
+\librocade[seed=15, draft-180, palette=hainan-indigo, symmetry=both]
+\liexportall[Hainan Weaver 180-Grid]{weaver-180}
 \end{codeonly}
 
-See \file{examples/librocade-export.tex} for a complete working example
-producing all six output files, and \file{examples/librocade-v31-matte.tex}
+See \file{examples/librocade-weaver-180.tex} for a complete 180-column
+weaver's chart and parallel-ground showcase, \file{examples/librocade-export.tex}
+for all seven export formats, and \file{examples/librocade-v31-matte.tex}
 for the yarn finishes (\key{yarn-finish}), side fringes
 (\keyv{fringe}{sides}), the twined cord (\keyv{border}{twined},
 \key{twined-cord}), \keyv{selvedge}{hainan} and the Hainan palettes.

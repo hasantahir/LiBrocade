@@ -5,17 +5,19 @@
 \modebadge{\studybadge}
 
 在 \LuaLaTeX{} 下，最后织出的一块织物完整保留了针格、纱色、固结点、挑花杆序与可织性数据。
-本宏包提供六种零外部依赖、无需 \texttt{-shell-escape} 的原生导出命令：
-\cs{liwif}（WIF~1.1 织机文件）、\cs{lisvg}（独立矢量 SVG）、\cs{lipng}（内置 \texttt{zlib}
-压缩 PNG）、\cs{lichart}（ASCII \val{.txt} 或数值 \val{.csv} 计数织稿）、\cs{lijson}
-（结构化 JSON，含调色板、RLE 针格、挑花杆与筛查指标）以及一键全导出的 \cs{liexportall}。
+本宏包提供七种零外部依赖、无需 \texttt{-shell-escape} 的原生导出命令：
+\cs{liwif}（WIF~1.1 织机文件）、\cs{lisvg}（独立矢量实物 SVG，设 \val{mode=chart} 导出图纸）、
+\cs{lichartsvg}（可直接下载打印的矢量 SVG 织娘计数图纸，含 5/10 格蓝线、上下列号、左纬行号、右挑花杆号、固结压点与用纱色卡统计）、
+\cs{lipng}（内置 \texttt{zlib} 压缩 PNG）、\cs{lichart}（ASCII \val{.txt} 或数值 \val{.csv} 计数织稿）、
+\cs{lijson}（结构化 JSON，含调色板、地纹方向、RLE 针格、挑花杆与筛查指标）以及一键全导出全部七个文件的 \cs{liexportall}。
 
 \begin{codeonly}
-\lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.08cm]{coconut}
-\liexportall[Hainan Coconut Palm (Pinzi)]{coconut-pinzi}
+\librocade[seed=15, draft-180, palette=hainan-indigo, symmetry=both]
+\liexportall[Hainan Weaver 180-Grid]{weaver-180}
 \end{codeonly}
 
-完整示例见 \file{examples/librocade-export.tex}；哑光手纺棉质感（\keyv{yarn-finish}{matte}）、
+180 格织娘计数图纸与平行地纹单面凸纹织锦示例见 \file{examples/librocade-weaver-180.tex}；
+全格式导出示例见 \file{examples/librocade-export.tex}；哑光手纺棉质感（\keyv{yarn-finish}{matte}）、
 双色辫子边（\keyv{border}{twined} / \keyv{twined-cord}{true}）、多条彩经织边
 （\keyv{selvedge}{hainan}）与左右流苏（\keyv{fringe}{sides}）示例见
 \file{examples/librocade-v31-matte.tex}。

@@ -4,10 +4,12 @@ Procedural Li brocade patterns for LaTeX.
 
 `librocade` draws panels in the idiom of Li brocade, the woven textile of
 the Li people of Hainan, with TikZ. Every motif is counted stitch by
-stitch, as on the loom: by default on the pinzi lattice of the backstrap
-loom, in which alternate rows of stitches are offset by half a stitch, or
-on a square grid with `lattice=square`, in a simplified, visually
-plausible model of the weave. The manual marks its material as heritage reference (after
+stitch, as on the loom: by default on an aligned whole-cell counting grid
+(`lattice=square`, eliminating half-cell gaps and keeping diamonds strictly
+symmetric) with ground-weave ribs running parallel to the brocade pattern
+floats (`ground-direction=parallel`, modelling single-face relief brocade,
+*danmianzhi* / `单面织`), or on a half-staggered brick lattice with
+`lattice=pinzi`, in a simplified, visually plausible model of the weave. The manual marks its material as heritage reference (after
 documented Li textiles), weave study (the model of the loom) or
 experimental (motifs of the authors' own invention). One key-value interface, modelled on that of `siunitx`,
 controls seven aspects of a design: sparsity, shapes, colour schemes,
@@ -168,8 +170,9 @@ construction or the full distinctions among the Li techniques.
 | `examples/librocade-cover.tex` | beamer cover and section slides |
 | `examples/librocade-loom.tex` | face and back, a WIF draft and its drawdown, a pgfplots plot in the colours of a cloth; writes `librocade-loom-lattice.wif` |
 | `examples/librocade-pinzi.tex` | the coconut palm on the square grid and on the pinzi lattice with their drafts, and the face and back of a backstrap brocade panel; writes `librocade-pinzi-lattice.wif` |
-| `examples/librocade-export.tex` | the six export formats from one compile; writes `coconut-pinzi.wif`, `.svg`, `.png`, `.txt`, `.csv` and `.json` |
+| `examples/librocade-export.tex` | the seven export formats from one compile; writes `coconut-pinzi.wif`, `.svg`, `-chart.svg`, `.png`, `.txt`, `.csv` and `.json` |
 | `examples/librocade-v31-matte.tex` | the matte and glossy yarn finishes, side fringes, the twined cord, the Hainan selvedge and palettes; writes the `hainan-matte-v31.*` files |
+| `examples/librocade-weaver-180.tex` | 180-column weaver's drafting chart (`draft-180`, `\lidraft`, `\lichartsvg`), parallel-ground single-face relief cloth and symmetric black-ground medallions; writes `weaver-180.*` including `weaver-180-chart.svg` |
 | `examples/*.pdf` | the compiled examples |
 
 ## Installation
@@ -285,3 +288,11 @@ commercial licence described in `COMMERCIAL-LICENSE.md`.
   examples and their exported files are regenerated; the licence section
   of this file now states the AGPL and commercial dual licence. No design
   changes.
+
+### Version 3.2.0 (2026-12-07) — Weaver-Aligned Grid, Parallel Ground Weave & 180+ Drafting Charts
+
+- **Parallel ground weave (`ground-direction=parallel`, default):** Ground-weave ribs now run parallel to the horizontal brocade floats across PDF, SVG, and PNG outputs (matching real Hainan single-face relief brocade, `单面织 / 反面织凸纹织法`), while warp stripes remain vertical. Use `ground-direction=perpendicular` for legacy v3.1 vertical ground ribs.
+- **Aligned counting grid & symmetric diamonds (`lattice=square`, default):** Removes the forced half-cell (`半格`) stagger from the default physical loom model so motifs align cleanly to whole grid cells and closed diamonds/medallions stay strictly symmetric (`lattice=pinzi` remains available as an explicit opt-in).
+- **180+ grid-cell weaver drafting charts:** `\lidraft` now draws the full cloth width by default (`draft-columns=0`), with 10-cell bold blue / 5-cell medium counting guides, numbered axes (`draft-numbers=true`), and `draft-width=<dimen>` auto-scaling.
+- **Standalone downloadable SVG drafting chart (`\lichartsvg` / `\lisvg[mode=chart]`):** Exports a print-ready vector weaving chart with counting guides, pick/rod numbers, tie-down marks, and a colour-swatch legend (`\liexportall` now includes `<prefix>-chart.svg`).
+- **Craft terminology & preset:** Added `technique=single-face|relief`, `structure=single-face relief`, the `draft-180` preset, and `examples/librocade-weaver-180.tex`.

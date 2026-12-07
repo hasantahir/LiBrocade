@@ -161,7 +161,8 @@ function M.begin(x0, y0, x1, y1, pitch, stitch, grounds, opts)
              panes = opts.panes, seam = opts.seam, shadow = opts.shadow,
              weft = opts.weft, twist = opts.twist or "S", detail = opts.detail or 0,
              pagescale = opts.pagescale or 1,
-             lattice = opts.lattice or "pinzi",
+             lattice = opts.lattice or "square",
+             grounddir = opts.grounddir or "parallel",
              finish = opts.finish or "matte",
              stripes = {}, strands = {}, cords = {}}
   -- the transformation of the region (pgf's current transformation: the
@@ -325,11 +326,13 @@ local function weave(S, query)
     return true
   end
 
-  -- Snapped subpaths. Strokes: about the figure axis if there is one,
-  -- otherwise to the nearest lattice point. Fills: onto stitch centres;
-  -- about the figure axis if there is one; unchanged if already on
-  -- centres; otherwise about the shape's own centre, rounding half
-  -- towards it, so a diamond stays symmetric.
+  -- Snapped subpaths. Strokes: about the figure axis if there is one;
+  -- closed stroked shapes (such as open diamonds/medallions) snap about
+  -- their own centre so every diamond remains strictly symmetric; open
+  -- strokes without an axis snap to the nearest lattice point. Fills:
+  -- onto stitch centres; about the figure axis if there is one; unchanged
+  -- if already on centres; otherwise about the shape's own centre,
+  -- rounding half towards it, so every diamond stays symmetric.
   local function snapped(prim, off, isfill)
     local out = {}
     for _, s in ipairs(prim.subs) do
@@ -337,12 +340,13 @@ local function weave(S, query)
       if prim.centre then
         rx, ry = prim.centre[1], prim.centre[2]
         rule = isfill and rnd_toward or rnd_away
-      elseif isfill and not on_centres(s) then
+      elseif (isfill or s.closed) and not on_centres(s) then
         local lx, hx, ly, hy = math.huge, -math.huge, math.huge, -math.huge
         for _, q in ipairs(s.pts) do
           lx = min(lx, q[1]); hx = max(hx, q[1]); ly = min(ly, q[2]); hy = max(hy, q[2])
         end
-        rx, ry, rule = (lx + hx) / 2, (ly + hy) / 2, rnd_toward
+        rx, ry = (lx + hx) / 2, (ly + hy) / 2
+        rule = isfill and rnd_toward or rnd_away
       end
       local pts = {}
       for _, q in ipairs(s.pts) do
@@ -1326,7 +1330,15 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
   M.lastdetail = detail
   local yarns = detail >= 2
   local matte = (S.finish ~= "glossy" and S.finish ~= "classic")
+  local gdir = S.grounddir or "parallel"
+  local gaxis = (gdir == "horizontal") and "h"
+    or ((gdir == "vertical") and "v"
+    or ((gdir == "perpendicular") and ((axis == "h") and "v" or "h") or axis))
+  M.last.gaxis = gaxis
+  M.last.grounddir = gdir
+
   local names = {"strandsh", "strand", "strandhi", "twist", "fray", "loop", "gfill", "groove",
+                 "hgroove", "grib", "hbead0", "hbead1", "hbeadhi0", "hbeadhi1", "htabby0", "htabby1",
                  "warp0", "warp1", "bead0", "bead1", "beadhi0", "beadhi1",
                  "tabby0", "tabby1", "seam", "turn", "turnhi", "yshadow2", "yshadow", "ybody",
                  "ylit", "ycrown", "yspec", "ytwisth", "ytwistv", "pinch", "bind", "bindhi",
@@ -1451,6 +1463,7 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
     if gi and dyes[i] then return colours[dyes[i]] end
     return gi and colours[gi] or (S.grounds[1] or {0, 0, 0})
   end
+  M.last.hasstripe = function(c, r) return stripeat(c, r) ~= nil end
   M.last.weft = S.weft or mix(colours[groundat(0) or 1] or S.grounds[1] or {0, 0, 0}, 0, 0.15)
   M.last.dyed = next(dyes) ~= nil
   M.last.runs = runs
@@ -1576,6 +1589,12 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
 
   local bleed = 0.03                     -- bp: no hairline between runs
   local dye = S.dye or {}
+  local function groundcolour(i)
+    local gi = groundat(i)
+    local dy = dye[i]
+    if gi and dy then return dy end     -- warp ikat: the dye shows
+    return gi
+  end
   for c = 0, nc - 1 do
     local tone = coltone[c]
     local x = X0 + c * Px
@@ -1583,12 +1602,6 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
     -- one brightness of the relief; then its threads, in the longer runs
     -- of one colour, so that the light does not cut every thread into
     -- short strokes (the file stays small).
-    local function groundcolour(i)
-      local gi = groundat(i)
-      local dy = dye[i]
-      if gi and dy then return dy end     -- warp ikat: the dye shows
-      return gi
-    end
     local r = 0
     while r < nr do
       local gi = groundcolour(c * nr + r)
@@ -1603,8 +1616,8 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
         local base = {g0[1] * tone * lf, g0[2] * tone * lf, g0[3] * tone * lf}
         local fill = base
         if yarns then
-          -- the interstices between the warp beads, where the weft shows
-          local gapAmt = matte and 0.18 or 0.50
+          -- the interstices between the ground ribs/beads, where the crossing yarn shows
+          local gapAmt = matte and ((gaxis == "h") and 0.28 or 0.18) or 0.50
           fill = S.weft and {S.weft[1] * lf, S.weft[2] * lf, S.weft[3] * lf}
                  or mix(base, 0, gapAmt * contrast)
         end
@@ -1621,7 +1634,8 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
       while r1 < nr and groundcolour(c * nr + r1) == gi and stripeat(c, r1) == st do
         r1 = r1 + 1
       end
-      if gi then
+      -- Vertical ground beads when gaxis == "v", or on explicit vertical warp-stripe columns
+      if gi and (gaxis == "v" or st) then
         local g0 = colours[gi]
         local base = {g0[1] * tone, g0[2] * tone, g0[3] * tone}
         local y, h = Y0 + r * P, (r1 - r) * P
@@ -1670,6 +1684,63 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
         end
       end
       r = r1
+    end
+  end
+
+  -- Horizontal ground ribs parallel to horizontal brocade floats (authentic Hainan waist-loom ground!)
+  if gaxis == "h" then
+    for r = 0, nr - 1 do
+      local tone = rowtone[r]
+      local y = Y0 + r * Py
+      local c = 0
+      while c < nc do
+        local gi = groundcolour(c * nr + r)
+        local st = stripeat(c, r)
+        local c1 = c + 1
+        while c1 < nc and groundcolour(c1 * nr + r) == gi and (stripeat(c1, r) ~= nil) == (st ~= nil) do
+          c1 = c1 + 1
+        end
+        if gi and not st then
+          local g0 = colours[gi]
+          local base = {g0[1] * tone, g0[2] * tone, g0[3] * tone}
+          local x, w = X0 + c * Px, (c1 - c) * Px
+          if yarns then
+            local dark = lum(base) < 0.12
+            local ribAmt = dark and (matte and 0.08 or 0.10) or (matte and 0.03 or 0.05)
+            local beadAmt = dark and (matte and 0.14 or 0.20) or (matte and 0.08 or 0.14)
+            for i = 0, b - 1 do
+              local yt = y + (i + 0.5) * T
+              local up = (r * b + i + c * b + flip) % 2 == 0
+              local ribc = mix(base, 1, ribAmt * contrast)
+              local beadc = mix(base, 1, beadAmt * contrast)
+              add("grib", ribc, seg(x, yt, x + w, yt))
+              add(up and "hbead0" or "hbead1", beadc, seg(x, yt, x + w, yt))
+              if matte then
+                local hl = mix(base, 1, ((dark and 0.17 or 0.10) + 0.07 * lum(base)) * contrast)
+                add(up and "hbeadhi0" or "hbeadhi1", hl,
+                    seg(x, yt + 0.15 * T * ly, x + w, yt + 0.15 * T * ly))
+              else
+                local hl = mix(base, 1, (0.06 + 0.22 * kkh) * (0.6 + 0.4 * lum(base)) * contrast * 1.5)
+                add(up and "hbeadhi0" or "hbeadhi1", hl,
+                    seg(x, yt + 0.20 * T * ly, x + w, yt + 0.20 * T * ly))
+              end
+            end
+          else
+            local hi = mix(base, 1, (0.05 + 0.10 * lum(base)) * contrast)
+            local lo = mix(base, 0, 0.25 * contrast)
+            for i = 0, b - 1 do
+              local yt = y + i * T
+              local parity = (r * b + i + c * b + flip) % 2
+              if threads then
+                add(parity == 0 and "htabby0" or "htabby1", hi,
+                    seg(x, yt + 0.55 * T, x + w, yt + 0.55 * T))
+                if not lean then add("hgroove", lo, rect(x, yt, w, 0.12 * T)) end
+              end
+            end
+          end
+        end
+        c = c1
+      end
     end
   end
 
@@ -2158,23 +2229,39 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
   end
   fills("gfill")
   if yarns then
+    if #order["grib"] > 0 then
+      out[#out + 1] = "0 J " .. f3((matte and 0.78 or 0.74) * T) .. " w"
+      strokes("grib")
+    end
     if matte then
       local wb, on = 0.94 * T, 0.96 * T
       dashed("bead0", wb, on, 2 * T - on, on / 2 - 0.5 * T + 4 * T, 0)
       dashed("bead1", wb, on, 2 * T - on, on / 2 - 1.5 * T + 4 * T, 0)
+      dashed("hbead0", 0.80 * T, on, 2 * T - on, on / 2 - 0.5 * T + 4 * T, 0)
+      dashed("hbead1", 0.80 * T, on, 2 * T - on, on / 2 - 1.5 * T + 4 * T, 0)
       local onh = 0.55 * T
       dashed("beadhi0", 0.24 * T, onh, 2 * T - onh, onh / 2 - 0.5 * T + 4 * T, 0)
       dashed("beadhi1", 0.24 * T, onh, 2 * T - onh, onh / 2 - 1.5 * T + 4 * T, 0)
+      dashed("hbeadhi0", 0.22 * T, onh, 2 * T - onh, onh / 2 - 0.5 * T + 4 * T, 0)
+      dashed("hbeadhi1", 0.22 * T, onh, 2 * T - onh, onh / 2 - 1.5 * T + 4 * T, 0)
     else
       local wb, on = 0.9 * T, 0.85 * T
       dashed("bead0", wb, on, 2 * T - on, on / 2 - 0.5 * T + 4 * T)
       dashed("bead1", wb, on, 2 * T - on, on / 2 - 1.5 * T + 4 * T)
+      dashed("hbead0", 0.78 * T, on, 2 * T - on, on / 2 - 0.5 * T + 4 * T)
+      dashed("hbead1", 0.78 * T, on, 2 * T - on, on / 2 - 1.5 * T + 4 * T)
       local onh, hy = 0.5 * T, 0.22 * T * ly
       dashed("beadhi0", 0.24 * T, onh, 2 * T - onh, onh / 2 - 0.5 * T - hy + 4 * T)
       dashed("beadhi1", 0.24 * T, onh, 2 * T - onh, onh / 2 - 1.5 * T - hy + 4 * T)
+      local hx = 0.22 * T * lx
+      dashed("hbeadhi0", 0.22 * T, onh, 2 * T - onh, onh / 2 - 0.5 * T - hx + 4 * T)
+      dashed("hbeadhi1", 0.22 * T, onh, 2 * T - onh, onh / 2 - 1.5 * T - hx + 4 * T)
     end
   end
-  if threads then fills("groove") end
+  if threads then
+    fills("groove")
+    fills("hgroove")
+  end
   if #order["warp0"] + #order["warp1"] > 0 then
     out[#out + 1] = f3(1.9 * Tx) .. " w [" .. f3(Ty) .. " " .. f3(Ty) .. "] 0 d"
     strokes("warp0")
@@ -2183,11 +2270,20 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
     out[#out + 1] = "[] 0 d"
   end
   if threads then
-    out[#out + 1] = f3(0.45 * Tx) .. " w [" .. f3(Ty) .. " " .. f3(Ty) .. "] 0 d"
-    strokes("tabby0")
-    out[#out + 1] = "[" .. f3(Ty) .. " " .. f3(Ty) .. "] " .. f3(Ty) .. " d"
-    strokes("tabby1")
-    out[#out + 1] = "[] 0 d"
+    if #order["tabby0"] + #order["tabby1"] > 0 then
+      out[#out + 1] = f3(0.45 * Tx) .. " w [" .. f3(Ty) .. " " .. f3(Ty) .. "] 0 d"
+      strokes("tabby0")
+      out[#out + 1] = "[" .. f3(Ty) .. " " .. f3(Ty) .. "] " .. f3(Ty) .. " d"
+      strokes("tabby1")
+      out[#out + 1] = "[] 0 d"
+    end
+    if #order["htabby0"] + #order["htabby1"] > 0 then
+      out[#out + 1] = f3(0.45 * Ty) .. " w [" .. f3(Tx) .. " " .. f3(Tx) .. "] 0 d"
+      strokes("htabby0")
+      out[#out + 1] = "[" .. f3(Tx) .. " " .. f3(Tx) .. "] " .. f3(Tx) .. " d"
+      strokes("htabby1")
+      out[#out + 1] = "[] 0 d"
+    end
   end
   fills("seam")
   if #order["turn"] > 0 then
@@ -2351,17 +2447,24 @@ end
 -- appear, from the lowest pick; a shed is the pattern of floats, binding
 -- points and tie-downs of a pick across the whole width of the cloth, as
 -- in the weavability screening.
-function M.draft(r0, r1, ncols, cell, colour, c0, lang, guides)
+function M.draft(r0, r1, ncols, cell, colour, c0, lang, guides, widthdim, show_nums)
   local Lc = M.last
   if not Lc or not Lc.shedkey then tex.sprint(text(lang).nocloth) return end
   local grid, colours, isground, nc, nr = Lc.grid, Lc.colours, Lc.isground, Lc.nc, Lc.nr
   local faceties, backties = Lc.faceties or {}, Lc.backties or {}
   local pinzi = (Lc.lattice == "pinzi")
   guides = floor(guides or 10)
+  if show_nums == nil then show_nums = true end
   r0 = max(0, floor(r0 or 0)); r1 = min(nr - 1, floor((r1 and r1 >= 0) and r1 or nr - 1))
   c0 = max(0, floor(c0 or 0))
-  ncols = min(nc - c0, floor((ncols and ncols > 0) and ncols or nc))
+  ncols = min(nc - c0, floor((ncols and ncols > 0) and ncols or (nc - c0)))
   local nrows = r1 - r0 + 1
+  if widthdim and widthdim ~= "" then
+    local w_pt = tex.sp(widthdim) / 65536
+    if w_pt > 0 and ncols > 0 then
+      cell = string.format("%.4fpt", w_pt / ncols)
+    end
+  end
   local rod, nrods, rodof = {}, 0, {}
   for r = 0, nr - 1 do
     local key = Lc.shedkey[r]
@@ -2429,25 +2532,51 @@ function M.draft(r0, r1, ncols, cell, colour, c0, lang, guides)
       end
     end
     out[#out + 1] = table.concat(gl, " ") .. ";"
-    if guides > 0 then
-      local mg = {"\\draw[blue!55!black, line width=0.55pt]"}
-      for x = guides, ncols - 1, guides do
-        mg[#mg + 1] = string.format("(%d,0) -- (%d,%d)", x, x, nrows)
-      end
-      for y = guides, nrows - 1, guides do
-        mg[#mg + 1] = string.format("(0,%d) -- (%d,%d)", y, ncols, y)
-      end
-      if #mg > 1 then out[#out + 1] = table.concat(mg, " ") .. ";" end
-    end
-    out[#out + 1] = table.concat(dots, " ")
-    out[#out + 1] = "\\end{scope}"
   else
-    out[#out + 1] = string.format("\\draw[very thin, black!25, step=%s] (0,0) grid (%d,%d);",
-                                  cell, ncols, nrows)
-    out[#out + 1] = table.concat(dots, " ")
+    out[#out + 1] = string.format("\\draw[very thin, black!22, step=1] (0,0) grid (%d,%d);",
+                                  ncols, nrows)
   end
+  if guides > 0 then
+    if guides >= 10 and guides % 2 == 0 then
+      local halfg = floor(guides / 2)
+      local sg = {"\\draw[black!42, line width=0.30pt]"}
+      for x = halfg, ncols - 1, guides do
+        sg[#sg + 1] = string.format("(%d,0) -- (%d,%d)", x, x, nrows)
+      end
+      for y = halfg, nrows - 1, guides do
+        sg[#sg + 1] = string.format("(0,%d) -- (%d,%d)", y, ncols, y)
+      end
+      if #sg > 1 then out[#out + 1] = table.concat(sg, " ") .. ";" end
+    end
+    local mg = {"\\draw[blue!55!black, line width=0.55pt]"}
+    for x = guides, ncols - 1, guides do
+      mg[#mg + 1] = string.format("(%d,0) -- (%d,%d)", x, x, nrows)
+    end
+    for y = guides, nrows - 1, guides do
+      mg[#mg + 1] = string.format("(0,%d) -- (%d,%d)", y, ncols, y)
+    end
+    if #mg > 1 then out[#out + 1] = table.concat(mg, " ") .. ";" end
+  end
+  out[#out + 1] = table.concat(dots, " ")
+  if pinzi then
+    out[#out + 1] = "\\end{scope}"
+  end
+  if show_nums and guides > 0 then
+    local step_n = guides
+    for x = 0, ncols, step_n do
+      local lbl = (x == 0) and (c0 + 1) or (c0 + x)
+      out[#out + 1] = string.format("\\node[anchor=north, inner sep=1.5pt, font=\\tiny, black!70] at (%d,0) {%d};",
+                                    x, lbl)
+    end
+    for y = 0, nrows, step_n do
+      local lbl = (y == 0) and (r0 + 1) or (r0 + y)
+      out[#out + 1] = string.format("\\node[anchor=east, inner sep=1.5pt, font=\\tiny, black!70] at (0,%d) {%d};",
+                                    y, lbl)
+    end
+  end
+  local rod_step = (nrows > 80) and 5 or 1
   for r = r0, r1 do
-    if rodof[r] then
+    if rodof[r] and ((r - r0) % rod_step == 0 or r == r1) then
       out[#out + 1] = string.format("\\node[anchor=west, inner sep=1pt, font=\\tiny] at (%d.3,%d.5) {%d};",
                                     ncols, r - r0, rodof[r])
     end
@@ -2455,7 +2584,7 @@ function M.draft(r0, r1, ncols, cell, colour, c0, lang, guides)
   out[#out + 1] = string.format("\\draw[thin] (0,0) rectangle (%d,%d);", ncols, nrows)
   out[#out + 1] = "\\end{tikzpicture}"
   tex.sprint(table.concat(out, " "))
-  M.lastdraft = {rods = nrods}
+  M.lastdraft = {rods = nrods, cols = ncols, rows = nrows}
 end
 
 -- one number of the weavability screening, for use in text
@@ -2483,7 +2612,7 @@ end
 -- shaft; "straight": a shaft per end), plan ("liftplan" for a dobby or
 -- Jacquard loom; "treadles": a tie-up and a treadling, one treadle per
 -- distinct shed), title, author, maxfloat (0: that of the cloth).
-M.version = "3.1.3"
+M.version = "3.2.0"
 local function key255(c)
   return string.format("%d,%d,%d", floor(clamp(c[1]) * 255 + 0.5),
     floor(clamp(c[2]) * 255 + 0.5), floor(clamp(c[3]) * 255 + 0.5))
@@ -2815,6 +2944,9 @@ end
 -- 1. Standalone Vector SVG exporter (\lisvg)
 function M.svg(path, o)
   o = o or {}
+  if o.mode == "chart" or o.mode == "draft" then
+    return M.chartsvg(path, o)
+  end
   local Lc = M.last
   if not Lc or not Lc.endcolour then
     texio.write_nl("term and log", "Package librocade Warning: \\lisvg: no woven cloth yet; nothing written")
@@ -2826,6 +2958,8 @@ function M.svg(path, o)
   local pinzi = (Lc.lattice == "pinzi")
   local back = (Lc.side == "back")
   local axis = Lc.axis or "h"
+  local gaxis = Lc.gaxis or axis
+  local hasstripe = Lc.hasstripe or function() return false end
   local scale = max(2, tonumber(o.scale) or 12)
   local pad = max(0, tonumber(o.padding) or 8)
   local show_threads = (o.threads ~= false)
@@ -2865,12 +2999,13 @@ function M.svg(path, o)
   local g0 = colours[1] or {0.1, 0.1, 0.15}
   w(string.format('    <rect x="0" y="0" width="%.2f" height="%.2f" fill="%s"/>', W, H, rgbhex(g0)))
 
-  local bead_paths = {}
-  local function add_bead(hex, d)
-    local t = bead_paths[hex]
-    if not t then t = {}; bead_paths[hex] = t; bead_paths[#bead_paths + 1] = hex end
+  local bead_paths, hrib_paths, hbead_paths = {}, {}, {}
+  local function add_path_bucket(tbl, hex, d)
+    local t = tbl[hex]
+    if not t then t = {}; tbl[hex] = t; tbl[#tbl + 1] = hex end
     t[#t + 1] = d
   end
+  local is_matte = (Lc.finish ~= "glossy" and Lc.finish ~= "classic")
 
   for c = 0, nc - 1 do
     local tone = coltone[c] or 1
@@ -2889,22 +3024,24 @@ function M.svg(path, o)
       local col = colours[gi] or g0
       local base = {col[1] * tone * lf, col[2] * tone * lf, col[3] * tone * lf}
       local y, h = r * Py, (r1 - r) * Py
-      local is_matte = (Lc.finish ~= "glossy" and Lc.finish ~= "classic")
-      local fillc = show_threads and mix(base, 0, (is_matte and 0.18 or 0.42) * contrast) or base
+      local gapAmt = is_matte and ((gaxis == "h") and 0.28 or 0.18) or 0.42
+      local fillc = show_threads and mix(base, 0, gapAmt * contrast) or base
       w(string.format('    <rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" fill="%s"/>',
         x - 0.05, y - 0.05, Px + 0.1, h + 0.1, rgbhex(fillc)))
-      if show_threads then
+      if show_threads and (gaxis == "v" or hasstripe(c, r)) then
         for j = 0, b - 1 do
           local ec = Lc.endcolour(c, j, r)
           local ebase = {ec[1] * tone * lf, ec[2] * tone * lf, ec[3] * tone * lf}
           local hex = rgbhex(ebase)
           local xt = x + (j + 0.5) * Tx
           for rr = r, r1 - 1 do
-            for i = 0, b - 1 do
-              local q = rr * b + i
-              if ((q + c * b + j + (back and 1 or 0)) % 2) == 0 then
-                local yc = (q + 0.5) * Ty
-                add_bead(hex, string.format("M%.2f %.2fV%.2f", xt, yc - 0.42 * Ty, yc + 0.42 * Ty))
+            if gaxis == "v" or hasstripe(c, rr) then
+              for i = 0, b - 1 do
+                local q = rr * b + i
+                if ((q + c * b + j + (back and 1 or 0)) % 2) == 0 then
+                  local yc = (q + 0.5) * Ty
+                  add_path_bucket(bead_paths, hex, string.format("M%.2f %.2fV%.2f", xt, yc - 0.42 * Ty, yc + 0.42 * Ty))
+                end
               end
             end
           end
@@ -2914,6 +3051,61 @@ function M.svg(path, o)
     end
   end
 
+  if show_threads and gaxis == "h" then
+    for r = 0, nr - 1 do
+      local tone = rowtone[r] or 1
+      local c = 0
+      while c < nc do
+        local idx = c * nr + r
+        local gi = dyes[idx] or gground[idx] or 1
+        local lf = light[idx] or 1
+        local st = hasstripe(c, r)
+        local c1 = c + 1
+        while c1 < nc do
+          local i2 = c1 * nr + r
+          if (dyes[i2] or gground[i2] or 1) ~= gi or (light[i2] or 1) ~= lf or hasstripe(c1, r) ~= st then break end
+          c1 = c1 + 1
+        end
+        if not st then
+          local col = colours[gi] or g0
+          local base = {col[1] * tone * lf, col[2] * tone * lf, col[3] * tone * lf}
+          local dark = lum(base) < 0.12
+          local ribhex = rgbhex(mix(base, 1, (dark and (is_matte and 0.08 or 0.10) or (is_matte and 0.03 or 0.06)) * contrast))
+          local beadhex = rgbhex(mix(base, 1, (dark and (is_matte and 0.16 or 0.22) or (is_matte and 0.10 or 0.16)) * contrast))
+          local x0, x1 = c * Px, c1 * Px
+          for i = 0, b - 1 do
+            local yc = (r * b + i + 0.5) * Ty
+            add_path_bucket(hrib_paths, ribhex, string.format("M%.2f %.2fH%.2f", x0, yc, x1))
+            local q = r * b + i
+            for cc = c, c1 - 1 do
+              for j = 0, b - 1 do
+                if ((q + cc * b + j + (back and 1 or 0)) % 2) == 0 then
+                  local xc = (cc * b + j + 0.5) * Tx
+                  add_path_bucket(hbead_paths, beadhex, string.format("M%.2f %.2fH%.2f", xc - 0.42 * Tx, yc, xc + 0.42 * Tx))
+                end
+              end
+            end
+          end
+        end
+        c = c1
+      end
+    end
+  end
+
+  if show_threads and #hrib_paths > 0 then
+    w(string.format('    <g fill="none" stroke-width="%.2f" stroke-linecap="butt">', 0.78 * Ty))
+    for _, hex in ipairs(hrib_paths) do
+      w(string.format('      <path stroke="%s" d="%s"/>', hex, table.concat(hrib_paths[hex], "")))
+    end
+    w('    </g>')
+  end
+  if show_threads and #hbead_paths > 0 then
+    w(string.format('    <g fill="none" stroke-width="%.2f" stroke-linecap="butt">', 0.46 * Ty))
+    for _, hex in ipairs(hbead_paths) do
+      w(string.format('      <path stroke="%s" d="%s"/>', hex, table.concat(hbead_paths[hex], "")))
+    end
+    w('    </g>')
+  end
   if show_threads and #bead_paths > 0 then
     w(string.format('    <g fill="none" stroke-width="%.2f" stroke-linecap="round">', 0.86 * Tx))
     for _, hex in ipairs(bead_paths) do
@@ -3007,6 +3199,232 @@ function M.svg(path, o)
   texio.write_nl("log", string.format("librocade: wrote %s (%dx%d px vector SVG)", path, svgW, svgH))
 end
 
+-- 1b. Downloadable Print-Ready Weaver's Drafting Chart SVG (\lichartsvg)
+-- Supports full cloth width (180+ grid cells), 10-cell bold & 5-cell medium counting guides,
+-- numbered column/row axes, face/back tie-down dots, rod indices, and yarn stitch-count legend.
+function M.chartsvg(path, o)
+  o = o or {}
+  local Lc = M.last
+  if not Lc then
+    texio.write_nl("term and log", "Package librocade Warning: \\lichartsvg: no woven cloth yet; nothing written")
+    return
+  end
+  local grid, colours, isground = Lc.grid, Lc.colours, Lc.isground
+  local yarn, reps = Lc.yarn or {}, Lc.reps or {}
+  local nc, nr = Lc.nc, Lc.nr
+  local faceties, backties = Lc.faceties or {}, Lc.backties or {}
+  local pinzi = (Lc.lattice == "pinzi")
+  local rodof, nrods = compute_rods(Lc)
+
+  local cell = max(4, tonumber(o.scale) or 10)
+  local cy_h = pinzi and (cell * 0.66) or cell
+  local guides = floor(tonumber(o.guides) or 10)
+  local show_rods = (o.rods ~= false)
+  local show_colour = (o.colour ~= false)
+  local show_ties = (o.ties ~= false)
+
+  local padL, padR = 46, show_rods and 54 or 28
+  local padT, padB = 54, 72
+  local gridW, gridH = nc * cell, nr * cy_h
+  local svgW = floor(padL + gridW + padR + 0.5)
+  local svgH = floor(padT + gridH + padB + 0.5)
+
+  -- Count stitches per yarn for the weaver's legend
+  local counts = {}
+  for y = 1, #reps do counts[y] = 0 end
+  for r = 0, nr - 1 do
+    for c = 0, nc - 1 do
+      local ci = grid[c * nr + r]
+      if ci and not isground[ci] then
+        local y = yarn[ci] or 1
+        counts[y] = (counts[y] or 0) + 1
+      end
+    end
+  end
+
+  local title = o.title or "Li Brocade Weaver Drafting Chart"
+  local weave_lbl = (Lc.technique == "embroidery") and "Double-face embroidery"
+    or "Single-face reverse-woven relief (danmianzhi)"
+  local lat_lbl = pinzi and "pinzi (0.5 staggered)" or "square (aligned grid)"
+
+  local out = {}
+  local function w(s) out[#out + 1] = s end
+  w('<?xml version="1.0" encoding="UTF-8"?>')
+  w(string.format('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d">',
+    svgW, svgH, svgW, svgH))
+  w("  <title>" .. xml_esc(title) .. "</title>")
+  w(string.format('  <rect width="%d" height="%d" fill="#FFFFFF"/>', svgW, svgH))
+  w(string.format('  <text x="%d" y="22" font-family="sans-serif" font-size="14" font-weight="bold" fill="#111111">%s</text>',
+    padL, xml_esc(title)))
+  w(string.format('  <text x="%d" y="38" font-family="sans-serif" font-size="10" fill="#444444">%d cols x %d rows | lattice: %s | %s | rods: %d</text>',
+    padL, nc, nr, lat_lbl, weave_lbl, nrods))
+
+  -- Clip grid area and draw stitch cells (row 0 at bottom, matching weaver's bottom-up counting)
+  w(string.format('  <defs><clipPath id="draft-clip"><rect x="%d" y="%d" width="%.2f" height="%.2f"/></clipPath></defs>',
+    padL, padT, gridW, gridH))
+  w('  <g clip-path="url(#draft-clip)">')
+  local cell_buckets = {}
+  local function add_cell(hex, s)
+    local t = cell_buckets[hex]
+    if not t then t = {}; cell_buckets[hex] = t; cell_buckets[#cell_buckets + 1] = hex end
+    t[#t + 1] = s
+  end
+  local fties_svg, bties_svg = {}, {}
+  for r = 0, nr - 1 do
+    local yTop = padT + (nr - 1 - r) * cy_h
+    local off = pinzi and (0.5 * (r % 2)) or 0
+    local c = 0
+    while c < nc do
+      local ci = grid[c * nr + r]
+      if ci and not isground[ci] then
+        local a = c
+        while c + 1 < nc and grid[(c + 1) * nr + r] == ci do c = c + 1 end
+        local hex = show_colour and rgbhex(colours[ci] or {0, 0, 0}) or "#1A1A1A"
+        add_cell(hex, string.format("M%.2f %.2fh%.2fv%.2fh%.2fZ",
+          padL + (a + off) * cell, yTop, (c - a + 1) * cell, cy_h, -(c - a + 1) * cell))
+      end
+      c = c + 1
+    end
+    if show_ties then
+      for cc = 0, nc - 1 do
+        local idx = cc * nr + r
+        if faceties[idx] then
+          fties_svg[#fties_svg + 1] = string.format('<circle cx="%.2f" cy="%.2f" r="%.2f"/>',
+            padL + (cc + 0.5 + off) * cell, yTop + 0.5 * cy_h, min(cell, cy_h) * 0.22)
+        elseif backties[idx] then
+          bties_svg[#bties_svg + 1] = string.format('<circle cx="%.2f" cy="%.2f" r="%.2f"/>',
+            padL + (cc + 0.5 + off) * cell, yTop + 0.5 * cy_h, min(cell, cy_h) * 0.16)
+        end
+      end
+    end
+  end
+  for _, hex in ipairs(cell_buckets) do
+    w(string.format('    <path fill="%s" d="%s"/>', hex, table.concat(cell_buckets[hex], "")))
+  end
+
+  -- Fine gridlines
+  local gl = {}
+  for r = 0, nr do
+    local y = padT + r * cy_h
+    gl[#gl + 1] = string.format("M%d %.2fH%.2f", padL, y, padL + gridW)
+  end
+  if pinzi then
+    for r = 0, nr - 1 do
+      local y = padT + (nr - 1 - r) * cy_h
+      local startc = (r % 2 == 1) and 0.5 or 1
+      for x = startc, nc - 0.1, 1 do
+        gl[#gl + 1] = string.format("M%.2f %.2fV%.2f", padL + x * cell, y, y + cy_h)
+      end
+    end
+  else
+    for c = 0, nc do
+      local x = padL + c * cell
+      gl[#gl + 1] = string.format("M%.2f %dV%.2f", x, padT, padT + gridH)
+    end
+  end
+  w(string.format('    <path fill="none" stroke="#C8C8C8" stroke-width="0.5" d="%s"/>', table.concat(gl, "")))
+
+  -- 5-cell medium & 10-cell bold counting guides
+  if guides > 0 then
+    if guides >= 10 and guides % 2 == 0 then
+      local halfg = floor(guides / 2)
+      local sg = {}
+      for c = halfg, nc - 1, guides do
+        sg[#sg + 1] = string.format("M%.2f %dV%.2f", padL + c * cell, padT, padT + gridH)
+      end
+      for r = halfg, nr - 1, guides do
+        local y = padT + (nr - r) * cy_h
+        sg[#sg + 1] = string.format("M%d %.2fH%.2f", padL, y, padL + gridW)
+      end
+      if #sg > 0 then
+        w(string.format('    <path fill="none" stroke="#888888" stroke-width="0.85" d="%s"/>', table.concat(sg, "")))
+      end
+    end
+    local mg = {}
+    for c = guides, nc - 1, guides do
+      mg[#mg + 1] = string.format("M%.2f %dV%.2f", padL + c * cell, padT, padT + gridH)
+    end
+    for r = guides, nr - 1, guides do
+      local y = padT + (nr - r) * cy_h
+      mg[#mg + 1] = string.format("M%d %.2fH%.2f", padL, y, padL + gridW)
+    end
+    if #mg > 0 then
+      w(string.format('    <path fill="none" stroke="#1E4B8A" stroke-width="1.3" d="%s"/>', table.concat(mg, "")))
+    end
+  end
+
+  if #fties_svg > 0 then
+    w('    <g fill="#FFFFFF" stroke="#222222" stroke-width="0.4">' .. table.concat(fties_svg, "") .. '</g>')
+  end
+  if #bties_svg > 0 then
+    w('    <g fill="#111111">' .. table.concat(bties_svg, "") .. '</g>')
+  end
+  w('  </g>')
+
+  -- Outer border
+  w(string.format('  <rect x="%d" y="%d" width="%.2f" height="%.2f" fill="none" stroke="#111111" stroke-width="1.2"/>',
+    padL, padT, gridW, gridH))
+
+  -- Axis counting numbers (bottom & top columns, left pick numbers, right rod numbers)
+  if guides > 0 then
+    w('  <g font-family="sans-serif" font-size="9" fill="#333333" text-anchor="middle">')
+    for c = 0, nc, guides do
+      local lbl = (c == 0) and 1 or c
+      local x = padL + c * cell
+      w(string.format('    <text x="%.2f" y="%.2f">%d</text>', x, padT + gridH + 13, lbl))
+      w(string.format('    <text x="%.2f" y="%.2f">%d</text>', x, padT - 4, lbl))
+    end
+    w('  </g>')
+    w('  <g font-family="sans-serif" font-size="9" fill="#333333" text-anchor="end">')
+    for r = 0, nr, guides do
+      local lbl = (r == 0) and 1 or r
+      local y = padT + (nr - r) * cy_h + 3
+      w(string.format('    <text x="%d" y="%.2f">%d</text>', padL - 6, y, lbl))
+    end
+    w('  </g>')
+  end
+  if show_rods then
+    local rod_step = (nr > 100) and 5 or 1
+    w('  <g font-family="sans-serif" font-size="8" fill="#555555" text-anchor="start">')
+    for r = 0, nr - 1 do
+      if rodof[r] and (r % rod_step == 0 or r == nr - 1) then
+        local y = padT + (nr - 1 - r + 0.72) * cy_h
+        w(string.format('    <text x="%.2f" y="%.2f">R%d</text>', padL + gridW + 6, y, rodof[r]))
+      end
+    end
+    w('  </g>')
+  end
+
+  -- Yarn colour swatch legend at bottom
+  local ly_leg = padT + gridH + 34
+  local lx_leg = padL
+  local ghex = rgbhex(colours[1] or {0, 0, 0})
+  w(string.format('  <rect x="%d" y="%.2f" width="12" height="12" fill="%s" stroke="#333333" stroke-width="0.6"/>',
+    lx_leg, ly_leg, ghex))
+  w(string.format('  <text x="%d" y="%.2f" font-family="sans-serif" font-size="10" fill="#222222">Ground (%s)</text>',
+    lx_leg + 16, ly_leg + 10, ghex))
+  lx_leg = lx_leg + 115
+  for y, ci in ipairs(reps) do
+    local hx = rgbhex(colours[ci] or {1, 1, 1})
+    w(string.format('  <rect x="%d" y="%.2f" width="12" height="12" fill="%s" stroke="#333333" stroke-width="0.6"/>',
+      lx_leg, ly_leg, hx))
+    w(string.format('  <text x="%d" y="%.2f" font-family="sans-serif" font-size="10" fill="#222222">Y%d %s (%d)</text>',
+      lx_leg + 16, ly_leg + 10, y, hx, counts[y] or 0))
+    lx_leg = lx_leg + 128
+  end
+  w('</svg>')
+
+  local f = io.open(path, "wb")
+  if not f then
+    tex.error("librocade: cannot write the SVG chart file " .. path)
+    return
+  end
+  f:write(table.concat(out, "\n"), "\n")
+  f:close()
+  M.lastchartsvg = {width = svgW, height = svgH, cols = nc, rows = nr, file = path}
+  texio.write_nl("log", string.format("librocade: wrote %s (%dx%d grid drafting chart SVG)", path, nc, nr))
+end
+
 -- 2. Native Compressed PNG exporter (\lipng) using LuaTeX's built-in zlib
 local crc_table
 local function crc32(s)
@@ -3052,6 +3470,8 @@ function M.png(path, o)
   local pinzi = (Lc.lattice == "pinzi")
   local back = (Lc.side == "back")
   local axis = Lc.axis or "h"
+  local gaxis = Lc.gaxis or axis
+  local hasstripe = Lc.hasstripe or function() return false end
   local scale = max(2, floor((tonumber(o.scale) or 8) + 0.5))
   local show_threads = (o.threads ~= false)
   local contrast = Lc.contrast or 1
@@ -3092,33 +3512,57 @@ function M.png(path, o)
   local runs = Lc.runs or {}
 
   for c = 0, nc - 1 do
-    local tone = coltone[c] or 1
+    local ctone = coltone[c] or 1
     for r = 0, nr - 1 do
       local idx = c * nr + r
       local gi = dyes[idx] or gground[idx] or 1
       local lf = light[idx] or 1
       local col = colours[gi] or g0
+      local is_stripe = hasstripe(c, r)
+      local use_horiz = (gaxis == "h" and not is_stripe)
+      local tone = use_horiz and (rowtone[r] or 1) or ctone
       local base = {col[1] * tone * lf, col[2] * tone * lf, col[3] * tone * lf}
       local is_matte = (Lc.finish ~= "glossy" and Lc.finish ~= "classic")
-      local gapc = show_threads and mix(base, 0, (is_matte and 0.18 or 0.40) * contrast) or base
+      local gapAmt = is_matte and (use_horiz and 0.28 or 0.18) or 0.40
+      local gapc = show_threads and mix(base, 0, gapAmt * contrast) or base
       local x0, y0 = c * Px, r * Py
       fill_rect_px(x0, y0, x0 + Px - 1, y0 + Py - 1, gapc)
       if show_threads then
         local tx = Px / b
         local ty = Py / b
-        for j = 0, b - 1 do
-          local ec = Lc.endcolour(c, j, r)
-          local eb = {ec[1] * tone * lf, ec[2] * tone * lf, ec[3] * tone * lf}
-          local ehi = mix(eb, 1, 0.16 * contrast)
+        if use_horiz then
+          local dark = lum(base) < 0.12
+          local ribc = mix(base, 1, (dark and (is_matte and 0.08 or 0.10) or (is_matte and 0.03 or 0.05)) * contrast)
+          local ehi = mix(base, 1, (dark and (is_matte and 0.16 or 0.22) or (is_matte and 0.10 or 0.16)) * contrast)
           for i = 0, b - 1 do
+            local by0 = y0 + i * ty + 0.10 * ty
+            local by1 = y0 + (i + 1) * ty - 0.14 * ty
+            fill_rect_px(x0, by0, x0 + Px - 1, by1, ribc)
             local q = r * b + i
-            if ((q + c * b + j + (back and 1 or 0)) % 2) == 0 then
-              local bx0 = x0 + j * tx + 0.1 * tx
-              local bx1 = x0 + (j + 1) * tx - 0.15 * tx
-              local by0 = y0 + i * ty - 0.2 * ty
-              local by1 = y0 + (i + 1) * ty + 0.2 * ty
-              fill_rect_px(bx0, by0, bx1, by1, eb)
-              fill_rect_px(bx0, by0 + 0.25 * ty, bx0 + max(0, (bx1 - bx0) * 0.35), by1 - 0.25 * ty, ehi)
+            for j = 0, b - 1 do
+              if ((q + c * b + j + (back and 1 or 0)) % 2) == 0 then
+                local bx0 = x0 + j * tx
+                local bx1 = x0 + (j + 1) * tx - 0.1 * tx
+                local yh = by0 + max(0, (by1 - by0) * 0.55)
+                fill_rect_px(bx0, yh, bx1, by1, ehi)
+              end
+            end
+          end
+        else
+          for j = 0, b - 1 do
+            local ec = Lc.endcolour(c, j, r)
+            local eb = {ec[1] * ctone * lf, ec[2] * ctone * lf, ec[3] * ctone * lf}
+            local ehi = mix(eb, 1, 0.16 * contrast)
+            for i = 0, b - 1 do
+              local q = r * b + i
+              if ((q + c * b + j + (back and 1 or 0)) % 2) == 0 then
+                local bx0 = x0 + j * tx + 0.1 * tx
+                local bx1 = x0 + (j + 1) * tx - 0.15 * tx
+                local by0 = y0 + i * ty - 0.2 * ty
+                local by1 = y0 + (i + 1) * ty + 0.2 * ty
+                fill_rect_px(bx0, by0, bx1, by1, eb)
+                fill_rect_px(bx0, by0 + 0.25 * ty, bx0 + max(0, (bx1 - bx0) * 0.35), by1 - 0.25 * ty, ehi)
+              end
             end
           end
         end
@@ -3216,7 +3660,7 @@ function M.chart(path, o)
   if fmt == "csv" then
     if header then
       lines[#lines + 1] = string.format("# librocade %s,%dx%d,lattice=%s,rods=%d",
-        M.version, nc, nr, Lc.lattice or "pinzi", nrods)
+        M.version, nc, nr, Lc.lattice or "square", nrods)
     end
     for r = nr - 1, 0, -1 do
       local row = {}
@@ -3230,7 +3674,7 @@ function M.chart(path, o)
   else
     if header then
       lines[#lines + 1] = string.format("# librocade %s counted stitch chart (%d cols x %d rows, lattice=%s)",
-        M.version, nc, nr, Lc.lattice or "pinzi")
+        M.version, nc, nr, Lc.lattice or "square")
       lines[#lines + 1] = "# . = ground (" .. rgbhex(colours[1] or {0, 0, 0}) .. ")"
       for y, ci in ipairs(reps) do
         local ch = syms:sub(y, y)
@@ -3338,11 +3782,13 @@ function M.json(path, o)
     w = nc,
     h = nr,
     stitch = Lc.b or 2,
-    lattice = Lc.lattice or "pinzi",
+    lattice = Lc.lattice or "square",
     warp_aspect = Lc.aspect or 1,
     float_direction = Lc.axis or "h",
+    ground_direction = Lc.gaxis or (Lc.axis or "h"),
     side = Lc.side or "face",
     technique = Lc.technique or "brocade",
+    weave_style = (Lc.technique == "embroidery") and "double-face-embroidery" or "single-face-relief",
     palette = {
       ground = rgbhex(colours[1] or {0, 0, 0}),
       threads = threads,
@@ -3789,7 +4235,7 @@ function M.shade(name, x0, y0, x1, y1, ox, oy, gx, gy, s, names, rgbs,
   shctx = {oc = oc, orr = orr, flip = flip, s = s, gy = gy,
            warpseed = floor(P.warpseed or P.seed or 1), panes = P.panes,
            prob = P.slipprob or 0.22}
-  local lat = (state and state.lattice) or P.lattice or "pinzi"
+  local lat = (state and state.lattice) or P.lattice or "square"
   local runs = {}
   for r = r0, r1 do
     local rr = r

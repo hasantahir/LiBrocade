@@ -5,6 +5,36 @@ Licensed under `AGPL-3.0-or-later OR LicenseRef-Commercial`.
 
 ---
 
+## [3.2.0] - 2026-12-07: Weaver-Aligned Grid, Parallel Ground Ribs & 180+ Drafting Charts
+
+Directly incorporates practitioner feedback from Hainan Li brocade weavers on realistic ground-thread orientation, grid alignment, motif symmetry, single-face relief terminology, and large downloadable drafting charts (`图纸`).
+
+### Changed
+- **Ground Weave Parallel to Brocade Floats (`ground-direction=parallel`, default):**
+  - Replaced the vertical ground-thread ridges (previously perpendicular to horizontal pattern floats) with realistic horizontal ground ribs running parallel to horizontal brocade floats across PDF, SVG (`\lisvg`), PNG (`\lipng`), and smooth fallback rendering, while preserving vertical warp stripes on explicit stripe selvedges.
+  - Added `ground-direction=parallel|perpendicular|horizontal|vertical` (default `parallel`; use `perpendicular` or `vertical` for legacy v3.1 vertical warp-bead rendering).
+- **Realistic Aligned Weaving Grid (`lattice=square`, default):**
+  - Removed the forced `+0.5` half-grid (`半格`) shift on odd rows from `loom-model=physical` and `structure=backstrap brocade`, so every pattern stitch aligns cleanly to whole grid cells (`对齐格子`) with zero half-cell gaps while retaining realistic twill tie-downs (`max-float=3`, `tie-pattern=twill`).
+  - `lattice=pinzi` remains available as an explicit opt-in option for half-staggered studies (`examples/librocade-pinzi.tex`).
+- **Strictly Symmetric Diamonds & Motifs:**
+  - Fixed vertex snapping on closed stroked shapes (`\LiLozenge[draw=...]`) to snap symmetrically around their own bounding-box centre instead of independently snapping corner vertices.
+  - Anchored concentric medallion diamonds (`centre=medallions`) to a shared snapped centre (`\li@loom@centre`), eliminating left-right diamond asymmetry (`菱形不对称`).
+- **Full-Width Weaver's Drafting Charts (`\lidraft`):**
+  - Changed `draft-columns` initial value from `60` to `0` (full cloth width — cleanly supports 180+ grid-cell designs without truncation).
+  - Added 10-cell bold blue major guides, 5-cell medium sub-guides, and numbered column/row counting axes (`draft-numbers=true`) to both `square` and `pinzi` drafts, plus `draft-width=<dimen>` for automatic page-width fitting.
+
+### Added
+- **Standalone Downloadable Drafting Chart SVG (`\lichartsvg` & `\lisvg[mode=chart]`):**
+  - New command `\lichartsvg[options]{<file>}` (and `\lisvg[mode=chart]{<file>}`) writes a print-ready standalone vector SVG drafting chart with crisp grid lines, 5/10-cell blue counting guides, top/bottom column numbers, left pick numbers, right pattern-rod indices, tie-down markers, and a yarn-swatch legend with stitch counts.
+  - `\liexportall` now writes 7 files, adding `<prefix>-chart.svg` alongside `.wif`, `.svg`, `.png`, `.txt`, `.csv`, and `.json`.
+- **180-Column Weaver Preset & Showcase:**
+  - Added `draft-180` style preset (`180 × 110` aligned grid, `lattice=square`, `ground-direction=parallel`) and `examples/librocade-weaver-180.tex` (with compiled PDF and `weaver-180.*` export bundle including `weaver-180-chart.svg`).
+- **Accurate Single-Face Relief Craft Terminology:**
+  - Added `technique=single-face` and `technique=relief` (aliases of `brocade`) plus `structure=single-face relief` in `heritage`, accurately documenting Hainan single-sided reverse-woven relief brocade (`单面织 / 反面织凸纹织法`) as distinct from double-face embroidery (`双面绣`).
+  - JSON exports (`\lijson`) now record `"ground_direction"` and `"weave_style": "single-face-relief"`.
+
+---
+
 ## [3.1.3] - 2026-12-03: Documentation and Release Consistency
 
 ### Fixed

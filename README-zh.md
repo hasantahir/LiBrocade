@@ -3,7 +3,8 @@
 适用于 LaTeX 的程序化黎锦图案。
 
 `librocade` 以 TikZ 绘制黎锦风格的锦面。黎锦是海南黎族的传统织物。每个纹样都像在织机上一样逐针计数：
-默认按踞腰织机的品字斜格（相邻两行针错开半针）计数，设 `lattice=square` 则按方形针格计数，
+默认按对齐的整数方格计数（`lattice=square`，消除半格空隙并保证菱形严格对称），地组织纹路与花纬浮线平行
+（`ground-direction=parallel`，对应海南传统单面织／反面织凸纹织法），亦可显式设 `lattice=pinzi` 切换至品字错缝半格，
 并在简化的、视觉上合理的织造模型中逐针织出。手册把其素材分为三类：
 传统参照（依据有文献记载的黎族织物）、织造研究（织机模型）与实验性（作者自行创作的纹样）。
 一套仿照 `siunitx` 的键值接口控制设计的七个方面：疏密、形状、配色、纹样、线迹、粒度（针格大小）与随机种子。
@@ -66,8 +67,9 @@
 | `examples/librocade-cover.tex` | beamer 封面与章节幻灯片 |
 | `examples/librocade-loom.tex` | 正面与背面、WIF 织谱及其组织图、使用织物颜色的 pgfplots 绘图；写出 `librocade-loom-lattice.wif` |
 | `examples/librocade-pinzi.tex` | 方格与品字斜格上的椰树纹及其织谱，以及一块踞腰织机锦面的正面与背面；写出 `librocade-pinzi-lattice.wif` |
-| `examples/librocade-export.tex` | 一次编译写出六种导出格式：`coconut-pinzi.wif`、`.svg`、`.png`、`.txt`、`.csv` 与 `.json` |
+| `examples/librocade-export.tex` | 一次编译写出七种导出格式：`coconut-pinzi.wif`、`.svg`、`-chart.svg`、`.png`、`.txt`、`.csv` 与 `.json` |
 | `examples/librocade-v31-matte.tex` | 哑光与光泽纱线、侧边流苏、双色辫子边、海南织边与配色；写出 `hainan-matte-v31.*` 文件 |
+| `examples/librocade-weaver-180.tex` | 180 格织娘可用计数图纸（`draft-180`、`\lidraft`、`\lichartsvg`）、平行地纹单面凸纹织锦与对称黑地菱形纹；写出 `weaver-180.*`（含 `weaver-180-chart.svg`） |
 | `examples/*.pdf` | 编译好的示例 |
 | `README.md`、`README-zh.md` | 英文与中文的简要说明 |
 
@@ -167,3 +169,13 @@ Hasan T Abbas 与符桂英（Guiying (Sarah) Fu）。
   `fringe-direction`、`border=twined`、`twined-cord`、`selvedge=hainan` 与四款海南配色）以及新的初始值
   `max-float=3`；引擎在导出文件中报告的版本改为 3.1.3；示例及其导出文件已重新生成；英文说明中的许可条款
   改为 AGPL 与商业双许可。设计不变。
+
+### 3.2.0 版（2026-12-07）——织娘对齐方格、平行地组织纹路与 180+ 格可下载图纸
+
+依据海南黎锦织娘及织锦爱好者的真实反馈改进地组织纹理、格子对齐、菱形对称与大尺幅图纸导出：
+
+- **地组织纹路与花纬浮线平行（默认 `ground-direction=parallel`）**：在 PDF、SVG 与 PNG 渲染中，地组织纱线纹路改为与横向花纬浮线平行（贴合真实单面织／反面织凸纹织法实物），同时保留彩经条纹布边的竖向经纱；旧版垂直地纹可通过 `ground-direction=perpendicular` 显式启用。
+- **整格对齐与严格对称菱形（默认 `lattice=square`）**：取消物理织机默认的奇数行半格偏移，消除纹样与格子之间的“半格”错位空隙，并修复闭合菱形与中心开光菱形左右不对称的问题（`lattice=pinzi` 保留为显式可选模式）。
+- **180+ 格大尺幅织谱图纸（`\lidraft`）**：`draft-columns` 默认改为 `0`（输出全幅宽度，完整支持 180 格及以上设计），在方格与品字格上均绘制每 10 格加粗蓝线与每 5 格细计数线、行列编号（`draft-numbers=true`）及自适应宽度的 `draft-width=<尺寸>`。
+- **独立可下载矢量图纸导出（`\lichartsvg` / `\lisvg[mode=chart]`）**：新增可直接下载打印的矢量 SVG 织锦图纸，含 5/10 格蓝线、上下列号、左纬行号、右挑花杆号、固结压点与用纱色卡统计；`\liexportall` 同步输出第 7 个文件 `<前缀>-chart.svg`。
+- **工艺术语与预设**：新增 `technique=single-face|relief` 与 `structure=single-face relief`（单面织／反面织凸纹织法），新增 `draft-180` 样式预设及示例 `examples/librocade-weaver-180.tex`。

@@ -334,9 +334,12 @@
 %% loom, warp ikat (tied and dyed before weaving, above all among the
 %% Meifu) and double-face embroidery (above all among the Run of
 %% Baisha). The presets set the structure only, not motifs or colours.
-%%   structure=backstrap brocade: warp-faced ground (warp aspect 0.78,
-%%     within the 0.75 to 0.80 of a backstrap cloth beaten hard), floats
-%%     of supplementary weft along the picks, bound every 5 stitches
+%%   structure=backstrap brocade (alias single-face relief): single-sided
+%%     reverse-woven relief brocade (danmianzhi / fanmianzhi tuwen) on an
+%%     aligned integer grid (lattice=square, warp aspect 0.78), with ground
+%%     ribs parallel to the horizontal supplementary-weft floats, bound in
+%%     twill order every 3 stitches (pass lattice=pinzi to opt into a
+%%     staggered half-brick lattice)
 %%   structure=warp ikat: the same ground, the pane a field dyed into the
 %%     warp (flush: no floats, no relief, no shadows)
 %%   structure=double-face embroidery: the pattern sewn into the cloth in
@@ -347,13 +350,15 @@
 \pgfqkeys{/li brocade}{
   structure/.is choice,
   structure/backstrap brocade/.style = {loom model=physical,
-    technique=brocade, lattice=pinzi, warp aspect=0.78, max float=5,
-    tie pattern=twill, float direction=horizontal},
+    technique=brocade, lattice=square, ground direction=parallel,
+    warp aspect=0.78, max float=3, tie pattern=twill,
+    float direction=horizontal},
+  structure/single-face relief/.style = {structure=backstrap brocade},
   structure/warp ikat/.style = {structure=backstrap brocade, centre=field,
     field=field:ikat},
   structure/double-face embroidery/.style = {loom model=physical,
-    technique=embroidery, lattice=square, embroidery stitch=3, warp aspect=1,
-    float direction=horizontal},
+    technique=embroidery, lattice=square, ground direction=parallel,
+    embroidery stitch=3, warp aspect=1, float direction=horizontal},
   dialect/.is choice,
   dialect/ha/.style    = {structure=backstrap brocade},
   dialect/qi/.style    = {structure=backstrap brocade},

@@ -1,0 +1,47 @@
+% librocade-weaver-180.tex: showcases v3.2 weaver-aligned single-face relief
+% Li brocade (aligned square grid, parallel ground ribs, symmetric diamonds)
+% paired with a full 180-column numbered drafting chart (\lidraft + \lichartsvg).
+% Compile with lualatex.
+\documentclass[10pt]{article}
+\usepackage[a4paper, margin=1.4cm]{geometry}
+\usepackage{librocade}
+\pagestyle{empty}
+
+% Photo-inspired black-ground crimson & turquoise palette
+\DeclareLiPalette{weaver-black}{141418}{E8364A,2CD4E2,F4C542,F5F1E8}
+
+\begin{document}
+
+\noindent{\large\bfseries librocade v3.2 --- 180-Column Weaver Drafting Chart \& Parallel-Ground Single-Face Relief Cloth}
+
+\medskip
+\noindent\textbf{1. Realistic Woven Cloth (180 columns, \texttt{lattice=square}, \texttt{ground-direction=parallel}, symmetric diamonds):}\\[4pt]
+\begin{center}
+\librocade[seed=15, draft-180, palette=hainan-indigo,
+  lower-band=lattice, upper-band=lattice,
+  selvedge=hainan, border=twined, fringe=both,
+  symmetry=both,
+  figure-sequence={bird, deer, bird},
+  fit-width=0.92\linewidth]%
+\liexportall[Hainan Weaver 180-Grid (v3.2)]{weaver-180}
+\end{center}
+
+\newpage
+\noindent\textbf{2. Full 180-Column Counted Weaver's Drafting Chart (\texttt{\textbackslash lidraft}):}\\
+{\footnotesize Every stitch aligns strictly to whole grid cells (zero half-cell gaps), with 10-cell bold blue and 5-cell medium counting guides, numbered axes, tie-down markers, and rod indices. Also exported as a print-ready standalone SVG (\texttt{weaver-180-chart.svg}).}\\[4pt]
+\begin{center}
+\lidraft[draft-columns=0, draft-width=0.92\linewidth, draft-guides=10, draft-numbers=true]
+\end{center}
+
+\newpage
+\noindent\textbf{3. Symmetric Medallion Diamonds (\texttt{centre=medallions}, black cotton parallel ground + shared medallion centre):}\\[4pt]
+\begin{center}
+\librocade[seed=7, palette=weaver-black,
+  centre=medallions, lower-band=lattice, upper-band=lattice,
+  selvedge=stripes, border=none, fringe=both,
+  stitch-size=0.08cm, width=14.4cm, height=8.0cm,
+  symmetry=both, ground-direction=parallel, lattice=square,
+  fit-width=0.92\linewidth]
+\end{center}
+
+\end{document}

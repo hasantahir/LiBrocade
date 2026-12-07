@@ -3,17 +3,19 @@
 \chapter{快速开始与概览}\label{ch:intro}\label{ch:start}\label{ch:preliminaries}
 
 \lrc{} 以 \TikZ{} 与 \LuaLaTeX{} 绘制海南黎族传统织锦风格的纹样。在
-\LuaLaTeX{} 下，所有 \TikZ{} 路径与数学着色器均逐针织入经面平纹地组织与
-花纬浮线模型中，支持背面走线、可织性筛查、品字织谱与多格式原生导出
-（\val{.wif}、\val{.svg}、\val{.png}、\val{.txt}/\val{.csv}、\val{.json}）；
+\LuaLaTeX{} 下，所有 \TikZ{} 路径与数学着色器均逐针织入平行地组织纹路与
+花纬浮线模型中，支持单面凸纹织法、背面走线、可织性筛查、180+ 格织娘计数图纸与七种原生导出
+（\val{.wif}、\val{.svg}、\val{-chart.svg}、\val{.png}、\val{.txt}/\val{.csv}、\val{.json}）；
 在 \pdfLaTeX{} 与 \XeLaTeX{} 下则以平滑矢量图形绘制。
 
-\section{品字斜格与素材分类}\label{sec:modes}
+\section{对齐方格、平行地组织与素材分类}\label{sec:modes}
 
-在海南黎族踞腰织机上，经面平纹相邻两纬的经纱交替起落，因此花纬针迹天然交错成
-\textbf{品字斜格}（\keyv{lattice}{pinzi}，3.0 版默认启用）：奇数行水平错开半针，
-居中竖直笔画自动按 $1$--$2$--$1$ 砖格排布，使椰树等纹样笔直不歪。需要方形网格或
-双面绣时可切换 \keyv{lattice}{square}。
+自 3.2 版起，依据海南黎锦织娘的真实反馈，\keyv{loom-model}{physical} 默认采用整格对齐的
+\textbf{方形计数格}（\keyv{lattice}{square}）与平行于花纬浮线的\textbf{地组织纹路}
+（\keyv{ground-direction}{parallel}），对应海南传统单面织／反面织凸纹织法：所有纹样均严格对齐格子，
+消除半格错位空隙并保证闭合菱形严格对称，同时保留花纬斜纹压线（\keyv{max-float}{3}、
+\keyv{tie-pattern}{twill}）。如需半格错缝效果可显式启用 \keyv{lattice}{pinzi}（品字斜格），
+如需旧版垂直地纹可设 \keyv{ground-direction}{perpendicular}。
 
 本手册以三枚徽标区分素材性质：\heritagebadge{}（参考已记录的黎族实物与照片，见附录~\ref{app:provenance}）、
 \studybadge{}（简化织机模型与导出工具，见第~\ref{sec:model-limits}~节）、

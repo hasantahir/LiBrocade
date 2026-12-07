@@ -12,17 +12,20 @@ direct export (\val{.wif}, \val{.svg}, \val{.png}, \val{.txt}/\val{.csv},
 and \val{.json}). With \pdfLaTeX{} or \XeLaTeX{}, the same designs render
 as smooth vector shapes.
 
-\section{The Pinzi (\licjk{品字斜格}) lattice and material badges}\label{sec:modes}
+\section{Counting grid, parallel ground weave, and material badges}\label{sec:modes}
 
-On a Hainan backstrap loom (\emph{j\={u}y\={a}oj\={\i}}), plain-weave ground
-ends alternate on consecutive picks, so pattern stitches interlock on a
-staggered running-bond brick lattice---the \textbf{pinzi} lattice---rather than
-a rigid square grid. From version 3.0, \keyv{lattice}{pinzi} is the
-default under \keyv{loom-model}{physical}: odd stitch rows shift by half a
-stitch, and centred vertical strokes alternate $1$--$2$--$1$ bricks so motifs
-such as coconut palms stand straight rather than leaning.
-\keyv{lattice}{square} remains available whenever a square grid is wanted
-(and is used automatically for double-face embroidery).
+From version 3.2, following feedback from Hainan Li brocade weavers,
+\keyv{loom-model}{physical} defaults to an aligned whole-cell counting grid
+(\keyv{lattice}{square}) with ground-weave ribs running parallel to the
+brocade pattern floats (\keyv{ground-direction}{parallel}), matching
+single-face reverse-woven relief brocade (\licjk{单面织 / 反面织凸纹织法}).
+Every pattern stitch aligns cleanly to whole grid cells with zero half-cell
+gaps, keeping closed diamonds and medallions strictly symmetric while
+retaining twill float tie-downs (\keyv{max-float}{3},
+\keyv{tie-pattern}{twill}). The half-staggered \textbf{pinzi}
+(\licjk{品字斜格}) lattice remains available whenever requested via
+\keyv{lattice}{pinzi}, and vertical ground ribs can be restored with
+\keyv{ground-direction}{perpendicular}.
 
 Every section and library in this manual carries a badge distinguishing
 three kinds of material:
@@ -40,14 +43,15 @@ three kinds of material:
 
 \section{Three cloths in ten lines}\label{sec:first-cloths}
 
-\subsection{A symmetric pinzi panel}
+\subsection{A symmetric single-face relief panel}
 \modebadge{\heritagebadge\enspace\studybadge}
 
 {\emergencystretch=4em
 \keyv{symmetry}{both} pairs the upper and lower halves while keeping figures
 upright (\keyv{top-bottom}{structural}); \keyv{structure}{backstrap brocade}
-applies the warp-faced backstrap aspect ratio (\val{0.78}) and
-\keyv{lattice}{pinzi}.\par}
+(alias \keyv{structure}{single-face relief}) applies the backstrap aspect ratio
+(\val{0.78}), aligned whole-cell grid (\keyv{lattice}{square}), and parallel
+ground ribs (\keyv{ground-direction}{parallel}).\par}
 
 \begin{codeexample}[wide]
 \librocade[seed=21, palette=cobalt, structure=backstrap brocade,
@@ -72,12 +76,14 @@ stitch shader is a Lua formula evaluated at every stitch.
   fit-height=2.3cm]{fig:sunflower}
 \end{codeexample}
 
-\subsection{Weavability screening, pinzi draft and export}
+\subsection{Weavability screening, numbered weaver's draft and export}
 \modebadge{\studybadge}
 
 Every woven cloth records its weavability screening (\cs{liweavability}),
-its staggered weaver's draft (\cs{lidraft}), and can be exported to six
-formats with one command (\cs{liexportall}, Chapter~\ref{ch:export}).
+its full-width numbered weaver's draft (\cs{lidraft}, supporting 180+ columns),
+and can be exported to seven formats---including a standalone print-ready SVG
+drafting chart (\cs{lichartsvg})---with one command (\cs{liexportall},
+Chapter~\ref{ch:export}).
 
 \begin{codeexample}[wide]
 \liband[seed=2, palette=cobalt, fit-width=\linewidth]{lattice}
@@ -110,10 +116,10 @@ or in \file{texmf/tex/latex/librocade/}. Requirements: \LaTeX{} 2020-10-01+,
 \toprule
 Feature & \LuaLaTeX & \pdfLaTeX{} / \XeLaTeX \\
 \midrule
-Woven rendering, pinzi lattice, relief & yes & smooth vector fallback \\
+Woven rendering, parallel ground weave, relief & yes & smooth vector fallback \\
 Stitch shaders \& fields & yes & built-in fallbacks \\
 Back of cloth, screening, \cs{lidraft} & yes & face / note fallback \\
-Export (\cs{liwif}, \cs{lisvg}, \cs{lipng}, \cs{lichart}, \cs{lijson}) & yes & warning, no file \\
+Export (\cs{liwif}, \cs{lisvg}, \cs{lichartsvg}, \cs{lipng}, \cs{lichart}, \cs{lijson}) & yes & warning, no file \\
 \bottomrule
 \end{tabularx}
 \end{center}
@@ -134,7 +140,7 @@ Shapes & \key{figure-pool}, \key{figure-sequence}, \key{figure-scale}, \key{fill
 Colours & \key{palette}, \key{ground}, \key{centre-ground}, \key{colours}, \key{dye-variation} \\
 Motifs & \key{lower-band}, \key{upper-band}, \key{bands}, \key{border}, \key{selvedge}, \key{fringe}, \key{message} \\
 Threads & \key{rendering}, \key{threads}, \key{stitch}, \key{yarn-detail}, \key{relief}, \key{light-angle}, \key{twist} \\
-Loom & \key{lattice}, \key{loom-model}, \key{max-float}, \key{tie-pattern}, \key{warp-aspect}, \key{side}, \key{technique}, \key{loom-strict} \\
+Loom & \key{lattice}, \key{ground-direction}, \key{loom-model}, \key{max-float}, \key{tie-pattern}, \key{warp-aspect}, \key{side}, \key{technique}, \key{loom-strict} \\
 Size & \key{grid}, \key{stitch-size}, \key{width}, \key{height}, \key{fit-width}, \key{fit-height} \\
 Seeds & \key{seed} and per-part seeds (\key{pane-seed}, \key{lower-band-seed}, \key{weave-seed}, \dots) \\
 \bottomrule

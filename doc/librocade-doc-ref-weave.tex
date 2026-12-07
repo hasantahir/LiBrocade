@@ -175,27 +175,40 @@ the ground of a plain weave cannot change in the middle of the cloth. The
 keys of this section choose how the loom follows these constraints;
 Chapter~\ref{ch:loom} explains them.
 
-\begin{keydef}{lattice}{\choices{pinzi|square}}{initially \val{pinzi}}
-The geometry of the stitch lattice. \val{pinzi} (\licjk{品字斜格}) staggers
-odd stitch rows by half a stitch, matching the running-bond plain-weave
-skeleton of a Hainan backstrap loom; centred vertical strokes alternate
-$1$--$2$--$1$ bricks so motifs never lean, \cs{lidraft} draws staggered
-brick drafting paper, and \cs{liwif} shifts odd pattern picks by half a
-stitch (one warp end when \keyv{stitch}{2}). \val{square} uses an orthogonal
-grid (set automatically by \keyv{loom-model}{free} and
-\keyv{structure}{double-face embroidery}).
+\begin{keydef}{lattice}{\choices{square|pinzi}}{initially \val{square}}
+The geometry of the stitch lattice. From version~3.2, \val{square} is the
+initial value across \keyv{loom-model}{physical} and
+\keyv{structure}{backstrap brocade}: every pattern stitch aligns cleanly to
+whole grid cells with zero half-cell gaps, and closed diamonds and medallions
+stay strictly symmetric. \val{pinzi} (\licjk{品字斜格}) remains available as
+an explicit opt-in that staggers odd stitch rows by half a stitch (a
+running-bond brick lattice), with centred vertical strokes alternating
+$1$--$2$--$1$ bricks, staggered brick drafting paper in \cs{lidraft}, and
+half-stitch odd-pick shifts in \cs{liwif}.
 
 \begin{codeexample}[wide]
 \lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.08cm,
-  lattice=pinzi, warp-aspect=0.78, fit-height=2.8cm]{coconut}\hfill
+  lattice=square, fit-height=2.8cm]{coconut}\hfill
 \lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.08cm,
-  lattice=square, fit-height=2.8cm]{coconut}
+  lattice=pinzi, warp-aspect=0.78, fit-height=2.8cm]{coconut}
 \end{codeexample}
+\end{keydef}
+
+\begin{keydef}{ground-direction}{\choices{parallel|perpendicular|horizontal|vertical}}{initially \val{parallel}}
+The orientation of the plain-weave ground ribs relative to the brocade pattern
+floats (added in version~3.2). \val{parallel} (initially) aligns the ground
+weave ribs parallel to \key{float-direction} (horizontal ground ribs under
+horizontal brocade floats, matching authentic Hainan single-face relief cloth
+across PDF, SVG, and PNG output, while preserving vertical warp stripes on
+striped selvedges). \val{perpendicular} restores the legacy v3.1 ground beads
+running perpendicular to the pattern floats; \val{horizontal} and
+\val{vertical} fix the ground-rib axis explicitly.
 \end{keydef}
 
 \begin{keydef}{loom-model}{\choices{physical|free}}{initially
   \val{physical}}
 A model of the loom, set as a whole. \val{physical} sets
+\keyv{lattice}{square}, \keyv{ground-direction}{parallel},
 \keyv{max-float}{3}, \keyv{tie-pattern}{twill},
 \keyv{float-direction}{horizontal}, \keyv{fringe-mode}{warp} and
 \keyv{assembly}{auto}. \val{free} sets \keyv{max-float}{0},
@@ -203,7 +216,8 @@ A model of the loom, set as a whole. \val{physical} sets
 \keyv{assembly}{free}: the free colouring of the lattice of version~1.1,
 in which every stitch is woven as a separate square and stripes and
 selvedges are drawn rather than warped. Before version~3.1,
-\val{physical} set \keyv{max-float}{5}.
+\val{physical} set \keyv{max-float}{5}; versions~2.9--3.1.3 set
+\keyv{lattice}{pinzi}.
 
 \begin{valuegrid}{3}{loom-model}{free,physical}
 \librocade[seed=21, palette=ink, loom-model=\V, width=5cm, height=5.6cm,
@@ -217,9 +231,9 @@ The longest stretch of a float between two binding points. The stitches
 of one colour that are adjacent along a pick form one float, and a
 ground end is raised over it at least every \meta{stitches} stitches.
 With \val{0} every stitch is woven as a separate square. The initial
-value, set by \keyv{loom-model}{physical}, is 3 from version~3.1 (it was
-5), which binds filled motifs more often and gives them a fine diagonal
-grain; \keyv{structure}{backstrap brocade} keeps 5.
+value, set by \keyv{loom-model}{physical} and \keyv{structure}{backstrap brocade},
+is 3 from version~3.1 (it was 5), which binds filled motifs more often and
+gives them a fine diagonal grain.
 
 \begin{valuegrid}{4}{max-float}{0,2,5,12}
 \lifigure[seed=3, max-float=\V, stitch-size=0.1cm, tile-size=3cm,
@@ -337,11 +351,13 @@ weavability screening counts a new bobbin pass.
 \end{valuegrid}
 \end{keydef}
 
-\begin{keydef}{technique}{\choices{brocade|embroidery|double-face embroidery}}{initially
+\begin{keydef}{technique}{\choices{brocade|single-face|relief|embroidery|double-face embroidery}}{initially
   \val{brocade}}
-How the pattern is made. \val{brocade} weaves it as a supplementary weft
+How the pattern is made. \val{brocade} (aliases \val{single-face} and
+\val{relief}, modelling Hainan single-sided reverse-woven relief brocade,
+\licjk{单面织 / 反面织凸纹织法}) weaves the motif as a supplementary weft
 (or warp) with floats and binding points. \val{embroidery} (or
-\val{double-face embroidery}) sews it into the finished cloth in short
+\val{double-face embroidery}, \licjk{双面绣}) sews it into the finished cloth in short
 stitches of at most \key{embroidery-stitch} stitches each, with no binding
 point, so that it looks the same from both sides: \keyv{side}{back} draws
 the face mirrored, with no back floats. \cs{liwif} writes only the ground
@@ -490,15 +506,29 @@ The last stitch row drawn; a negative value means the last row.
 \begin{keydef}{draft-start}{\meta{column}}{initially \val{0}}
 The first column drawn.
 \end{keydef}
-\begin{keydef}{draft-columns}{\meta{number}}{initially \val{60}}
-The number of columns drawn.
+\begin{keydef}{draft-columns}{\meta{number}}{initially \val{0}}
+The number of columns drawn. From version~3.2, \val{0} (or any non-positive
+value) draws the entire cloth width (supporting 180+ grid-cell weaver charts
+without truncation); pass a positive integer to show a narrower slice.
 \end{keydef}
 \begin{keydef}{draft-guides}{\meta{number}}{initially \val{10}}
-Interval of the blue macro counting guide lines drawn on staggered \val{pinzi} drafting paper (\val{0} disables them).
+Interval of the bold blue major counting guide lines drawn on both
+\val{square} and \val{pinzi} drafting paper (with finer sub-guides at half
+the interval when even, e.g.\ every 5~cells for \val{10}; \val{0} disables
+them).
+\end{keydef}
+\begin{keydef}{draft-width}{\meta{length}}{initially empty}
+Target total width of the draft (e.g.\ \texttt{draft-width=0.92\string\linewidth}).
+When set, \key{draft-cell} is calculated automatically so wide 180-column
+charts fit cleanly on the page.
+\end{keydef}
+\begin{keydef}{draft-numbers}{\choices{true|false}}{initially \val{true}}
+Typesets column numbers along the bottom axis and pick numbers along the left
+axis at every \key{draft-guides} interval.
 \end{keydef}
 
 \begin{keydef}{draft-cell}{\meta{length}}{initially \val{1.6mm}}
-The side of a square of the draft.
+The side of a square of the draft (overridden when \key{draft-width} is set).
 \end{keydef}
 \begin{keydef}[draft-color]{draft-colour}{\choices{true|false}}{initially
   \val{true}}

@@ -147,15 +147,25 @@ S 捻的倾斜方向与字母 S 的中间笔画相同，Z 捻与字母 Z 的相�
 手工织造的织物受到约束：经纱是连续的，花纬纱线在地组织上浮过一定距离后就必须被压住，
 平纹的地组织不能在织物中途改变。本节的键选择织机如何遵循这些约束；第~\ref{ch:loom}~章对其加以说明。
 
-\begin{keydef}{lattice}{\choices{pinzi|square}}{初始值 \val{pinzi}}
-针格的几何排布。\val{pinzi}（品字斜格）将奇数行向右错开半针，符合踞腰织机经面平纹的
-纱线骨架；居中竖直笔画按 $1$--$2$--$1$ 排布不歪斜，\cs{lidraft} 自动绘制错缝品字织谱纸，
-\cs{liwif} 将奇数花纬移位半针。\val{square} 为正交方格（\keyv{loom-model}{free} 与双面绣默认）。
+\begin{keydef}{lattice}{\choices{square|pinzi}}{初始值 \val{square}}
+针格的几何排布。自 3.2 版起，\val{square} 为 \keyv{loom-model}{physical} 与
+\keyv{structure}{backstrap brocade} 的初始值：每个纹样针迹均严格对齐整数方格，
+消除半格空隙，并使闭合菱形与开光菱形左右严格对称。\val{pinzi}（品字斜格）仍可显式开启，
+将奇数行向右错开半针，居中竖直笔画按 $1$--$2$--$1$ 排布，\cs{lidraft} 绘制错缝砖格纸，
+\cs{liwif} 将奇数花纬移位半针。
+\end{keydef}
+
+\begin{keydef}{ground-direction}{\choices{parallel|perpendicular|horizontal|vertical}}{初始值 \val{parallel}}
+地组织纹路相对于花纬浮线的方向（3.2 版新增）。\val{parallel}（初始值）使地组织纹路与
+\key{float-direction} 平行（横向花纬浮线搭配横向地纹，在 PDF、SVG 与 PNG 中一致还原真实海南单面凸纹黎锦，
+同时在彩经条纹布边保持竖向经纱）；\val{perpendicular} 恢复 3.1 版与花纬垂直的竖向地纹；
+\val{horizontal} 与 \val{vertical} 显式固定地纹方向。
 \end{keydef}
 
 \begin{keydef}{loom-model}{\choices{physical|free}}{初始值
   \val{physical}}
-整体设定的织机模型。\val{physical} 设定 \keyv{max-float}{3}（3.1 版以前为 5）、\keyv{tie-pattern}{twill}、
+整体设定的织机模型。\val{physical} 设定 \keyv{lattice}{square}、\keyv{ground-direction}{parallel}、
+\keyv{max-float}{3}（3.1 版以前为 5）、\keyv{tie-pattern}{twill}、
 \keyv{float-direction}{horizontal}、\keyv{fringe-mode}{warp} 与 \keyv{assembly}{auto}。
 \val{free} 设定 \keyv{max-float}{0}、\keyv{float-direction}{vertical}、
 \keyv{fringe-mode}{knotted} 与 \keyv{assembly}{free}：即 1.1 版点阵的自由着色，
@@ -170,9 +180,8 @@ S 捻的倾斜方向与字母 S 的中间笔画相同，Z 捻与字母 Z 的相�
 
 \begin{keydef}{max-float}{\meta{stitches}}{初始值 \val{3}}
 浮线在两个固结点之间的最长段。沿一纬相邻的同色针构成一段浮线，至少每 \meta{stitches}
-针就有一根地经提起压住它。取 \val{0} 时每一针都织成单独的方块。由 \keyv{loom-model}{physical}
-设定的初始值自 3.1 版起为 3（原为 5），填满的纹样因此固结得更密，带有细密的斜向纹理；
-\keyv{structure}{backstrap brocade} 仍取 5。
+针就有一根地经提起压住它。取 \val{0} 时每一针都织成单独的方块。由 \keyv{loom-model}{physical} 与 \keyv{structure}{backstrap brocade}
+设定的初始值自 3.1 版起为 3（原为 5），填满的纹样因此固结得更密，带有细密的斜向纹理。
 
 \begin{valuegrid}{4}{max-float}{0,2,5,12}
 \lifigure[seed=3, max-float=\V, stitch-size=0.1cm, tile-size=3cm,
@@ -267,10 +276,11 @@ S 捻的倾斜方向与字母 S 的中间笔画相同，Z 捻与字母 Z 的相�
 \end{valuegrid}
 \end{keydef}
 
-\begin{keydef}{technique}{\choices{brocade|embroidery|double-face embroidery}}{初始值
+\begin{keydef}{technique}{\choices{brocade|single-face|relief|embroidery|double-face embroidery}}{初始值
   \val{brocade}}
-图案的制作方式。\val{brocade} 以带浮线与固结点的附加纬（或附加经）织出图案。
-\val{embroidery}（或 \val{double-face embroidery}）把图案以每针最多 \key{embroidery-stitch}
+图案的制作方式。\val{brocade}（同义词 \val{single-face} 与 \val{relief}，对应海南单面织／反面织凸纹织法）
+以带浮线与固结点的附加纬（或附加经）织出图案。
+\val{embroidery}（或 \val{double-face embroidery}，双面绣）把图案以每针最多 \key{embroidery-stitch}
 针的短针绣入织好的织物，没有固结点，因此两面看起来相同：\keyv{side}{back} 绘制镜像的正面，
 没有背面浮线。对于刺绣的织物，\cs{liwif} 只写出其地组织。
 
@@ -396,15 +406,22 @@ sheds.
 \begin{keydef}{draft-start}{\meta{column}}{初始值 \val{0}}
 绘制的第一列。
 \end{keydef}
-\begin{keydef}{draft-columns}{\meta{number}}{初始值 \val{60}}
-绘制的列数。
+\begin{keydef}{draft-columns}{\meta{number}}{初始值 \val{0}}
+绘制的列数。自 3.2 版起，\val{0}（或非正数）输出整幅织物的全部列（无截断，完整支持 180 格及以上的织锦图纸）；
+传入正整数则仅截取指定列数。
 \end{keydef}
 \begin{keydef}{draft-guides}{\meta{number}}{初始值 \val{10}}
-品字织谱纸上蓝色计数基准线的间隔（设为 \val{0} 关闭）。
+方格与品字织谱纸上每 \meta{number} 格蓝色加粗计数基准线的间隔（当为偶数时同时每半间隔绘制较细蓝线，如 10 格主线配 5 格副线；设为 \val{0} 关闭）。
+\end{keydef}
+\begin{keydef}{draft-width}{\meta{length}}{初始值空}
+织谱的目标总宽度（如 \texttt{draft-width=0.92\string\linewidth}）；设定后自动计算 \key{draft-cell}，便于将 180 格宽幅图纸完整排入页面。
+\end{keydef}
+\begin{keydef}{draft-numbers}{\choices{true|false}}{初始值 \val{true}}
+按 \key{draft-guides} 间隔在底边与左侧标出列号与行号。
 \end{keydef}
 
 \begin{keydef}{draft-cell}{\meta{length}}{初始值 \val{1.6mm}}
-织谱中一个方格的边长。
+织谱中一个方格的边长（设定 \key{draft-width} 时自动计算）。
 \end{keydef}
 \begin{keydef}[draft-color]{draft-colour}{\choices{true|false}}{初始值
   \val{true}}

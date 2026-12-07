@@ -25,7 +25,7 @@
 %% Woven rendering needs LuaLaTeX and librocade.lua; with any other
 %% engine the same designs are drawn as smooth vector shapes.
 \NeedsTeXFormat{LaTeX2e}[2020/10/01]
-\ProvidesPackage{librocade}[2026/12/03 v3.1.3 Procedural Li brocade patterns]
+\ProvidesPackage{librocade}[2026/12/07 v3.2.0 Procedural Li brocade patterns]
 \RequirePackage{tikz}
 \RequirePackage{pgfopts}
 \RequirePackage{graphicx}
@@ -722,6 +722,11 @@
   float direction/.is choice,
   float direction/vertical/.code   = {\def\li@floatdir{v}},
   float direction/horizontal/.code = {\def\li@floatdir{h}},
+  ground direction/.is choice,
+  ground direction/parallel/.code      = {\def\li@grounddir{parallel}},
+  ground direction/perpendicular/.code = {\def\li@grounddir{perpendicular}},
+  ground direction/horizontal/.code    = {\def\li@grounddir{horizontal}},
+  ground direction/vertical/.code      = {\def\li@grounddir{vertical}},
   thread spacing/.store in  = \li@threadspacingopt,
   relief/.is if             = li@relief,
   relief/.default           = true,
@@ -733,11 +738,11 @@
   % --- the loom: warp, floats and binding ---
   loom model/.is choice,
   loom model/physical/.code = {\pgfqkeys{/li brocade}{max float=3,
-    tie pattern=twill, float direction=horizontal, fringe mode=warp,
-    assembly=auto, lattice=pinzi}},
+    tie pattern=twill, float direction=horizontal, ground direction=parallel,
+    fringe mode=warp, assembly=auto, lattice=square}},
   loom model/free/.code     = {\pgfqkeys{/li brocade}{max float=0,
-    float direction=vertical, fringe mode=random, assembly=free,
-    lattice=square}},
+    float direction=vertical, ground direction=parallel, fringe mode=random,
+    assembly=free, lattice=square}},
   lattice/.is choice,
   lattice/square/.code      = {\def\li@lattice{square}},
   lattice/pinzi/.code       = {\def\li@lattice{pinzi}},
@@ -785,6 +790,8 @@
   back carry/.store in      = \li@backcarry,
   technique/.is choice,
   technique/brocade/.code   = {\def\li@technique{brocade}},
+  technique/single-face/.code = {\def\li@technique{brocade}},
+  technique/relief/.code    = {\def\li@technique{brocade}},
   technique/embroidery/.code = {\def\li@technique{embroidery}},
   technique/double-face embroidery/.code = {\def\li@technique{embroidery}},
   embroidery stitch/.store in = \li@embstitch,
@@ -1018,6 +1025,7 @@
      cm = {\li@cmA, \li@cmB, \li@cmC, \li@cmD, \li@cmE, \li@cmF},
      detail = \li@yarndetail, twist = "\li@twist", weft = \li@weftrgb,
      pagescale = \li@s, lattice = "\li@lattice",
+     grounddir = "\li@grounddir",
      finish = "\li@yarnfinish",
      \li@loom@extra})}}
 
@@ -1777,21 +1785,27 @@
 %% (draft colour=true) or black; beside each pick, the number of the
 %% pattern rod that stores its shed.
 \newif\ifli@draftcolour
+\newif\ifli@draftnumbers
 \pgfqkeys{/li brocade}{
   draft from/.store in = \li@draftfrom, draft to/.store in = \li@draftto,
   draft start/.store in = \li@draftstart, draft columns/.store in = \li@draftcols,
   draft cell/.store in = \li@draftcell,
+  draft width/.store in = \li@draftwidth,
   draft guides/.store in = \li@draftguides,
+  draft numbers/.is if = li@draftnumbers,
   draft colour/.is if = li@draftcolour, draft color/.forward to = /li brocade/draft colour,
-  draft from=0, draft to=-1, draft start=0, draft columns=60, draft cell=1.6mm,
-  draft guides=10, draft colour=true}
+  draft from=0, draft to=-1, draft start=0, draft columns=0, draft cell=1.6mm,
+  draft width={}, draft guides=10, draft numbers=true, draft colour=true}
 \newcommand\lidraft[1][]{%
   \begingroup
     \pgfqkeys{/li brocade}{#1}%
+    \ifx\li@draftwidth\@empty \def\li@draftwidthpt{}%
+    \else \edef\li@draftwidthpt{\the\dimexpr\li@draftwidth\relax}\fi
     \ifli@loomavailable
       \directlua{librocade.draft(\li@draftfrom, \li@draftto, \li@draftcols,
         "\luaescapestring{\li@draftcell}", \ifli@draftcolour true\else false\fi,
-        \li@draftstart, "\li@language", \li@draftguides)}%
+        \li@draftstart, "\li@language", \li@draftguides,
+        "\luaescapestring{\li@draftwidthpt}", \ifli@draftnumbers true\else false\fi)}%
     \else \li@t{nodraft}\fi
   \endgroup}
 
@@ -1835,14 +1849,16 @@
 \newcommand\liwifvalue[1]{%
   \ifli@loomavailable \directlua{librocade.wifvalue("\luaescapestring{#1}")}\else ?\fi}
 
-%% \lisvg[<options>]{<file>}: standalone vector SVG of the last woven cloth.
+%% \lisvg[<options>]{<file>}: standalone vector SVG of the last woven cloth (or drafting chart with mode=chart).
 \newif\ifli@svgthreads
 \pgfqkeys{/li svg}{
   scale/.store in = \li@svgscale,
   padding/.store in = \li@svgpad,
   title/.store in = \li@svgtitle,
+  mode/.store in = \li@svgmode,
+  guides/.store in = \li@svgguides,
   threads/.is if = li@svgthreads,
-  scale=12, padding=8, title={librocade cloth}, threads=true}
+  scale=12, padding=8, title={librocade cloth}, mode=cloth, guides=10, threads=true}
 \newcommand\lisvg[2][]{%
   \begingroup
     \pgfqkeys{/li svg}{#1}%
@@ -1852,9 +1868,41 @@
       \directlua{librocade.svg("\luaescapestring{\li@svgfile}",
         {scale = \li@svgscale, padding = \li@svgpad,
          title = "\luaescapestring{\li@svgtitle}",
+         mode = "\li@svgmode", guides = \li@svgguides,
          threads = \ifli@svgthreads true\else false\fi})}%
     \else
       \PackageWarning{librocade}{\string\lisvg\space needs LuaLaTeX; \li@svgfile\space was not written}%
+    \fi
+  \endgroup}
+
+%% \lichartsvg[<options>]{<file>}: downloadable print-ready SVG weaver drafting chart (180+ grid cells).
+\newif\ifli@csvgcolour
+\newif\ifli@csvgrods
+\newif\ifli@csvgties
+\pgfqkeys{/li chartsvg}{
+  scale/.store in = \li@csvgscale,
+  guides/.store in = \li@csvgguides,
+  title/.store in = \li@csvgtitle,
+  colour/.is if = li@csvgcolour,
+  color/.forward to = /li chartsvg/colour,
+  rods/.is if = li@csvgrods,
+  ties/.is if = li@csvgties,
+  scale=10, guides=10, title={Li Brocade Weaver Drafting Chart},
+  colour=true, rods=true, ties=true}
+\newcommand\lichartsvg[2][]{%
+  \begingroup
+    \pgfqkeys{/li chartsvg}{#1}%
+    \filename@parse{#2}%
+    \ifx\filename@ext\relax \edef\li@csvgfile{#2.svg}\else \edef\li@csvgfile{#2}\fi
+    \ifli@loomavailable
+      \directlua{librocade.chartsvg("\luaescapestring{\li@csvgfile}",
+        {scale = \li@csvgscale, guides = \li@csvgguides,
+         title = "\luaescapestring{\li@csvgtitle}",
+         colour = \ifli@csvgcolour true\else false\fi,
+         rods = \ifli@csvgrods true\else false\fi,
+         ties = \ifli@csvgties true\else false\fi})}%
+    \else
+      \PackageWarning{librocade}{\string\lichartsvg\space needs LuaLaTeX; \li@csvgfile\space was not written}%
     \fi
   \endgroup}
 
@@ -1916,10 +1964,11 @@
     \fi
   \endgroup}
 
-%% \liexportall[<title>]{<prefix>}: writes .wif, .svg, .png, .txt, .csv, and .json at once.
+%% \liexportall[<title>]{<prefix>}: writes .wif, .svg, -chart.svg, .png, .txt, .csv, and .json at once.
 \newcommand\liexportall[2][librocade cloth]{%
   \liwif[title={#1}]{#2}%
   \lisvg[title={#1}]{#2}%
+  \lichartsvg[title={#1 (Drafting Chart)}]{#2-chart}%
   \lipng{#2}%
   \lichart[format=txt]{#2}%
   \lichart[format=csv]{#2}%
@@ -2741,6 +2790,7 @@
   \foreach \i in {0,...,\lastMed} {
     \li@fold\k{\i}{\lastMed}%
     \pgfmathsetmacro\cx{\xMedStart+1.5*\i+0.75}%
+    \edef\li@loom@centre{\cx,\cy}% symmetric snapping axis for concentric diamonds
     \LiPickColour\cOne{\offset+\k}%
     \LiPickColour\cTwo{\offset+\k+1}%
     \LiPickColour\cThree{\offset+\k+2}%
@@ -2782,33 +2832,60 @@
 %%   - a faint seam marks the boundary between stitch rows.
 %% Thread strengths vary slightly, as with hand-spun yarn, and the dark
 %% marks are lightened automatically on pale grounds.
+\def\li@hword{h}\def\li@parword{parallel}\def\li@perpword{perpendicular}
+\def\li@horizword{horizontal}\def\li@vertword{vertical}
 \newcommand\li@weave{%
   \li@gray{LiGround}\groundGray
   % dark marks scaled so their coverage does not grow with finer threads
   \pgfmathsetmacro\darkScale{\li@threadcontrast*(1-0.7*\groundGray)
     *min(1,\li@threadspacing/0.045)}%
   \pgfmathsetmacro\pitch{\li@threadspacing}%
-  \pgfmathtruncatemacro\nCols{\li@width/\pitch+0.001}%
   \pgfmathsetmacro\pickPt{\pitch*28.45274}%     one thread, in pt
   \pgfmathsetmacro\shineWidth{0.45*\pitch}%
-  \foreach \c in {0,...,\nCols} {
-    \pgfmathsetmacro\xCol{\c*\pitch}%
-    \pgfmathsetmacro\xShine{\xCol+0.55*\pitch}%
-    \pgfmathsetmacro\shinePhase{mod(\c,2)*\pickPt}%
-    \pgfmathsetmacro\grooveAlpha{min(1,\darkScale*(0.22+0.12*rnd))}%
-    \pgfmathsetmacro\shineAlpha{min(1,\li@threadcontrast*(0.10+0.06*rnd))}%
-    \draw[black, opacity=\grooveAlpha, line width=0.3pt]
-      (\xCol,\li@bottom) -- (\xCol,\li@top);
-    \draw[white, opacity=\shineAlpha, line width=\shineWidth cm,
-          dash pattern=on \pickPt pt off \pickPt pt, dash phase=\shinePhase pt]
-      (\xShine,\li@bottom) -- (\xShine,\li@top);
-  }
-  \pgfmathtruncatemacro\nRows{(\li@top-\li@bottom)/\li@stc-0.999}%
-  \pgfmathsetmacro\seamAlpha{min(1,0.5*\darkScale*0.25)}%
-  \foreach \r in {1,...,\nRows} {
-    \draw[black, opacity=\seamAlpha, line width=0.25pt]
-      (0,{\li@bottom+\r*\li@stc}) -- (\li@width,{\li@bottom+\r*\li@stc});
-  }}
+  % Resolve ground thread direction (parallel to pattern floats by default)
+  \def\li@gishoriz{0}%
+  \ifx\li@grounddir\li@horizword \def\li@gishoriz{1}%
+  \else\ifx\li@grounddir\li@vertword \def\li@gishoriz{0}%
+  \else\ifx\li@grounddir\li@perpword
+    \ifx\li@floatdir\li@hword \def\li@gishoriz{0}\else \def\li@gishoriz{1}\fi
+  \else
+    \ifx\li@floatdir\li@hword \def\li@gishoriz{1}\else \def\li@gishoriz{0}\fi
+  \fi\fi\fi
+  \ifnum\li@gishoriz=1
+    \pgfmathtruncatemacro\nRowsT{(\li@top-\li@bottom)/\pitch+0.001}%
+    \foreach \r in {0,...,\nRowsT} {
+      \pgfmathsetmacro\yRow{\li@bottom+\r*\pitch}%
+      \pgfmathsetmacro\yShine{\yRow+0.55*\pitch}%
+      \pgfmathsetmacro\shinePhase{mod(\r,2)*\pickPt}%
+      \pgfmathsetmacro\grooveAlpha{min(1,\darkScale*(0.22+0.12*rnd))}%
+      \pgfmathsetmacro\shineAlpha{min(1,\li@threadcontrast*(0.10+0.06*rnd))}%
+      \draw[black, opacity=\grooveAlpha, line width=0.3pt]
+        (0,\yRow) -- (\li@width,\yRow);
+      \draw[white, opacity=\shineAlpha, line width=\shineWidth cm,
+            dash pattern=on \pickPt pt off \pickPt pt, dash phase=\shinePhase pt]
+        (0,\yShine) -- (\li@width,\yShine);
+    }
+  \else
+    \pgfmathtruncatemacro\nCols{\li@width/\pitch+0.001}%
+    \foreach \c in {0,...,\nCols} {
+      \pgfmathsetmacro\xCol{\c*\pitch}%
+      \pgfmathsetmacro\xShine{\xCol+0.55*\pitch}%
+      \pgfmathsetmacro\shinePhase{mod(\c,2)*\pickPt}%
+      \pgfmathsetmacro\grooveAlpha{min(1,\darkScale*(0.22+0.12*rnd))}%
+      \pgfmathsetmacro\shineAlpha{min(1,\li@threadcontrast*(0.10+0.06*rnd))}%
+      \draw[black, opacity=\grooveAlpha, line width=0.3pt]
+        (\xCol,\li@bottom) -- (\xCol,\li@top);
+      \draw[white, opacity=\shineAlpha, line width=\shineWidth cm,
+            dash pattern=on \pickPt pt off \pickPt pt, dash phase=\shinePhase pt]
+        (\xShine,\li@bottom) -- (\xShine,\li@top);
+    }
+    \pgfmathtruncatemacro\nRows{(\li@top-\li@bottom)/\li@stc-0.999}%
+    \pgfmathsetmacro\seamAlpha{min(1,0.5*\darkScale*0.25)}%
+    \foreach \r in {1,...,\nRows} {
+      \draw[black, opacity=\seamAlpha, line width=0.25pt]
+        (0,{\li@bottom+\r*\li@stc}) -- (\li@width,{\li@bottom+\r*\li@stc});
+    }
+  \fi}
 
 %% ---------------------------------------------------------------------
 %% 11. Defaults, styles and the document commands
@@ -2836,11 +2913,14 @@
   stitch size=0.0571429, width=12cm, height=8cm,
   fit width={}, fit height={},
   warp aspect=1, loom strict=off, pick colours=4, pick passes=24, name=brocade,
-  slip probability=0.22, loom model=physical, lattice=pinzi,
+  slip probability=0.22, loom model=physical, lattice=square,
+  ground direction=parallel,
   yarn detail=auto, yarn finish=matte, twist=S, weft colour=auto,
   side=face, back carry=12, technique=brocade, embroidery stitch=3,
   language=english,
   colormap samples=5, colormap range={0.3:1}, colormap ground=0,
+  draft 180/.style={width=18cm, height=11cm, stitch size=0.10, stitch=2,
+    loom model=physical, lattice=square, ground direction=parallel},
 }
 
 %% \DeclareLiStyle{<name>}{<options>}: a named set of options, used like

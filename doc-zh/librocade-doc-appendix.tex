@@ -107,6 +107,16 @@
 \chapter{版本历史}\label{app:history}
 
 \begin{description}[font=\normalfont\itshape, before=\raggedright]
+  \item[3.2.0 (2026-12-07)] 织娘对齐方格、平行地组织纹路与 180+ 格可下载图纸（依据海南黎锦织娘反馈）。
+    地组织纹路默认与花纬浮线平行（\keyv{ground-direction}{parallel}，同步支持 PDF、SVG 与 PNG，
+    可用 \val{perpendicular} 切换旧版垂直地纹）；\keyv{loom-model}{physical} 与
+    \keyv{structure}{backstrap brocade} 默认采用 \keyv{lattice}{square}，消除半格错位空隙并修复闭合菱形与开光菱形对称性
+    （\keyv{lattice}{pinzi} 保留为显式可选模式）；\key{draft-columns} 初始值改为 \val{0}（完整输出 180+ 格全幅宽度），
+    并新增 5/10 格蓝色计数线、\key{draft-numbers} 与 \key{draft-width}；新增可下载矢量图纸命令 \cs{lichartsvg}
+    （及 \cs{lisvg}\texttt{[mode=chart]}），\cs{liexportall} 扩展为 7 文件一键导出（新增 \val{-chart.svg}）；
+    新增单面织／反面织凸纹织法别名 \keyv{technique}{single-face}/\val{relief} 与 \keyv{structure}{single-face relief}、
+    \texttt{draft-180} 预设及示例 \file{examples/librocade-weaver-180.tex}。
+
   \item[3.1.3 (2026-12-03)] 文档与发布一致性。补充 3.1 版各键的说明（\key{yarn-finish}、
     \keyv{fringe}{sides}、\val{left} 与 \val{right}、\key{fringe-direction}、\keyv{border}{twined}、
     \key{twined-cord}、\keyv{selvedge}{hainan} 与四款海南配色）以及初始值 \keyv{max-float}{3}；
