@@ -72,3 +72,7 @@ desktop.ini
 .idea/
 *.swp
 *~
+
+# ---- clo ----------------------------------------------------------------
+# Pictures cached next to each document (<jobname>-clo/); rebuilt on demand.
+clo/**/*-clo/

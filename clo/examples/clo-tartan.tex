@@ -1,0 +1,40 @@
+% clo example: tartans from threadcounts (symmetrical and asymmetrical setts)
+% The setts below are INVENTED for illustration; they have not been checked against
+% the Scottish Register of Tartans, which publishes registered threadcounts.
+\documentclass[11pt]{article}
+\usepackage[margin=22mm]{geometry}
+\usepackage{clo}
+\setlength{\parindent}{0pt}
+% illustrative dye colours
+\clofibre{black}{srgb=1C1C1E}
+\clofibre{white}{srgb=EDEBE4}
+\clofibre{red}{srgb=A8232B}
+\clofibre{green}{srgb=1E4D2B}
+\clofibre{blue}{srgb=1F2F5C}
+\clofibre{yellow}{srgb=D9A521}
+\cloyarn{K}{fibre=black, count=Nm 7, twist=Z 340, code=K}
+\cloyarn{W}{fibre=white, count=Nm 7, twist=Z 340, code=W}
+\cloyarn{R}{fibre=red, count=Nm 7, twist=Z 340, code=R}
+\cloyarn{G}{fibre=green, count=Nm 7, twist=Z 340, code=G}
+\cloyarn{B}{fibre=blue, count=Nm 7, twist=Z 340, code=B}
+\cloyarn{Y}{fibre=yellow, count=Nm 7, twist=Z 340, code=Y}
+
+% symmetrical: the slashes mark the pivots
+\clocloth{symmetric}{weave=twill 2/2 Z, threadcount={R/4 G12 K2 G2 K12 B12 Y/2}, epc=11, finishing=milling}
+% asymmetrical: no slashes, the sett repeats
+\clocloth{asymmetric}{weave=twill 2/2 Z, threadcount={K16 R4 W2 R4 G16 Y2}, epc=11, finishing=milling}
+
+\begin{document}
+\section*{Tartan from a threadcount}
+\texttt{R/4 G12 K2 G2 K12 B12 Y/2} is symmetrical: it reverses at the red and yellow pivots, whose
+counts are not repeated. \texttt{K16 R4 W2 R4 G16 Y2} is asymmetrical and simply repeats. Both setts are
+invented for this example.
+
+\closwatch[width=45mm, display=0.47\linewidth]{symmetric}\hfill
+\closwatch[width=45mm, display=0.47\linewidth]{asymmetric}
+
+\medskip
+\clodraft[ends=48, picks=24, cell=1.6mm]{symmetric}
+
+\clowif{symmetric}{clo-tartan-symmetric.wif}
+\end{document}

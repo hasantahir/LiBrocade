@@ -1,0 +1,57 @@
+% clo example: a heather-mixture herringbone tweed made by hand and by machine.
+% All numbers (yarn counts, setts, shrinkage) are ILLUSTRATIVE, not the specification of
+% any maker; a simulation is not Harris Tweed, which is defined by the Harris Tweed Act 1993.
+\documentclass[11pt]{article}
+\usepackage[margin=22mm]{geometry}
+\usepackage{clo}
+\setlength{\parindent}{0pt}
+\clofibre{fleece}{srgb=E8E1CF}
+\clofibre{peat}{srgb=2E2621}
+\clofibre{crotal}{srgb=9A4E2C}
+\clofibre{heather}{srgb=7E5A78}
+\clofibre{moss}{srgb=5F6E35}
+\clofibre{sea}{srgb=5D7896}
+\clofibre{bracken}{srgb=B07A3A}
+
+% one blend of dyed fibres, spun by hand and in a mill
+\cloyarn{handspun}{blend={moss:35, bracken:25, heather:20, peat:20}, count=Nm 4, twist=Z 250,
+  spinning=hand, flecks={crotal:30, fleece:15}}
+\cloyarn{millspun}{blend={moss:35, bracken:25, heather:20, peat:20}, count=Nm 5, twist=Z 320,
+  spinning=woollen, flecks={crotal:30, fleece:15}}
+\cloyarn{weftmix}{blend={sea:40, heather:30, peat:30}, count=Nm 5, twist=Z 320, spinning=woollen}
+
+\clocloth{byhand}{weave=herringbone 2/2 12 broken, warp=handspun, weft=handspun, epc=7.5,
+  loom=handloom, finishing=waulking}
+\clocloth{bymachine}{weave=herringbone 2/2 12 broken, warp=millspun, weft=millspun, epc=8.5,
+  loom=power, finishing=milling}
+\clocloth{twotone}{weave=herringbone 2/2 12 broken, warp=millspun, weft=weftmix, epc=8.5,
+  loom=hattersley, finishing=waulking}
+
+\begin{document}
+\section*{Heather-mixture herringbone}
+The same blend of dyed fibres, hand-spun, woven on a hand loom and waulked (left), and
+mill-spun, woven on a power loom and milled (right). 40\,mm squares of finished cloth.
+
+\medskip
+\closwatch[width=40mm, display=0.47\linewidth]{byhand}\hfill
+\closwatch[width=40mm, display=0.47\linewidth]{bymachine}
+
+\medskip
+The yarns, 15\,mm each:\par
+\cloyarnswatch[length=15mm, display=\linewidth]{handspun}\par
+\cloyarnswatch[length=15mm, display=\linewidth]{millspun}
+
+\clearpage
+\section*{Warp and weft of different mixtures}
+The warp is the mill-spun heather mixture; the weft is a blue mixture of the same spinning.
+
+\medskip
+\closwatch[width=40mm, display=0.47\linewidth]{twotone}\hfill
+\begin{minipage}[b]{0.47\linewidth}\small\cloyarninfo{weftmix}\par\medskip\cloblends{weftmix}\par\vspace{0pt}\end{minipage}
+
+\section*{Specification}
+\small\clospec[length=3]{twotone}
+
+\clowif{twotone}{clo-hebridean-twotone.wif}
+\cloirawan[size=5]{twotone}{clo-hebridean-twotone}
+\end{document}

@@ -1,0 +1,44 @@
+% clo example: houndstooth and a gun-club style check (colour and weave in 2/2 twill)
+\documentclass[11pt]{article}
+\usepackage[margin=22mm]{geometry}
+\usepackage{clo}
+\setlength{\parindent}{0pt}
+\clofibre{black}{srgb=1E1D1C}
+\clofibre{white}{srgb=ECE7DA}
+\clofibre{brown}{srgb=5A3B26}
+\clofibre{rust}{srgb=8E3B22}
+\cloyarn{dark}{fibre=black, count=Nm 6, twist=Z 330}
+\cloyarn{light}{fibre=white, count=Nm 6, twist=Z 330}
+\cloyarn{brown}{fibre=brown, count=Nm 6, twist=Z 330}
+\cloyarn{rust}{fibre=rust, count=Nm 6, twist=Z 330}
+
+% houndstooth: 4 dark and 4 light threads in warp and weft, 2/2 twill
+\clocloth{houndstooth}{weave=twill 2/2 Z, warp={4 dark, 4 light}, weft=same,
+  epc=10, loom=hattersley, finishing=milling}
+% a gun-club style check: one light colour and two alternating darks
+\clocloth{gunclub}{weave=twill 2/2 Z, warp={4 light, 4 brown, 4 light, 4 rust}, weft=same,
+  epc=10, loom=hattersley, finishing=milling}
+
+\begin{document}
+\section*{Houndstooth}
+Four dark and four light threads in warp and weft, woven in a 2/2 twill, give the broken check
+of houndstooth. Face and back of 30\,mm of milled cloth:
+
+\medskip
+\closwatch[width=30mm, display=55mm]{houndstooth}\hfill
+\closwatch[width=30mm, display=55mm, view=back]{houndstooth}
+
+\medskip
+\clodraft[ends=16, picks=16, cell=2.6mm]{houndstooth}\hfill
+\begin{minipage}[b]{0.52\linewidth}\small\clofloats{houndstooth}\par\vspace{0pt}\end{minipage}
+
+\clearpage
+\section*{A gun-club style check}
+One light colour and two darks alternating, in the same 2/2 twill.
+
+\medskip
+\closwatch[width=40mm, display=70mm]{gunclub}\hfill
+\clodraft[ends=32, picks=32, cell=1.8mm]{gunclub}
+
+\clowif{houndstooth}{clo-houndstooth.wif}
+\end{document}

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mitsuba 0.6 scene written by clo: twotone.
+     Needs the 'irawan' BSDF of Mitsuba 0.5/0.6 (not part of Mitsuba 3).
+     The square is 5.0 cm wide; units are centimetres. -->
+<scene version="0.6.0">
+  <integrator type="path"/>
+  <shape type="rectangle">
+    <transform name="toWorld">
+      <scale x="2.5000" y="2.5000"/>
+    </transform>
+    <bsdf type="irawan">
+      <string name="filename" value="clo-hebridean-twotone.wv"/>
+      <float name="repeatU" value="2.0123"/>
+      <float name="repeatV" value="11.3032"/>
+    </bsdf>
+  </shape>
+  <emitter type="envmap">
+    <string name="filename" value="envmap.exr"/>
+  </emitter>
+  <emitter type="directional">
+    <vector name="direction" x="0.5" y="-0.5" z="-0.7"/>
+    <spectrum name="irradiance" value="3"/>
+  </emitter>
+  <sensor type="perspective">
+    <float name="fov" value="30"/>
+    <transform name="toWorld">
+      <lookat origin="0, -4.500, 8.500" target="0, 0, 0" up="0, 1, 0"/>
+    </transform>
+    <film type="hdrfilm">
+      <integer name="width" value="1024"/>
+      <integer name="height" value="1024"/>
+    </film>
+    <sampler type="independent"><integer name="sampleCount" value="256"/></sampler>
+  </sensor>
+</scene>

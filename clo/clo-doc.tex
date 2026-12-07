@@ -1,0 +1,398 @@
+% clo-doc.tex: manual of clo, Scottish tweed and tartan simulation for LuaLaTeX
+% Build with:  make doc   (or: lualatex clo-doc && lualatex clo-doc)
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=24mm]{geometry}
+\usepackage{clo}
+\usepackage{booktabs,tabularx,array,amsmath,listings,hyperref,caption,enumitem}
+\hypersetup{colorlinks,linkcolor=black!70!blue,urlcolor=black!70!blue,citecolor=black!70!blue,
+  pdftitle={clo: Scottish tweed and tartan simulation for LuaLaTeX}}
+\lstset{basicstyle=\ttfamily\small,columns=fullflexible,keepspaces,frame=single,
+  framerule=0.3pt,rulecolor=\color{black!30},xleftmargin=2pt,xrightmargin=2pt,breaklines}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55\baselineskip}
+\newcommand\cs[1]{\texttt{\textbackslash#1}}
+\newcommand\key[1]{\texttt{#1}}
+\newcommand\marg[1]{\texttt{\{#1\}}}
+\newcommand\oarg[1]{\texttt{[#1]}}
+\captionsetup{font=small,labelfont=bf}
+
+\title{\textsf{clo}: Scottish tweed and tartan simulation for Lua\LaTeX\\[2pt]
+  \large Version \cloversion}
+\author{The \textsf{clo} authors}
+\date{7 December 2026}
+
+% ---------------------------------------------------------------- materials
+% Fibre colours are illustrative dye colours, not measurements.
+\clofibre{fleece}{srgb=E8E1CF, label=natural white}
+\clofibre{peat}{srgb=2E2621, label=peat brown}
+\clofibre{crotal}{srgb=9A4E2C, label=crotal (lichen) rust}
+\clofibre{heather}{srgb=7E5A78, label=heather purple}
+\clofibre{moss}{srgb=5F6E35, label=moss green}
+\clofibre{bracken}{srgb=B07A3A, label=bracken}
+\clofibre{sea}{srgb=5D7896, label=sea blue}
+\clofibre{black}{srgb=1C1C1E}
+\clofibre{white}{srgb=EDEBE4}
+\clofibre{red}{srgb=A8232B}
+\clofibre{green}{srgb=1E4D2B}
+\clofibre{blue}{srgb=1F2F5C}
+\clofibre{yellow}{srgb=D9A521}
+
+\cloyarn{dark}{fibre=peat, count=Nm 5, twist=Z 320}
+\cloyarn{light}{fibre=fleece, count=Nm 5, twist=Z 320}
+\cloyarn{lovatish}{blend={moss:40, peat:25, heather:20, sea:15}, count=Nm 5, twist=Z 300, flecks={crotal:35, fleece:20}}
+\cloyarn{handspun}{blend={moss:40, peat:25, heather:20, sea:15}, count=Nm 4, twist=Z 260, spinning=hand}
+\cloyarn{worsted}{blend={moss:40, peat:25, heather:20, sea:15}, count=Nm 12, twist=Z 600, spinning=worsted}
+\cloyarn{K}{fibre=black, count=Nm 6, twist=Z 330, code=K}
+\cloyarn{W}{fibre=white, count=Nm 6, twist=Z 330, code=W}
+\cloyarn{Rd}{fibre=red, count=Nm 6, twist=Z 330, code=R}
+\cloyarn{Gn}{fibre=green, count=Nm 6, twist=Z 330, code=G}
+\cloyarn{Bl}{fibre=blue, count=Nm 6, twist=Z 330, code=B}
+\cloyarn{Yw}{fibre=yellow, count=Nm 6, twist=Z 330, code=Y}
+
+\clocloth{houndstooth}{weave=twill 2/2 Z, warp={4 dark, 4 light}, weft=same, epc=9, loom=hattersley, finishing=milling}
+\clocloth{herringbone}{weave=herringbone 2/2 12 broken, warp=lovatish, weft=lovatish, epc=8, loom=hattersley, finishing=waulking}
+\clocloth{tartan}{weave=twill 2/2 Z, threadcount={K/2 B8 K2 G8 R/2}, epc=10, finishing=milling}
+\clocloth{loomstate}{weave=twill 2/2 Z, warp={6 dark, 2 light}, weft={6 dark, 2 light}, epc=8, loom=handloom}
+\clocloth{waulked}{weave=twill 2/2 Z, warp={6 dark, 2 light}, weft={6 dark, 2 light}, epc=8, loom=handloom, finishing=waulking}
+\clocloth{milled}{weave=twill 2/2 Z, warp={6 dark, 2 light}, weft={6 dark, 2 light}, epc=8, loom=power, finishing=milling}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}\noindent
+\textsf{clo} (Gaelic \emph{cl\`o}, cloth) simulates Scottish woven wool, tweed and tartan, inside
+Lua\LaTeX. A cloth is described as a weaver would describe it: dyed fibres, the blend and spinning
+of each yarn, the draft and colour orders, the sett, the loom and the finishing. From that
+description \textsf{clo} computes the over and under pattern and its floats, the colour of each
+fibre blend from reflectance spectra, the geometry of every yarn, and a thread-level picture of the
+finished cloth; it writes weaving drafts (WIF) and the Irawan--Marschner woven-cloth model for
+physically based rendering. Each of these layers can be tested on its own.
+\end{abstract}
+
+\section{Aims and principles}
+
+\textsf{clo} is a sister package of \textsf{librocade} (Hainan Li brocade) in the same repository.
+The two traditions share much: island home weaving, protected status, and patterns that carry the
+identity of a people or a place. They are woven differently, however. Li brocade is single-face
+supplementary-weft work picked up with pattern rods; tweed and tartan are mostly twills on treadle
+looms, where the pattern comes from the colour order crossed with the weave. \textsf{clo} therefore
+has its own engine.
+
+Three principles guide the package.
+\begin{enumerate}[nosep]
+\item \textbf{Physical where possible, labelled where not.} Colour is computed from spectra under a
+  standard illuminant; yarn geometry from mass, density and twist. Where a parameter depends on
+  materials and practice (packing of fibres in a yarn, shrinkage in finishing), the default is marked
+  \emph{illustrative} and should be replaced by a measurement.
+\item \textbf{Each layer is testable.} The structure, colour, yarn, process and rendering layers are
+  separate Lua modules with their own tests (Section~\ref{sec:tests}).
+\item \textbf{Honest names.} Harris Tweed is defined in law as tweed handwoven by the islanders at
+  their homes in the Outer Hebrides, finished there, and made from pure virgin wool dyed and spun
+  there \cite{htact}; it is certified by the Orb mark. A simulation is not Harris Tweed and
+  \textsf{clo} never labels its output so. Registered tartans belong to their owners and are published
+  by the Scottish Register of Tartans \cite{srt}; the tartan in this manual is invented for
+  illustration and has not been checked against the Register.
+\end{enumerate}
+
+\section{Getting started}
+
+Put the folder \texttt{clo} where \TeX{} finds it (for example in \texttt{TEXINPUTS} or in
+\texttt{texmf/tex/latex/clo}) and compile with Lua\LaTeX. Pictures are cached in a folder named
+after the document (\texttt{\textbackslash jobname-clo}), so only changed cloths are rendered again.
+
+\begin{lstlisting}
+\documentclass{article}
+\usepackage{clo}
+\clofibre{peat}{srgb=2E2621}
+\clofibre{fleece}{srgb=E8E1CF}
+\cloyarn{dark}{fibre=peat, count=Nm 5, twist=Z 320}
+\cloyarn{light}{fibre=fleece, count=Nm 5, twist=Z 320}
+\clocloth{houndstooth}{weave=twill 2/2 Z, warp={4 dark, 4 light},
+  weft=same, epc=9, loom=hattersley, finishing=milling}
+\begin{document}
+\closwatch[width=40mm]{houndstooth}  \clodraft{houndstooth}
+\end{document}
+\end{lstlisting}
+
+\begin{figure}[h]\centering
+\closwatch[width=40mm]{houndstooth}\hfill
+\closwatch[width=40mm]{herringbone}\hfill
+\closwatch[width=40mm]{tartan}
+\caption{Three simulated cloths: houndstooth in 2/2 twill (4 dark, 4 light), a broken herringbone in a
+heather-mixture yarn with flecks, and an invented tartan (\texttt{K/2 B8 K2 G8 R/2}). Each square
+is 40\,mm of finished cloth.}
+\label{fig:three}
+\end{figure}
+
+\section{Layer 1: structure}
+
+\subsection{Cloths}
+\cs{clocloth}\marg{name}\marg{options} defines a cloth. Its options are listed in
+Table~\ref{tab:cloth}.
+
+\begin{table}[h]\small\centering
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily}l X@{}}\toprule
+weave & \texttt{plain}, \texttt{twill a/b Z|S}, \texttt{herringbone a/b width broken|point},
+  \texttt{hopsack n}, \texttt{broken twill}\\
+threading, tieup, treadling & a draft of your own, e.g.\ \texttt{threading=1-4 4-1},
+  \texttt{tieup=1:1,2; 2:2,3; 3:3,4; 4:4,1}, \texttt{treadling=(1 2 3 4)x2}\\
+liftplan & shafts lifted on each pick, e.g.\ \texttt{1+2 2+3 3+4 4+1} (instead of tie-up and treadling)\\
+wif & read the draft, colours and sett from a WIF file\\
+warp, weft & colour orders: yarn names with counts, e.g.\ \texttt{\{(4 dark, 4 light)x6, 2 rust\}};
+  \texttt{weft=same} repeats the warp order\\
+threadcount & a tartan threadcount (Section~\ref{sec:tartan}); \texttt{weft-threadcount} for a
+  different weft\\
+epc, ppc (or epi, ppi) & ends and picks per centimetre (inch) as woven\\
+width & width in the reed, cm (default 75)\\
+loom & \texttt{handloom}, \texttt{hattersley}, \texttt{double-width}, \texttt{power}\\
+finishing & \texttt{none}, \texttt{washed}, \texttt{waulking}, \texttt{milling}; and
+  \texttt{shrink-width}, \texttt{shrink-length}, \texttt{felt} to override\\
+max-float & longest acceptable float before a warning (default 7)\\\bottomrule
+\end{tabularx}
+\caption{Options of \cs{clocloth}.}\label{tab:cloth}
+\end{table}
+
+The shed is rising: a shaft tied to a pressed treadle lifts its ends, which then lie on the face.
+Ends are counted from the left, picks from the bottom of the cloth (the first woven), and every
+picture in \textsf{clo} shows pick~1 at the bottom. A Z twill line rises to the right, an S twill
+line to the left.
+
+\subsection{Drafts}
+\cs{clodraft}\oarg{options}\marg{cloth} draws the drawdown with the threading and the warp colour
+order below it, the tie-up at the lower right, and the treadling (or lift plan) and the weft colour
+order on the right. Options: \key{ends}, \key{picks}, \key{cell} (a length), and
+\key{mode=colour} (the colour-and-weave effect, the default) or \key{mode=structure} (black where the
+warp is on top).
+
+\begin{figure}[h]\centering
+\clodraft[ends=16, picks=16]{houndstooth}\hfill
+\clodraft[ends=24, picks=8, mode=structure]{herringbone}
+\caption{Left: houndstooth, the colour-and-weave effect of 4 dark and 4 light threads in a 2/2 twill
+\cite{houndstooth}. Right: the broken herringbone of Figure~\ref{fig:three}; the threading reverses with
+a cut rather than a mirrored point, as tweed herringbones are usually woven.}
+\end{figure}
+
+\subsection{Floats and looms}
+\cs{clofloats}\marg{cloth} reports the longest float of the warp and the weft on each face, taken over
+the repeat of the weave, and checks the draft against the loom. The Hattersley Domestic Loom, the
+treadle-powered single-width loom of the Harris Tweed industry after the First World War, works 2 to 8
+shafts with a box of six shuttles \cite{hattersley-sm,hattersley-wiki}; \textsf{clo} flags drafts that
+need more shafts, more than six weft yarns or a wider reed (40 inches). Double-width looms, in use since
+the early 1990s, carry around 1{,}400 ends \cite{htjournal}.
+
+\begin{center}\small\clofloats{herringbone}\end{center}
+
+\subsection{Tartan threadcounts}\label{sec:tartan}
+A threadcount lists colour codes and thread counts. In the notation of the Scottish Register of
+Tartans a slash marks a pivot: the sett is then symmetrical and reverses at the pivots, whose counts
+are full and are not repeated; without slashes the sett is asymmetrical and simply repeats
+\cite{srt}. So \texttt{K/4 R8 Y/2} has 22 threads per repeat and \texttt{K4 R8 Y2} has 14. A yarn takes
+part in threadcounts through its code: \verb|\cloyarn{K}{..., code=K}|. Tartans are woven in a 2/2 twill
+with the same sett in warp and weft, so where colours cross they mix into half tones \cite{dunlop}.
+
+\begin{figure}[h]\centering
+\closwatch[width=40mm, display=60mm]{tartan}\hfill
+\clodraft[ends=40, picks=40, cell=1.8mm]{tartan}
+\caption{The invented tartan \texttt{K/2 B8 K2 G8 R/2}: one repeat of 40 threads, 4\,cm at 10 ends per cm, and its draft.}
+\end{figure}
+
+\section{Layer 2: colour}
+
+\subsection{Fibres}
+\cs{clofibre}\marg{name}\marg{options} defines a dyed fibre by its colour, \key{srgb=RRGGBB}, or by a
+measured reflectance spectrum, \key{spectrum=\{31 values\}} from 400 to 700\,nm in 10\,nm steps.
+An sRGB colour is turned into a smooth reflectance spectrum $R(\lambda)=S(c_0t^2+c_1t+c_2)$,
+$t=(\lambda-400)/300$, $S(x)=\tfrac12+x/(2\sqrt{1+x^2})$, whose colour under illuminant D65 matches
+the requested colour \cite{jakob2019}; the fit is solved by Levenberg--Marquardt in CIELAB and is
+exact to well below one $\Delta E$. Colours are computed with the CIE D65 illuminant and the CIE 1931
+observer in the analytic form of Wyman, Sloan and Shirley \cite{cie-d65,wyman2013}. Measured spectra,
+for example from a spectrophotometer on dyed fleece, give the most faithful results.
+
+\subsection{Blends}
+Tweed wool is dyed as fibre and then blended and spun, which lets the mills put many colours into one
+yarn \cite{htgoogle}; a mixture such as Lovat is a melange of dyed fibres \cite{thefield}. The colour of a
+blend is not the average of its fibres. \textsf{clo} transforms each reflectance with a function $f$,
+averages the transforms with the fibre fractions $c_i$, and transforms back:
+\[
+  f\bigl(R_\text{blend}(\lambda)\bigr)=\sum_i c_i\, f\bigl(R_i(\lambda)\bigr).
+\]
+The models are Stearns--Noechel, $f(R)=(1-R)/\bigl(b(R-0.01)+0.01\bigr)$ with $b=0.15$ for fine wool
+(\key{model=sn}, the default); single-constant Kubelka--Munk, $f(R)=(1-R)^2/2R$ (\key{model=km});
+Friele, $f(R)=\exp\bigl(-\sigma(1-R)^2/2R\bigr)$ with $\sigma=0.23$ (\key{model=friele}); and the plain
+average (\key{model=linear}) \cite{hemingray2016}. Their predictions differ markedly, as
+\cs{cloblends}\marg{yarn} shows for the heather mixture of Figure~\ref{fig:three}. The last column is
+the CIE 1976 colour difference from the Stearns--Noechel prediction:
+
+\begin{center}\small\cloblends{lovatish}\end{center}
+
+In the pictures each fibre keeps its own colour, scaled so that the fibres average to the colour the
+blend model predicts. All light is added in linear sRGB; only the final pixels are encoded with the sRGB
+curve.
+
+\section{Layer 3: yarn}
+
+\cs{cloyarn}\marg{name}\marg{options} defines a yarn: \key{fibre} or \key{blend=\{a:40, b:25, \ldots\}},
+\key{model}, \key{count} (\texttt{200 tex} or \texttt{Nm 5}), \key{twist} (\texttt{Z 320}, turns per metre),
+\key{ply}, \key{spinning} (\texttt{hand}, \texttt{woollen}, \texttt{worsted}), and to override the spinning
+profile \key{packing}, \key{irregularity} (mass CV), \key{hairiness}, \key{hair-length}, \key{slubs} (per
+metre), \key{flatten}, \key{disorder}; \key{flecks=\{fibre:per metre\}}; and \key{code} for tartans.
+
+The yarn diameter follows from its mass per length, the fibre density (wool, 1.31\,g/cm$^3$) and the
+packing fraction $\phi$, and the surface twist angle from the diameter and the twist $T$:
+\[
+  d=\sqrt{\frac{4\,\mathrm{tex}}{\pi\rho\phi}},\qquad \tan\psi=\pi d T .
+\]
+Mass irregularity $\mathrm{CV}_m$ becomes diameter irregularity $\mathrm{CV}_m/2$, applied on two
+length scales together with occasional slubs. Stray fibres leave the yarn edge at random angles and curl.
+
+\begin{table}[h]\small\centering
+\begin{tabular}{@{}lrrrrrr@{}}\toprule
+Spinning & packing & $\mathrm{CV}_m$ & hairiness & slubs/m & flatten & disorder\\\midrule
+hand & 0.45 & 28\,\% & 0.65 & 8 & 1.45 & 0.9\\
+woollen (mill) & 0.50 & 16\,\% & 0.50 & 2 & 1.35 & 0.7\\
+worsted (mill) & 0.60 & 8\,\% & 0.15 & 0 & 1.12 & 0.2\\\bottomrule
+\end{tabular}
+\caption{Spinning profiles. These defaults are \emph{illustrative}: they put hand-spun, woollen and
+worsted yarns in their usual order but are not measurements.}
+\end{table}
+
+\begin{figure}[h]\centering
+\begin{tabular}{@{}l@{\quad}l@{}}
+\small hand-spun & \cloyarnswatch[length=18mm, display=0.72\linewidth]{handspun}\\
+\small woollen & \cloyarnswatch[length=18mm, display=0.72\linewidth]{lovatish}\\
+\small worsted & \cloyarnswatch[length=18mm, display=0.72\linewidth]{worsted}
+\end{tabular}
+\caption{One fibre blend spun three ways (18\,mm of yarn each). The woollen yarn also carries flecks of
+crotal and natural white.}
+\end{figure}
+
+\begin{center}\small\cloyarninfo{lovatish}\end{center}
+
+\section{Layer 4: processes by hand and by machine}
+
+\subsection{Weaving}
+The loom sets the regularity of the picks. A hand loom beaten by hand spaces picks less evenly than a
+treadle-powered Hattersley or a power loom; \textsf{clo} varies the pick spacing with a correlated
+random sequence whose coefficient of variation is 5\,\%, 2\,\%, 1.5\,\% and 0.8\,\% for the hand loom,
+the Hattersley, the double-width loom and the power loom. These values are illustrative.
+
+\subsection{Finishing}
+Newly woven tweed was traditionally waulked (Gaelic \emph{luadh}): soaked and thumped rhythmically by a
+team of around eight women to shrink and soften it, to the rhythm of waulking songs, \emph{\`orain
+luaidh} \cite{nts}. Mills full (mill) the cloth by machine. Finishing shrinks the cloth, flattens its
+relief, spreads the yarns and mixes their fibres at the surface. \textsf{clo} models these effects with
+the shrinkage across and along the cloth and a felting degree between 0 and 1.
+
+\begin{table}[h]\small\centering
+\begin{tabular}{@{}lrrrr@{}}\toprule
+Finishing & width & length & felt & uniformity\\\midrule
+none (loom state) & 0 & 0 & 0 & 1\\
+washed & $-4$\,\% & $-3$\,\% & 0.10 & 1\\
+waulking (hand) & $-12$\,\% & $-6$\,\% & 0.45 & 0.85\\
+milling (machine) & $-10$\,\% & $-8$\,\% & 0.40 & 0.97\\\bottomrule
+\end{tabular}
+\caption{Finishing defaults. \emph{Illustrative}: shrinkage and felting depend on the wool, the yarn,
+the sett and the time; measure them by marking 10\,cm squares on a sample before finishing.}
+\end{table}
+
+\begin{figure}[h]\centering
+\closwatch[width=40mm]{loomstate}\hfill
+\closwatch[width=40mm]{waulked}\hfill
+\closwatch[width=40mm]{milled}
+\caption{The same twill, as woven on a hand loom (left), waulked (middle) and woven on a power loom
+and milled (right).}
+\end{figure}
+
+\subsection{Specification}
+\cs{clospec}\oarg{options}\marg{cloth} lists the sett before and after finishing and the yarn needed
+for a finished length. Options: \key{length} (metres, default 1), \key{take-up-warp} and
+\key{take-up-weft} (crimp, default 0.08 each) and \key{loom-waste} (metres of warp, default 0.7); these
+defaults are illustrative.
+
+\begin{center}\small\clospec[length=2]{herringbone}\end{center}
+
+\section{Layer 5: pictures and physically based rendering}
+
+\cs{closwatch}\oarg{options}\marg{cloth} renders a square of finished cloth. Options:
+\key{width} and \key{height} (lengths); \key{resolution} (pixels per mm, default 14); \key{display} (the
+printed width); \key{view}, which is \texttt{face} or \texttt{back}; \key{seed}; \key{relief} (0--1); and \key{azimuth} and
+\key{elevation} of the light (degrees). Each end and pick is a yarn with its own diameter along its
+length, twist, fibre colours, stray fibres and flecks; the yarn on top at each point follows from the
+heights of warp and weft between the crossings of the draft, and is shaded as a lit cylinder whose
+surface fibres follow the twist helix. \cs{cloyarnswatch}\oarg{length, resolution, display}\marg{yarn}
+shows a single yarn.
+
+\cs{clowif}\marg{cloth}\marg{file} writes the draft, colours and sett as a WIF 1.1 file, readable by
+weaving software and by ThunderLoom, an implementation of the Irawan--Marschner model for V-Ray and
+Mitsuba that takes its weave from WIF \cite{thunderloom}. \cs{cloirawan}\oarg{size, umax, alpha, beta,
+hwidth, ks}\marg{cloth}\marg{base} writes \texttt{base.wv}, a weave pattern for the \texttt{irawan} BSDF
+of Mitsuba 0.6 with one yarn segment per float, the twist angle of each yarn as its fibre angle $\psi$
+and the predicted yarn colours, and \texttt{base.xml}, a scene that uses it
+\cite{irawan2012,mitsuba}. The Irawan--Marschner model describes the reflectance and texture of woven
+cloth from a small set of physically meaningful parameters of the fibres, the yarns and the weave
+\cite{irawan2012}. Mitsuba~3 has no Irawan BSDF; a port is planned.
+
+\section{Tests and validation}\label{sec:tests}
+\texttt{texlua tests/run-tests.lua} (or \texttt{make test}) runs 41 checks layer by layer, among them:
+the D65 white point computed from the observer and the D65 table matches the CIE chromaticity
+(0.3127, 0.3290) to within 0.001; sRGB colours survive the trip to a spectrum and back to within
+$\Delta E<0.5$; blend models order a black and white blend as expected; Z and S twills rise to the right
+and left; floats of plain weave, 2/2 and 3/1 twills and the broken herringbone are correct; threadcounts
+expand as in the Register's notation; the Hattersley check catches excess shafts, shuttles and width;
+yarn diameter and twist angle follow their formulas; a WIF written and read back gives the same cloth.
+
+Validation against real cloth needs measurements: photographs of woven samples beside a colour chart
+under controlled light, compared with the simulation by $\Delta E_{00}$; thread spacing before and after
+finishing; yarn evenness from a tester. With those, the illustrative defaults can be replaced.
+
+\section{Gaelic terms}
+These terms are given as reported in the sources cited; they are to be checked by a Gaelic speaker.
+
+\begin{center}\small\begin{tabular}{@{}ll@{}}\toprule
+cl\`o & cloth; \emph{Cl\`o M\`or}, the Gaelic name of Harris Tweed \cite{htwiki}\\
+luadh & waulking, the fulling of tweed by hand \cite{nts}\\
+\`orain luaidh & waulking songs \cite{nts}\\\bottomrule
+\end{tabular}\end{center}
+
+\section{Roadmap}
+Drape (cloth simulation at the yarn level \cite{cirio2014}) is not yet part of \textsf{clo}. Next steps:
+a shared weaving core with \textsf{librocade}; a Mitsuba~3 port of the Irawan--Marschner model; estate
+and district checks documented with their sources; calibration against woven and finished samples.
+
+\begin{thebibliography}{99}\small
+\bibitem{htact} Harris Tweed Act 1993 (c.\,xi), Part III, section 7: Definition of Harris Tweed.
+  \url{https://www.legislation.gov.uk/ukla/1993/11}
+\bibitem{srt} The Scottish Register of Tartans, Guidance: Threadcount.
+  \url{https://www.tartanregister.gov.uk/threadcount}
+\bibitem{houndstooth} Houndstooth. Wikipedia (traditional check of four dark and four light threads in
+  2:2 twill).
+\bibitem{hattersley-sm} Science Museum Group Collection: Hattersley loom (8 shafts, rotary shuttle box for six
+  shuttles, treadle operated).
+\bibitem{hattersley-wiki} Hattersley loom. Wikipedia (the Domestic loom, 2 to 8 shafts).
+\bibitem{htjournal} The Harris Tweed Authority, \emph{The Harris Tweed Journal}: facts on looms (double
+  width since the early 1990s, about 1{,}400 threads; the single-width Hattersley after the First World War).
+\bibitem{dunlop} James Dunlop Textiles, \emph{A checkered past} (tartans in 2/2 twill; half tones where
+  colours cross).
+\bibitem{jakob2019} W.~Jakob and J.~Hanika, A low-dimensional function space for efficient spectral
+  upsampling, \emph{Computer Graphics Forum} 38(2), 2019.
+\bibitem{cie-d65} CIE standard illuminant D65, relative spectral power distribution (ISO/CIE 11664-2).
+\bibitem{wyman2013} C.~Wyman, P.-P.~Sloan and P.~Shirley, Simple analytic approximations to the CIE XYZ
+  color matching functions, \emph{Journal of Computer Graphics Techniques} 2(2), 2013.
+\bibitem{htgoogle} Harris Tweed Hebrides, \emph{The Handwoven History of Harris Tweed}, Google Arts \&
+  Culture (fibre dyed before blending and spinning).
+\bibitem{thefield} \emph{The Field}, History of estate tweeds (the Lovat mixture as a melange).
+\bibitem{hemingray2016} C.~Hemingray and S.~Westland, A novel approach to using neural networks to
+  predict the colour of fibre blends, \emph{Coloration Technology} 132(4), 297--303, 2016,
+  doi:10.1111/cote.12220 (Stearns--Noechel $b=0.15$ for fine wool; Friele).
+\bibitem{nts} National Trust for Scotland, \emph{Bho mhoch gu dubh: from dawn to dusk} (waulking and
+  \`orain luaidh).
+\bibitem{thunderloom} ThunderLoom: a physically based shader for woven cloth.
+  \url{https://github.com/vidarn/ThunderLoom}
+\bibitem{irawan2012} P.~Irawan and S.~Marschner, Specular reflection from woven cloth,
+  \emph{ACM Transactions on Graphics} 31(1), 2012, article 11.
+\bibitem{mitsuba} W.~Jakob, Mitsuba renderer 0.5/0.6, plugin \texttt{irawan}.
+\bibitem{htwiki} Harris tweed. Wikipedia (Gaelic \emph{Cl\`o m\`or}).
+\bibitem{cirio2014} G.~Cirio, J.~L\'opez-Moreno, D.~Miraut and M.~A.~Otaduy, Yarn-level simulation of
+  woven cloth, \emph{ACM Transactions on Graphics} 33(6), 2014.
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,94 @@
+[WIF]
+Version=1.1
+Date=April 20, 1997
+Developers=wif@mhsoft.com
+Source Program=clo (LuaLaTeX)
+Source Version=0.1.0
+
+[CONTENTS]
+COLOR PALETTE=true
+TEXT=true
+WEAVING=true
+WARP=true
+WEFT=true
+COLOR TABLE=true
+THREADING=true
+WARP COLORS=true
+WEFT COLORS=true
+TIEUP=true
+TREADLING=true
+
+[TEXT]
+Title=houndstooth
+Notes=written by clo; colours are the predicted colours of the yarn blends under D65
+
+[COLOR PALETTE]
+Entries=2
+Range=0,255
+
+[COLOR TABLE]
+1=30,29,28
+2=236,231,218
+
+[WEAVING]
+Shafts=4
+Treadles=4
+Rising Shed=true
+
+[WARP]
+Threads=8
+Color=1
+Spacing=0.10000
+Units=Centimeters
+
+[WEFT]
+Threads=8
+Color=1
+Spacing=0.10000
+Units=Centimeters
+
+[THREADING]
+1=1
+2=2
+3=3
+4=4
+5=1
+6=2
+7=3
+8=4
+
+[TIEUP]
+1=1,2
+2=2,3
+3=3,4
+4=4,1
+
+[TREADLING]
+1=1
+2=2
+3=3
+4=4
+5=1
+6=2
+7=3
+8=4
+
+[WARP COLORS]
+1=1
+2=1
+3=1
+4=1
+5=2
+6=2
+7=2
+8=2
+
+[WEFT COLORS]
+1=1
+2=1
+3=1
+4=1
+5=2
+6=2
+7=2
+8=2

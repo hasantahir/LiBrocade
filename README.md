@@ -174,6 +174,7 @@ construction or the full distinctions among the Li techniques.
 | `examples/librocade-v31-matte.tex` | the matte and glossy yarn finishes, side fringes, the twined cord, the Hainan selvedge and palettes; writes the `hainan-matte-v31.*` files |
 | `examples/librocade-weaver-180.tex` | 180-column weaver's drafting chart (`draft-180`, `\lidraft`, `\lichartsvg`), parallel-ground single-face relief cloth and symmetric black-ground medallions; writes `weaver-180.*` including `weaver-180-chart.svg` |
 | `examples/*.pdf` | the compiled examples |
+| `clo/` | `clo`, a sister package for Scottish tweed and tartan (LuaLaTeX, version 0.1.0, in development); see `clo/README.md` |
 
 ## Installation
 

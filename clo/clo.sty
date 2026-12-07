@@ -1,0 +1,60 @@
+%% clo.sty: Scottish tweed and tartan simulation for LuaLaTeX.
+%% (Gaelic clo, cloth.)
+%%
+%% Copyright (C) 2026 the clo authors.
+%% Licensed under AGPL-3.0-or-later OR LicenseRef-Commercial.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{clo}[2026/12/07 v0.1.0 Scottish tweed and tartan simulation]
+\RequirePackage{iftex}
+\RequireLuaTeX
+\RequirePackage{graphicx}
+\RequirePackage{xcolor}
+\RequirePackage{tikz}
+\RequirePackage{tabularx}
+
+% Find clo.lua wherever TeX finds this package (an installed texmf tree, a
+% project folder, or TEXINPUTS), so the Lua modules load from there too.
+\directlua{
+  local f = kpse.find_file("clo.lua", "tex") or kpse.find_file("clo.lua", "lua")
+  local dir = f and f:match("^(.*)/")
+  if dir then
+    table.insert(package.searchers, 2, function(name)
+      local fn = dir .. "/" .. name .. ".lua"
+      local h = io.open(fn, "r")
+      if h then h:close() return loadfile(fn), fn end
+      return "\string\n\string\tno file '" .. fn .. "'"
+    end)
+  end
+  clo = require("clo")
+}
+
+% definitions
+\newcommand\clofibre[2]{%
+  \directlua{clo.tex.define_fibre("\luaescapestring{#1}", "\luaescapestring{\detokenize{#2}}")}}
+\newcommand\cloyarn[2]{%
+  \directlua{clo.tex.define_yarn("\luaescapestring{#1}", "\luaescapestring{\detokenize{#2}}")}}
+\newcommand\clocloth[2]{%
+  \directlua{clo.tex.define_cloth("\luaescapestring{#1}", "\luaescapestring{\detokenize{#2}}")}}
+
+% pictures
+\newcommand\closwatch[2][]{%
+  \directlua{clo.tex.swatch("\luaescapestring{#2}", "\luaescapestring{\detokenize{#1}}")}}
+\newcommand\cloyarnswatch[2][]{%
+  \directlua{clo.tex.yarnswatch("\luaescapestring{#2}", "\luaescapestring{\detokenize{#1}}")}}
+\newcommand\clodraft[2][]{%
+  \directlua{clo.tex.draftdiagram("\luaescapestring{#2}", "\luaescapestring{\detokenize{#1}}")}}
+
+% reports
+\newcommand\clofloats[1]{\directlua{clo.tex.floatreport("\luaescapestring{#1}")}}
+\newcommand\cloyarninfo[1]{\directlua{clo.tex.yarninfo("\luaescapestring{#1}")}}
+\newcommand\cloblends[1]{\directlua{clo.tex.blendtable("\luaescapestring{#1}")}}
+\newcommand\clospec[2][]{%
+  \directlua{clo.tex.specsheet("\luaescapestring{#2}", "\luaescapestring{\detokenize{#1}}")}}
+
+% exports
+\newcommand\clowif[2]{\directlua{clo.tex.wif("\luaescapestring{#1}", "\luaescapestring{#2}")}}
+\newcommand\cloirawan[3][]{%
+  \directlua{clo.tex.irawan("\luaescapestring{#2}", "\luaescapestring{#3}", "\luaescapestring{\detokenize{#1}}")}}
+
+\newcommand\cloversion{\directlua{tex.sprint(clo.version)}}
+\endinput
