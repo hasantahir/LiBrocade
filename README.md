@@ -296,3 +296,9 @@ commercial licence described in `COMMERCIAL-LICENSE.md`.
 - **180+ grid-cell weaver drafting charts:** `\lidraft` now draws the full cloth width by default (`draft-columns=0`), with 10-cell bold blue / 5-cell medium counting guides, numbered axes (`draft-numbers=true`), and `draft-width=<dimen>` auto-scaling.
 - **Standalone downloadable SVG drafting chart (`\lichartsvg` / `\lisvg[mode=chart]`):** Exports a print-ready vector weaving chart with counting guides, pick/rod numbers, tie-down marks, and a colour-swatch legend (`\liexportall` now includes `<prefix>-chart.svg`).
 - **Craft terminology & preset:** Added `technique=single-face|relief`, `structure=single-face relief`, the `draft-180` preset, and `examples/librocade-weaver-180.tex`.
+
+### Optional Multi-Thread Grids, Internal Fibre Texture & Dense Elastica Fringe
+
+- **1 to 3 threads per grid cell (`grid-threads=1|2|3|1-3`, default `1`):** Optionally subdivide each motif grid cell into 2 or 3 parallel hand-spun threads separated by clean inter-thread clefts, or use `grid-threads=1-3` (aliases `mixed`, `auto`) to combine 1, 2 and 3 parallel threads organically across the cloth.
+- **Internal spun ply filaments (`fibres=true|false`, alias `fibers`, default `false`; `fibre-density`, default `1`; `yarn-detail=fibre`):** Renders fine, tightly-contained helical ply filaments strictly inside each pattern thread with gentle cotton/silk tonal shading and clean thread edges (no rough protruding hairs).
+- **Dense flowing warp fringe (`fringe-style=classic|dense`, default `classic`):** `fringe-style=dense` integrates closely packed fine warp filaments as inextensible elastica curves (clamped perpendicular hem exit `θ(0) = 0`, moment-free free tip `κ(L) = 0`, multi-scale S-wave locks across three depth layers) shaded continuously with Kajiya–Kay cylindrical fibre reflectance.

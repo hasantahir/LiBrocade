@@ -30,13 +30,15 @@ lines.
 \end{codeexample}
 \end{keydef}
 
-\begin{keydef}{yarn-detail}{\choices{auto|low|medium|high}}{initially
+\begin{keydef}{yarn-detail}{\choices{auto|low|medium|high|fibre}}{initially
   \val{auto}}
 How much of the yarns is drawn. \val{low} draws plain threads (the
 rendering of version 1.2); \val{medium} draws the warp beads of the
 ground, the rounded floats with their cast shadows and the ends that bind
 them; \val{high} adds the ply twist of the pattern yarns, the loops of the
-weft at the selvedges and the frayed tips of the fringe. With \val{auto}
+weft at the selvedges and the frayed tips of the fringe; \val{fibre}
+(synonym \val{fiber}) selects \val{high} and enables internal spun ply
+filaments (\keyv{fibres}{true}). With \val{auto}
 the loom chooses from the width of a stitch as printed, after
 \key{fit-width}, \key{fit-height} and any scaling of the picture:
 \val{high} from 0.9\,mm, \val{medium} from 0.45\,mm and \val{low} below,
@@ -68,6 +70,46 @@ highlight, with the ply grooves of \key{twist} and crisp binding ends.
 \liband[seed=2, stitch-size=0.15cm, width=5cm, yarn-finish=\V,
   fit-width=\linewidth]{lattice}
 \end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{grid-threads}{\choices{1|2|3|1-3}}{initially \val{1}}
+The number of parallel pattern threads laid across each motif grid cell.
+\val{1} draws a single thread per grid cell (as in earlier versions);
+\val{2} and \val{3} subdivide each cell into two or three fine parallel
+hand-spun threads separated by crisp inter-thread clefts, each with its
+own ply twist and a tight tonal consistency; \val{1-3} (synonyms
+\val{mixed} and \val{auto}) combines 1, 2 and 3 parallel threads across
+the motif, reflecting backstrap-loom practice where a pattern grid unit
+comprises one to three threads.
+
+\begin{valuegrid}{3}{grid-threads}{1,2,3}
+\liband[seed=2, stitch-size=0.22cm, width=5cm, yarn-detail=high,
+  grid-threads=\V, fibres=true, fit-width=\linewidth]{lattice}
+\end{valuegrid}
+
+\begin{codeexample}[wide]
+\liband[seed=2, stitch-size=0.22cm, width=10cm, yarn-detail=high,
+  grid-threads=1-3, fibres=true, fit-width=\linewidth]{lattice}
+\end{codeexample}
+\end{keydef}
+
+\begin{keydef}[fibers]{fibres}{\choices{true|false}}{initially \val{false}}
+Draws fine, tightly-contained helical spun ply filaments strictly inside
+each pattern thread along the \key{twist} direction, with gentle
+cotton/silk tonal shading and clean thread edges (no rough protruding
+hairs). \key{fibers} is a synonym; \keyv{yarn-detail}{fibre} also turns
+it on.
+
+\begin{valuegrid}{3}{fibres}{false,true}
+\liband[seed=2, stitch-size=0.22cm, width=5cm, yarn-detail=high,
+  grid-threads=2, fibres=\V, fit-width=\linewidth]{lattice}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}[fiber-density]{fibre-density}{\meta{factor}}{initially \val{1}}
+Controls the density of the internal helical ply filaments drawn when
+\keyv{fibres}{true}, from about \val{0.25} (sparse) to \val{2.5} (fine).
+\key{fiber-density} is a synonym.
 \end{keydef}
 
 \begin{keydef}{stitch}{\meta{number}}{initially \val{2}}

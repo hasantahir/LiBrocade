@@ -460,6 +460,7 @@
 %% hyphens or with spaces (figure-scale or figure scale): an unknown key
 %% is retried with its hyphens read as spaces.
 \newif\ifli@threads
+\newif\ifli@fibres
 \newif\ifli@mirror
 \def\li@language{en}
 %% \li@t{<id>}: a text that the package typesets, in the language of the
@@ -701,6 +702,9 @@
   fringe coding/.is choice,
   fringe coding/random/.code = {\def\li@fringecoding{0}},
   fringe coding/pam4/.code  = {\def\li@fringecoding{1}},
+  fringe style/.is choice,
+  fringe style/classic/.code = {\def\li@fringestyle{classic}},
+  fringe style/dense/.code   = {\def\li@fringestyle{dense}},
   message/.store in         = \li@message,
   code text/.store in       = \li@codetext,
   % --- threads and rendering ---
@@ -774,6 +778,20 @@
   yarn detail/low/.code     = {\def\li@yarndetail{1}},
   yarn detail/medium/.code  = {\def\li@yarndetail{2}},
   yarn detail/high/.code    = {\def\li@yarndetail{3}},
+  yarn detail/fibre/.code   = {\def\li@yarndetail{3}\li@fibrestrue},
+  yarn detail/fiber/.forward to = /li brocade/yarn detail/fibre,
+  fibres/.is if             = li@fibres,
+  fibres/.default           = true,
+  fibers/.forward to        = /li brocade/fibres,
+  fibre density/.store in   = \li@fibredensity,
+  fiber density/.forward to = /li brocade/fibre density,
+  grid threads/.is choice,
+  grid threads/1/.code      = {\def\li@gridthreads{1}},
+  grid threads/2/.code      = {\def\li@gridthreads{2}},
+  grid threads/3/.code      = {\def\li@gridthreads{3}},
+  grid threads/1-3/.code    = {\def\li@gridthreads{1-3}},
+  grid threads/mixed/.code  = {\def\li@gridthreads{1-3}},
+  grid threads/auto/.code   = {\def\li@gridthreads{1-3}},
   yarn finish/.is choice,
   yarn finish/matte/.code   = {\def\li@yarnfinish{matte}},
   yarn finish/glossy/.code  = {\def\li@yarnfinish{glossy}},
@@ -1027,6 +1045,10 @@
      pagescale = \li@s, lattice = "\li@lattice",
      grounddir = "\li@grounddir",
      finish = "\li@yarnfinish",
+     fibres = \ifli@fibres true\else false\fi,
+     fibredensity = \li@fibredensity,
+     gridthreads = "\li@gridthreads",
+     fringestyle = "\li@fringestyle",
      \li@loom@extra})}}
 
 %% \li@loom@begin{<x0>}{<y0>}{<x1>}{<y1>}: open a loom region (cm).
@@ -2916,6 +2938,7 @@
   slip probability=0.22, loom model=physical, lattice=square,
   ground direction=parallel,
   yarn detail=auto, yarn finish=matte, twist=S, weft colour=auto,
+  fibres=false, fibre density=1, grid threads=1, fringe style=classic,
   side=face, back carry=12, technique=brocade, embroidery stitch=3,
   language=english,
   colormap samples=5, colormap range={0.3:1}, colormap ground=0,

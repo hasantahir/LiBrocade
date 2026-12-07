@@ -532,6 +532,17 @@
 \end{valuegrid}
 \end{keydef}
 
+\begin{keydef}{fringe-style}{\choices{classic|dense}}{初始值 \val{classic}}
+流苏的物理形态。\val{classic} 绘制带间距的拧股流苏；\val{dense} 绘制由细密经纱连续铺成的垂坠流苏帘：
+每根细丝按不可伸长弹性杆（elastica）积分生成，织边根部严格垂直出纱（$\theta(0)=0$），自由端弯矩为零（$\kappa(L)=0$），
+三层景深中自然形成柔和流畅的 S 形丝束，并沿每段纱线切向连续计算 Kajiya--Kay 柱面高光。
+
+\begin{valuegrid}{3}{fringe-style}{classic,dense}
+\librocade[seed=6, fringe-style=\V, width=5cm, height=5.6cm,
+  figures=1, separator=stripes, fit-width=\linewidth]
+\end{valuegrid}
+\end{keydef}
+
 %% --------------------------------------------------------------------
 \section{编码内容}\label{sec:encoded}
 

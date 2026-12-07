@@ -179,3 +179,9 @@ Hasan T Abbas 与符桂英（Guiying (Sarah) Fu）。
 - **180+ 格大尺幅织谱图纸（`\lidraft`）**：`draft-columns` 默认改为 `0`（输出全幅宽度，完整支持 180 格及以上设计），在方格与品字格上均绘制每 10 格加粗蓝线与每 5 格细计数线、行列编号（`draft-numbers=true`）及自适应宽度的 `draft-width=<尺寸>`。
 - **独立可下载矢量图纸导出（`\lichartsvg` / `\lisvg[mode=chart]`）**：新增可直接下载打印的矢量 SVG 织锦图纸，含 5/10 格蓝线、上下列号、左纬行号、右挑花杆号、固结压点与用纱色卡统计；`\liexportall` 同步输出第 7 个文件 `<前缀>-chart.svg`。
 - **工艺术语与预设**：新增 `technique=single-face|relief` 与 `structure=single-face relief`（单面织／反面织凸纹织法），新增 `draft-180` 样式预设及示例 `examples/librocade-weaver-180.tex`。
+
+### 可选多根并股格、纱线内部纤维纹理与高密度弹性流苏
+
+- **单格 1 至 3 根并排花纬（`grid-threads=1|2|3|1-3`，默认 `1`）**：可选将每个纹样格子细分为 2 根或 3 根紧密并排的细手纺纱线，或使用 `grid-threads=1-3`（同义词 `mixed`、`auto`）在纹样中自然组合 1、2 与 3 根并排纱线。
+- **纱线内部螺旋合股纤维纹理（`fibres=true|false`／`fibers`，默认 `false`；`fibre-density`，默认 `1`；`yarn-detail=fibre`）**：沿捻向在每根花纬纱线内部绘制细腻紧凑的合股纤维细丝，保持均匀染色色度与光洁边缘（无外翘毛刺）。
+- **高密度垂坠经纱流苏（`fringe-style=classic|dense`，默认 `classic`）**：`fringe-style=dense` 采用不可伸长弹性杆（elastica）积分生成连续细密的经纱流苏（织边垂直出纱 `θ(0) = 0`、自由端弯矩为零 `κ(L) = 0`、三层景深流畅 S 形丝束），并沿切向连续计算 Kajiya–Kay 柱面高光。

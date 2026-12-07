@@ -632,6 +632,21 @@ synonym of \val{knotted}. \keyv{loom-model}{free} sets \val{knotted}.
 \end{valuegrid}
 \end{keydef}
 
+\begin{keydef}{fringe-style}{\choices{classic|dense}}{initially \val{classic}}
+The physical style of the fringe. \val{classic} draws spaced twisted
+cords; \val{dense} renders a continuous curtain of fine, closely packed
+warp filaments integrated as inextensible elastica curves (clamped
+perpendicular exit $\theta(0)=0$ at the woven hem, moment-free free tip
+$\kappa(L)=0$, smooth multi-scale S-wave locks across three depth layers)
+with continuous Kajiya--Kay cylindrical specular sheen along each
+strand's tangent.
+
+\begin{valuegrid}{3}{fringe-style}{classic,dense}
+\librocade[seed=6, fringe-style=\V, width=5cm, height=5.6cm,
+  figures=1, separator=stripes, fit-width=\linewidth]
+\end{valuegrid}
+\end{keydef}
+
 %% --------------------------------------------------------------------
 \section{Encoded content}\label{sec:encoded}
 
