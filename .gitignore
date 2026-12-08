@@ -1,6 +1,3 @@
-*.fdb_latexmk
-.DS_Store
-
 # librocade .gitignore
 
 # ---- LaTeX build artefacts ---------------------------------------------
@@ -29,16 +26,25 @@
 *.vrb
 *.xdv
 
-# ---- Outputs of building the manuals at the repository root ------------
-# The compiled manuals and the files written by \liwif, \liexportall,
-# \lichart, etc. The curated copies are tracked in examples/.
-/*.pdf
-/*.wif
-/*.svg
-/*.png
-/*.json
-/*.csv
-/*.txt
+# ---- Rendered files -----------------------------------------------------
+# Everything rendered from the sources is left out: the compiled manuals
+# and examples, the PNG made from them, and the files written by \liwif,
+# \lisvg, \lipng, \lichart, \lichartsvg, \lijson and \liexportall.
+# `make` in examples/ rebuilds the examples. Images that are sources
+# belong in doc/images/; add any other source of these types with
+# `git add -f`.
+*.pdf
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.svg
+*.wif
+*.txt
+*.csv
+*.json
+!doc/images/**
+!requirements*.txt
 
 # ---- Python -------------------------------------------------------------
 .venv/

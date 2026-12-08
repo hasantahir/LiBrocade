@@ -1,0 +1,52 @@
+% librocade-nano.tex: the rainbow nanophotonics cloth at full strength
+% (librocade 3.3), as a standalone page cropped to the cloth. A patch-
+% antenna array, a sunflower, a split-ring-resonator array and a Fresnel
+% zone plate, in the cosine palette rainbow, between an etch band below
+% and an optical-fibre band above; the word NANO is woven into the
+% dotted borders; both ends carry a twined cord and a heavy-elastica
+% fringe.
+%
+% Compile with LuaLaTeX. Choose the yarn detail with one of the three
+% styles below (measured on this cloth):
+%   yarn light     fibres off             0.8 MB, about 10 s; opens anywhere
+%   yarn close     fibres, density 0.5    4.5 MB, about 14 s; for zooming in
+%   yarn showcase  fibres, density 2.5    16 MB,  about 28 s; for the PNG only
+%
+% A PNG for sharing on a phone, 3000 px on its long side:
+%   make librocade-nano.png
+% or, with Poppler,
+%   pdftoppm -png -scale-to 3000 -singlefile \
+%     librocade-nano.pdf librocade-nano
+%
+% Begin the option list on the line of \librocade[ itself: a line break
+% before the first key is read as part of its name.
+\documentclass[border=4mm]{standalone}
+\usepackage{librocade}   % loads every library, nano and shaders included
+
+\DeclareLiStyle{yarn light}{yarn-detail=high, fibres=false,
+  relief-samples=16}
+\DeclareLiStyle{yarn close}{yarn-detail=fibre, fibres=true,
+  fibre-density=0.5, relief-samples=32}
+\DeclareLiStyle{yarn showcase}{yarn-detail=fibre, fibres=true,
+  fibre-density=2.5, relief-samples=64}
+
+\begin{document}
+\librocade[seed=33, palette=rainbow, nano-figures, separator=stripes,
+  figure-sequence={patchgrid, sunflower, srrgrid, zoneplate},
+  % bands of the nanophotonics course preset
+  lower-band=etch, upper-band=fibre,
+  density=rich, chain-rows=both, pane-edge=teeth,
+  % edge elements
+  message={NANO}, border=dotted, selvedge=hainan,
+  twined-cord=true, fringe=both, fringe-mode=warp,
+  fringe-style=dense, fringe-bending-length=0.2cm,
+  % yarn physics: yarn light, yarn close or yarn showcase
+  yarn light, grid-threads=1-3,
+  yarn-finish=glossy, twist=Z, thread-contrast=1.3, dye-variation=15,
+  % light on the relief
+  relief=true, relief-depth=1, relief-height=1,
+  light-angle=135, light-elevation=25]%
+% The same cloth for the loom: WIF (with the weft thickness of the
+% bundled picks), SVG, PNG, charts and JSON.
+\liexportall[Nanophotonics, librocade 3.3]{nano-rainbow}
+\end{document}

@@ -31,7 +31,7 @@
 \usepackage[colorlinks, linkcolor=LiDocLink, urlcolor=LiDocLink,
   citecolor=LiDocLink, bookmarksnumbered, bookmarksopen,
   pdftitle={Manual for package librocade},
-  pdfauthor={Hasan T Abbas and Guiying (Sarah) Fu (符桂英)},
+  pdfauthor={Hasan T Abbas, 符桂英 (Guiying (Sarah) Fu), 王芳 (Wang Fang), 杨美娇 (Yang Meijiao)},
   pdfsubject={Procedural Li brocade patterns for LaTeX},
   pdfkeywords={librocade, Li brocade, TikZ, LuaLaTeX, weaving}]{hyperref}
 \usepackage{xurl}
@@ -49,7 +49,7 @@
 \definecolor{LiDocNote}{HTML}{FBF7EC}
 
 %% ---------------------------------------------------------------------
-%% Fonts: Latin Modern, and a CJK serif for the name of the second author
+%% Fonts: Latin Modern, and a CJK serif for the Chinese names of the authors
 %% ---------------------------------------------------------------------
 \makeatletter
 \ifdefined\CTEXthechapter
@@ -64,8 +64,8 @@
         \expandafter\newfontfamily\expandafter\cjkfont\expandafter{\lidoc@f}}{}%
     \fi}
   \ifx\cjkfont\relax
-    \PackageWarning{librocade-doc}{No CJK font found; the Chinese name of the
-      second author is left out}%
+    \PackageWarning{librocade-doc}{No CJK font found; the Chinese names are
+      left out}%
     \def\cjkfont#1{}% swallow the characters
   \fi
 \fi

@@ -3,7 +3,7 @@
 --   texlua tests/librocade-physics.lua
 -- It exits with status 1 if a check fails.
 --
--- Copyright (C) 2026 Hasan T Abbas and Guiying (Sarah) Fu
+-- Copyright (C) 2026 Hasan T Abbas, 符桂英 (Guiying (Sarah) Fu), 王芳 (Wang Fang) and 杨美娇 (Yang Meijiao)
 -- SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial
 
 kpse = nil

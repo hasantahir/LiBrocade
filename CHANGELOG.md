@@ -5,6 +5,21 @@ Licensed under `AGPL-3.0-or-later OR LicenseRef-Commercial`.
 
 ---
 
+## [Unreleased]
+
+### Changed
+- **Authors:** the manuals (title pages and PDF metadata) and the READMEs name four authors: Hasan T Abbas, 符桂英 (Guiying (Sarah) Fu), 王芳 (Wang Fang) and 杨美娇 (Yang Meijiao).
+- **Copyright:** held by all four authors, in every notice: the headers of the package, engine, libraries and tests, the READMEs and `COMMERCIAL-LICENSE.md`.
+- **READMEs:** shortened to a summary in English and Chinese; the history of each version is in this file and in the appendix of the manual.
+- **Repository:** rendered files (PDF, PNG, JPEG, SVG, WIF, TXT, CSV and JSON) are no longer tracked; the compiled examples and the files they export are rebuilt with `make` in `examples/`. Images that are sources live in `doc/images/`.
+
+### Added
+- **Examples:** standalone examples `librocade-heritage` (a Ha skirt panel), `librocade-kids` and `librocade-kids-candy`, `librocade-kids-belt` and `librocade-kids-belt-candy` (a 32 cm belt), and `librocade-nano` (a nanophotonics cloth in a cosine palette), each with three yarn settings: `yarn light` (opens anywhere), `yarn close` and `yarn showcase` (for PNGs).
+- **`examples/Makefile`:** `make` builds every example, `make png` makes PNGs for sharing (with Poppler), `make clean` and `make distclean` tidy up.
+- **`doc/images/readme-cloths.jpg`:** the picture at the head of the READMEs.
+
+---
+
 ## [3.3.0] - 2026-12-08: Yarn Physics: Bundled Picks, Spun Fibres and a Heavy-Elastica Fringe
 
 Releases the yarn options added on `main` after 3.2.0 (commits `bf22cc6` and `781ecd0`), with the corrections listed below. With the new keys at their initial values, every picture and exported file is that of 3.2.0, apart from the slant of the twist grooves on horizontal floats (see Fixed) and the version recorded in exported files.
