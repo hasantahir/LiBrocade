@@ -8,6 +8,14 @@
 
 kpse = nil
 local here = (arg and arg[0] or ""):match("^(.*)[/\\]tests[/\\]") or "."
+-- Where librocade.lua loads the weaving core shared with clo, it finds
+-- weavecore.lua through kpse; outside TeX it is loaded here.
+local wf = io.open(here .. "/weavecore.lua", "r")
+if wf then
+  wf:close()
+  librocade = librocade or {}
+  librocade.core = librocade.core or dofile(here .. "/weavecore.lua")
+end
 local M = dofile(here .. "/librocade.lua") or librocade
 local pi, abs, sin, cos, atan = math.pi, math.abs, math.sin, math.cos, math.atan
 
