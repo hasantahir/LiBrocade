@@ -632,6 +632,51 @@ synonym of \val{knotted}. \keyv{loom-model}{free} sets \val{knotted}.
 \end{valuegrid}
 \end{keydef}
 
+\begin{keydef}{fringe-style}{\choices{classic|dense}}{initially \val{classic}}
+The style of the fringe. \val{classic} draws spaced twisted cords;
+\val{dense} draws a curtain of fine, closely packed loose ends, three
+layers deep. Each end is an elastic rod that cannot stretch, clamped in
+the hem so that it leaves the cloth at right angles, with a natural curl
+that grows towards the tip and that neighbouring ends share in locks of
+about 4\,mm. Its shape is the equilibrium of its stiffness against its
+own weight, the heavy elastica, computed as the minimum of its energy
+(version~3.3). The cloth is taken to hang from its upper edge, so that
+gravity acts down the page: the fringe below the cloth hangs with curled
+tips, side fringes leave the cloth horizontally and droop, and a fringe
+above the cloth is drawn as if laid flat, without load, since a hanging
+end would fall over the face of the cloth. \key{fringe-bending-length}
+sets the stiffness. The ends are shaded as fibres (the model of Kajiya
+and Kay), in a few tones so that the file stays small.
+
+\begin{valuegrid}{3}{fringe-style}{classic,dense}
+\librocade[seed=6, fringe-style=\V, width=5cm, height=5.6cm,
+  figures=1, separator=stripes, fit-width=\linewidth]
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{fringe-bending-length}{\meta{dimension}}{initially
+  \val{0.25cm}}
+The bending length $c=(B/w)^{1/3}$ of the loose ends of
+\keyv{fringe-style}{dense} (version~3.3), with $B$ the bending stiffness of
+an end and $w$ its weight per unit length, as in Peirce's cantilever test
+of cloth. The shape of an end of length $L$ depends on the single number
+$(L/c)^3$: an end much shorter than $c$ keeps its curl and the direction
+in which it leaves the cloth, while a longer end hangs straight down.
+Both lengths are those of the cloth as designed, before \key{fit-width}
+or \key{fit-height}, and the ends grow with the cloth, from 3 to 4\,mm on
+a cloth 5\,cm across to 6 to 9\,mm on one 12\,cm across.
+The initial value lets the side fringes of a small cloth droop visibly
+and makes those of a large one hang; it is chosen for the appearance of
+the fringe and has not been measured on Li yarn. The views below have
+side fringes.
+
+\begin{valuegrid}{3}{fringe-bending-length}{0.12cm,0.25cm,1cm}
+\librocade[seed=6, fringe-style=dense, fringe=sides,
+  fringe-bending-length=\V, width=5cm, height=5.6cm, figures=1,
+  fit-width=\linewidth]
+\end{valuegrid}
+\end{keydef}
+
 %% --------------------------------------------------------------------
 \section{Encoded content}\label{sec:encoded}
 

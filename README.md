@@ -174,7 +174,9 @@ construction or the full distinctions among the Li techniques.
 | `examples/librocade-export.tex` | the seven export formats from one compile; writes `coconut-pinzi.wif`, `.svg`, `-chart.svg`, `.png`, `.txt`, `.csv` and `.json` |
 | `examples/librocade-v31-matte.tex` | the matte and glossy yarn finishes, side fringes, the twined cord, the Hainan selvedge and palettes; writes the `hainan-matte-v31.*` files |
 | `examples/librocade-weaver-180.tex` | 180-column weaver's drafting chart (`draft-180`, `\lidraft`, `\lichartsvg`), parallel-ground single-face relief cloth and symmetric black-ground medallions; writes `weaver-180.*` including `weaver-180-chart.svg` |
+| `examples/librocade-yarn.tex` | the yarn options of version 3.3: the twist on vertical and horizontal floats, bundled picks (`grid-threads`), spun fibres with tucked float ends, and the heavy-elastica fringe at three bending lengths; writes the `yarn-bundles.*` files |
 | `examples/*.pdf` | the compiled examples |
+| `tests/librocade-physics.lua` | checks of the fringe solver and of `grid-threads`; run `texlua tests/librocade-physics.lua` |
 | `clo/` | `clo`, a sister package for Scottish tweed and tartan (LuaLaTeX, version 0.2.0, in development); see `clo/README.md` |
 
 ## Installation
@@ -298,3 +300,11 @@ commercial licence described in `COMMERCIAL-LICENSE.md`.
 - **180+ grid-cell weaver drafting charts:** `\lidraft` now draws the full cloth width by default (`draft-columns=0`), with 10-cell bold blue / 5-cell medium counting guides, numbered axes (`draft-numbers=true`), and `draft-width=<dimen>` auto-scaling.
 - **Standalone downloadable SVG drafting chart (`\lichartsvg` / `\lisvg[mode=chart]`):** Exports a print-ready vector weaving chart with counting guides, pick/rod numbers, tie-down marks, and a colour-swatch legend (`\liexportall` now includes `<prefix>-chart.svg`).
 - **Craft terminology & preset:** Added `technique=single-face|relief`, `structure=single-face relief`, the `draft-180` preset, and `examples/librocade-weaver-180.tex`.
+
+### Version 3.3.0 (2026-12-08): Yarn Physics
+
+- **Bundled pattern picks (`grid-threads=1|2|3|1-3`, initial `1`):** two or three pattern threads laid together in the shed of a pick row, one count per row; `1-3` (synonyms `mixed`, `auto`) chooses the count of each row from the seed. The count is carried into the WIF (`[WEFT THICKNESS]`), the text, CSV and JSON charts, the drafting chart SVG, `\lisvg` and `\lipng`.
+- **Spun fibre texture (`fibres=true`, synonym `fibers`; `fibre-density`; `yarn-detail=fibre`):** ply grooves, lit crests and filaments in the yarns of the PDF picture, with float ends that tuck square under the binding warp. Meant for close views: it enlarges the PDF file by about a factor of ten.
+- **Heavy-elastica fringe (`fringe-style=dense`, `fringe-bending-length`, initial `0.25cm`):** each loose end is an inextensible elastic rod, clamped in the hem and curled towards its tip, whose shape is the minimum of its bending and gravitational energy. The bottom fringe hangs, side fringes droop, and the shape depends on the length of the ends relative to their bending length.
+- **Twist on horizontal floats:** the ply grooves now slant as those of a real yarn turned through a right angle; earlier versions showed the opposite twist on horizontal floats.
+- With the new keys at their initial values, pictures and exported files are those of 3.2.0 apart from the twist slant on horizontal floats. See `CHANGELOG.md` and `examples/librocade-yarn.tex`.

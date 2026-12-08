@@ -1,4 +1,4 @@
-# librocade 3.2.0 counted stitch chart (40 cols x 40 rows, lattice=pinzi)
+# librocade 3.3.0 counted stitch chart (40 cols x 40 rows, lattice=pinzi)
 # . = ground (#122433)
 # 1 = yarn 1 (#AE4337)
 # 2 = yarn 2 (#D0C386)

@@ -145,6 +145,20 @@ Library \lib{kids}
 \chapter{Version History}\label{app:history}
 
 \begin{description}[font=\normalfont\itshape, before=\raggedright]
+  \item[3.3.0 (2026-12-08)] The physics of the yarn. \key{grid-threads}
+    lays one, two or three pattern threads together in the shed of a row,
+    with one count per row, and records the count in the WIF, text, CSV,
+    JSON and chart exports and in \cs{lisvg} and \cs{lipng}.
+    \key{fibres} draws the spun structure of the yarns in the PDF picture,
+    with float ends that tuck under the binding warp.
+    \keyv{fringe-style}{dense} draws each loose end as a heavy elastica,
+    the equilibrium of its stiffness and its weight, with the new key
+    \key{fringe-bending-length}. The ply twist of horizontal floats now
+    slants as that of a real yarn turned through a right angle. With
+    these keys at their initial values, the pictures and exported files
+    are those of version~3.2.0, apart from the slant of the twist
+    grooves on horizontal floats and the version recorded in exported
+    files.
   \item[3.2.0 (2026-12-07)] Weaver-aligned grid, parallel ground weave and
     180+ drafting charts, incorporating feedback from Hainan Li brocade
     weavers. Ground-weave ribs now run parallel to the brocade floats by

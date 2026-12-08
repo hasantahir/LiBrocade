@@ -71,7 +71,9 @@
 | `examples/librocade-export.tex` | 一次编译写出七种导出格式：`coconut-pinzi.wif`、`.svg`、`-chart.svg`、`.png`、`.txt`、`.csv` 与 `.json` |
 | `examples/librocade-v31-matte.tex` | 哑光与光泽纱线、侧边流苏、双色辫子边、海南织边与配色；写出 `hainan-matte-v31.*` 文件 |
 | `examples/librocade-weaver-180.tex` | 180 格织娘可用计数图纸（`draft-180`、`\lidraft`、`\lichartsvg`）、平行地纹单面凸纹织锦与对称黑地菱形纹；写出 `weaver-180.*`（含 `weaver-180-chart.svg`） |
+| `examples/librocade-yarn.tex` | 3.3 版的纱线选项：竖直与横向浮线上的捻向、成束花纬（`grid-threads`）、浮线两端折入的纺纱纤维，以及三种弯曲长度下的重力弹性线流苏；写出 `yarn-bundles.*` 文件 |
 | `examples/*.pdf` | 编译好的示例 |
+| `tests/librocade-physics.lua` | 流苏求解器与 `grid-threads` 的检验；运行 `texlua tests/librocade-physics.lua` |
 | `README.md`、`README-zh.md` | 英文与中文的简要说明 |
 
 ## 安装
@@ -180,3 +182,11 @@ Hasan T Abbas 与符桂英（Guiying (Sarah) Fu）。
 - **180+ 格大尺幅织谱图纸（`\lidraft`）**：`draft-columns` 默认改为 `0`（输出全幅宽度，完整支持 180 格及以上设计），在方格与品字格上均绘制每 10 格加粗蓝线与每 5 格细计数线、行列编号（`draft-numbers=true`）及自适应宽度的 `draft-width=<尺寸>`。
 - **独立可下载矢量图纸导出（`\lichartsvg` / `\lisvg[mode=chart]`）**：新增可直接下载打印的矢量 SVG 织锦图纸，含 5/10 格蓝线、上下列号、左纬行号、右挑花杆号、固结压点与用纱色卡统计；`\liexportall` 同步输出第 7 个文件 `<前缀>-chart.svg`。
 - **工艺术语与预设**：新增 `technique=single-face|relief` 与 `structure=single-face relief`（单面织／反面织凸纹织法），新增 `draft-180` 样式预设及示例 `examples/librocade-weaver-180.tex`。
+
+### 3.3.0 版（2026-12-08）：纱线的物理
+
+- **成束花纬（`grid-threads=1|2|3|1-3`，初始值 `1`）**：在一个纬行的梭口中并排铺入两根或三根花纬纱线，每行一个根数；`1-3`（同义词 `mixed`、`auto`）按种子为每行选取根数。根数记录在 WIF（`[WEFT THICKNESS]`）、文本、CSV 与 JSON 图谱、SVG 图纸以及 `\lisvg` 与 `\lipng` 中。
+- **纺纱纤维纹理（`fibres=true`，同义词 `fibers`；`fibre-density`；`yarn-detail=fibre`）**：在 PDF 图中绘制纱线的合股凹槽、受光脊线与纤维，浮线两端平齐并折入固结经纱之下。适用于特写，PDF 文件约增大十倍。
+- **重力弹性线流苏（`fringe-style=dense`，`fringe-bending-length`，初始值 `0.25cm`）**：每根散开的纱端是一根不可伸长的弹性杆，固定在织边中，向末端逐渐卷曲，其形状是弯曲能与重力势能之和的极小值。下方流苏下垂，两侧流苏下垂弯曲，形状取决于纱端长度与弯曲长度之比。
+- **横向浮线的捻纹**：合股凹槽的倾斜方向改为与真实纱线转过直角后一致；此前版本在横向浮线上显示相反的捻向。
+- 新键取初始值时，除横向浮线的捻纹方向外，图形与导出文件与 3.2.0 版相同。详见 `CHANGELOG.md` 与 `examples/librocade-yarn.tex`。

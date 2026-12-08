@@ -23,11 +23,11 @@
 \end{codeexample}
 \end{keydef}
 
-\begin{keydef}{yarn-detail}{\choices{auto|low|medium|high}}{初始值
+\begin{keydef}{yarn-detail}{\choices{auto|low|medium|high|fibre}}{初始值
   \val{auto}}
 纱线绘制的细节程度。\val{low} 绘制简单的线迹（1.2 版的渲染）；\val{medium}
 绘制地组织的经纱颗粒、带投影的圆润浮线以及压住它们的纱端；\val{high} 再加上花纬纱线的合股捻向、
-布边处纬纱的回转以及流苏散开的末端。取 \val{auto} 时，织机根据一针在 \key{fit-width}、
+布边处纬纱的回转以及流苏散开的末端；\val{fibre}（同义词 \val{fiber}）在 \val{high} 的基础上开启纱线内部手纺合股纤维纹理（\keyv{fibres}{true}）。取 \val{auto} 时，织机根据一针在 \key{fit-width}、
 \key{fit-height} 以及图的任何缩放之后的印刷宽度进行选择：0.9\,mm 起为 \val{high}，
 0.45\,mm 起为 \val{medium}，以下为 \val{low}，因此小块织物不带有看不见的细节。
 在 0.45\,mm 以下，\val{auto} 还以精简线迹绘制：每段浮线绘为一段平坦的纱线，
@@ -53,6 +53,47 @@
 \end{valuegrid}
 \end{keydef}
 
+\begin{keydef}{grid-threads}{\choices{1|2|3|1-3}}{初始值 \val{1}}
+同一纬行的梭口中并排铺入的花纬纱线根数（3.3 版）。\val{1} 每行铺一根纱线，与此前版本相同；
+\val{2} 与 \val{3} 并排铺入两根或三根较细的纱线，使该行的每段浮线都成为一小束纱线，每根各有其合股捻向。
+根数属于纬行而非单段浮线，因为同一行的所有浮线都在同一梭口中织入。\val{1-3}（同义词 \val{mixed}、\val{auto}）
+按种子为每行选取根数：约五行中有一行为单根，其余为两根或三根，正如织者在一个纹样单位中铺入一至三根纱线。
+根数记录在所有导出文件中：WIF 文件为每个成束的纬行给出纬纱粗细（\texttt{[WEFT THICKNESS]} 段），
+文本与 CSV 图谱以及 \cs{lichartsvg} 图纸在该行标注 \texttt{x2} 或 \texttt{x3}，
+JSON 文件列出 \texttt{row\_threads}，\cs{lisvg} 与 \cs{lipng} 绘出各根纱线。
+没有纹样针的纬行没有花纬，记为单根。取 \keyv{float-direction}{vertical} 时，根数属于每一列浮线，
+会绘制出来，但不记录在导出文件中。
+
+\begin{valuegrid}{3}{grid-threads}{1,2,3}
+\liband[seed=2, stitch-size=0.22cm, width=5cm, yarn-detail=high,
+  grid-threads=\V, fibres=true, fit-width=\linewidth]{lattice}
+\end{valuegrid}
+
+\begin{codeexample}[wide]
+\liband[seed=2, stitch-size=0.22cm, width=10cm, yarn-detail=high,
+  grid-threads=1-3, fibres=true, fit-width=\linewidth]{lattice}
+\end{codeexample}
+\end{keydef}
+
+\begin{keydef}[fibers]{fibres}{\choices{true|false}}{初始值 \val{false}}
+绘制纱线的纺纱结构：每根花纬纱线中 \key{twist} 的合股凹槽、受光脊线与细密纤维，
+并在地组织颗粒、彩经条带、固结纱端与双色辫子边上绘制同样的纹理。浮线两端平齐，
+折入固结经纱之下，纱线收入织物处有一条窄的阴影带（3.3 版；此前两端为圆头）。
+纤维只绘制在 PDF 图中：\cs{lisvg} 与 \cs{lipng} 绘出 \key{grid-threads} 的各根纱线，但不画纤维。
+这一纹理适用于特写，会显著增大 PDF 文件，下面的示例约增大十倍。
+\key{fibers} 是其同义词；\keyv{yarn-detail}{fibre} 也会启用该选项。
+
+\begin{valuegrid}{3}{fibres}{false,true}
+\liband[seed=2, stitch-size=0.22cm, width=5cm, yarn-detail=high,
+  grid-threads=2, fibres=\V, fit-width=\linewidth]{lattice}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}[fiber-density]{fibre-density}{\meta{factor}}{初始值 \val{1}}
+控制 \keyv{fibres}{true} 启用时纱线内部螺旋纤维细丝的密度，约从 \val{0.25}（较疏）到 \val{2.5}（较密）。
+\key{fiber-density} 是其同义词。
+\end{keydef}
+
 \begin{keydef}{stitch}{\meta{number}}{初始值 \val{2}}
 一针每边的经纱根数（以及纬数）：线迹的细度。它不改变设计。
 
@@ -73,7 +114,9 @@
 
 \begin{keydef}{twist}{\choices{S|Z}}{初始值 \val{S}}
 花纬纱线合股捻向的方向，在 \keyv{yarn-detail}{high} 下绘为倾斜的凹槽：
-S 捻的倾斜方向与字母 S 的中间笔画相同，Z 捻与字母 Z 的相同。
+对沿织物竖直方向的纱线，S 捻的倾斜方向与字母 S 的中间笔画相同，Z 捻与字母 Z 的相同。
+倾斜属于纱线本身并随纱线转动，因此在横向浮线上，S 捻的凹槽向右上倾斜，Z 捻的凹槽向右下倾斜
+（3.3 版；此前版本在横向浮线上沿用竖直纱线的倾斜方向，即相反的捻向）。
 
 \begin{valuegrid}{3}{twist}{S,Z}
 \liband[seed=4, palette=ink, stitch-size=0.15cm, width=5cm, twist=\V,
