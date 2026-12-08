@@ -8,7 +8,8 @@ Licensed under `AGPL-3.0-or-later OR LicenseRef-Commercial`.
 ## [Unreleased]
 
 ### Changed
-- **Authors:** the manuals (title pages and PDF metadata) and the READMEs name four authors: Hasan T Abbas, 符桂英 (Guiying (Sarah) Fu), 王芳 (Wang Fang) and 杨美娇 (Yang Meijiao). The copyright notices are unchanged.
+- **Authors:** the manuals (title pages and PDF metadata) and the READMEs name four authors: Hasan T Abbas, 符桂英 (Guiying (Sarah) Fu), 王芳 (Wang Fang) and 杨美娇 (Yang Meijiao).
+- **Copyright:** held by all four authors, in every notice: the headers of the package, engine, libraries and tests, the READMEs and `COMMERCIAL-LICENSE.md`.
 - **READMEs:** shortened to a summary in English and Chinese; the history of each version is in this file and in the appendix of the manual.
 - **Repository:** rendered files (PDF, PNG, JPEG, SVG, WIF, TXT, CSV and JSON) are no longer tracked; the compiled examples and the files they export are rebuilt with `make` in `examples/`. Images that are sources live in `doc/images/`.
 

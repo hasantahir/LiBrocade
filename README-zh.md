@@ -65,7 +65,7 @@ Hasan T Abbas、符桂英（Guiying (Sarah) Fu）、王芳（Wang Fang）、杨�
 
 ## 许可
 
-版权所有 (C) 2026 Hasan T Abbas 与符桂英（Guiying (Sarah) Fu）。
+版权所有 (C) 2026 Hasan T Abbas、符桂英（Guiying (Sarah) Fu）、王芳（Wang Fang）、杨美娇（Yang Meijiao）。
 
 本作品采用双许可（SPDX：`AGPL-3.0-or-later OR LicenseRef-Commercial`）：GNU Affero 通用公共许可证第 3 版或更新版本
 （[LICENSE](LICENSE)），涵盖个人使用、教学科研、开源项目，以及使用本软件设计、织造并销售手工织品的织娘；

@@ -1,11 +1,11 @@
 -- librocade.lua — Procedural Li brocade weaving engine for LuaTeX.
--- Copyright (C) 2026 Hasan T Abbas and Guiying (Sarah) Fu
+-- Copyright (C) 2026 Hasan T Abbas, 符桂英 (Guiying (Sarah) Fu), 王芳 (Wang Fang) and 杨美娇 (Yang Meijiao)
 -- SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial
 -- Dual-licensed under GNU AGPLv3+ or a Commercial License (see COMMERCIAL-LICENSE.md).
 
 -- librocade.lua: woven rendering for the librocade LaTeX package.
 --
--- Copyright (C) 2026 Hasan Abbas
+-- Copyright (C) 2026 Hasan T Abbas, 符桂英 (Guiying (Sarah) Fu), 王芳 (Wang Fang) and 杨美娇 (Yang Meijiao)
 -- This work may be distributed and/or modified under the conditions of
 -- the LaTeX Project Public License, either version 1.3c of this license
 -- or (at your option) any later version.

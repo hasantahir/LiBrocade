@@ -81,7 +81,7 @@ Hasan T Abbas, 符桂英 (Guiying (Sarah) Fu), 王芳 (Wang Fang) and
 
 ## Licence
 
-Copyright (C) 2026 Hasan T Abbas and Guiying (Sarah) Fu (符桂英).
+Copyright (C) 2026 Hasan T Abbas, 符桂英 (Guiying (Sarah) Fu), 王芳 (Wang Fang) and 杨美娇 (Yang Meijiao).
 
 Dual-licensed (SPDX: `AGPL-3.0-or-later OR LicenseRef-Commercial`): the
 GNU Affero General Public License, version 3 or later ([LICENSE](LICENSE)),
