@@ -1,0 +1,59 @@
+% librocade-heritage-maxed.tex: Li brocade heritage motifs and edge
+% elements at full strength (librocade 3.3, main branch).
+% Compile with LuaLaTeX. The fibres make the PDF large; set fibres=false
+% and yarn-detail=high for a quick draft.
+\documentclass{standalone}
+\usepackage[a4paper, margin=12mm]{geometry}
+\usepackage{librocade}   % loads every library, the heritage library included
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+
+\begin{document}
+
+% 1. A night-blue Ha skirt panel: the stepped hill between facing
+%    peacocks, with saplings beside the birds, in heritage bands; closed at
+%    both ends by the woven heading braid, a laid twined cord and a
+% %    heavy-elastica fringe of the warp ends.
+% \librocade[seed=21, palette=gilt, width=11cm, height=13cm, grid=coarse,
+%   % structure and composition (heritage library)
+%   dialect=ha, heritage composition, mirror,
+%   heritage-figures, heritage-bands,
+%   figure-sequence={sapling, peacock, hill, peacock, sapling}, figures=5,
+%   density=rich, chain-rows=both, pane-edge=teeth, separator=diamonds,
+%   % edge elements
+%   selvedge=hainan, border=braid, assembly=sewn,
+%   twined-cord=true, fringe=both, fringe-mode=warp,
+%   fringe-style=dense, fringe-bending-length=0.2cm,
+%   % yarn physics
+%   yarn-detail=fibre, fibres=true, fibre-density=2.5, grid-threads=1-3,
+%   yarn-finish=matte, twist=Z, thread-contrast=1.3, dye-variation=15,
+%   % light on the single-face relief
+%   relief=true, relief-depth=1, relief-height=1, relief-samples=64,
+%   light-angle=135, light-elevation=25,
+%   fit-width=\linewidth]%
+% % The same cloth for the loom: WIF (with the weft thickness of the
+% % bundled picks), SVG, PNG, charts and JSON.
+% \liexportall[Ha skirt panel, librocade 3.3]{heritage-ha}
+
+% \newpage
+% 2. The side elements: a jade-green belt of ducks about an eight-pointed
+%    star, in its chain of linked lozenges, with the Hainan selvedge, a
+%    twined cord laid along both sides and side fringes of the weft ends
+%    drooping under their weight.
+\librocade[seed=8, palette=traditional, width=9cm, height=10cm, grid=coarse,
+  dialect=ha, heritage composition, mirror,
+  heritage-figures, bands=diamondchain,
+  figure-sequence={sun, star, moon}, figures=3,
+  density=rich, chain-rows=both, pane-edge=teeth, separator=diamonds,
+  % edge elements
+  selvedge=hainan, border=braid,
+  twined-cord=true, fringe=sides,
+  fringe-style=dense, fringe-bending-length=0.35cm,
+  % yarn physics
+  yarn-detail=fibre, fibres=true, fibre-density=2.5, grid-threads=1-3,
+  yarn-finish=matte, twist=Z, thread-contrast=1.3, dye-variation=15,
+  relief=true, relief-depth=1, relief-height=1, relief-samples=64,
+  light-angle=135, light-elevation=25,
+  fit-width=\linewidth]
+
+\end{document}

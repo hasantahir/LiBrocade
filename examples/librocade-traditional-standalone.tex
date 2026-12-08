@@ -1,0 +1,52 @@
+% librocade-set.tex: a woven set made from the elements of the librocade
+% library (librocade 3.3), as a standalone page cropped to the picture.
+% The brocade environment weaves the main cloth (a whole panel); its TikZ
+% body places the other elements by the anchors of the cloth: a column of
+% figure tiles (li figure: the heritage peacock, the turtle and the deer),
+% a swatch of a stitch shader (li swatch: the running key) and a matching
+% band (li band: the heritage chain of lozenges) below the fringe.
+%
+% Compile with LuaLaTeX. Choose the yarn detail in the style woven set:
+%   yarn light     fibres off             0.9 MB,  about 8 s;  opens anywhere
+%   yarn close     fibres, density 0.5    4.7 MB,  about 13 s; for zooming in
+%   yarn showcase  fibres, density 2.5    15.5 MB, about 26 s; for the PNG only
+%
+% A PNG for sharing on a phone, 3000 px on its long side:
+%   make librocade-set.png
+% or, with Poppler,
+%   pdftoppm -png -scale-to 3000 -singlefile \
+%     librocade-set.pdf librocade-set
+%
+% Begin each option list on the line of its opening bracket: a line break
+% before the first key is read as part of its name.
+\documentclass[border=4mm]{standalone}
+\usepackage{librocade}   % loads every library
+
+\DeclareLiStyle{yarn light}{yarn-detail=high, fibres=false,
+  relief-samples=16}
+\DeclareLiStyle{yarn close}{yarn-detail=fibre, fibres=true,
+  fibre-density=0.5, relief-samples=32}
+\DeclareLiStyle{yarn showcase}{yarn-detail=fibre, fibres=true,
+  fibre-density=2.5, relief-samples=64}
+
+\begin{document}
+\librocade[seed=6, palette=traditional, separator=none,
+  figure-sequence={frog, turtle, fish, human},
+  % bands of the nanophotonics course preset
+  lower-band=wave, upper-band=wave,
+  density=rich, chain-rows=both, pane-edge=teeth,
+  % edge elements
+  border=braid, selvedge=hainan,
+  twined-cord=true, fringe=both, fringe-mode=warp, fringe-style=dense,
+  fringe-bending-length=0.2cm,
+  % yarn physics: yarn light, yarn close or yarn showcase
+  yarn showcase, grid-threads=3,
+  yarn-finish=glossy, twist=Z, thread-contrast=0.5, dye-variation=15,
+  % light on the relief
+  relief=true, relief-depth=1, relief-height=1,
+  light-angle=135, light-elevation=25]%]%
+% The same cloth for the loom: WIF (with the weft thickness of the
+% bundled picks), SVG, PNG, charts and JSON.
+\liexportall[Example]{example}
+
+\end{document}

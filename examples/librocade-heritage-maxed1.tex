@@ -1,0 +1,42 @@
+% librocade-heritage-standalone.tex: one Li brocade at full strength
+% (librocade 3.3, main branch), as a standalone page cropped to the cloth.
+% A night-blue Ha skirt panel: the stepped hill between facing peacocks,
+% with saplings beside the birds, in heritage bands; closed at both ends
+% by the woven heading braid, a laid twined cord and a heavy-elastica
+% fringe of the warp ends.
+%
+% Compile with LuaLaTeX (about 30 s). The fibres make the PDF heavy for
+% viewers (about 20 MB). For a quick draft, set fibres=false and
+% yarn-detail=high.
+%
+% A PNG for sharing on a phone, 3000 px on its long side (Poppler):
+%   pdftoppm -png -scale-to 3000 -singlefile \
+%     librocade-heritage-standalone.pdf librocade-heritage
+%
+% Begin the option list on the line of \librocade[ itself: a line break
+% before the first key is read as part of its name.
+\documentclass[border=4mm]{standalone}
+\usepackage{librocade}   % loads every library, the heritage library included
+
+\begin{document}
+\librocade[seed=21, palette=traditional, grid=coarse,
+  % structure and composition (heritage library)
+  dialect=ha, heritage composition, mirror,
+  heritage-figures, heritage-bands,
+  figure-sequence={sun, star, moon, star}, figures=5,
+  density=rich, chain-rows=both, pane-edge=teeth, separator=diamonds,
+  % edge elements (for side fringes instead: fringe=sides and
+  % fringe-bending-length=0.35cm)
+  selvedge=hainan, border=braid, assembly=sewn,
+  twined-cord=true, fringe=both, fringe-mode=warp,
+  fringe-style=dense, fringe-bending-length=0.2cm,
+  % yarn physics
+  yarn-detail=fibre, fibres=true, fibre-density=2.5, grid-threads=1-3,
+  yarn-finish=matte, twist=Z, thread-contrast=1.3, dye-variation=15,
+  % light on the single-face relief
+  relief=true, relief-depth=1, relief-height=1, relief-samples=64,
+  light-angle=135, light-elevation=25]%
+% The same cloth for the loom: WIF (with the weft thickness of the
+% bundled picks), SVG, PNG, charts and JSON.
+\liexportall[Ha skirt panel, librocade 3.3]{heritage-ha1}
+\end{document}
