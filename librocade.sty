@@ -25,7 +25,7 @@
 %% Woven rendering needs LuaLaTeX and librocade.lua; with any other
 %% engine the same designs are drawn as smooth vector shapes.
 \NeedsTeXFormat{LaTeX2e}[2020/10/01]
-\ProvidesPackage{librocade}[2026/12/07 v3.2.0 Procedural Li brocade patterns]
+\ProvidesPackage{librocade}[2026/12/08 v3.3.0 Procedural Li brocade patterns]
 \RequirePackage{tikz}
 \RequirePackage{pgfopts}
 \RequirePackage{graphicx}
@@ -705,6 +705,8 @@
   fringe style/.is choice,
   fringe style/classic/.code = {\def\li@fringestyle{classic}},
   fringe style/dense/.code   = {\def\li@fringestyle{dense}},
+  % the bending length of the yarn of a dense fringe (illustrative default)
+  fringe bending length/.code = {\pgfmathsetmacro\li@fringebend{(#1)/28.45274}},
   message/.store in         = \li@message,
   code text/.store in       = \li@codetext,
   % --- threads and rendering ---
@@ -1049,6 +1051,7 @@
      fibredensity = \li@fibredensity,
      gridthreads = "\li@gridthreads",
      fringestyle = "\li@fringestyle",
+     fringebend = \li@fringebend,
      \li@loom@extra})}}
 
 %% \li@loom@begin{<x0>}{<y0>}{<x1>}{<y1>}: open a loom region (cm).
@@ -2939,6 +2942,7 @@
   ground direction=parallel,
   yarn detail=auto, yarn finish=matte, twist=S, weft colour=auto,
   fibres=false, fibre density=1, grid threads=1, fringe style=classic,
+  fringe bending length=0.25cm,
   side=face, back carry=12, technique=brocade, embroidery stitch=3,
   language=english,
   colormap samples=5, colormap range={0.3:1}, colormap ground=0,

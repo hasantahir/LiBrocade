@@ -3,7 +3,7 @@ Version=1.1
 Date=April 20, 1997
 Developers=wif@mhsoft.com
 Source Program=librocade
-Source Version=3.2.0
+Source Version=3.3.0
 
 [CONTENTS]
 COLOR PALETTE=true
@@ -23,7 +23,7 @@ Title=Pinzi lattice band
 Author=librocade v2.9
 
 [NOTES]
-1=Written by librocade 3.2.0 from a woven cloth of 128 by 17 stitches of 2 ends by 2 picks.
+1=Written by librocade 3.3.0 from a woven cloth of 128 by 17 stitches of 2 ends by 2 picks.
 2=Warp end 1 is at the left of the cloth and pick 1 at the bottom.
 3=Ground: warp-faced plain weave, 2 picks per stitch row.
 4=Pattern: a supplementary weft, one pick per yarn colour after ground pick 2 of each stitch row, 65 pattern picks in all.

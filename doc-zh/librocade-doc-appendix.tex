@@ -107,6 +107,13 @@
 \chapter{版本历史}\label{app:history}
 
 \begin{description}[font=\normalfont\itshape, before=\raggedright]
+  \item[3.3.0 (2026-12-08)] 纱线的物理。\key{grid-threads} 在一行的梭口中并排铺入一至三根花纬纱线，
+    每行一个根数，并将根数记录在 WIF、文本、CSV、JSON 与图纸导出以及 \cs{lisvg} 与 \cs{lipng} 中；
+    \key{fibres} 在 PDF 图中绘制纱线的纺纱结构，浮线两端折入固结经纱之下；
+    \keyv{fringe-style}{dense} 将每根散开的纱端绘为重力弹性线，即刚度与自重的平衡，并新增键
+    \key{fringe-bending-length}；横向浮线的合股捻纹改为与真实纱线转过直角后的倾斜方向一致。
+    这些键取初始值时，图形与导出文件与 3.2.0 版相同，只有横向浮线上捻纹凹槽的倾斜方向
+    以及导出文件中记录的版本号不同。
   \item[3.2.0 (2026-12-07)] 织娘对齐方格、平行地组织纹路与 180+ 格可下载图纸（依据海南黎锦织娘反馈）。
     地组织纹路默认与花纬浮线平行（\keyv{ground-direction}{parallel}，同步支持 PDF、SVG 与 PNG，
     可用 \val{perpendicular} 切换旧版垂直地纹）；\keyv{loom-model}{physical} 与

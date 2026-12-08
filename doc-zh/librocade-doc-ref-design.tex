@@ -533,13 +533,31 @@
 \end{keydef}
 
 \begin{keydef}{fringe-style}{\choices{classic|dense}}{初始值 \val{classic}}
-流苏的物理形态。\val{classic} 绘制带间距的拧股流苏；\val{dense} 绘制由细密经纱连续铺成的垂坠流苏帘：
-每根细丝按不可伸长弹性杆（elastica）积分生成，织边根部严格垂直出纱（$\theta(0)=0$），自由端弯矩为零（$\kappa(L)=0$），
-三层景深中自然形成柔和流畅的 S 形丝束，并沿每段纱线切向连续计算 Kajiya--Kay 柱面高光。
+流苏的形态。\val{classic} 绘制带间距的拧股流苏；\val{dense} 绘制由细密散开纱端铺成的流苏帘，共三层。
+每根纱端是一根不可伸长的弹性杆，固定在织边中并垂直于织边伸出，带有向末端逐渐增强的自然卷曲，
+相邻纱端以约 4\,mm 为一绺共享卷曲。其形状是自身刚度与自重之间的平衡，即重力弹性线（heavy elastica），
+由能量的极小值求得（3.3 版）。织物视为从上边悬挂，重力沿页面向下：织物下方的流苏下垂且末端卷曲，
+两侧流苏水平伸出后下垂，织物上方的流苏按平放、不受载荷绘制，因为悬垂的纱端会倒向织物正面。
+\key{fringe-bending-length} 设定刚度。纱端按纤维着色（Kajiya 与 Kay 的模型），只分少数几个色阶，以使文件保持较小。
 
 \begin{valuegrid}{3}{fringe-style}{classic,dense}
 \librocade[seed=6, fringe-style=\V, width=5cm, height=5.6cm,
   figures=1, separator=stripes, fit-width=\linewidth]
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{fringe-bending-length}{\meta{dimension}}{初始值 \val{0.25cm}}
+\keyv{fringe-style}{dense} 散开纱端的弯曲长度 $c=(B/w)^{1/3}$（3.3 版），其中 $B$ 为纱端的弯曲刚度，
+$w$ 为单位长度的重量，与 Peirce 织物悬臂试验中的定义相同。长度为 $L$ 的纱端，其形状只取决于一个数 $(L/c)^3$：
+远短于 $c$ 的纱端保持其卷曲及离开织物时的方向，较长的纱端则竖直下垂。两个长度都是 \key{fit-width} 或 \key{fit-height} 缩放之前织物设计中的长度，
+纱端长度随织物增大，从 5\,cm 宽（或高）的织物上的 3 至 4\,mm 到 12\,cm 的织物上的 6 至 9\,mm。
+初始值使小块织物的两侧流苏明显下垂，使大块织物的两侧流苏垂挂；它是按流苏的外观选取的，并非在黎族纱线上测得。
+下面的示例为两侧流苏。
+
+\begin{valuegrid}{3}{fringe-bending-length}{0.12cm,0.25cm,1cm}
+\librocade[seed=6, fringe-style=dense, fringe=sides,
+  fringe-bending-length=\V, width=5cm, height=5.6cm, figures=1,
+  fit-width=\linewidth]
 \end{valuegrid}
 \end{keydef}
 

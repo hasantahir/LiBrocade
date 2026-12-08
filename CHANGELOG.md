@@ -5,6 +5,36 @@ Licensed under `AGPL-3.0-or-later OR LicenseRef-Commercial`.
 
 ---
 
+## [3.3.0] - 2026-12-08: Yarn Physics: Bundled Picks, Spun Fibres and a Heavy-Elastica Fringe
+
+Releases the yarn options added on `main` after 3.2.0 (commits `bf22cc6` and `781ecd0`), with the corrections listed below. With the new keys at their initial values, every picture and exported file is that of 3.2.0, apart from the slant of the twist grooves on horizontal floats (see Fixed) and the version recorded in exported files.
+
+### Added
+- **Bundled pattern picks (`grid-threads=1|2|3|1-3`, initial `1`):** two or three pattern threads laid together in the shed of a pick row. The count is set per row, since all the floats of a row share one shed; `1-3` (synonyms `mixed`, `auto`) draws the count of each row from the seed, about one row in five with a single thread. The count is carried into every export:
+  - WIF: a `[WEFT THICKNESS]` section gives each bundled pick its thickness, announced in `[CONTENTS]` and the notes;
+  - text and CSV charts: rows marked `x2` or `x3`, with a legend line;
+  - drafting chart SVG (`\lichartsvg`): `x2` and `x3` labels beside the rows;
+  - JSON: `grid_threads` and `row_threads` (bottom to top);
+  - `\lisvg` and `\lipng`: the separate threads of each float.
+  - a row without pattern stitches has no pattern pick and is recorded with one thread; with `float-direction=vertical` the count belongs to each column of floats and is drawn but not recorded (`\liwif` says so).
+- **Spun fibre texture (`fibres=true`, synonym `fibers`; `fibre-density`; `yarn-detail=fibre`):** ply grooves, lit crests and filaments in the pattern threads, the ground beads, warp stripes, binding ends and twined cords. PDF only; it enlarges the file by about a factor of ten.
+- **Heavy-elastica fringe (`fringe-style=dense`) and `fringe-bending-length` (initial `0.25cm`):** each loose end is an inextensible elastic rod, clamped at right angles in the hem, with a natural curl shared by neighbouring ends in locks of about 4 mm. Its shape is the minimum of its bending and gravitational energy, found by damped Newton steps on a tridiagonal Hessian with the load raised in stages, so that an end settles into its stable shape and never into a looped one. The shape depends on the gravity number `(L/c)^3`, with `c` the bending length. The cloth hangs from its upper edge: the bottom fringe hangs with curled tips, side fringes droop, and a top fringe lies flat. The solver is `M.hang` in `librocade.lua`.
+- **Physics checks (`tests/librocade-physics.lua`, run with `texlua` from the root of the repository):** the solver against the natural shape without load, small-deflection beam theory (within 0.1%) and Peirce's cantilever angle of 41.5 degrees at twice the bending length, its convergence up to a gravity number of 100000, and the row counts of `grid-threads`.
+- **Manuals (English and Chinese):** entries for `grid-threads`, `fibres`, `fringe-style`, `fringe-bending-length` and the revised `twist`.
+- **Example:** `examples/librocade-yarn.tex` (with its compiled PDF) shows the four options and writes the `yarn-bundles.*` export files.
+
+### Changed
+- **Float ends with `fibres=true`:** floats end square and tuck under the binding warp, with a narrow shaded band, instead of the rounded capsule ends of `781ecd0`.
+- **`grid-threads` per row:** `781ecd0` chose the count float by float (from its colour and length), so that floats of one row, woven in the same shed, could carry different numbers of threads, and its hash was linear in the row number. The count is now chosen per row with the well-mixed hash of the shader library.
+- **`grid-threads` in exports:** the earlier commits drew bundled threads in the PDF only, while the WIF, SVG, PNG, charts and JSON still described one thread per row.
+- **`fringe-style=dense`:** the earlier version drew each end as a curve of prescribed curvature (sums of sinusoids across the edge, with the angle clipped at about 62 degrees) and no load, so that side fringes stayed horizontal and the shape did not depend on the length or stiffness of the ends. It is replaced by the energy minimum above.
+
+### Fixed
+- **Twist on horizontal floats:** the slant of the ply grooves now turns with the yarn. Earlier versions drew horizontal floats with the slant of a vertical thread, which showed the opposite twist (S looked like Z). The grooves are also inset so that they stay on the float; the first groove used to run past the end of a float. Vertical floats keep their slant, and the back view is unchanged.
+- **Initial values:** `781ecd0` changed the matte rendering of ordinary floats even with `grid-threads=1` and `fibres=false` (the widths of the float bodies, the twist dash and the shadow). Those values are restored, so that 3.2.0 documents render as before.
+
+---
+
 ## [3.2.0] - 2026-12-07: Weaver-Aligned Grid, Parallel Ground Ribs & 180+ Drafting Charts
 
 Directly incorporates practitioner feedback from Hainan Li brocade weavers on realistic ground-thread orientation, grid alignment, motif symmetry, single-face relief terminology, and large downloadable drafting charts (`图纸`).

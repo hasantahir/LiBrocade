@@ -1,0 +1,94 @@
+% librocade-yarn.tex: the yarn options of librocade 3.3. The ply twist on
+% vertical and horizontal floats, pattern picks bundled from one to three
+% threads (grid-threads), the spun fibre texture with float ends tucked
+% under the binding warp (fibres), and the heavy-elastica fringe at three
+% bending lengths (fringe-style=dense, fringe-bending-length).
+% Writes yarn-bundles.wif, .svg, -chart.svg, .png, .txt, .csv and .json.
+\documentclass[10pt]{article}
+\usepackage[a4paper, margin=1.4cm]{geometry}
+\usepackage{librocade}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+
+\newcommand\panel[3]{%
+  \begin{minipage}[t]{#1\linewidth}\centering
+    \textbf{#2}\\[3pt]#3
+  \end{minipage}}
+
+\begin{document}
+
+{\large\bfseries librocade 3.3: the physics of the yarn}
+
+\medskip
+\textbf{1. Ply twist.} The slant of the twist belongs to the yarn and turns
+with it: an S twist falls to the right on a vertical float and rises to the
+right on a horizontal one. Close views, stitches about 3.5\,mm wide.
+
+\smallskip
+\panel{0.24}{S, horizontal}{\liband[seed=4, palette=ink, stitch-size=0.2cm,
+  width=2.6cm, yarn-detail=high, twist=S, fit-width=\linewidth]{mountain}}\hfill
+\panel{0.24}{Z, horizontal}{\liband[seed=4, palette=ink, stitch-size=0.2cm,
+  width=2.6cm, yarn-detail=high, twist=Z, fit-width=\linewidth]{mountain}}\hfill
+\panel{0.24}{S, vertical}{\liband[seed=4, palette=ink, stitch-size=0.2cm,
+  width=2.6cm, yarn-detail=high, twist=S, float-direction=vertical,
+  fit-width=\linewidth]{mountain}}\hfill
+\panel{0.24}{Z, vertical}{\liband[seed=4, palette=ink, stitch-size=0.2cm,
+  width=2.6cm, yarn-detail=high, twist=Z, float-direction=vertical,
+  fit-width=\linewidth]{mountain}}
+
+\medskip
+\textbf{2. Bundled pattern picks.} Two or three threads laid together in the
+shed of a row; with \texttt{grid-threads=1-3} each row takes its own count.
+The bundled band on the right is also written to the seven export files,
+where the WIF gives each bundled pick its weft thickness and the charts mark
+the rows \texttt{x2} and \texttt{x3}.
+
+\smallskip
+\panel{0.24}{\texttt{grid-threads=1}}{\liband[seed=2, stitch-size=0.22cm,
+  width=5cm, yarn-detail=high, grid-threads=1, fit-width=\linewidth]{lattice}}\hfill
+\panel{0.24}{\texttt{grid-threads=2}}{\liband[seed=2, stitch-size=0.22cm,
+  width=5cm, yarn-detail=high, grid-threads=2, fit-width=\linewidth]{lattice}}\hfill
+\panel{0.24}{\texttt{grid-threads=3}}{\liband[seed=2, stitch-size=0.22cm,
+  width=5cm, yarn-detail=high, grid-threads=3, fit-width=\linewidth]{lattice}}\hfill
+\panel{0.24}{\texttt{grid-threads=1-3}}{\liband[seed=2, stitch-size=0.22cm,
+  width=5cm, yarn-detail=high, grid-threads=1-3, fit-width=\linewidth]{lattice}%
+  \liexportall[Bundled pattern picks (librocade 3.3)]{yarn-bundles}}
+
+\medskip
+\textbf{3. Spun fibres.} \texttt{fibres=true} draws the ply grooves and
+filaments of every yarn; the floats end square and tuck under the binding
+warp. The texture is drawn in the PDF only.
+
+\smallskip
+\panel{0.49}{\texttt{fibres=false}}{\liband[seed=2, stitch-size=0.3cm,
+  width=7cm, yarn-detail=high, grid-threads=2, fibres=false,
+  fit-width=\linewidth]{lattice}}\hfill
+\panel{0.49}{\texttt{fibres=true}}{\liband[seed=2, stitch-size=0.3cm,
+  width=7cm, yarn-detail=high, grid-threads=2, fibres=true,
+  fit-width=\linewidth]{lattice}}
+
+\medskip
+\textbf{4. Heavy-elastica fringe.} Each loose end balances its stiffness
+against its weight. Short of its bending length an end keeps its curl and
+the direction in which it leaves the cloth; beyond it, the end hangs down.
+
+\smallskip
+\panel{0.32}{\texttt{fringe-bending-length=0.12cm}}{\librocade[seed=6,
+  fringe-style=dense, fringe=sides, fringe-bending-length=0.12cm,
+  width=5cm, height=5.6cm, figures=1, fit-width=\linewidth]}\hfill
+\panel{0.32}{\texttt{0.25cm} (initial)}{\librocade[seed=6,
+  fringe-style=dense, fringe=sides, fringe-bending-length=0.25cm,
+  width=5cm, height=5.6cm, figures=1, fit-width=\linewidth]}\hfill
+\panel{0.32}{\texttt{1cm}}{\librocade[seed=6,
+  fringe-style=dense, fringe=sides, fringe-bending-length=1cm,
+  width=5cm, height=5.6cm, figures=1, fit-width=\linewidth]}
+
+\medskip
+\panel{0.49}{\texttt{fringe-style=classic}}{\librocade[seed=6,
+  fringe-style=classic, width=6cm, height=5cm, figures=1,
+  separator=stripes, fit-width=0.8\linewidth]}\hfill
+\panel{0.49}{\texttt{fringe-style=dense}}{\librocade[seed=6,
+  fringe-style=dense, width=6cm, height=5cm, figures=1,
+  separator=stripes, fit-width=0.8\linewidth]}
+
+\end{document}
