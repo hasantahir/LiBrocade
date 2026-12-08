@@ -1,6 +1,6 @@
 # Commercial & Dual Licensing Guide (`librocade` & Li Brocade Studio)
 
-Copyright (C) 2026 Hasan T Abbas, 符桂英 (Guiying (Sarah) Fu), 王芳 (Wang Fang) and 杨美娇 (Yang Meijiao)
+Copyright (C) 2026 Hasan T Abbas
 
 `librocade` (LaTeX/Lua package) and **织锦小工坊 · Li Brocade Studio** (WeChat Mini Program) are dual-licensed under:
 
@@ -41,6 +41,6 @@ You need a paid **Commercial License** if you wish to:
 
 ## 4. Contact for Commercial Licensing
 
-To request a commercial license, please contact the authors:
-* **Authors:** Hasan T Abbas, 符桂英 (Guiying (Sarah) Fu), 王芳 (Wang Fang) and 杨美娇 (Yang Meijiao)
-* **Email:** *(add your preferred licensing contact email here before publishing)*
+To request a commercial license, please contact:
+* **Name:** Hasan T Abbas
+* **Email:** [Hasan.Abbas@glasgow.ac.uk](mailto:Hasan.Abbas@glasgow.ac.uk)

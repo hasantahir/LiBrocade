@@ -83,6 +83,8 @@ Hasan T Abbas, 符桂英 (Guiying (Sarah) Fu), 王芳 (Wang Fang) and
 
 Copyright (C) 2026 Hasan T Abbas.
 
+Licensing inquiries: Hasan T Abbas, [Hasan.Abbas@glasgow.ac.uk](mailto:Hasan.Abbas@glasgow.ac.uk).
+
 Dual-licensed (SPDX: `AGPL-3.0-or-later OR LicenseRef-Commercial`): the
 GNU Affero General Public License, version 3 or later ([LICENSE](LICENSE)),
 which covers personal use, teaching, research, open-source projects and
