@@ -1,0 +1,52 @@
+% librocade-heritage.tex: one Li brocade (librocade 3.3), as a
+% standalone page cropped to the cloth. A night-blue Ha skirt panel: the
+% stepped hill between facing peacocks, with saplings beside the birds,
+% in heritage bands; closed at both ends by the woven heading braid, a
+% laid twined cord and a heavy-elastica fringe of the warp ends.
+%
+% Compile with LuaLaTeX. Choose the yarn detail with one of the three
+% styles below (measured on this cloth):
+%   yarn light     fibres off             0.8 MB, about 10 s; opens anywhere
+%   yarn close     fibres, density 0.5    5 MB,   about 15 s; for zooming in
+%   yarn showcase  fibres, density 2.5    19 MB,  about 30 s; for PNG only
+%
+% A PNG for sharing on a phone, 3000 px on its long side:
+%   make librocade-heritage.png
+% or, with Poppler,
+%   pdftoppm -png -scale-to 3000 -singlefile \
+%     librocade-heritage.pdf librocade-heritage
+%
+% Begin the option list on the line of \librocade[ itself: a line break
+% before the first key is read as part of its name.
+\documentclass[border=4mm]{standalone}
+\usepackage{librocade}   % loads every library, the heritage library included
+
+\DeclareLiStyle{yarn light}{yarn-detail=high, fibres=false,
+  relief-samples=16}
+\DeclareLiStyle{yarn close}{yarn-detail=fibre, fibres=true,
+  fibre-density=0.5, relief-samples=32}
+\DeclareLiStyle{yarn showcase}{yarn-detail=fibre, fibres=true,
+  fibre-density=2.5, relief-samples=64}
+
+\begin{document}
+\librocade[seed=21, palette=gilt, width=11cm, height=13cm, grid=coarse,
+  % structure and composition (heritage library)
+  dialect=ha, heritage composition, mirror,
+  heritage-figures, heritage-bands,
+  figure-sequence={sapling, peacock, hill, peacock, sapling}, figures=5,
+  density=rich, chain-rows=both, pane-edge=teeth, separator=diamonds,
+  % edge elements (for side fringes instead: fringe=sides and
+  % fringe-bending-length=0.35cm)
+  selvedge=hainan, border=braid, assembly=sewn,
+  twined-cord=true, fringe=both, fringe-mode=warp,
+  fringe-style=dense, fringe-bending-length=0.2cm,
+  % yarn physics: yarn light, yarn close or yarn showcase
+  yarn light, grid-threads=1-3,
+  yarn-finish=matte, twist=Z, thread-contrast=1.3, dye-variation=15,
+  % light on the single-face relief
+  relief=true, relief-depth=1, relief-height=1,
+  light-angle=135, light-elevation=25]%
+% The same cloth for the loom: WIF (with the weft thickness of the
+% bundled picks), SVG, PNG, charts and JSON.
+\liexportall[Ha skirt panel, librocade 3.3]{heritage-ha}
+\end{document}

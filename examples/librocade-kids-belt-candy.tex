@@ -1,0 +1,61 @@
+% librocade-kids-belt-candy.tex: a belt for children at full strength
+% (librocade 3.3), as a standalone page cropped to the cloth. A
+% procession of dinosaurs facing a hatching egg along a belt 32 cm long
+% and 6 cm wide, in the palette candy (strong yarns on a pale ground);
+% the word HELLO is woven into the dotted borders; each end carries a
+% twined cord and a heavy-elastica fringe.
+%
+% librocade always runs the warp up the page, so this belt is woven with
+% its warp across the 6 cm width and its fringes are the ends of the weft
+% (fringe-direction=horizontal). A backstrap belt has its warp along its
+% length instead.
+%
+% Compile with LuaLaTeX. Choose the yarn detail with one of the three
+% styles below (measured on this belt):
+%   yarn light     fibres off             1 MB,  about 18 s; opens anywhere
+%   yarn close     fibres, density 0.5    7 MB,  about 26 s; for zooming in
+%   yarn showcase  fibres, density 2.5    25 MB, about 52 s; for the PNG only
+%
+% A PNG for sharing on a phone, 4000 px long:
+%   make librocade-kids-belt-candy.png
+% or, with Poppler,
+%   pdftoppm -png -scale-to 4000 -singlefile \
+%     librocade-kids-belt-candy.pdf librocade-kids-belt-candy
+%
+% Begin the option list on the line of \librocade[ itself: a line break
+% before the first key is read as part of its name.
+\documentclass[border=4mm]{standalone}
+\usepackage{librocade}   % loads every library, the kids library included
+
+\DeclareLiStyle{yarn light}{yarn-detail=high, fibres=false,
+  relief-samples=16}
+\DeclareLiStyle{yarn close}{yarn-detail=fibre, fibres=true,
+  fibre-density=0.5, relief-samples=32}
+\DeclareLiStyle{yarn showcase}{yarn-detail=fibre, fibres=true,
+  fibre-density=2.5, relief-samples=64}
+
+\begin{document}
+\librocade[seed=3, kids-panel, palette=candy,
+  width=32cm, height=6cm, grid=standard,
+  % composition (kids library): symmetric, figures facing; the palette
+  % candy replaces the crayon of kids-panel
+  % the egg; no bands, so that the pane takes the height of the belt
+  mirror, bands=none, figures=7, figure-scale=1.3,
+  figure-sequence={stegosaurus, raptor, brachiosaurus, dinoegg,
+    brachiosaurus, raptor, stegosaurus},
+  density=rich, chain-rows=both, pane-edge=teeth, separator=arrows,
+  % edge elements: fringes at the two ends of the belt, stiff enough to
+  % lie out from them
+  message={HELLO}, border=dotted, selvedge=hainan,
+  twined-cord=true, fringe=both, fringe-direction=horizontal,
+  fringe-mode=warp, fringe-style=dense, fringe-bending-length=1cm,
+  % yarn physics: yarn light, yarn close or yarn showcase
+  yarn light, grid-threads=1-3,
+  yarn-finish=glossy, twist=Z, thread-contrast=1.3, dye-variation=15,
+  % light on the relief
+  relief=true, relief-depth=1, relief-height=1,
+  light-angle=135, light-elevation=25]%
+% The same belt for the loom: WIF (with the weft thickness of the
+% bundled picks), SVG, PNG, charts and JSON.
+\liexportall[Dinosaur belt, librocade 3.3]{kids-belt-candy}
+\end{document}
