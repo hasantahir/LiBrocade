@@ -1052,6 +1052,7 @@
      gridthreads = "\li@gridthreads",
      fringestyle = "\li@fringestyle",
      fringebend = \li@fringebend,
+     fringecoded = \ifnum\li@fringecoding=1 \ifx\li@message\@empty false\else true\fi\else false\fi,
      \li@loom@extra})}}
 
 %% \li@loom@begin{<x0>}{<y0>}{<x1>}{<y1>}: open a loom region (cm).
@@ -3003,20 +3004,26 @@
 %% over it keep their sizes.
 
 %% \li@fitscale: \li@s, the scale that fits the cloth (and its fringe) to
-%% fit width and fit height (1 if neither is given).
+%% fit width and fit height (1 if neither is given). The room kept for a
+%% fringe is the longest strand it can have: 1.02 times the base length
+%% of that edge (\li@drawfringe, \li@drawsidefringe), or 0.76 cm for a
+%% fringe of the ends that carries a message in PAM-4. The picture is then
+%% never wider than fit width, and at most 0.3 of a base length narrower.
 \newcommand\li@fitscale{%
   \def\li@s{1}%
-  \pgfmathsetmacro\li@fringemax{\li@fringecoding==1 ? 0.76 : 0.85}%
+  \pgfmathsetmacro\li@fringeV{1.02*min(0.88,max(0.38,0.072*(\li@top-\li@bottom)))}%
+  \ifnum\li@fringecoding=1 \ifx\li@message\@empty\else \def\li@fringeV{0.76}\fi\fi
+  \pgfmathsetmacro\li@fringeH{1.02*min(0.92,max(0.38,0.072*\li@width))}%
   \def\li@sideL{0}\def\li@sideR{0}\def\li@vertB{0}\def\li@vertT{0}%
-  \ifnum\li@fringe=3 \let\li@sideL\li@fringemax \let\li@sideR\li@fringemax
-  \else\ifnum\li@fringe=4 \let\li@sideL\li@fringemax
-  \else\ifnum\li@fringe=5 \let\li@sideR\li@fringemax
+  \ifnum\li@fringe=3 \let\li@sideL\li@fringeH \let\li@sideR\li@fringeH
+  \else\ifnum\li@fringe=4 \let\li@sideL\li@fringeH
+  \else\ifnum\li@fringe=5 \let\li@sideR\li@fringeH
   \else\ifnum\li@fringedir=2
-    \ifnum\li@fringe>0 \let\li@sideL\li@fringemax\fi
-    \ifnum\li@fringe>1 \let\li@sideR\li@fringemax\fi
+    \ifnum\li@fringe>0 \let\li@sideL\li@fringeH\fi
+    \ifnum\li@fringe>1 \let\li@sideR\li@fringeH\fi
   \else
-    \ifnum\li@fringe>0 \let\li@vertB\li@fringemax\fi
-    \ifnum\li@fringe>1 \let\li@vertT\li@fringemax\fi
+    \ifnum\li@fringe>0 \let\li@vertB\li@fringeV\fi
+    \ifnum\li@fringe>1 \let\li@vertT\li@fringeV\fi
   \fi\fi\fi\fi
   \pgfmathsetmacro\li@natw{(\li@width+\li@sideL+\li@sideR)*\li@aspect}%
   \pgfmathsetmacro\li@nath{\li@top-\li@bottom+\li@vertB+\li@vertT}%

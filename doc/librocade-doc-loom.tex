@@ -278,6 +278,164 @@ light, which keeps the files small; below a printed stitch of 0.45\,mm
 the threads are drawn lean.
 
 %% --------------------------------------------------------------------
+\section{Fringes}\label{sec:fringes}
+
+A Li cloth is cut from the loom with its warp ends loose, and these ends,
+left plain, twisted or knotted, are its fringe. \lrc{} draws the fringe
+from the layout of the cloth: the strands are spaced on the stitch grid,
+take the colours of the yarns at the edge they leave, and with woven
+rendering are drawn as yarn. The keys are listed in
+Sections~\ref{sec:bands} and~\ref{sec:encoded}; this section explains how
+they work together.
+
+\paragraph{Where the fringe goes.} The model runs the warp up the page,
+so the fringe of a cloth lies below it (\keyv{fringe}{bottom}, the
+initial value) or below and above it (\val{both}). The values
+\val{sides}, \val{left} and \val{right} put it on the side edges instead,
+for a cloth whose warp runs across the picture, such as a belt drawn
+along its length; \keyv{fringe-direction}{horizontal} moves
+\val{bottom} to the left edge and \val{both} to both side edges, while
+\val{auto} and \val{vertical} leave them at the ends of the warp.
+Every strand leaves its edge at right angles and points away from the
+cloth: down below it, up above it, and outwards at the sides. There is
+one strand every three stitches, a bundle of warp ends a third to a half
+as wide as that pitch, so that the strands follow \key{stitch-size}.
+
+\paragraph{Symmetry.} With top-bottom symmetry \keyv{fringe}{bottom}
+becomes \val{both}, and the upper fringe restarts the random stream of
+the lower one, so that each strand above the cloth has the length and the
+sway of its partner below it, reflected. With left-right symmetry the
+right side fringe repeats the left one in the same way
+(Section~\ref{sec:symmetry}).
+
+\paragraph{Plain warp ends and knotted tassels.}
+\keyv{fringe-mode}{warp} draws the warp ends in their own colours: the
+ground, with the colours of the selvedges and of the warp stripes where
+they reach the edge; a side fringe takes the colour of the yarn at the end
+of each row. \keyv{fringe-mode}{knotted} draws tassels of many colours
+from the palette, which a weaver ties on after the cloth is cut; they are
+drawn as cords in the classic style whatever \key{fringe-style}, and the
+knots themselves are not drawn. \keyv{loom-model}{free} sets
+\val{knotted}.
+
+\paragraph{Classic and dense.} In the classic style
+(\keyv{fringe-style}{classic}) each strand is one twisted cord, a cubic
+curve that sways sideways by a random amount. Its length is between 0.72
+and 1.02 of a base length $b$, which grows with the cloth and is capped:
+\[
+  b_{\text{ends}}=\min\bigl(0.88,\ \max(0.38,\ 0.072\,H)\bigr),\qquad
+  b_{\text{sides}}=\min\bigl(0.92,\ \max(0.38,\ 0.072\,W)\bigr)
+\]
+in centimetres, for a fringe at the ends of the warp and at the sides of
+a cloth $H$ high and $W$ wide as designed. In the dense style
+(\keyv{fringe-style}{dense}) the strands become a curtain of fine loose
+ends, three layers deep (back, middle and front of the curtain), with
+about three ends to every two warp ends along the edge, at least 40 and at
+most 500 to a layer. Each end is a polyline of 20 segments, shaded as a fibre in the
+model of Kajiya and Kay, in a few tone steps.
+
+\paragraph{The hanging physics.} An end of the dense fringe is an elastic
+rod that cannot stretch, of length $L$, bending stiffness $B$ and weight
+$w$ per unit length, clamped in the hem so that it leaves the cloth at
+right angles and free at its tip. Spinning and lying in the loom leave it
+a natural curvature $\kappa_0(s)$, which grows towards the tip and which
+neighbouring ends share in locks of about 4\,mm. With $s$ the arc length
+in units of $L$ and $\varphi(s)$ the angle of the rod, its shape is the
+minimum of the energy of bending against the work of gravity,
+\[
+  \frac{E}{B}=\frac12\int_0^1\bigl(\varphi'-\kappa_0\bigr)^2\,ds
+  +G\int_0^1(1-s)\,\sin\varphi\,ds,\qquad
+  G=\frac{wL^3}{B}=\Bigl(\frac{L}{c}\Bigr)^3,
+\]
+the heavy elastica, with $\varphi(0)$ fixed by the hem and no moment at
+the tip. The single number $G$ decides the shape through the bending
+length $c=(B/w)^{1/3}$ (\key{fringe-bending-length}, as in Peirce's
+cantilever test of cloth): an end much shorter than $c$ keeps its curl
+and the direction in which it leaves the cloth, and an end much longer
+hangs straight down. The cloth is taken to hang from its upper edge, so
+the fringe below it hangs with curled tips, side fringes leave the cloth
+horizontally and droop, and a fringe above it is drawn as if laid flat,
+without load, since a hanging end would fall over the face of the cloth.
+The energy is minimised by damped Newton steps on its tridiagonal
+Hessian, with the load raised in stages so that an end settles into its
+stable shape and never into a looped one; \texttt{tests/librocade-physics.lua}
+checks the solver against beam theory and Peirce's angle.
+
+\paragraph{PAM-4 coding.} With \keyv{fringe-coding}{pam4} and a
+\key{message}, the fringe at the ends of the warp carries the message:
+strand $i$ (from the left) holds bits $2(i-1)$ and $2(i-1)+1$ in Gray code,
+\begin{center}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+bits & 00 & 01 & 11 & 10\\
+length (cm) & 0.28 & 0.44 & 0.60 & 0.76\\
+\bottomrule
+\end{tabular}
+\end{center}
+so that neighbouring lengths differ in one bit, as in four-level pulse
+amplitude modulation. The message repeats across the fringe. From
+version~3.4 the dense style keeps the length of each strand for every end
+of its bundle when the fringe carries a code, so that the code can be read
+from the curtain as from the cords (without a code the ends of a dense
+fringe are cut to the mean length of the edge, a little unevenly). Side
+fringes are never coded; their lengths stay random.
+
+\paragraph{The twined cord.} \key{twined-cord} lays a cord of two
+colours, the first two thread colours of the palette, along each edge
+that carries the fringe, as the two-colour twined heading
+(\licjk{双色辫子边}) that closes many Li cloths before the fringe.
+\keyv{border}{twined} draws the same cord as a border inside the cloth.
+
+\paragraph{Anchor points.} The bounding box of the cloth includes the
+longest strand drawn on each side, and the node of the cloth has anchors
+at the tips of the longest strands the fringes may have:
+\texttt{fringe south} and \texttt{fringe north} below and above the
+middle of the cloth, and \texttt{fringe west} and \texttt{fringe east}
+beside it (Section~\ref{sec:tikz}).
+
+\begin{codeexample}[]
+\begin{brocade}[seed=6, width=5cm, height=4cm, figures=1,
+  fringe=both, fringe-style=dense, fit-width=4.5cm]
+  \draw[latex-] (brocade.fringe south) -- ++(1.6,-0.3)
+    node[right, font=\small] {fringe south};
+  \draw[latex-] (brocade.fringe north) -- ++(1.6,0.3)
+    node[right, font=\small] {fringe north};
+\end{brocade}
+\end{codeexample}
+
+\paragraph{Fitting.} \key{fit-width} and \key{fit-height} keep room on
+each fringed edge for the longest strand the fringe may have,
+$1.02\,b$ (0.76\,cm for a coded fringe), so the picture is never larger
+than the box it is fitted to; it is smaller by at most $0.3\,b$ on each
+edge when the strands drawn are shorter. Before version~3.4 the room was
+0.85\,cm on every fringed edge whatever the size of the cloth: a cloth
+wider than about 11.6\,cm with side fringes came out wider than
+\key{fit-width}, and a small cloth narrower.
+
+\paragraph{Limits and file size.} The fringe is drawn, not woven: it is
+not part of the stitch grid, the weavability screening or the exported
+drafts and charts, and the knots of a knotted fringe are not drawn. Its
+lengths and the bending length are those of the cloth as designed, before
+\key{fit-width} or \key{fit-height}, and the initial bending length is
+chosen for appearance; it has not been measured on Li yarn. The cost is
+small in the classic style and bounded in the dense one, which draws at
+most 1500 ends to an edge whatever the size of the cloth. Measured on
+cloths with two or three figures:
+\begin{center}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+cloth & no fringe & classic, both ends & dense, both ends\\
+\midrule
+$12\times8$\,cm & 0.21\,MB, 2.4\,s & 0.22\,MB, 3.8\,s & 0.52\,MB, 5.3\,s\\
+$24\times12$\,cm & & 0.41\,MB, 6.1\,s & 0.73\,MB, 9.6\,s\\
+\bottomrule
+\end{tabular}
+\end{center}
+Side fringes in the dense style cost about as much as fringes at the
+ends. With \key{fibres} the cloth itself grows about tenfold, and the
+fringe is then a small part of the file.
+
+%% --------------------------------------------------------------------
 \section{The draft and the pattern rods}\label{sec:draft}
 
 On a backstrap loom the sheds of a supplementary weft pattern are commonly

@@ -169,6 +169,7 @@ function M.begin(x0, y0, x1, y1, pitch, stitch, grounds, opts)
              gridthreads = opts.gridthreads or "1",
              fringestyle = opts.fringestyle or "classic",
              fringebend = tonumber(opts.fringebend) or 0.25,
+             fringecoded = opts.fringecoded and true or false,
              stripes = {}, strands = {}, cords = {}}
   -- the transformation of the region (pgf's current transformation: the
   -- warp aspect and any scaling, rotation or shift of the picture, pic or
@@ -1692,6 +1693,19 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
       end
       edges[ek].len_sum = edges[ek].len_sum + sd.len
       edges[ek].n = edges[ek].n + 1
+      -- the strands along the edge, for a fringe that carries a code
+      local lst = edges[ek].list or {}
+      lst[#lst + 1] = {pos = (sd.axis == "h") and sd.y or sd.x, len = sd.len}
+      edges[ek].list = lst
+    end
+    -- the length of the strand nearest to a position along the edge (cm)
+    local function codedlen(ed, pos)
+      local best, bd = ed.list[1].len, math.huge
+      for _, q in ipairs(ed.list) do
+        local dd = math.abs(q.pos - pos)
+        if dd < bd then best, bd = q.len, dd end
+      end
+      return best
     end
     local sin, cos, pi = math.sin, math.cos, math.pi
     -- Kajiya-Kay shading of a fibre lying in the cloth plane, lit like the cloth
@@ -1736,7 +1750,10 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
             col = warpcolour(c, (d < 0) and 0 or (nr - 1))
           end
           -- the length, cut a little unevenly, and the gravity number
+          -- (a fringe that carries PAM-4 code keeps the length of each
+          -- strand, so that the code can be read from the curtain)
           local Lb = mean_len * (0.95 + 0.08 * hsh(i, pass * 13, S.warpseed + 101))
+          if S.fringecoded then Lb = codedlen(ed, s0 / BP_PER_CM) * BP_PER_CM end
           local G = loaded and (Lb / BP_PER_CM / cbend) ^ 3 or 0
           -- the natural curvature, in units of 1/L: a lock value shared by
           -- neighbouring ends (smooth noise across the edge, about 4 mm per

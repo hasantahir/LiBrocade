@@ -176,6 +176,110 @@
 从而使文件保持较小；印刷针宽在 0.45\,mm 以下时，线迹以精简方式绘制。
 
 %% --------------------------------------------------------------------
+\section{流苏}\label{sec:fringes}
+
+黎锦从织机上剪下时，经纱端头是松散的；这些端头或保持原样，或加捻，或打结，便成为织物的流苏。
+\lrc{} 按织物的布局绘制流苏：各股流苏按针格排列，取其所离开边缘处纱线的颜色，在织造渲染下绘为纱线。
+各个键列于第~\ref{sec:bands}~节与第~\ref{sec:encoded}~节；本节说明它们如何配合。
+
+\paragraph{流苏的位置。} 模型中经纱沿页面向上，因此织物的流苏位于其下方（\keyv{fringe}{bottom}，初始值），
+或位于其下方与上方（\val{both}）。取值 \val{sides}、\val{left} 与 \val{right} 则把流苏放在侧边，
+用于经纱横贯画面的织物，例如沿长度方向绘制的腰带；\keyv{fringe-direction}{horizontal} 把 \val{bottom}
+移到左边、把 \val{both} 移到两侧，而 \val{auto} 与 \val{vertical} 将它们保留在经纱两端。
+每股流苏都垂直于其所在边缘伸出，并指向织物之外：下方向下，上方向上，两侧向外。
+每三针有一股流苏，即一束经纱端头，其宽度为这一间距的三分之一至二分之一，因此流苏随 \key{stitch-size} 变化。
+
+\paragraph{对称。} 在上下对称下，\keyv{fringe}{bottom} 变为 \val{both}，上流苏重新开始下流苏的随机数流，
+因此织物上方的每股流苏与其下方的对应流苏长度和摆动相同，并经反射。在左右对称下，右侧流苏以同样方式重复左侧流苏
+（第~\ref{sec:symmetry}~节）。
+
+\paragraph{经纱端头与打结流苏。} \keyv{fringe-mode}{warp} 以经纱本身的颜色绘制端头：底色，
+以及布边与经向条纹在边缘处的颜色；侧边流苏取每行末端纱线的颜色。\keyv{fringe-mode}{knotted}
+绘制取自调色板的多色流苏，即织物剪下后由织者系上的流苏；无论 \key{fringe-style} 如何，它们都以经典样式绘为绳股，
+结本身不绘出。\keyv{loom-model}{free} 设定 \val{knotted}。
+
+\paragraph{经典与细密。} 在经典样式（\keyv{fringe-style}{classic}）中，每股流苏是一根加捻的绳，
+即一条向侧面随机摆动的三次曲线。其长度在基准长度 $b$ 的 0.72 至 1.02 倍之间，$b$ 随织物增大并有上限：
+\[
+  b_{\text{两端}}=\min\bigl(0.88,\ \max(0.38,\ 0.072\,H)\bigr),\qquad
+  b_{\text{侧边}}=\min\bigl(0.92,\ \max(0.38,\ 0.072\,W)\bigr)
+\]
+单位为厘米，分别对应经纱两端的流苏与侧边的流苏，$H$ 与 $W$ 为设计中织物的高度与宽度。
+在细密样式（\keyv{fringe-style}{dense}）中，流苏成为由细散纱端组成的帘，共三层（帘的后、中、前层），
+沿边缘每两根经纱约有三根纱端，每层至少 40 根、至多 500 根。每根纱端为 20 段的折线，按 Kajiya 与 Kay
+的模型作纤维着色，只分少数几个色阶。
+
+\paragraph{悬垂的物理。} 细密流苏的每根纱端是一根不可伸长的弹性杆，长 $L$，弯曲刚度为 $B$，
+单位长度重量为 $w$，固定在织边中并垂直于织物伸出，末端自由。纺纱与在织机上的放置使它带有自然曲率
+$\kappa_0(s)$，向末端逐渐增强，相邻纱端以约 4\,mm 为一绺共享这一曲率。以 $L$ 为单位的弧长记为 $s$，
+杆的角度记为 $\varphi(s)$，其形状是弯曲能与重力功之和的极小值：
+\[
+  \frac{E}{B}=\frac12\int_0^1\bigl(\varphi'-\kappa_0\bigr)^2\,ds
+  +G\int_0^1(1-s)\,\sin\varphi\,ds,\qquad
+  G=\frac{wL^3}{B}=\Bigl(\frac{L}{c}\Bigr)^3,
+\]
+即重力弹性线（heavy elastica），$\varphi(0)$ 由织边固定，末端无弯矩。形状只取决于 $G$ 这一个数，
+它通过弯曲长度 $c=(B/w)^{1/3}$（\key{fringe-bending-length}，与 Peirce 的织物悬臂试验相同）给出：
+远短于 $c$ 的纱端保持其卷曲及离开织物时的方向，远长于 $c$ 的纱端竖直下垂。织物视为从上边悬挂，
+因此其下方的流苏下垂且末端卷曲，两侧流苏水平伸出后下垂，上方的流苏按平放、不受载荷绘制，
+因为悬垂的纱端会倒向织物正面。能量以带阻尼的牛顿步在三对角 Hessian 上求极小，载荷分阶段增加，
+使纱端落入稳定形状而不会打圈；\texttt{tests/librocade-physics.lua} 将求解器与梁理论及 Peirce 角作对照检验。
+
+\paragraph{PAM-4 编码。} 使用 \keyv{fringe-coding}{pam4} 并给出 \key{message} 时，经纱两端的流苏承载该信息：
+第 $i$ 股流苏（从左数起）以格雷码承载第 $2(i-1)$ 与第 $2(i-1)+1$ 位，
+\begin{center}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+位 & 00 & 01 & 11 & 10\\
+长度（cm） & 0.28 & 0.44 & 0.60 & 0.76\\
+\bottomrule
+\end{tabular}
+\end{center}
+相邻长度只差一位，与四电平脉冲幅度调制相同。信息沿流苏重复。自 3.4 版起，流苏承载编码时，
+细密样式使每束中的所有纱端保持该股流苏的长度，因此编码可以像从绳股上一样从流苏帘上读出
+（不带编码时，细密流苏的纱端剪成该边的平均长度，略有参差）。侧边流苏从不编码，其长度保持随机。
+
+\paragraph{双色绞绳。} \key{twined-cord} 沿每条带流苏的边铺一条双色绳，颜色为调色板的前两种纱线颜色，
+即许多黎锦在流苏之前收口的双色辫子边。\keyv{border}{twined} 在织物内部把同样的绳绘为边框。
+
+\paragraph{锚点。} 织物的外框包含每侧所绘的最长流苏，织物节点在流苏可能具有的最长流苏末端设有锚点：
+\texttt{fringe south} 与 \texttt{fringe north} 位于织物中线的下方与上方，\texttt{fringe west} 与
+\texttt{fringe east} 位于其两侧（第~\ref{sec:tikz}~节）。
+
+\begin{codeexample}[]
+\begin{brocade}[seed=6, width=5cm, height=4cm, figures=1,
+  fringe=both, fringe-style=dense, fit-width=4.5cm]
+  \draw[latex-] (brocade.fringe south) -- ++(1.6,-0.3)
+    node[right, font=\small] {fringe south};
+  \draw[latex-] (brocade.fringe north) -- ++(1.6,0.3)
+    node[right, font=\small] {fringe north};
+\end{brocade}
+\end{codeexample}
+
+\paragraph{缩放。} \key{fit-width} 与 \key{fit-height} 在每条带流苏的边上为流苏可能具有的最长流苏留出空间，
+即 $1.02\,b$（带编码的流苏为 0.76\,cm），因此图形绝不会大于其所适配的框；当所绘流苏较短时，
+每边最多小 $0.3\,b$。3.4 版之前，无论织物大小，每条带流苏的边都留出 0.85\,cm：
+宽于约 11.6\,cm 且带侧边流苏的织物会宽于 \key{fit-width}，而小块织物则偏窄。
+
+\paragraph{局限与文件大小。} 流苏是绘出的，不是织出的：它不属于针格，不参与可织性筛查，
+也不进入导出的织谱与图表；打结流苏的结不绘出。流苏的长度与弯曲长度都是 \key{fit-width} 或
+\key{fit-height} 缩放之前织物设计中的长度，弯曲长度的初始值按外观选取，并非在黎族纱线上测得。
+经典样式的开销很小，细密样式的开销有上限：无论织物多大，每条边至多绘制 1500 根纱端。
+在带两到三个图案的织物上测得：
+\begin{center}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+织物 & 无流苏 & 经典，两端 & 细密，两端\\
+\midrule
+$12\times8$\,cm & 0.21\,MB，2.4\,s & 0.22\,MB，3.8\,s & 0.52\,MB，5.3\,s\\
+$24\times12$\,cm & & 0.41\,MB，6.1\,s & 0.73\,MB，9.6\,s\\
+\bottomrule
+\end{tabular}
+\end{center}
+细密样式的侧边流苏与两端流苏的开销大致相同。开启 \key{fibres} 时，织物本身约增大十倍，
+流苏只占文件的一小部分。
+
+%% --------------------------------------------------------------------
 \section{织谱与挑花杆}\label{sec:draft}
 
 在踞腰织机上，附加纬花样的梭口通常存放在综杆后面的挑花杆上，每个不同的梭口一根杆，
