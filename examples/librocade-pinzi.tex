@@ -1,7 +1,10 @@
-% librocade-pinzi.tex: verification sheet for version 2.9 (pinzi lattice).
-% Compares square and pinzi (running-bond staggered brick) lattices on the
-% coconut palm figure, a heritage backstrap panel, the staggered weaver's
-% draft (\lidraft), back-of-cloth turns, stitch cs:, and WIF 1.1 export.
+% librocade-pinzi.tex: verification sheet for the 品字格 (pinzi) lattice
+% (version 3.4). Compares the square (田字格) and pinzi lattices on the
+% coconut palm figure and on the charted brick diamond, a heritage
+% backstrap panel woven single-face on bricks, the brick paper of
+% \lidraft, back-of-cloth turns, stitch cs:, the WIF 1.1 export and the
+% flat chart look. On the pinzi lattice every brick is twice as long as
+% it is tall (brick-aspect=2) and is a float bound at its two ends.
 % Compile with lualatex.
 \documentclass[11pt]{article}
 \usepackage[a4paper, margin=2cm]{geometry}
@@ -10,7 +13,7 @@
 
 \begin{document}
 
-\section*{1. Coconut palm: square blueprint vs.\ pinzi loom lattice}
+\section*{1. Coconut palm and brick diamond: square (tianzi) and pinzi lattices}
 
 \noindent
 \begin{minipage}[t]{0.47\linewidth}\centering
@@ -18,23 +21,27 @@
   \lifigure[seed=21, palette=cobalt, tile-size=3.2cm, stitch-size=0.08cm,
     lattice=square, fit-height=4.4cm]{coconut}\\[6pt]
   \lidraft[draft-from=0, draft-to=39, draft-start=0, draft-columns=40,
-    draft-cell=1.7mm]
+    draft-cell=1.7mm]\\[6pt]
+  \lifigure[seed=21, palette=cobalt, tile-size=3.2cm, stitch-size=0.08cm,
+    lattice=square, look=chart, fit-height=4.4cm]{brickdiamond}
 \end{minipage}\hfill
 \begin{minipage}[t]{0.47\linewidth}\centering
   \textbf{Pinzi lattice (\texttt{lattice=pinzi})}\\[6pt]
   \lifigure[seed=21, palette=cobalt, tile-size=3.2cm, stitch-size=0.08cm,
-    lattice=pinzi, warp-aspect=0.78, fit-height=4.4cm]{coconut}\\[6pt]
-  \lidraft[draft-from=0, draft-to=39, draft-start=0, draft-columns=40,
-    draft-cell=1.7mm, draft-guides=8]
+    lattice=pinzi, fit-height=4.4cm]{coconut}\\[6pt]
+  \lidraft[draft-from=0, draft-to=39, draft-start=0, draft-columns=20,
+    draft-cell=3.4mm, draft-guides=5]\\[6pt]
+  \lifigure[seed=21, palette=cobalt, tile-size=3.2cm, stitch-size=0.08cm,
+    lattice=pinzi, look=chart, fit-height=4.4cm]{brickdiamond}
 \end{minipage}
 
 \bigskip
-\section*{2. Backstrap brocade panel (\texttt{structure=backstrap brocade})}
+\section*{2. Single-face panel on bricks (\texttt{structure=single-face relief})}
 
 \noindent
 \begin{minipage}[t]{0.48\linewidth}\centering
-  \begin{brocade}[seed=21, palette=cobalt, structure=backstrap brocade,
-      lattice=pinzi, heritage composition, assembly=single,
+  \begin{brocade}[seed=21, palette=cobalt, structure=single-face relief,
+      heritage composition, assembly=single,
       figure-sequence={coconut, hill, coconut}, separator=none,
       lower-band=crosses, border=braid, width=8cm, height=6.4cm,
       fit-width=\linewidth]
@@ -44,8 +51,8 @@
   {\small Face (\texttt{lattice=pinzi}, \texttt{stitch cs:} row 4 vs.\ 5)}
 \end{minipage}\hfill
 \begin{minipage}[t]{0.48\linewidth}\centering
-  \librocade[seed=21, palette=cobalt, structure=backstrap brocade,
-    lattice=pinzi, heritage composition, assembly=single,
+  \librocade[seed=21, palette=cobalt, structure=single-face relief,
+    heritage composition, assembly=single,
     figure-sequence={coconut, hill, coconut}, separator=none,
     lower-band=crosses, border=braid, width=8cm, height=6.4cm,
     side=back, fit-width=\linewidth]\\[4pt]
@@ -57,13 +64,13 @@
 \section*{3. Pinzi band, staggered draft, and WIF 1.1 drawdown}
 
 \noindent
-\liband[seed=2, palette=cobalt, lattice=pinzi, warp-aspect=0.78,
+\liband[seed=2, palette=cobalt, lattice=pinzi,
   stitch-size=0.09cm, width=9cm, fit-width=\linewidth]{lattice}
-\liwif[title={Pinzi lattice band}, author={librocade v2.9}]{librocade-pinzi-lattice}
+\liwif[title={Pinzi lattice band}, author={librocade v3.4}]{librocade-pinzi-lattice}
 
 \medskip
 \noindent
-\lidraft[draft-columns=60, draft-cell=2.2mm, draft-guides=10]
+\lidraft[draft-columns=40, draft-cell=3.3mm, draft-guides=10]
 
 \medskip
 \noindent
