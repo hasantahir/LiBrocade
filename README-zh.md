@@ -1,7 +1,7 @@
 # librocade
 
 适用于 LaTeX 的程序化黎锦。`librocade` 以海南黎族织锦的风格织出锦面、边带与纹样：
-每个纹样都逐针计数，并在 LuaLaTeX 中由一个小型织机模型织出。当前版本 3.3.0。English: [README.md](README.md)。
+每个纹样都逐针计数，并在 LuaLaTeX 中由一个小型织机模型织出。当前版本 3.4.0。English: [README.md](README.md)。
 
 ![librocade 织出的三块织物：哈方言筒裙面、纳米光子学纹样织物与儿童纹样织物](doc/images/readme-cloths.jpg)
 

@@ -25,7 +25,7 @@
 %% Woven rendering needs LuaLaTeX and librocade.lua; with any other
 %% engine the same designs are drawn as smooth vector shapes.
 \NeedsTeXFormat{LaTeX2e}[2020/10/01]
-\ProvidesPackage{librocade}[2026/12/08 v3.3.0 Procedural Li brocade patterns]
+\ProvidesPackage{librocade}[2026/12/09 v3.4.0 Procedural Li brocade patterns]
 \RequirePackage{tikz}
 \RequirePackage{pgfopts}
 \RequirePackage{graphicx}
@@ -484,6 +484,15 @@
   programming and nanoscience alike.}{图案可按任意顺序自由组合：传统、通信、编程与纳米科学图案皆然。}
 \li@deftext{figures}{Figures}{图案}
 \li@deftext{medallions}{Medallions}{菱形纹章}
+\li@deftext{cat-traditional}{Traditional}{传统}
+\li@deftext{cat-innovative}{Innovative}{创新}
+\li@deftext{cat-animal}{animals}{动物}
+\li@deftext{cat-plant}{plants}{植物}
+\li@deftext{cat-figures}{people and scenes}{人物组合}
+\li@deftext{cat-tools}{farming tools}{农具}
+\li@deftext{cat-auspicious}{auspicious motifs}{吉祥纹样}
+\li@deftext{cat-symbols}{special symbols}{特殊符号}
+\li@deftext{cat-original}{original designs}{原创}
 \li@deftext{detail}{Fine detail}{细部}
 \li@deftext{paneedge}{pane-edge=teeth, with the diamond column used between figures}
   {pane-edge=teeth，图案之间为菱形柱}
@@ -2298,13 +2307,75 @@
 %%     outline colour is available as "li thread accent";
 %%   - \LiLozenge gives a square diamond here, since \LiSlope = 1.
 %% Every figure name is also recorded in \li@figurelist for \licatalogue.
+%%
+%% \DeclareLiFigure[<info>]{<name>}{<code>}: <info> classifies the figure
+%% in two levels, as Li weavers sort their motifs, and credits its creator:
+%%   category = <category> or <class>/<category>: traditional motifs are
+%%     animal, plant, figures (people and scenes), tools (farming tools),
+%%     auspicious and symbols (special symbols, such as thunder); innovative
+%%     motifs are original. The class follows from the category.
+%%   creator = {<name>}: who created the figure (kept with it, shown in the
+%%     catalogue and exported by \lijson).
+%% A figure declared without a category is innovative/original.
+%% \LiSetFigureInfo{<name>}{<info>}: sets the info of a declared figure.
+%% \lifigureinfo{<name>}{class|category|creator}: the stored value.
 \def\li@figurelist{}
-\newcommand\DeclareLiFigure[2]{%
-  \ifcsname li@fig@#1\endcsname\else
-    \ifx\li@figurelist\@empty \gdef\li@figurelist{#1}%
-    \else \xdef\li@figurelist{\li@figurelist,#1}\fi
+\pgfqkeys{/li figure info}{
+  category/.code = {\li@setfigcat{#1}},
+  creator/.code  = {\expandafter\gdef\csname li@figcreator@\li@finame\endcsname{#1}},
+  lattice/.code  = {\gdef\li@filattice{#1}},
+}
+\def\li@filattice{}
+\def\li@traditionalcats{animal,plant,figures,tools,auspicious,symbols}
+\def\li@catorder{traditional/animal,traditional/plant,traditional/figures,%
+traditional/tools,traditional/auspicious,traditional/symbols,innovative/original}
+\newcommand\li@setfigcat[1]{%
+  \li@splitcat#1/\@nil
+  \edef\li@tmp{\li@ficlass/\li@ficat}%
+  \def\li@known{0}%
+  \@for\li@c:=\li@catorder\do{\ifx\li@c\li@tmp \def\li@known{1}\fi}%
+  \if0\li@known
+    \PackageWarning{librocade}{Figure `\li@finame': unknown category
+      `\li@tmp'.\MessageBreak The categories are traditional/animal, plant,
+      figures, tools,\MessageBreak auspicious, symbols and innovative/original;
+      the\MessageBreak catalogue lists only these}%
   \fi
-  \expandafter\gdef\csname li@fig@#1\endcsname{#2}}
+  \expandafter\xdef\csname li@figclass@\li@finame\endcsname{\li@ficlass}%
+  \expandafter\xdef\csname li@figcategory@\li@finame\endcsname{\li@ficat}}
+\def\li@splitcat#1/#2\@nil{%
+  \def\li@tmp{#2}%
+  \ifx\li@tmp\@empty
+    % a category alone: traditional if it is one of the traditional ones
+    \def\li@ficat{#1}\def\li@ficlass{innovative}%
+    \@for\li@c:=\li@traditionalcats\do{%
+      \ifx\li@c\li@ficat \def\li@ficlass{traditional}\fi}%
+  \else
+    \def\li@ficlass{#1}\li@splitcatrest#2\@nil
+  \fi}
+\def\li@splitcatrest#1/#2\@nil{\def\li@ficat{#1}}
+\newcommand\LiSetFigureInfo[2]{%
+  \edef\li@finame{#1}%
+  \pgfqkeys{/li figure info}{#2}}
+\newcommand\DeclareLiFigure[3][]{%
+  \ifcsname li@fig@#2\endcsname\else
+    \ifx\li@figurelist\@empty \gdef\li@figurelist{#2}%
+    \else \xdef\li@figurelist{\li@figurelist,#2}\fi
+    \expandafter\gdef\csname li@figclass@#2\endcsname{innovative}%
+    \expandafter\gdef\csname li@figcategory@#2\endcsname{original}%
+    \expandafter\gdef\csname li@figcreator@#2\endcsname{}%
+  \fi
+  \LiSetFigureInfo{#2}{#1}%
+  \expandafter\gdef\csname li@fig@#2\endcsname{#3}}
+%% \li@figureinfo{<name>}: tells the loom which figure it weaves (\lijson)
+\newcommand\li@figureinfo[1]{%
+  \ifli@loomopen
+    \directlua{librocade.figureinfo("\luaescapestring{#1}",
+      "\luaescapestring{\lifigureinfo{#1}{class}}",
+      "\luaescapestring{\lifigureinfo{#1}{category}}",
+      "\luaescapestring{\lifigureinfo{#1}{creator}}")}%
+  \fi}
+\newcommand\lifigureinfo[2]{%
+  \ifcsname li@fig#2@#1\endcsname\csname li@fig#2@#1\endcsname\fi}
 
 \tikzset{
   li thread/.style        = {draw=\fA, line width=\li@linewidth},
@@ -2373,7 +2444,8 @@
 %%   pairs one place to the left of the single bricks. <lattice> (pinzi,
 %%   square or tianzi) is the lattice the chart was drawn for; a warning is
 %%   given if the cloth has the other one.
-%% \DeclareLiChartFigure[<lattice>]{<name>}{<rows>}: a figure that is a chart.
+%% \DeclareLiChartFigure[<info>]{<name>}{<rows>}: a figure that is a chart;
+%%   <info> as for \DeclareLiFigure, and lattice=<lattice> for \LiChart.
 \newcommand\LiChart[2][]{%
   \LiUseThirdColour
   \ifli@loomopen
@@ -2387,7 +2459,11 @@
   \else
     \li@chartsmooth{#1}{#2}%
   \fi}
-\newcommand\DeclareLiChartFigure[3][]{\DeclareLiFigure{#2}{\LiChart[#1]{#3}}}
+\newcommand\DeclareLiChartFigure[3][]{%
+  \gdef\li@filattice{}%
+  \DeclareLiFigure[#1]{#2}{}%
+  \expandafter\xdef\csname li@fig@#2\endcsname
+    {\noexpand\LiChart[\li@filattice]{\unexpanded{#3}}}}
 \ExplSyntaxOn
 \seq_new:N \l__librocade_chart_seq
 \tl_new:N \l__librocade_chart_tl
@@ -2746,6 +2822,16 @@
       {\LiLozenge[li accent]{5.2*\sx+\dx}{\dy}{0.35}}}%          fields
   \foreach \t in {2.6,3.9,5.2} {\LiLozenge[li accent]{\t}{-\t}{0.3}}}% footprints
 
+% The categories of the traditional figures, as Li weavers sort their
+% motifs (animals, plants, people, farming tools, auspicious motifs and
+% special symbols)
+\@for\li@fn:={crab,frog,fish,turtle,deer,bird,ox,lizard,butterfly,spiralfrog}\do
+  {\LiSetFigureInfo{\li@fn}{category=traditional/animal}}
+\@for\li@fn:={banyan,pine}\do{\LiSetFigureInfo{\li@fn}{category=traditional/plant}}
+\@for\li@fn:={human,ancestors}\do{\LiSetFigureInfo{\li@fn}{category=traditional/figures}}
+\@for\li@fn:={twindiamond,brickdiamond}\do{\LiSetFigureInfo{\li@fn}{category=traditional/auspicious}}
+\@for\li@fn:={sun,moon,roads}\do{\LiSetFigureInfo{\li@fn}{category=traditional/symbols}}
+
 % blank: an empty cell (not listed in the catalogue), for example to
 % leave room for a title: figure-sequence={mast, blank, blank, qpsk}
 \@namedef{li@fig@blank}{}
@@ -2843,6 +2929,7 @@
     \fi
     \pgfmathsetmacro\xFigure{\li@xs+(\i+0.5)*\cellWidth}%
     \edef\li@loom@centre{\xFigure,\li@yCentre}% axis for symmetric snapping
+    \li@figureinfo{\figureName}%
     \li@figshadecontext{\xFigure}{\li@yCentre}{\unit}{\flip}%
     \begin{scope}[shift={(\xFigure,\li@yCentre)},
                   x=\unit cm, y=\unit cm, xscale=\flip/\li@figx]
@@ -3644,6 +3731,7 @@
       \fill[LiCentre] (0,0) rectangle (\li@width,\li@top);
       \edef\li@loom@centre{\li@tilemidx,\li@tilemid}%
       \def\flip{1}%
+      \li@figureinfo{#1}%
       \li@figshadecontext{\li@tilemidx}{\li@tilemid}{\unit}{1}%
       \begin{scope}[shift={(\li@tilemidx,\li@tilemid)}, x=\unit cm, y=\unit cm,
                     xscale=1/\li@figx]
@@ -3800,7 +3888,7 @@
       \csname li@palette@\catName\endcsname
       \pgfmathsetmacro\xCat{6*mod(\catIndex,2)}%
       \pgfmathsetmacro\yCat{-2.05-0.95*floor(\catIndex/2)}%
-      \node[li cat label] at (\xCat,\yCat) {\catName};
+      \node[li cat label] at (\xCat,\yCat) {\expandafter\detokenize\expandafter{\catName}};
       \fill[LiGround] (\xCat,\yCat-0.62) rectangle ++(1.0,0.45);
       \pgfmathtruncatemacro\lastColour{\li@ncolours-1}%
       \foreach \c in {0,...,\lastColour}
@@ -3816,7 +3904,7 @@
       % a region of 17 stitch rows with the band's centre on the middle one
       \pgfmathsetmacro\yMid{\yLabel-0.68}%
       \node[li cat label] at (0,\yLabel)
-        {\catName\space(\li@banddescription{\catName})};
+        {\expandafter\detokenize\expandafter{\catName}\space(\li@banddescription{\catName})};
       \pgfmathsetmacro\yLo{\yMid-8.5*\li@stc}\pgfmathsetmacro\yHi{\yMid+8.5*\li@stc}%
       \li@woven{0}{\yLo}{\li@width}{\yHi}{%
         \clip (0,\yLo) rectangle (\li@width,\yHi);
@@ -3903,6 +3991,7 @@
     }
   \end{tikzpicture}}
 
+\def\li@catsplit#1/#2\@nil{\def\li@catclass{#1}\def\li@catname{#2}}
 \newcommand\li@catalogueB[1]{%
   \begin{tikzpicture}[x=1cm, y=1cm, line cap=butt, line join=miter]
     \pgfqkeys{/li brocade}{#1}%
@@ -3915,33 +4004,57 @@
     \node[li cat title] at (0,0) {\li@t{catB}};
     \node[li cat label, font=\sffamily\scriptsize, text=black!60] at (0,-0.5)
       {\li@t{catBnote}};
-    % --- figures ---
+    % --- figures, by category (class / category), five to a row ---
     \li@cathead{-1.4}{\li@t{figures}}{figure-sequence=\{<names>\}, figure-pool=\{<names>\}}%
     \def\LiSlope{1}%
     \li@stream{9}%
     \pgfmathsetmacro\catUnit{max(1,round(0.12/\li@stc))*\li@stc}%
     \pgfmathsetmacro\li@su{\li@stc/\catUnit}%
-    \foreach \catName [count=\catIndex from 0] in \li@figurelist {
-      \pgfmathsetmacro\xCell{2.4*mod(\catIndex,5)}%
-      \pgfmathsetmacro\yLabel{-2.05-2.75*floor(\catIndex/5)}%
-      \node[li cat label] at (\xCell,\yLabel) {\catName};
-      \LiPickFigureColour\fA{\catIndex}%
-      \LiPickFigureColour\fB{\catIndex+1}%
-      \edef\li@fCindex{\catIndex+2}%
-      \pgfmathsetmacro\xHi{\xCell+2.34}\pgfmathsetmacro\xMid{\xCell+1.17}%
-      \pgfmathsetmacro\yLo{\yLabel-2.37}\pgfmathsetmacro\yHi{\yLabel-0.17}%
-      \pgfmathsetmacro\yMid{\yLabel-1.27}%
-      \li@woven{\xCell}{\yLo}{\xHi}{\yHi}{%
-        \fill[LiCentre] (\xCell,\yLo) rectangle (\xHi,\yHi);
-        \edef\li@loom@centre{\xMid,\yMid}%
-        \li@figshadecontext{\xMid}{\yMid}{\catUnit}{1}%
-        \begin{scope}[shift={(\xMid,\yMid)}, x=\catUnit cm, y=\catUnit cm]
-          \csname li@fig@\catName\endcsname
-        \end{scope}}%
-    }
+    \gdef\li@catcursor{-1.75}\gdef\li@catbase{0}%
+    \@for\li@cc:=\li@catorder\do{%
+      \gdef\li@catfigs{}%
+      \@for\li@f:=\li@figurelist\do{%
+        \edef\li@fc{\csname li@figclass@\li@f\endcsname/\csname li@figcategory@\li@f\endcsname}%
+        \ifx\li@fc\li@cc
+          \ifx\li@catfigs\@empty \xdef\li@catfigs{\li@f}%
+          \else \xdef\li@catfigs{\li@catfigs,\li@f}\fi
+        \fi}%
+      \ifx\li@catfigs\@empty\else
+        \expandafter\li@catsplit\li@cc\@nil
+        \node[li cat label, font=\sffamily\scriptsize\bfseries, text=black!70]
+          at (0,\li@catcursor) {\li@t{cat-\li@catclass}: \li@t{cat-\li@catname}};
+        \foreach \catName [count=\catIndex from 0] in \li@catfigs {
+          \pgfmathsetmacro\xCell{2.4*mod(\catIndex,5)}%
+          \pgfmathsetmacro\yLabel{\li@catcursor-0.55-2.75*floor(\catIndex/5)}%
+          \edef\li@fcr{\csname li@figcreator@\catName\endcsname}%
+          \node[li cat label] at (\xCell,\yLabel) {\expandafter\detokenize\expandafter{\catName}};
+          \ifx\li@fcr\@empty\else
+            \node[li cat label, font=\sffamily\tiny, text=black!55, anchor=base west]
+              at (\xCell,\yLabel-2.55) {\li@fcr};
+          \fi
+          \pgfmathtruncatemacro\li@ci{\li@catbase+\catIndex}%
+          \LiPickFigureColour\fA{\li@ci}%
+          \LiPickFigureColour\fB{\li@ci+1}%
+          \edef\li@fCindex{\li@ci+2}%
+          \pgfmathsetmacro\xHi{\xCell+2.34}\pgfmathsetmacro\xMid{\xCell+1.17}%
+          \pgfmathsetmacro\yLo{\yLabel-2.37}\pgfmathsetmacro\yHi{\yLabel-0.17}%
+          \pgfmathsetmacro\yMid{\yLabel-1.27}%
+          \li@woven{\xCell}{\yLo}{\xHi}{\yHi}{%
+            \fill[LiCentre] (\xCell,\yLo) rectangle (\xHi,\yHi);
+            \edef\li@loom@centre{\xMid,\yMid}%
+            \def\flip{1}%
+            \li@figshadecontext{\xMid}{\yMid}{\catUnit}{1}%
+            \begin{scope}[shift={(\xMid,\yMid)}, x=\catUnit cm, y=\catUnit cm]
+              \csname li@fig@\catName\endcsname
+            \end{scope}}%
+          \xdef\li@catn{\the\numexpr\catIndex+1\relax}%
+        }%
+        \pgfmathsetmacro\li@tmp{\li@catcursor-0.55-2.75*ceil(\li@catn/5)-0.35}%
+        \xdef\li@catcursor{\li@tmp}%
+        \xdef\li@catbase{\the\numexpr\li@catbase+\li@catn\relax}%
+      \fi}%
     % --- medallions ---
-    \foreach \catName [count=\nFigures] in \li@figurelist {\xdef\li@nfigs{\nFigures}}%
-    \pgfmathsetmacro\yCursor{-2.05-2.75*ceil(\li@nfigs/5)-0.25}%
+    \pgfmathsetmacro\yCursor{\li@catcursor+0.1}%
     \li@cathead{\yCursor}{\li@t{medallions}}{centre=figures|medallions}%
     \pgfmathsetmacro\li@yCentre{\yCursor-1.95}%
     \pgfmathsetmacro\yLo{\li@yCentre-1.3}\pgfmathsetmacro\yHi{\li@yCentre+1.3}%

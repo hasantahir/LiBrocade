@@ -386,11 +386,12 @@ $\mathbf a+\mathbf b\cos 2\pi(\mathbf c\,t+\mathbf d)$ 取样（第~\ref{sec:mat
 
 \subsection{图案}
 
-\begin{cmddef}{DeclareLiFigure}{\marg{name}\marg{\TikZ{} code}}
+\begin{cmddef}{DeclareLiFigure}{\oarg{info}\marg{name}\marg{\TikZ{} code}}
 声明一个图案。代码在以图案为中心、每个方向约 $\pm7.5$ 单位范围内的图案单位方格上绘制；
 一个单位为整数针。在织机上，每个顶点对齐到一针，每条线变为一针宽（或 \key{line-weight} 针），
 图案关于其中心保持对称，因此斜率为一的斜线织出时没有误差，而圆、螺线与曲线变为阶梯状轮廓，
-与织者的表现方式相同。图案绘制为面向右方；在镜像的锦面中，右侧的图案被反射。
+与织者的表现方式相同。图案绘制为面向右方；在镜像的锦面中，右侧的图案被反射。在品字格上，图案在针数上按砖的长宽比绘得较窄，
+因此在页面上保持其形状（第~\ref{sec:pinzi-loom}~节）。可选的 \meta{info} 给出图案的分类及其创作者（见下文“分类与创作者”）。
 
 \begin{codeexample}[]
 \DeclareLiFigure{flag}{%
@@ -473,6 +474,77 @@ $[x_0,x_1]\times[y_0,y_1]$（图案单位）之内并满足 \texttt{pgfmath} 条
     {and((\sx)^2+(\sy)^2>=22,(\sx)^2+(\sy)^2<30)}
     {\fD}{none}}
 \lifigure[seed=3, fit-height=2.4cm]{disc}
+\end{codeexample}
+\end{cmddef}
+
+\paragraph{图稿。} 图案也可以像织者在纸上绘图那样逐针给出，并按图稿原样织出。
+
+\begin{cmddef}{LiChart}{\oarg{lattice}\marg{rows}}
+在图案中逐针给出纹样（3.4 版）。各行从上到下书写，以逗号或空格分隔；行中每个字符为一针：
+\texttt{a}、\texttt{b}、\texttt{c} 与 \texttt{d} 分别取颜色 \cs{fA}、\cs{fB}、\cs{fC} 与 \cs{fD}，
+其他字符（\texttt{.} 或 \texttt{-}）留空。图稿以图案为中心，与图案比例无关。在品字格上，每个字符是一块砖，
+各行依次错开半块砖，与砖格纸相同：最下一行位于织物的偶数行，其上一行向右错开。因此轴线上的竖直笔画依次写作
+\texttt{..a..} 与 \texttt{.aa..}（一块砖，然后是轴线两侧的两块砖）；把错开的行看作右移半块砖时，一行与其镜像关于轴线对称。
+\meta{lattice}（\val{pinzi}、\val{square} 或 \val{tianzi}）说明图稿是为哪种格绘制的；若织物用的是另一种格，则给出警告。
+\end{cmddef}
+\begin{cmddef}{DeclareLiChartFigure}{\oarg{info}\marg{name}\marg{rows}}
+作为图稿的图案：即使用 \cs{LiChart} 的 \cs{DeclareLiFigure}。\meta{info} 与 \cs{DeclareLiFigure} 相同，
+另以 \texttt{lattice=}\meta{lattice} 指定图稿的格。
+
+\begin{codeexample}[]
+\DeclareLiChartFigure[lattice=pinzi,
+  category=auspicious]{stem}{..a.., .aa..,
+  .bab., .aa.., ..a.., .aa.., ..a..}
+\lifigure[seed=4, lattice=pinzi,
+  stitch-size=0.12cm, tile-size=2.4cm]{stem}
+\end{codeexample}
+\end{cmddef}
+\begin{cmddef}{LiIfPinzi}{\marg{true}\marg{false}}
+在图案中，品字格上取 \meta{true}，否则取 \meta{false}，用于为每种格各绘一份图稿的图案，如 \fig{brickdiamond}。
+\end{cmddef}
+
+\paragraph{分类与创作者。} 黎族织者把纹样分为两级：传统纹样（动物、植物、人物组合、农具、吉祥纹样、特殊符号如雷纹）
+与创新纹样，即注明创作者的原创设计（3.4 版）。图案带有这一分类及其创作者的姓名，\cs{licatalogue}
+按分类显示图案，\cs{lijson} 为织物上的图案导出这些信息。
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily}l l X@{}}
+\toprule
+\normalfont 分类 & \normalfont 大类 & 纹样 \\
+\midrule
+animal & traditional & 动物 \\
+plant & traditional & 植物 \\
+figures & traditional & 人物组合 \\
+tools & traditional & 农具 \\
+auspicious & traditional & 吉祥纹样 \\
+symbols & traditional & 特殊符号（如雷纹） \\
+original & innovative & 原创 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\cs{DeclareLiFigure} 与 \cs{LiSetFigureInfo} 的 \meta{info} 接受键 \texttt{category=}\meta{category}
+（或 \meta{class}\texttt{/}\meta{category}；大类由分类推出）与 \texttt{creator=}\marg{name}。
+未给出分类的图案为创新原创。核心与 \texttt{heritage} 库中的传统图案带有其分类；其他库中的图案是本宏包的原创设计，不注明创作者。
+
+\begin{cmddef}{LiSetFigureInfo}{\marg{name}\marg{info}}
+设定已声明图案的分类或创作者。
+\end{cmddef}
+\begin{cmddef}{lifigureinfo}{\marg{name}\marg{\choices{class|category|creator}}}
+图案的大类、分类或创作者，作为文本。
+
+\begin{codeexample}[]
+\DeclareLiFigure[category=tools,
+  creator={A. Weaver}]{hoe}{%
+  \draw[li thread] (-5,-6) -- (3,6);
+  \fill[li accent] (3,6) -- (6,3)
+    -- (4,1) -- cycle;}
+\lifigure[seed=5, fit-height=1.6cm]{hoe}
+\lifigureinfo{hoe}{class}/%
+\lifigureinfo{hoe}{category},
+\lifigureinfo{hoe}{creator};
+\lifigureinfo{frog}{class}/%
+\lifigureinfo{frog}{category}
 \end{codeexample}
 \end{cmddef}
 

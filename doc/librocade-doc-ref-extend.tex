@@ -431,7 +431,7 @@ are red, green and blue triples, and the ground is an HTML code.
 
 \subsection{Figures}
 
-\begin{cmddef}{DeclareLiFigure}{\marg{name}\marg{\TikZ{} code}}
+\begin{cmddef}{DeclareLiFigure}{\oarg{info}\marg{name}\marg{\TikZ{} code}}
 Declares a figure. The code draws on a square grid of figure units
 centred on the figure, within about $\pm7.5$ units each way; one unit is a
 whole number of stitches. On the loom every vertex snaps to a stitch,
@@ -439,7 +439,11 @@ every line becomes one stitch wide (or \key{line-weight} stitches), and
 the figure stays symmetric about its centre, so diagonals of slope one
 are woven without error, and circles, spirals and curves become stepped
 outlines, as weavers render them. A figure is drawn facing right; in a
-mirrored panel the figures on the right are reflected.
+mirrored panel the figures on the right are reflected. On a pinzi lattice
+the figure is drawn narrower in stitches by the brick aspect, so that it
+keeps its shape on the page (Section~\ref{sec:pinzi-loom}). The optional
+\meta{info} classifies the figure and credits its creator (see
+\emph{Categories and creators} below).
 
 \begin{codeexample}[]
 \DeclareLiFigure{flag}{%
@@ -529,6 +533,96 @@ filled, in colour A and colour B alternately. Colour B may be
     {and((\sx)^2+(\sy)^2>=22,(\sx)^2+(\sy)^2<30)}
     {\fD}{none}}
 \lifigure[seed=3, fit-height=2.4cm]{disc}
+\end{codeexample}
+\end{cmddef}
+
+\paragraph{Charts.} A figure can also be given stitch by stitch, as a weaver
+charts it on paper, and is then woven exactly as charted.
+
+\begin{cmddef}{LiChart}{\oarg{lattice}\marg{rows}}
+Inside a figure, a motif given stitch by stitch (version~3.4). The rows are
+written from top to bottom, separated by commas or spaces; in a row each
+character is one stitch: \texttt{a}, \texttt{b}, \texttt{c} and \texttt{d} take
+the colours \cs{fA}, \cs{fB}, \cs{fC} and \cs{fD}, and any other character
+(\texttt{.} or \texttt{-}) leaves the stitch empty. The chart is centred on the
+figure, whatever the figure scale. On a pinzi lattice each character is a
+brick and the rows are offset by half a brick in turn, as on brick paper:
+the bottom row lies on an even row of the cloth and the row above it is
+offset to the right. A vertical stem on the axis is therefore written
+\texttt{..a..} and \texttt{.aa..} in turn (one brick, then the two bricks on
+either side of the axis), and a row and its mirror image are symmetric
+about the axis when the offset rows are read half a brick to the right.
+\meta{lattice} (\val{pinzi}, \val{square} or \val{tianzi}) states the lattice the
+chart was drawn for; a warning is given if the cloth has the other one.
+\end{cmddef}
+\begin{cmddef}{DeclareLiChartFigure}{\oarg{info}\marg{name}\marg{rows}}
+A figure that is a chart: \cs{DeclareLiFigure} with \cs{LiChart}. \meta{info}
+is that of \cs{DeclareLiFigure}, with \texttt{lattice=}\meta{lattice} for the
+chart.
+
+\begin{codeexample}[]
+\DeclareLiChartFigure[lattice=pinzi,
+  category=auspicious]{stem}{..a.., .aa..,
+  .bab., .aa.., ..a.., .aa.., ..a..}
+\lifigure[seed=4, lattice=pinzi,
+  stitch-size=0.12cm, tile-size=2.4cm]{stem}
+\end{codeexample}
+\end{cmddef}
+\begin{cmddef}{LiIfPinzi}{\marg{true}\marg{false}}
+Inside a figure, \meta{true} on a pinzi lattice and \meta{false} otherwise,
+for a figure charted once for each lattice, as \fig{brickdiamond} is.
+\end{cmddef}
+
+\paragraph{Categories and creators.} Li weavers sort their motifs in two
+levels: traditional motifs (animals, plants, people and scenes, farming
+tools, auspicious motifs, special symbols such as thunder) and innovative
+ones, original designs whose creators are credited (version~3.4). A figure
+carries this classification and the name of its creator, which
+\cs{licatalogue} shows (the figures grouped by category) and \cs{lijson}
+exports for the figures of a cloth.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily}l l X@{}}
+\toprule
+\normalfont Category & \normalfont Class & Motifs \\
+\midrule
+animal & traditional & animals (\licjk{动物}) \\
+plant & traditional & plants (\licjk{植物}) \\
+figures & traditional & people and scenes (\licjk{人物组合}) \\
+tools & traditional & farming tools (\licjk{农具}) \\
+auspicious & traditional & auspicious motifs (\licjk{吉祥纹样}) \\
+symbols & traditional & special symbols, such as thunder (\licjk{特殊符号}) \\
+original & innovative & original designs (\licjk{原创}) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The \meta{info} of \cs{DeclareLiFigure} and \cs{LiSetFigureInfo} takes the
+keys \texttt{category=}\meta{category} (or \meta{class}\texttt{/}\meta{category};
+the class follows from the category) and
+\texttt{creator=}\marg{name}. A figure declared without a category is
+innovative and original. The traditional figures of the core and of the
+library \texttt{heritage} carry their categories; the figures of the other
+libraries are original designs of the package, without a named creator.
+
+\begin{cmddef}{LiSetFigureInfo}{\marg{name}\marg{info}}
+Sets the category or the creator of a figure already declared.
+\end{cmddef}
+\begin{cmddef}{lifigureinfo}{\marg{name}\marg{\choices{class|category|creator}}}
+The class, the category or the creator of a figure, as text.
+
+\begin{codeexample}[]
+\DeclareLiFigure[category=tools,
+  creator={A. Weaver}]{hoe}{%
+  \draw[li thread] (-5,-6) -- (3,6);
+  \fill[li accent] (3,6) -- (6,3)
+    -- (4,1) -- cycle;}
+\lifigure[seed=5, fit-height=1.6cm]{hoe}
+\lifigureinfo{hoe}{class}/%
+\lifigureinfo{hoe}{category},
+\lifigureinfo{hoe}{creator};
+\lifigureinfo{frog}{class}/%
+\lifigureinfo{frog}{category}
 \end{codeexample}
 \end{cmddef}
 

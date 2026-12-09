@@ -107,6 +107,14 @@
 \chapter{版本历史}\label{app:history}
 
 \begin{description}[font=\normalfont\itshape, before=\raggedright]
+  \item[3.4.0 (2026-12-09)] 根据为作者提供指导的织娘的意见修订。固结点关于每个图案或织物的轴线对称地选取
+    （\key{tie-symmetry}），因此对称的图案被对称地固结。pinzi 格定名为品字格：其针为长是高两倍的砖
+    （\key{brick-aspect}），每块砖是一段在两端固结的浮线；图案在其上保持形状；\keyv{technique}{single-face}
+    选用品字格，\keyv{technique}{warp patterning} 选用方形格（田字格）。\cs{LiChart} 与 \cs{DeclareLiChartFigure}
+    逐针（在品字格上逐块砖）给出纹样，并新增图案 \fig{brickdiamond}。\keyv{look}{chart} 把织物绘为平面图稿。
+    图案带有两级分类与创作者，由 \cs{licatalogue} 显示、\cs{lijson} 导出。新增流苏一节；\key{fit-width}
+    与 \key{fit-height} 为流苏的最长股留出空间；细密流苏保持 PAM-4 编码。取 \keyv{tie-symmetry}{none}
+    与方形格时，图形与导出文件与 3.3.0 版相同，只有带流苏的缩放织物的大小、图录的分组、JSON 导出中新增的图案列表与导出文件中记录的版本号不同。
   \item[3.3.0 (2026-12-08)] 纱线的物理。\key{grid-threads} 在一行的梭口中并排铺入一至三根花纬纱线，
     每行一个根数，并将根数记录在 WIF、文本、CSV、JSON 与图纸导出以及 \cs{lisvg} 与 \cs{lipng} 中；
     \key{fibres} 在 PDF 图中绘制纱线的纺纱结构，浮线两端折入固结经纱之下；

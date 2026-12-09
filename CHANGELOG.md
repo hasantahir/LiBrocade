@@ -5,18 +5,33 @@ Licensed under `AGPL-3.0-or-later OR LicenseRef-Commercial`.
 
 ---
 
-## [Unreleased]
+## [3.4.0] - 2026-12-09: Artisan Revisions: Symmetric Binding, 品字格 Bricks, Charts and Categories
+
+Revisions from the artisans who advise the authors. With `tie-symmetry=none` and a square lattice, every picture and exported file is that of 3.3.0 (checked page by page and file by file), apart from the size of fitted cloths with a fringe (see Fixed), the grouping of `\licatalogue`, the list of figures added to the JSON export and the version recorded in exported files.
+
+### Added
+- **Symmetric binding points (`tie-symmetry=mirror|none`, initial `mirror`):** each float along a pick is bound symmetrically about the vertical axis of its motif (recorded for every stitch when it is woven), or of the cloth when it belongs to none or several. The natural binding points are staggered by the distance from the axis (the twill becomes a chevron), and runs are scanned outwards from the axis, in pairs across it. A motif and its mirror image, and two motifs placed symmetrically about the cloth, are bound as mirror images; floats along the warp are scanned outwards from the middle row of a top-bottom symmetric cloth; back floats follow the same rule. `none` keeps the binding points of 3.3.
+- **品字格 (`lattice=pinzi`) as the artisans describe it:** `brick-aspect` (initial `2`) makes every stitch a brick twice as long as it is tall, so that half-brick steps run at 45 degrees (it replaces `warp-aspect` on this lattice); every brick is a float of its own, bound at its two ends, on the face and in the WIF; figures are drawn narrower in stitches by the brick aspect, so they keep their shape and their 45-degree strokes step half a brick per row; figure tiles stay square. `lattice=tianzi` is a synonym of `square` (田字格).
+- **Techniques:** `technique=single-face` (and `relief`) selects the pinzi lattice; `technique=warp patterning` (经线提花) the square lattice with floats along the warp; `structure=single-face relief` is `backstrap brocade` on the pinzi lattice.
+- **Charts (`\LiChart[<lattice>]{<rows>}`, `\DeclareLiChartFigure`, `\LiIfPinzi`):** motifs given stitch by stitch (brick by brick on pinzi, rows offset as on brick paper), woven exactly as charted; the figure `brickdiamond`, the concentric diamonds of the artisans' brick paper, charted for each lattice.
+- **Flat chart look (`look=woven|chart`):** every stitch a flat, unlit cell with a dark line between neighbours (bricks on pinzi); flat fringe strands and twined cords. The weave, the screening and the exports are unchanged.
+- **Motif categories and creators:** `\DeclareLiFigure[category=<class>/<category>, creator={<name>}]`, `\LiSetFigureInfo` and `\lifigureinfo`. Traditional categories: animal, plant, figures, tools, auspicious, symbols; innovative: original. The core and heritage figures carry their categories; `\licatalogue` groups the figures by category and shows creators; `\lijson` exports the figures of a cloth with their categories and creators.
+- **Manuals (English and Chinese):** a section on fringes (placement and direction, classic and dense, warp ends and knotted tassels, the heavy elastica, PAM-4, the twined cord, anchors, fitting, limits and file size); a rewritten section on the 品字格 lattice with the working assumptions; symmetric binding points; entries for every new key and command.
+- **Checks:** `tests/librocade-symmetry.lua` (run with `texlua` from the root of the repository): mirror images, symmetric motifs about the cloth, top-bottom folding, the `max-float` limit, and equality with 3.3 under `tie-symmetry=none`.
+- **Examples:** standalone examples `librocade-heritage` (a Ha skirt panel), `librocade-kids` and `librocade-kids-candy`, `librocade-kids-belt` and `librocade-kids-belt-candy` (a 32 cm belt), and `librocade-nano` (a nanophotonics cloth in a cosine palette), each with three yarn settings: `yarn light` (opens anywhere), `yarn close` and `yarn showcase` (for PNGs).
+- **`examples/Makefile`:** `make` builds every example, `make png` makes PNGs for sharing (with Poppler), `make clean` and `make distclean` tidy up.
+- **`doc/images/readme-cloths.jpg`:** the picture at the head of the READMEs.
+
+### Fixed
+- **`fit-width` and `fit-height` with a fringe:** the room kept for the fringe is the longest strand it can have (1.02 times the base length of the edge, 0.76 cm for a PAM-4 fringe) instead of a fixed 0.85 cm, so a cloth wider than about 11.6 cm with side fringes no longer exceeds `fit-width`, and a small cloth is no longer shrunk.
+- **Dense fringe with PAM-4:** the dense style keeps the length of each coded strand, so the code can be read from the curtain.
+- **`\licatalogue`:** names with underscores (the `hainan_*` palettes) no longer break the catalogue.
 
 ### Changed
 - **Authors:** the manuals (title pages and PDF metadata) and the READMEs name four authors: Hasan T Abbas, 符桂英 (Guiying (Sarah) Fu), 王芳 (Wang Fang) and 杨美娇 (Yang Meijiao).
 - **Copyright and licensing:** the headers of the package, engine, libraries and tests name all four authors; the READMEs and `COMMERCIAL-LICENSE.md` name Hasan T Abbas, who handles licensing inquiries (Hasan.Abbas@glasgow.ac.uk).
 - **READMEs:** shortened to a summary in English and Chinese; the history of each version is in this file and in the appendix of the manual.
 - **Repository:** rendered files (PDF, PNG, JPEG, SVG, WIF, TXT, CSV and JSON) are no longer tracked; the compiled examples and the files they export are rebuilt with `make` in `examples/`. Images that are sources live in `doc/images/`.
-
-### Added
-- **Examples:** standalone examples `librocade-heritage` (a Ha skirt panel), `librocade-kids` and `librocade-kids-candy`, `librocade-kids-belt` and `librocade-kids-belt-candy` (a 32 cm belt), and `librocade-nano` (a nanophotonics cloth in a cosine palette), each with three yarn settings: `yarn light` (opens anywhere), `yarn close` and `yarn showcase` (for PNGs).
-- **`examples/Makefile`:** `make` builds every example, `make png` makes PNGs for sharing (with Poppler), `make clean` and `make distclean` tidy up.
-- **`doc/images/readme-cloths.jpg`:** the picture at the head of the READMEs.
 
 ---
 

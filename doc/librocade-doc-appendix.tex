@@ -145,6 +145,26 @@ Library \lib{kids}
 \chapter{Version History}\label{app:history}
 
 \begin{description}[font=\normalfont\itshape, before=\raggedright]
+  \item[3.4.0 (2026-12-09)] Revisions from the artisans who advise the
+    authors. Binding points are chosen symmetrically about the axis of
+    each motif, or of the cloth (\key{tie-symmetry}), so that a symmetric
+    motif is bound symmetrically. The pinzi lattice is named
+    \licjk{品字格}: its stitches are bricks twice as long as they are tall
+    (\key{brick-aspect}), each a float bound at its ends; figures keep
+    their shape on it; \keyv{technique}{single-face} selects it and
+    \keyv{technique}{warp patterning} the square lattice (\licjk{田字格}).
+    \cs{LiChart} and \cs{DeclareLiChartFigure} give motifs stitch by
+    stitch, brick by brick on \licjk{品字格}, with the figure
+    \fig{brickdiamond}. \keyv{look}{chart} draws a cloth as a flat chart.
+    Figures carry a category in two levels and a creator, shown by
+    \cs{licatalogue} and exported by \cs{lijson}. A section on fringes;
+    \key{fit-width} and \key{fit-height} keep room for the longest strand
+    of the fringe; a dense fringe keeps a PAM-4 code. With
+    \keyv{tie-symmetry}{none} and a square lattice, the pictures and
+    exported files are those of version~3.3.0, apart from the size of
+    fitted cloths with a fringe, the grouping of the catalogue, the list
+    of figures in the JSON export and the version recorded in exported
+    files.
   \item[3.3.0 (2026-12-08)] The physics of the yarn. \key{grid-threads}
     lays one, two or three pattern threads together in the shed of a row,
     with one count per row, and records the count in the WIF, text, CSV,

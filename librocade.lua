@@ -227,6 +227,16 @@ function M.twinedcord(pos, a, b, orient, colA, colB)
                            colA = colA, colB = colB}
 end
 
+-- A figure placed in the region: its name, class, category and creator
+-- (for \lijson).
+function M.figureinfo(name, class, category, creator)
+  local S = state
+  if not S or S.shadow then return end
+  S.figures = S.figures or {}
+  S.figures[#S.figures + 1] = {name = name, class = class, category = category,
+                               creator = creator}
+end
+
 -- A motif given stitch by stitch (\LiChart in a figure): <rows> as written,
 -- separated by commas or white space, from top to bottom; <lattice> the
 -- lattice it was charted for ("" for any); <centre> the axis of the
@@ -1670,6 +1680,7 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
   M.last.panes = S.panes
   M.last.tiefold = tiefold
   M.last.tieaxis = tieaxis
+  M.last.figures = S.figures
 
   -- The cloth is drawn in the coordinates of the design (bp), under the
   -- region's transformation, which carries the warp aspect: a stitch is
@@ -3710,7 +3721,7 @@ end
 -- shaft; "straight": a shaft per end), plan ("liftplan" for a dobby or
 -- Jacquard loom; "treadles": a tie-up and a treadling, one treadle per
 -- distinct shed), title, author, maxfloat (0: that of the cloth).
-M.version = "3.3.0"
+M.version = "3.4.0"
 local function key255(c)
   return string.format("%d,%d,%d", floor(clamp(c[1]) * 255 + 0.5),
     floor(clamp(c[2]) * 255 + 0.5), floor(clamp(c[3]) * 255 + 0.5))
@@ -5047,6 +5058,16 @@ function M.json(path, o)
     for r = 0, nr - 1 do rt[#rt + 1] = last_pick_threads(Lc, r) end
     doc.grid_threads = Lc.gridthreads
     doc.row_threads = rt
+  end
+  if Lc.figures and #Lc.figures > 0 then
+    -- the figures of the cloth, from left to right, with their category
+    -- (class and category) and creator
+    local figs = {}
+    for _, fg in ipairs(Lc.figures) do
+      figs[#figs + 1] = {name = fg.name, class = fg.class, category = fg.category,
+                         creator = fg.creator}
+    end
+    doc.figures = figs
   end
 
   local f = io.open(path, "wb")

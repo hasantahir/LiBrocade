@@ -327,6 +327,13 @@
 %% presets once the artisans approve it.
 \DeclareLiStyle{heritage composition}{symmetry=both, top-bottom=structural}
 
+% the categories of the figures of this library
+\@for\li@fn:={goat,elk,peacock,duck,kingfisher}\do
+  {\LiSetFigureInfo{\li@fn}{category=traditional/animal}}
+\@for\li@fn:={sapling,coconut}\do{\LiSetFigureInfo{\li@fn}{category=traditional/plant}}
+\LiSetFigureInfo{star}{category=traditional/auspicious}
+\@for\li@fn:={hill,saltire}\do{\LiSetFigureInfo{\li@fn}{category=traditional/symbols}}
+
 %% ---------------------------------------------------------------------
 %% Structures (version 2.4): how the cloth is made, after the techniques
 %% the listing of Li textile techniques as intangible cultural heritage
@@ -334,12 +341,14 @@
 %% loom, warp ikat (tied and dyed before weaving, above all among the
 %% Meifu) and double-face embroidery (above all among the Run of
 %% Baisha). The presets set the structure only, not motifs or colours.
-%%   structure=backstrap brocade (alias single-face relief): single-sided
-%%     reverse-woven relief brocade (danmianzhi / fanmianzhi tuwen) on an
-%%     aligned integer grid (lattice=square, warp aspect 0.78), with ground
-%%     ribs parallel to the horizontal supplementary-weft floats, bound in
-%%     twill order every 3 stitches (pass lattice=pinzi to opt into a
-%%     staggered half-brick lattice)
+%%   structure=backstrap brocade: single-sided reverse-woven relief
+%%     brocade (danmianzhi / fanmianzhi tuwen) on an aligned integer grid
+%%     (lattice=square, warp aspect 0.78), with ground ribs parallel to the
+%%     horizontal supplementary-weft floats, bound in twill order every 3
+%%     stitches
+%%   structure=single-face relief: the same, on the brick lattice on which
+%%     Li weavers chart single-face weaving (technique=single-face,
+%%     lattice=pinzi, version 3.4; before, a synonym of backstrap brocade)
 %%   structure=warp ikat: the same ground, the pane a field dyed into the
 %%     warp (flush: no floats, no relief, no shadows)
 %%   structure=double-face embroidery: the pattern sewn into the cloth in
@@ -353,7 +362,8 @@
     technique=brocade, lattice=square, ground direction=parallel,
     warp aspect=0.78, max float=3, tie pattern=twill,
     float direction=horizontal},
-  structure/single-face relief/.style = {structure=backstrap brocade},
+  structure/single-face relief/.style = {structure=backstrap brocade,
+    technique=single-face},
   structure/warp ikat/.style = {structure=backstrap brocade, centre=field,
     field=field:ikat},
   structure/double-face embroidery/.style = {loom model=physical,

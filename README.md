@@ -3,7 +3,7 @@
 Procedural Li brocade for LaTeX. `librocade` weaves panels, bands and
 figures in the idiom of Li brocade, the textile of the Li people of
 Hainan: every motif is counted stitch by stitch and woven by a small
-model of the loom in LuaLaTeX. Version 3.3.0. Chinese: [README-zh.md](README-zh.md).
+model of the loom in LuaLaTeX. Version 3.4.0. Chinese: [README-zh.md](README-zh.md).
 
 ![Three cloths woven by librocade: a Ha skirt panel, a nanophotonics cloth and a cloth for children](doc/images/readme-cloths.jpg)
 
