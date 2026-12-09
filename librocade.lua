@@ -227,6 +227,19 @@ function M.twinedcord(pos, a, b, orient, colA, colB)
                            colA = colA, colB = colB}
 end
 
+-- A motif given stitch by stitch (\LiChart in a figure): <rows> as written,
+-- separated by commas or white space, from top to bottom; <lattice> the
+-- lattice it was charted for ("" for any); <centre> the axis of the
+-- figure in cm ({x, y}); <flip> -1 for a figure turned to face the other
+-- way; <cols> the rgb triples of the colours a, b, c and d.
+function M.chartmotif(rows, lattice, centre, flip, cols)
+  if not state or not centre then return end
+  local list = {}
+  for row in rows:gmatch("[^,%s]+") do list[#list + 1] = row end
+  state.prims[#state.prims + 1] = {kind = "chart", rows = list, lattice = lattice or "",
+    centre = centre, flip = flip or 1, cols = cols or {}}
+end
+
 -- A lattice of seed motifs, placed later only where the cloth is still
 -- plain ground (see weave). Box in cm; spacing and margin in stitches;
 -- size 0 = one stitch, 1 = a cross of five stitches.
@@ -712,12 +725,59 @@ local function weave(S, query)
     end
   end
 
+  -- A motif given stitch by stitch (\LiChart): rows from top to bottom,
+  -- one character to a stitch (a, b, c, d: the colours of the figure),
+  -- centred on the axis of the figure. On a pinzi lattice the bottom row
+  -- lies on an even row of the cloth, so that the rows above it are offset
+  -- by half a brick in turn as on the chart; a chart turned to face the
+  -- other way (flip) mirrors each row about the axis of the chart.
+  local chartwarned = false
+  local function chart(prim)
+    local rows = prim.rows
+    local H = #rows
+    if H == 0 or not prim.centre then return end
+    local W = 0
+    for _, rw in ipairs(rows) do W = max(W, #rw) end
+    local pz = (S.lattice == "pinzi")
+    local want = prim.lattice
+    if want == "tianzi" then want = "square" end
+    if want ~= "" and want ~= (S.lattice or "square") and not chartwarned then
+      chartwarned = true
+      texio.write_nl("term and log", "Package librocade Warning: a chart drawn for the "
+        .. want .. " lattice is woven on the " .. (S.lattice or "square") .. " lattice")
+    end
+    local cc = floor((prim.centre[1] - S.x0) / P + 1e-7)
+    local rr = floor((prim.centre[2] - S.y0) / P + 1e-7)
+    local r0 = rr - floor((H - 1) / 2)
+    if pz and r0 % 2 == 1 then r0 = r0 - 1 end
+    local c0 = cc - floor((W - 1) / 2)
+    curm = 2 * c0 + W - 1
+    local flip = (prim.flip or 1) < 0
+    local slots = {a = 1, b = 2, c = 3, d = 4}
+    local idx = {}
+    for k, rw in ipairs(rows) do
+      local r = r0 + H - k
+      local q = (r - r0) % 2
+      for i = 1, #rw do
+        local slot = slots[rw:sub(i, i):lower()]
+        if slot and prim.cols[slot] then
+          local col = i - 1
+          if flip then col = (pz and q == 1) and (W - 2 - col) or (W - 1 - col) end
+          idx[slot] = idx[slot] or colour_index(prim.cols[slot])
+          put(c0 + col, r, idx[slot])
+        end
+      end
+    end
+  end
+
   for _, prim in ipairs(S.prims) do
     -- a motif with an axis is snapped symmetric about the stitch centre
     -- nearest to it (see snapped)
     curm = prim.centre and 2 * floor((prim.centre[1] - S.x0) / P + 1e-7) or false
     if prim.kind == "seeds" then
       seeds(prim)
+    elseif prim.kind == "chart" then
+      chart(prim)
     elseif prim.kind == "shader" then
       shaded(prim)
     else
@@ -3426,7 +3486,10 @@ function M.draft(r0, r1, ncols, cell, colour, c0, lang, guides, widthdim, show_n
   end
   local out
   if pinzi then
-    out = {"\\begin{tikzpicture}[x=" .. cell .. ", y=" .. cell .. ", yscale=0.66]"}
+    -- brick paper: each brick as long as the brick aspect of the cloth
+    local ys = 1 / max(1, min(3, Lc.aspect or 2))
+    out = {"\\begin{tikzpicture}[x=" .. cell .. ", y=" .. cell .. ", yscale="
+      .. string.format("%.4f", ys) .. "]"}
   else
     out = {"\\begin{tikzpicture}[x=" .. cell .. ", y=" .. cell .. "]"}
   end
@@ -3827,8 +3890,9 @@ function M.wif(path, o)
       .. "the thickness of one thread."
   end
   if pinzi then
-    notes[#notes + 1] = "Lattice: pinzi (running-bond staggered bricks; odd pattern rows shifted by "
-      .. hb .. " warp end)."
+    notes[#notes + 1] = "Lattice: pinzi (running-bond staggered bricks, each a float of its own bound "
+      .. "at its ends; odd pattern rows shifted by " .. hb .. " warp end; the length of a brick "
+      .. "over its height is given by the warp spacing)."
   end
   if Lc.dyed then
     notes[#notes + 1] = "Warp ikat: the colour of an end changes along the warp. Each end is "
@@ -4245,7 +4309,7 @@ function M.chartsvg(path, o)
   local rodof, nrods = compute_rods(Lc)
 
   local cell = max(4, tonumber(o.scale) or 10)
-  local cy_h = pinzi and (cell * 0.66) or cell
+  local cy_h = pinzi and (cell / max(1, min(3, Lc.aspect or 2))) or cell
   local guides = floor(tonumber(o.guides) or 10)
   local show_rods = (o.rods ~= false)
   local show_colour = (o.colour ~= false)

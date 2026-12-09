@@ -237,23 +237,38 @@ the ground of a plain weave cannot change in the middle of the cloth. The
 keys of this section choose how the loom follows these constraints;
 Chapter~\ref{ch:loom} explains them.
 
-\begin{keydef}{lattice}{\choices{square|pinzi}}{initially \val{square}}
-The geometry of the stitch lattice. From version~3.2, \val{square} is the
-initial value across \keyv{loom-model}{physical} and
-\keyv{structure}{backstrap brocade}: every pattern stitch aligns cleanly to
-whole grid cells with zero half-cell gaps, and closed diamonds and medallions
-stay strictly symmetric. \val{pinzi} (\licjk{品字斜格}) remains available as
-an explicit opt-in that staggers odd stitch rows by half a stitch (a
-running-bond brick lattice), with centred vertical strokes alternating
-$1$--$2$--$1$ bricks, staggered brick drafting paper in \cs{lidraft}, and
-half-stitch odd-pick shifts in \cs{liwif}.
+\begin{keydef}{lattice}{\choices{square|tianzi|pinzi}}{initially \val{square}}
+The lattice on which the motifs are charted and woven
+(Section~\ref{sec:pinzi-loom}). \val{square} (synonym \val{tianzi}, from
+the squared paper \licjk{田字格}) is a square grid of stitches. \val{pinzi}
+(\licjk{品字格}) is a running bond of bricks: odd rows are offset by half a
+brick, every brick is \key{brick-aspect} times as long as it is tall and
+is a float of its own, bound at its ends, and figures are drawn narrower
+in stitches so that they keep their shape and their 45-degree strokes
+step half a brick per row. \keyv{technique}{single-face} sets
+\val{pinzi}. Before version~3.4 the bricks of \val{pinzi} were as long as
+\key{warp-aspect} made them and adjacent bricks of one colour formed one
+float; the lattice was called \licjk{品字斜格}.
 
 \begin{codeexample}[wide]
 \lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.08cm,
   lattice=square, fit-height=2.8cm]{coconut}\hfill
 \lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.08cm,
-  lattice=pinzi, warp-aspect=0.78, fit-height=2.8cm]{coconut}
+  lattice=pinzi, fit-height=2.8cm]{coconut}
 \end{codeexample}
+\end{keydef}
+
+\begin{keydef}{brick-aspect}{\meta{factor}}{initially \val{2}}
+On a pinzi lattice, the length of a brick over its height on the page
+(version~3.4); it replaces \key{warp-aspect} there. With \val{2} half a
+brick equals its height, so that a diagonal stepping half a brick per row
+runs at 45 degrees, as on the brick paper of Li weavers; \val{1} gives
+square bricks.
+
+\begin{valuegrid}{3}{brick-aspect}{1,1.5,2}
+\lifigure[seed=21, palette=cobalt, lattice=pinzi, brick-aspect=\V,
+  tile-size=3cm, stitch-size=0.1cm, fit-height=2.6cm]{brickdiamond}
+\end{valuegrid}
 \end{keydef}
 
 \begin{keydef}{ground-direction}{\choices{parallel|perpendicular|horizontal|vertical}}{initially \val{parallel}}
@@ -350,7 +365,8 @@ a supplementary warp). The initial value is set by
 \end{keydef}
 
 \begin{keydef}{warp-aspect}{\meta{factor}}{initially \val{1}}
-The spacing of the warp ends relative to the picks. Below 1 the ends lie
+The spacing of the warp ends relative to the picks, on a square lattice
+(on a pinzi lattice \key{brick-aspect} is used instead). Below 1 the ends lie
 closer than the picks, as in warp-faced cloth: the design is still
 counted on the square lattice, so a diagonal still steps one end across
 for one pick up, but each column is drawn narrower and the motifs become
@@ -432,12 +448,17 @@ weavability screening counts a new bobbin pass.
 \end{valuegrid}
 \end{keydef}
 
-\begin{keydef}{technique}{\choices{brocade|single-face|relief|embroidery|double-face embroidery}}{initially
+\begin{keydef}{technique}{\choices{brocade|single-face|relief|warp patterning|embroidery|double-face embroidery}}{initially
   \val{brocade}}
-How the pattern is made. \val{brocade} (aliases \val{single-face} and
-\val{relief}, modelling Hainan single-sided reverse-woven relief brocade,
-\licjk{单面织 / 反面织凸纹织法}) weaves the motif as a supplementary weft
-(or warp) with floats and binding points. \val{embroidery} (or
+How the pattern is made. \val{brocade} weaves the motif as a
+supplementary weft (or warp) with floats and binding points, on the
+lattice set by \key{lattice}. \val{single-face} (synonym \val{relief},
+Hainan single-sided reverse-woven relief brocade, \licjk{单面织 /
+反面织凸纹织法}) is \val{brocade} on a pinzi lattice (\licjk{品字格}), on which
+Li weavers chart it; \val{warp patterning} (\licjk{经线提花}) is \val{brocade}
+on a square lattice (\licjk{田字格}) with the floats along the warp
+(version~3.4; before, \val{single-face} and \val{relief} were synonyms of
+\val{brocade}). \val{embroidery} (or
 \val{double-face embroidery}, \licjk{双面绣}) sews it into the finished cloth in short
 stitches of at most \key{embroidery-stitch} stitches each, with no binding
 point, so that it looks the same from both sides: \keyv{side}{back} draws

@@ -43,6 +43,77 @@
 在 \keyv{rendering}{smooth} 下只跳过第一步：路径按原样绘制，上面叠加线迹纹理。
 
 %% --------------------------------------------------------------------
+\section{品字格}\label{sec:pinzi-loom}
+
+黎族织者在两种图纸上绘制纹样。田字格图纸上的格子构成方形网格，按行与列排列。品字格图纸上的格子是错缝排列的砖：
+每行砖与其上下两行错开半块砖，因此三块砖（一块居中位于两块之上）组成一个“品”字，这种格由此得名。
+为作者提供指导的织娘以品字格绘制单面织，以田字格绘制经线提花。在她们的砖格纸上，一块砖的长度约为其高度的两倍，
+因此每行错开半块砖的斜线呈 45 度，大型纹样（菱中套菱、星形）都以这样的斜线绘制。
+
+\paragraph{格。} \keyv{lattice}{pinzi} 在这样的格上织造纹样（\keyv{lattice}{square} 或其同义词 \val{tianzi}
+则用方形格）。奇数行错开半针，
+\[
+  x_{\text{中心}}(c, r) = \bigl(c + \tfrac{1}{2} + \tfrac{1}{2}(r \bmod 2)\bigr) P_x,
+\]
+每一针在页面上都是长为高的 \key{brick-aspect} 倍的砖（初始值为 2，使半块砖等于砖高；在品字格上它代替
+\key{warp-aspect}）。\keyv{technique}{single-face} 选用品字格，\keyv{technique}{warp patterning}
+选用浮线沿经向的方形格。
+
+\paragraph{每块砖是一段浮线。} 在品字格图纸上，每块砖是纹样的一个单元。因此每块砖都织成独立的一段浮线，
+在其两端固结，即使与同色的砖相邻也是如此：并排的两块黄砖仍是两块砖，中间有一条暗线，绝不会连成一条。
+\key{max-float} 在此格上不起作用。在 \cs{liwif} 中，一纬内同一纱线两块砖之间的每条边界，
+都由边界旁位于图案轴线一侧的经纱固结，因此固结也是对称的。
+
+\paragraph{砖上的图案。} 图案在页面上保持其形状：在品字格上，它在针数上绘得窄 \key{brick-aspect} 倍，
+因此其 45 度笔画每行错开半块砖，与图纸相同；轴线上的竖直笔画按一块、两块交替（$1$--$2$--$1$），
+成为竖直站立、不会倾斜的一叠“品”字。纹样也可以像织者绘图那样逐块砖给出，使用 \cs{LiChart}
+（第~\ref{sec:extending}~节）：图案 \fig{brickdiamond} 即织娘砖格纸上的菱中套菱，为每种格各绘一份。
+
+\begin{codeexample}[wide]
+\lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.1cm,
+  lattice=pinzi, fit-height=2.8cm]{brickdiamond}\hfill
+\lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.1cm,
+  lattice=pinzi, fit-height=2.8cm]{coconut}\hfill
+\lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.1cm,
+  lattice=square, fit-height=2.8cm]{brickdiamond}\hfill
+\lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.1cm,
+  lattice=square, fit-height=2.8cm]{coconut}
+\end{codeexample}
+
+边带、边框与链纹是逐针设计的，在品字格上逐块砖织出：其形状按砖的长宽比变宽，
+正如在方格纸上绘制的边带织在砖上时那样。
+
+\paragraph{砖格纸与织谱。} \cs{lidraft} 把品字格织物的织出针迹绘在砖格纸上，每块砖的长度按砖的长宽比，
+并带蓝色计数线（\key{draft-guides}）；\cs{lichartsvg} 绘出同样的砖。\cs{liwif} 将奇数花纬移位
+$\lfloor b/2\rfloor$ 根经纱（$b$ 为每针的经纱数），并把砖的长宽比记为经纱间距。
+
+\begin{codeexample}[wide]
+\begin{minipage}[t]{0.47\linewidth}\centering
+  \lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.1cm,
+    lattice=pinzi, fit-height=2.8cm]{brickdiamond}\\[4pt]
+  \lidraft[draft-from=3, draft-to=27, draft-start=0, draft-columns=15,
+    draft-cell=3.2mm, draft-guides=5]
+\end{minipage}\hfill
+\begin{minipage}[t]{0.47\linewidth}\centering
+  \lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.1cm,
+    lattice=square, fit-height=2.8cm]{brickdiamond}\\[4pt]
+  \lidraft[draft-from=3, draft-to=27, draft-start=3, draft-columns=24,
+    draft-cell=1.9mm, draft-guides=6]
+\end{minipage}
+\end{codeexample}
+
+\paragraph{工作假设。} 本模型依据织娘的介绍及她们分享的四张图片：一张砖格纸图稿、一张数字图稿、
+一张方格纸图稿与一块织成的布。凡这些材料未能回答的问题，本宏包采用以下理解，待织娘答复后再作修订。
+\begin{itemize}
+  \item 一块砖是一针：$b$ 根经纱（\key{stitch}）乘一行纬，长为高的两倍。
+  \item 砖沿纬向排列，各行错开，与砖格纸相同；数字图稿中格子竖长、各列错开，视为同一种格转过 90 度
+    （把图形旋转即可看到那样放置的织物）。
+  \item 每块砖在其两端固结；图稿上画作一格、两格或三格的一针，即一块、两块或三块砖。
+  \item 方格纸上格内的斜线是涂色；画有斜线的一格是一针。
+  \item 织物正面是凸纹一面，织娘认为这一面更鲜明；\keyv{side}{back} 显示另一面。
+\end{itemize}
+
+%% --------------------------------------------------------------------
 \section{经纱}\label{sec:warp}
 
 经纱从下流苏延伸到上流苏，其各根经纱横跨织物编号为 $g=0,1,\dots$，每针 $b$ 根（\key{stitch}）。

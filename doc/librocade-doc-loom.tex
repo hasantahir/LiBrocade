@@ -68,40 +68,110 @@ are drawn as they are, with a texture of threads on top.
 
 %% --------------------------------------------------------------------
 
-\section{The Pinzi (\licjk{品字斜格}) backstrap lattice}\label{sec:pinzi-loom}
+\section{The pinzi lattice (\licjk{品字格})}\label{sec:pinzi-loom}
 
-A design drawn on squared paper (\licjk{方格设计稿}) is a blueprint; on a
-Hainan backstrap loom (\licjk{踞腰织机}), the physical warp-faced plain weave
-alternates raised warp ends on every pick, so adjacent pattern rows interlock
-in a staggered running-bond brick lattice (\licjk{品字斜格}). With
-\keyv{lattice}{pinzi} (the default under \keyv{loom-model}{physical}), odd
-stitch rows shift horizontally by half a stitch:
+Li weavers chart a motif on one of two kinds of paper. On
+\licjk{田字格} paper the cells form a square grid, laid out along rows and
+columns. On \licjk{品字格} paper they are bricks in a running bond: each
+row of bricks is offset by half a brick against the rows above and below
+it, so that three bricks, one centred over two, make the character
+\licjk{品} that gives the lattice its name. The artisans who advised the
+authors use \licjk{品字格} for single-face weaving (\licjk{单面织}) and
+\licjk{田字格} for warp patterning (\licjk{经线提花}). On their brick paper a
+brick is about twice as long as it is tall, so that a diagonal stepping
+half a brick per row runs at 45 degrees, and the large motifs (diamonds
+within diamonds, stars) are drawn with such diagonals.
+
+\paragraph{The lattice.} \keyv{lattice}{pinzi} weaves a motif on such a
+lattice (\keyv{lattice}{square}, or its synonym \val{tianzi}, on the
+square one). Odd stitch rows are offset by half a stitch,
 \[
-  x_{\text{centre}}(c, r) = \bigl(c + \tfrac{1}{2} + \tfrac{1}{2}(r \bmod 2)\bigr) P_x.
+  x_{\text{centre}}(c, r) = \bigl(c + \tfrac{1}{2} + \tfrac{1}{2}(r \bmod 2)\bigr) P_x,
 \]
-When a symmetric motif's centreline is aligned to an even-row brick centre
-(which is simultaneously an odd-row brick seam), a vertical 1-stitch stem
-such as a coconut palm trunk alternates $1$ brick on even rows and $2$ paired
-bricks on odd rows---forming a vertical stack of \licjk{品} that stands straight
-rather than leaning. \cs{lidraft} renders this staggered geometry directly
-on ruled brick paper with blue counting guides (\key{draft-guides}), and
-\cs{liwif} shifts odd pattern picks by $\lfloor b/2\rfloor$ warp ends.
+and every stitch is a brick \key{brick-aspect} times as long as it is tall
+on the page (2 initially, so that half a brick equals its height; this
+replaces \key{warp-aspect} on a pinzi lattice). \keyv{technique}{single-face}
+selects the pinzi lattice, and \keyv{technique}{warp patterning} the square
+lattice with the floats along the warp.
+
+\paragraph{Bricks are floats.} On \licjk{品字格} paper each brick is one
+unit of the pattern. Every brick is therefore woven as a float of its
+own, bound at its two ends, even where it touches a brick of the same
+colour: two yellow bricks side by side stay two bricks, with a dark line
+between them, and never merge into one bar. \key{max-float} does not
+apply on this lattice. In \cs{liwif} each boundary between two bricks of
+one yarn in a pick is bound by the end beside it on the side of the axis
+of the motif, so that the binding is symmetric too.
+
+\paragraph{Figures on bricks.} A figure keeps its shape on the page: on a
+pinzi lattice it is drawn \key{brick-aspect} times narrower in stitches,
+so that its strokes at 45 degrees step half a brick per row, as on the
+paper, and a vertical stroke on the axis alternates one brick and two
+($1$--$2$--$1$), a stack of \licjk{品} that stands straight rather than
+leaning. A motif can also be given brick by brick, as the weaver draws it,
+with \cs{LiChart} (Section~\ref{sec:extending}): the figure
+\fig{brickdiamond} is the diamond within a diamond of the artisans' brick
+paper, charted for each lattice.
+
+\begin{codeexample}[wide]
+\lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.1cm,
+  lattice=pinzi, fit-height=2.8cm]{brickdiamond}\hfill
+\lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.1cm,
+  lattice=pinzi, fit-height=2.8cm]{coconut}\hfill
+\lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.1cm,
+  lattice=square, fit-height=2.8cm]{brickdiamond}\hfill
+\lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.1cm,
+  lattice=square, fit-height=2.8cm]{coconut}
+\end{codeexample}
+
+Bands, borders and chains are designed stitch by stitch, and on a pinzi
+lattice they are woven brick for brick: their shapes become wider by the
+brick aspect, as a band charted on squared paper does when it is woven on
+bricks.
+
+\paragraph{Brick paper and drafts.} \cs{lidraft} draws the woven stitches
+of a pinzi cloth on brick paper, each brick as long as the brick aspect,
+with blue counting lines (\key{draft-guides}); \cs{lichartsvg} draws the
+same bricks. \cs{liwif} shifts odd pattern picks by $\lfloor b/2\rfloor$
+warp ends, $b$ being the ends of a stitch, and records the brick aspect
+as the spacing of the warp.
 
 \begin{codeexample}[wide]
 \begin{minipage}[t]{0.47\linewidth}\centering
-  \lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.08cm,
-    lattice=pinzi, warp-aspect=0.78, fit-height=2.8cm]{coconut}\\[4pt]
-  \lidraft[draft-from=4, draft-to=34, draft-start=4, draft-columns=30,
-    draft-cell=1.7mm, draft-guides=8]
+  \lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.1cm,
+    lattice=pinzi, fit-height=2.8cm]{brickdiamond}\\[4pt]
+  \lidraft[draft-from=3, draft-to=27, draft-start=0, draft-columns=15,
+    draft-cell=3.2mm, draft-guides=5]
 \end{minipage}\hfill
 \begin{minipage}[t]{0.47\linewidth}\centering
-  \lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.08cm,
-    lattice=square, fit-height=2.8cm]{coconut}\\[4pt]
-  \lidraft[draft-from=4, draft-to=34, draft-start=4, draft-columns=30,
-    draft-cell=1.7mm]
+  \lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.1cm,
+    lattice=square, fit-height=2.8cm]{brickdiamond}\\[4pt]
+  \lidraft[draft-from=3, draft-to=27, draft-start=3, draft-columns=24,
+    draft-cell=1.9mm, draft-guides=6]
 \end{minipage}
 \end{codeexample}
 
+\paragraph{Working assumptions.} The model rests on the artisans' account
+and four images they shared: a chart on brick paper, a digital chart, a
+chart on squared paper and a woven cloth. Where these left questions open,
+the package takes the following readings, to be revised when the
+artisans answer them.
+\begin{itemize}
+  \item A brick is one stitch: $b$ warp ends (\key{stitch}) by one pick
+    row, twice as long as it is tall.
+  \item The bricks lie along the weft and the rows are staggered, as on
+    the brick paper; the digital chart, whose cells are tall and whose
+    columns are staggered, is taken to be the same lattice turned through
+    90 degrees (rotate the picture to see a cloth that way).
+  \item Every brick is bound at its two ends; a stitch drawn as one, two
+    or three cells on a chart is one, two or three bricks.
+  \item The hatching of cells on squared paper is shading; a hatched cell
+    is one stitch.
+  \item The face of the cloth is the raised (\licjk{凸}) side, which the
+    artisans find more vivid; \keyv{side}{back} shows the other side.
+\end{itemize}
+
+%% --------------------------------------------------------------------
 \section{The warp}\label{sec:warp}
 
 The warp runs from the lower fringe to the upper one, and its ends are

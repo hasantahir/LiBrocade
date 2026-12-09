@@ -751,7 +751,11 @@
     assembly=free, lattice=square}},
   lattice/.is choice,
   lattice/square/.code      = {\def\li@lattice{square}},
+  lattice/tianzi/.code      = {\def\li@lattice{square}},
   lattice/pinzi/.code       = {\def\li@lattice{pinzi}},
+  % the length of a brick of the pinzi lattice over its height, on the
+  % page: 2 makes the diagonals of half-brick steps run at 45 degrees
+  brick aspect/.store in    = \li@brickaspect,
   max float/.store in       = \li@maxfloat,
   tie pattern/.is choice,
   tie pattern/twill/.code   = {\def\li@tiepattern{twill}},
@@ -813,8 +817,12 @@
   back carry/.store in      = \li@backcarry,
   technique/.is choice,
   technique/brocade/.code   = {\def\li@technique{brocade}},
-  technique/single-face/.code = {\def\li@technique{brocade}},
-  technique/relief/.code    = {\def\li@technique{brocade}},
+  % single-face weaving is charted and woven on the pinzi lattice, warp
+  % patterning on the square lattice (as Li weavers describe them)
+  technique/single-face/.code = {\def\li@technique{brocade}\def\li@lattice{pinzi}},
+  technique/relief/.code    = {\def\li@technique{brocade}\def\li@lattice{pinzi}},
+  technique/warp patterning/.code = {\def\li@technique{brocade}\def\li@lattice{square}%
+    \def\li@floatdir{v}},
   technique/embroidery/.code = {\def\li@technique{embroidery}},
   technique/double-face embroidery/.code = {\def\li@technique{embroidery}},
   embroidery stitch/.store in = \li@embstitch,
@@ -1137,6 +1145,14 @@
     \pgfmathsetmacro\li@stc{\li@threadspacing*\li@stitch}%
   \fi
   \ifnum\li@selvedge=2 \pgfmathsetmacro\li@xs{6*\li@stc}\else\ifnum\li@selvedge=1 \pgfmathsetmacro\li@xs{5*\li@stc}\else \def\li@xs{0}\fi\fi
+  % a pinzi lattice: the stitches are bricks brick aspect times as long as
+  % they are tall, and figures are drawn narrower by as much in stitches,
+  % so that they keep their shape and their 45-degree strokes step half
+  % a brick per row (\li@figx: the page width of a stitch over its
+  % height, as seen by the figures)
+  \ifx\li@lattice\li@pinziword
+    \let\li@aspect\li@brickaspect \let\li@figx\li@brickaspect
+  \else \def\li@figx{1}\fi
   % the lines of figures: 1.6pt (one stitch) or a number of stitches
   \pgfmathtruncatemacro\li@lwn{round(\li@lineweight)}%
   \ifnum\li@lwn>1
@@ -1145,6 +1161,8 @@
     \def\li@linewidth{1.6pt}%
   \fi}
 \def\li@linewidth{1.6pt}
+\def\li@figx{1}
+\def\li@pinziword{pinzi}
 
 %% \li@warpstripe{<x>}{<y0>}{<y1>}{<colours>}: the warp ends of the
 %% stitch column at x, from y0 to y1, take the <colours> in turn (colour
@@ -2312,14 +2330,15 @@
 \newcommand\LiStitchFill[7]{%
   \ifli@fills\li@stitchfill{#1}{#2}{#3}{#4}{#5}{#6}{#7}\fi}
 \newcommand\li@stitchfill[7]{%
-  \pgfmathtruncatemacro\li@ia{ceil((#1)/\li@su-0.01)}%
-  \pgfmathtruncatemacro\li@ib{floor((#2)/\li@su+0.01)}%
+  \pgfmathsetmacro\li@sux{\li@su*\li@figx}% one stitch across, in figure units
+  \pgfmathtruncatemacro\li@ia{ceil((#1)/\li@sux-0.01)}%
+  \pgfmathtruncatemacro\li@ib{floor((#2)/\li@sux+0.01)}%
   \pgfmathtruncatemacro\li@ja{ceil((#3)/\li@su-0.01)}%
   \pgfmathtruncatemacro\li@jb{floor((#4)/\li@su+0.01)}%
   \def\li@colB{#7}%
   \foreach \li@i in {\li@ia,...,\li@ib} {
     \foreach \li@j in {\li@ja,...,\li@jb} {
-      \pgfmathsetmacro\sx{\li@i*\li@su}%
+      \pgfmathsetmacro\sx{\li@i*\li@sux}%
       \pgfmathsetmacro\sy{\li@j*\li@su}%
       \pgfmathtruncatemacro\li@in{#5}%
       \ifnum\li@in=1
@@ -2330,12 +2349,117 @@
           \let\li@col\li@colB
         \fi
         \ifx\li@col\li@nonecolour\else
-          \fill[\li@col] ({\sx-0.42*\li@su},{\sy-0.42*\li@su})
-            rectangle ({\sx+0.42*\li@su},{\sy+0.42*\li@su});
+          \fill[\li@col] ({\sx-0.42*\li@sux},{\sy-0.42*\li@su})
+            rectangle ({\sx+0.42*\li@sux},{\sy+0.42*\li@su});
         \fi
       \fi
     }
   }}
+
+%% \LiChart[<lattice>]{<rows>}: inside a figure, a motif given stitch by
+%%   stitch, as on a weaver's chart. The rows are written from top to
+%%   bottom, separated by commas or spaces; in a row each character is one
+%%   stitch: a, b, c and d take the colours \fA, \fB, \fC and \fD, and any
+%%   other character (. or -) leaves the stitch empty. The chart is centred
+%%   on the figure and woven stitch for stitch, whatever the figure scale.
+%%   On a pinzi lattice each character is a brick, and the rows are offset
+%%   by half a brick in turn as on brick paper: the bottom row lies on an
+%%   even row of the cloth and the row above it is offset to the right, so
+%%   that a vertical stem is written a, aa, a, aa, ... (1-2-1) with the
+%%   pairs one place to the left of the single bricks. <lattice> (pinzi,
+%%   square or tianzi) is the lattice the chart was drawn for; a warning is
+%%   given if the cloth has the other one.
+%% \DeclareLiChartFigure[<lattice>]{<name>}{<rows>}: a figure that is a chart.
+\newcommand\LiChart[2][]{%
+  \LiUseThirdColour
+  \ifli@loomopen
+    \li@rgbof{\fA}\li@chA \li@rgbof{\fB}\li@chB
+    \li@rgbof{\fC}\li@chC \li@rgbof{\fD}\li@chD
+    \ifdefined\flip \let\li@chflip\flip \else \def\li@chflip{1}\fi
+    \directlua{librocade.chartmotif("\luaescapestring{\detokenize{#2}}",
+      "\luaescapestring{#1}",
+      \ifx\li@loom@centre\@empty nil\else {\li@loom@centre}\fi, \li@chflip,
+      {{\li@chA}, {\li@chB}, {\li@chC}, {\li@chD}})}%
+  \else
+    \li@chartsmooth{#1}{#2}%
+  \fi}
+\newcommand\DeclareLiChartFigure[3][]{\DeclareLiFigure{#2}{\LiChart[#1]{#3}}}
+\ExplSyntaxOn
+\seq_new:N \l__librocade_chart_seq
+\tl_new:N \l__librocade_chart_tl
+\int_new:N \l__librocade_chart_w_int
+\int_new:N \l__librocade_chart_h_int
+\int_new:N \l__librocade_chart_k_int
+\int_new:N \l__librocade_chart_i_int
+\cs_new_protected:Npn \li@chartsmooth #1 #2
+  {
+    \tl_set:Nn \l__librocade_chart_tl {#2}
+    \tl_replace_all:Nnn \l__librocade_chart_tl { , } { ~ }
+    \seq_set_split:NnV \l__librocade_chart_seq { ~ } \l__librocade_chart_tl
+    \seq_remove_all:Nn \l__librocade_chart_seq { }
+    \int_set:Nn \l__librocade_chart_h_int { \seq_count:N \l__librocade_chart_seq }
+    \int_zero:N \l__librocade_chart_w_int
+    \seq_map_inline:Nn \l__librocade_chart_seq
+      {
+        \int_set:Nn \l__librocade_chart_w_int
+          { \int_max:nn { \l__librocade_chart_w_int } { \str_count:n {##1} } }
+      }
+    \tl_if_eq:NNTF \li@lattice \li@pinziword
+      { \def\li@chpz{1} } { \def\li@chpz{0} }
+    \int_zero:N \l__librocade_chart_k_int
+    \seq_map_inline:Nn \l__librocade_chart_seq
+      {
+        \int_incr:N \l__librocade_chart_k_int
+        \int_zero:N \l__librocade_chart_i_int
+        \str_map_inline:nn {##1}
+          {
+            \int_incr:N \l__librocade_chart_i_int
+            \str_case:nnF {####1}
+              {
+                { a } { \def\li@chcol{\fA} } { A } { \def\li@chcol{\fA} }
+                { b } { \def\li@chcol{\fB} } { B } { \def\li@chcol{\fB} }
+                { c } { \def\li@chcol{\fC} } { C } { \def\li@chcol{\fC} }
+                { d } { \def\li@chcol{\fD} } { D } { \def\li@chcol{\fD} }
+              }
+              { \def\li@chcol{} }
+            \tl_if_empty:NF \li@chcol
+              {
+                % the row counted from the bottom, and its offset
+                \pgfmathsetmacro\li@chq
+                  { mod(\int_use:N \l__librocade_chart_h_int
+                        - \int_use:N \l__librocade_chart_k_int, 2) * \li@chpz }
+                \pgfmathsetmacro\li@chx
+                  { (\int_use:N \l__librocade_chart_i_int - 1 + 0.5 * \li@chq
+                     - (\int_use:N \l__librocade_chart_w_int - 1) / 2) * \li@su * \li@figx }
+                \pgfmathsetmacro\li@chy
+                  { ((\int_use:N \l__librocade_chart_h_int - 1) / 2
+                     - \int_use:N \l__librocade_chart_k_int + 1) * \li@su }
+                \fill [ \li@chcol ]
+                  ( { \li@chx - 0.45 * \li@su * \li@figx } , { \li@chy - 0.45 * \li@su } )
+                  rectangle
+                  ( { \li@chx + 0.45 * \li@su * \li@figx } , { \li@chy + 0.45 * \li@su } ) ;
+              }
+          }
+      }
+  }
+\cs_generate_variant:Nn \seq_set_split:Nnn { NnV }
+\ExplSyntaxOff
+
+%% \LiIfPinzi{<true>}{<false>}: inside a figure, <true> on a pinzi lattice.
+\newcommand\LiIfPinzi[2]{\ifx\li@lattice\li@pinziword #1\else #2\fi}
+
+% Brick diamond: concentric diamonds as charted by Li weavers on brick
+% paper, given brick by brick (a chart for each lattice)
+\DeclareLiFigure{brickdiamond}{\LiIfPinzi
+  {\LiChart[pinzi]{......a......, .....aa......, .....a.a....., ....a..a.....,
+    ....a.b.a...., ...a.bb.a...., ...a.b.b.a..., ..a.b..b.a..., ..a.b.b.b.a..,
+    ..a.b..b.a..., ...a.b.b.a..., ...a.bb.a...., ....a.b.a...., ....a..a.....,
+    .....a.a....., .....aa......, ......a......}}
+  {\LiChart[square]{........a........, .......a.a......., ......a...a......,
+    .....a.....a....., ....a...b...a...., ...a...b.b...a..., ..a...b...b...a..,
+    .a...b.....b...a., a...b...b...b...a, .a...b.....b...a., ..a...b...b...a..,
+    ...a...b.b...a..., ....a...b...a...., .....a.....a....., ......a...a......,
+    .......a.a......., ........a........}}}
 
 % Human: diamond head, raised arms, bent legs
 \DeclareLiFigure{human}{%
@@ -2687,7 +2811,7 @@
   % renderings use the same unit.
   \pgfmathsetmacro\li@edgerows{\li@paneedge>0 ? 5 : 1}%
   \pgfmathsetmacro\li@maxunit{max(0.5,(\li@panerows-2*\li@edgerows-2)/15.4)}%
-  \pgfmathsetmacro\unit{max(1,round(\li@figurescale*min(0.15*min(1,\cellWidth/2.8)
+  \pgfmathsetmacro\unit{max(1,round(\li@figurescale*min(0.15*min(1,\cellWidth*\li@figx/2.8)
     /\li@stc,\li@maxunit)))*\li@stc}%
   \pgfmathsetmacro\li@su{\li@stc/\unit}%
   \pgfmathtruncatemacro\lastFigure{\nFigures-1}%
@@ -2717,7 +2841,7 @@
     \edef\li@loom@centre{\xFigure,\li@yCentre}% axis for symmetric snapping
     \li@figshadecontext{\xFigure}{\li@yCentre}{\unit}{\flip}%
     \begin{scope}[shift={(\xFigure,\li@yCentre)},
-                  x=\unit cm, y=\unit cm, xscale=\flip]
+                  x=\unit cm, y=\unit cm, xscale=\flip/\li@figx]
       \csname li@fig@\figureName\endcsname
     \end{scope}
   }
@@ -2943,6 +3067,7 @@
   fit width={}, fit height={},
   warp aspect=1, loom strict=off, pick colours=4, pick passes=24, name=brocade,
   slip probability=0.22, loom model=physical, lattice=square, tie symmetry=mirror,
+  brick aspect=2,
   ground direction=parallel,
   yarn detail=auto, yarn finish=matte, twist=S, weft colour=auto,
   fibres=false, fibre density=1, grid threads=1, fringe style=classic,
@@ -3190,7 +3315,6 @@
 %%        + (row + 1/2)/rows (north west - south west).
 \pgfqkeys{/li brocade/stitch cs}{col/.store in=\li@cs@col, row/.store in=\li@cs@row,
   column/.store in=\li@cs@col, name/.store in=\li@cs@name}
-\def\li@pinziword{pinzi}
 \tikzdeclarecoordinatesystem{stitch}{%
   \pgfqkeys{/li brocade/stitch cs}{col=0, row=0, name=\li@last@name, #1}%
   \ifcsname li@node@\li@cs@name @cols\endcsname\else
@@ -3493,9 +3617,12 @@
 
 \newcommand\li@figuretile@size{%
   \pgfmathtruncatemacro\li@tilerows{max(18,round(\li@tilesize/\li@stc))}%
-  \pgfmathsetmacro\li@width{\li@tilerows*\li@stc}%
-  \def\li@bottom{0}\let\li@top\li@width
+  % square on the page: fewer, wider columns on a pinzi lattice
+  \pgfmathtruncatemacro\li@tilecols{max(9,round(\li@tilerows/\li@figx))}%
+  \pgfmathsetmacro\li@width{\li@tilecols*\li@stc}%
+  \def\li@bottom{0}\pgfmathsetmacro\li@top{\li@tilerows*\li@stc}%
   \pgfmathsetmacro\li@tilemid{(floor(\li@tilerows/2)+0.5)*\li@stc}%
+  \pgfmathsetmacro\li@tilemidx{(floor(\li@tilecols/2)+0.5)*\li@stc}%
   \def\li@fringe{0}\gdef\li@ncells{0}}
 \newcommand\li@figuretile[1]{\li@figuretile@size\li@picture{\li@figuretile@draw{#1}}}
 \newcommand\li@figuretile@draw[1]{%
@@ -3509,16 +3636,18 @@
     \LiPickFigureColour\fA{\offset}%
     \LiPickFigureColour\fB{\offset+1}%
     \edef\li@fCindex{\offset+2}%
-    \li@woven{0}{0}{\li@width}{\li@width}{%
-      \fill[LiCentre] (0,0) rectangle (\li@width,\li@width);
-      \edef\li@loom@centre{\li@tilemid,\li@tilemid}%
-      \li@figshadecontext{\li@tilemid}{\li@tilemid}{\unit}{1}%
-      \begin{scope}[shift={(\li@tilemid,\li@tilemid)}, x=\unit cm, y=\unit cm]
+    \li@woven{0}{0}{\li@width}{\li@top}{%
+      \fill[LiCentre] (0,0) rectangle (\li@width,\li@top);
+      \edef\li@loom@centre{\li@tilemidx,\li@tilemid}%
+      \def\flip{1}%
+      \li@figshadecontext{\li@tilemidx}{\li@tilemid}{\unit}{1}%
+      \begin{scope}[shift={(\li@tilemidx,\li@tilemid)}, x=\unit cm, y=\unit cm,
+                    xscale=1/\li@figx]
         \csname li@fig@#1\endcsname
       \end{scope}}%
     \ifli@loom\else\ifli@threads
       \begin{scope}
-        \clip (0,0) rectangle (\li@width,\li@width);
+        \clip (0,0) rectangle (\li@width,\li@top);
         \li@stream[\li@seed@weave]{10}\li@weave
       \end{scope}
     \fi\fi

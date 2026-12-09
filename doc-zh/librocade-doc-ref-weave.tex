@@ -190,12 +190,30 @@ JSON 文件列出 \texttt{row\_threads}，\cs{lisvg} 与 \cs{lipng} 绘出各根
 手工织造的织物受到约束：经纱是连续的，花纬纱线在地组织上浮过一定距离后就必须被压住，
 平纹的地组织不能在织物中途改变。本节的键选择织机如何遵循这些约束；第~\ref{ch:loom}~章对其加以说明。
 
-\begin{keydef}{lattice}{\choices{square|pinzi}}{初始值 \val{square}}
-针格的几何排布。自 3.2 版起，\val{square} 为 \keyv{loom-model}{physical} 与
-\keyv{structure}{backstrap brocade} 的初始值：每个纹样针迹均严格对齐整数方格，
-消除半格空隙，并使闭合菱形与开光菱形左右严格对称。\val{pinzi}（品字斜格）仍可显式开启，
-将奇数行向右错开半针，居中竖直笔画按 $1$--$2$--$1$ 排布，\cs{lidraft} 绘制错缝砖格纸，
-\cs{liwif} 将奇数花纬移位半针。
+\begin{keydef}{lattice}{\choices{square|tianzi|pinzi}}{初始值 \val{square}}
+绘制与织造纹样所用的格（第~\ref{sec:pinzi-loom}~节）。\val{square}（同义词 \val{tianzi}，即田字格）
+为方形针格。\val{pinzi}（品字格）为错缝砖格：奇数行错开半块砖，每块砖的长度为其高度的 \key{brick-aspect} 倍，
+每块砖自成一段浮线并在两端固结；图案在针数上绘得较窄，因此保持其形状，45 度笔画每行错开半块砖。
+\keyv{technique}{single-face} 设定 \val{pinzi}。3.4 版之前，\val{pinzi} 的砖长由 \key{warp-aspect} 决定，
+相邻的同色砖连成一段浮线；该格当时称为品字斜格。
+
+\begin{codeexample}[wide]
+\lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.08cm,
+  lattice=square, fit-height=2.8cm]{coconut}\hfill
+\lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.08cm,
+  lattice=pinzi, fit-height=2.8cm]{coconut}
+\end{codeexample}
+\end{keydef}
+
+\begin{keydef}{brick-aspect}{\meta{factor}}{初始值 \val{2}}
+品字格上，砖在页面上的长度与高度之比（3.4 版）；在品字格上它代替 \key{warp-aspect}。
+取 \val{2} 时半块砖等于砖高，因此每行错开半块砖的斜线呈 45 度，与黎族织者的砖格纸相同；
+\val{1} 给出方形的砖。
+
+\begin{valuegrid}{3}{brick-aspect}{1,1.5,2}
+\lifigure[seed=21, palette=cobalt, lattice=pinzi, brick-aspect=\V,
+  tile-size=3cm, stitch-size=0.1cm, fit-height=2.6cm]{brickdiamond}
+\end{valuegrid}
 \end{keydef}
 
 \begin{keydef}{ground-direction}{\choices{parallel|perpendicular|horizontal|vertical}}{初始值 \val{parallel}}
@@ -269,7 +287,7 @@ JSON 文件列出 \texttt{row\_threads}，\cs{lisvg} 与 \cs{lipng} 绘出各根
 \end{keydef}
 
 \begin{keydef}{warp-aspect}{\meta{factor}}{初始值 \val{1}}
-经纱间距相对于纬间距的比例。小于 1 时，经纱排得比纬密，如同经面织物：设计仍在方形点阵上计数，
+方形针格上经纱间距相对于纬间距的比例（品字格上改用 \key{brick-aspect}）。小于 1 时，经纱排得比纬密，如同经面织物：设计仍在方形点阵上计数，
 因此斜线仍是每上一纬横移一根经纱，但每一列绘得更窄，纹样也随之变窄。锦面的宽度保持不变。
 
 \begin{valuegrid}{4}{warp-aspect}{0.6,0.8,1}
@@ -332,10 +350,12 @@ JSON 文件列出 \texttt{row\_threads}，\cs{lisvg} 与 \cs{lipng} 绘出各根
 \end{valuegrid}
 \end{keydef}
 
-\begin{keydef}{technique}{\choices{brocade|single-face|relief|embroidery|double-face embroidery}}{初始值
+\begin{keydef}{technique}{\choices{brocade|single-face|relief|warp patterning|embroidery|double-face embroidery}}{初始值
   \val{brocade}}
-图案的制作方式。\val{brocade}（同义词 \val{single-face} 与 \val{relief}，对应海南单面织／反面织凸纹织法）
-以带浮线与固结点的附加纬（或附加经）织出图案。
+图案的制作方式。\val{brocade} 以带浮线与固结点的附加纬（或附加经）织出图案，所用的格由 \key{lattice} 设定。
+\val{single-face}（同义词 \val{relief}，海南单面织／反面织凸纹织法）是品字格上的 \val{brocade}，黎族织者即在品字格上绘制它；
+\val{warp patterning}（经线提花）是田字格上、浮线沿经向的 \val{brocade}
+（3.4 版；此前 \val{single-face} 与 \val{relief} 是 \val{brocade} 的同义词）。
 \val{embroidery}（或 \val{double-face embroidery}，双面绣）把图案以每针最多 \key{embroidery-stitch}
 针的短针绣入织好的织物，没有固结点，因此两面看起来相同：\keyv{side}{back} 绘制镜像的正面，
 没有背面浮线。对于刺绣的织物，\cs{liwif} 只写出其地组织。
