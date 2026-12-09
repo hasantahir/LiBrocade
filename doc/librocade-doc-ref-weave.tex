@@ -317,6 +317,25 @@ given in Section~\ref{sec:floats}.
 \end{valuegrid}
 \end{keydef}
 
+\begin{keydef}{tie-symmetry}{\choices{mirror|none}}{initially \val{mirror}}
+Whether the binding points are chosen symmetrically from left to right
+(version~3.4). With \val{mirror} a float is bound symmetrically about the
+vertical axis of the motif it belongs to, or of the cloth when it belongs
+to none (a band, a border) or to several: a motif and its mirror image are
+bound at mirrored stitches, a float across the axis is bound
+symmetrically about it, and the twill of binding points becomes a chevron
+that opens from the axis. With \val{none} the binding points are those of
+earlier versions, chosen from left to right, so that a symmetric motif
+could be bound asymmetrically. The rule is given in
+Section~\ref{sec:floats}. On a \keyv{lattice}{pinzi} lattice every brick is
+bound at its two ends, which is symmetric whatever this key.
+
+\begin{valuegrid}{2}{tie-symmetry}{none,mirror}
+\lifigure[seed=8, tie-symmetry=\V, max-float=3, stitch-size=0.1cm,
+  tile-size=3.4cm, fit-height=3.4cm]{crab}
+\end{valuegrid}
+\end{keydef}
+
 \begin{keydef}{float-direction}{\choices{horizontal|vertical}}{initially
   \val{horizontal}}
 The direction of the floats: along the weft (\val{horizontal}, a

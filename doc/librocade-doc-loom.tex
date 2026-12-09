@@ -186,6 +186,38 @@ $L$ stitches long, whatever the pattern. A binding point is the end of its colum
 weave raises at that pick (end $g$ at pick $q$ when $g+q$ is even), drawn
 on that end and one end wide.
 
+\paragraph{Symmetric binding points.} Li weavers compose motifs
+symmetrically, and a symmetric motif should be bound symmetrically: a
+weaver who picks the pattern of the left half from the right half reads
+it in reverse. The rule above scans each run from left to right and
+counts the column $c$ from the edge of the cloth, so that a motif and its
+mirror image were bound differently. With \keyv{tie-symmetry}{mirror}
+(the initial value from version~3.4) each run along a pick has an axis:
+that of its motif when all its stitches belong to one motif (a figure
+records its vertical axis when it is woven), and that of the cloth
+otherwise. With the axis between columns $m/2$ apart, so that column $c$
+mirrors column $m-c$, the column of the rule above is replaced by the
+distance from the axis,
+\[
+  d(c)=\Bigl\lfloor\frac{|2c-m|}{2}\Bigr\rfloor,
+\]
+and a run is scanned outwards from the axis: from its end nearest the axis
+when it lies on one side, and in pairs of stitches at equal distances on
+both sides when it crosses the axis, then on each side alone once one side
+has ended. A run and its mirror image are then bound at mirrored
+stitches, a run across the axis symmetrically about it, and two motifs
+placed symmetrically about the axis of the cloth, each with its own axis,
+are bound as mirror images. The twill of binding points becomes a chevron
+that opens from each axis. The stretches keep the same limit of $L$
+stitches; the only binding points side by side are the pair on either
+side of an axis that falls between two stitches, when a run across it
+needs them. With top-bottom symmetry the rows fold as before, and a float
+along a warp end is scanned outwards from the middle row. The back floats
+are bound by the same rule, with the axis of the stitches of the face at
+their two ends. \texttt{tests/librocade-symmetry.lua} checks these
+properties on many thousands of runs, and that \keyv{tie-symmetry}{none}
+gives the binding points of version~3.3.
+
 \paragraph{Arched yarns.} The relief of Section~\ref{sec:math-light}
 lights a height field of yarns rather than flat blocks. Between two pins
 (the ends of a float and its binding points) at $p_0$ and $p_1$, a float

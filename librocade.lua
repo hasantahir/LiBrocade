@@ -282,6 +282,11 @@ local function weave(S, query)
   local nc = floor((S.x1 - S.x0) / P + 0.5)
   local nr = floor((S.y1 - S.y0) / P + 0.5)
   local grid, gground, colours, index, isground = {}, {}, {}, {}, {}
+  -- the vertical axis of the motif that wove each stitch, as m: the
+  -- stitch in column c mirrors the one in column m - c (false: no motif
+  -- axis, the axis of the cloth is used)
+  local axismap, curm = {}, false
+  S.axismap = axismap
 
   local function colour_index(rgb)
     local k = rgbkey(rgb)
@@ -303,6 +308,7 @@ local function weave(S, query)
   local function put(c, r, ci)
     if c >= 0 and c < nc and r >= 0 and r < nr then
       grid[c * nr + r] = ci
+      axismap[c * nr + r] = curm
       if isground[ci] then gground[c * nr + r] = ci end
     end
   end
@@ -549,6 +555,11 @@ local function weave(S, query)
     local h = n / 2
     local odd = (n % 2 == 1)
     local subs = snapped(prim, odd and 0.5 or 0, false)
+    -- a line an even number of stitches wide is symmetric about a
+    -- boundary between stitches
+    if prim.centre and not odd then
+      curm = 2 * floor((prim.centre[1] - S.x0) / P + 0.5 + 1e-7) - 1
+    end
 
     local dash
     if prim.dash and #prim.dash > 0 then
@@ -702,6 +713,9 @@ local function weave(S, query)
   end
 
   for _, prim in ipairs(S.prims) do
+    -- a motif with an axis is snapped symmetric about the stitch centre
+    -- nearest to it (see snapped)
+    curm = prim.centre and 2 * floor((prim.centre[1] - S.x0) / P + 1e-7) or false
     if prim.kind == "seeds" then
       seeds(prim)
     elseif prim.kind == "shader" then
@@ -1000,32 +1014,155 @@ end
 -- The binding points of a stretch a..k of yarn along the float axis
 -- ("h": along a pick; "v": along a warp end) at <fixed>, so that no part
 -- of it is longer than L stitches. A binding point is never the first or
--- last stitch of the stretch.
+-- last stitch of the stretch, and is natural where is_tie places one, or
+-- forced where the stretch would otherwise grow longer than L.
 -- With top-bottom symmetry the natural binding points of row r are those
 -- of row tiefold - 1 - r in the upper half, so that rows that mirror each
 -- other are bound alike (and their sheds can share a pattern rod).
+-- With left-right symmetry of the binding points (tieaxis, tie-symmetry
+-- = mirror) a stretch along a pick is bound symmetrically about the
+-- vertical axis of its motif, or of the cloth: the natural points are
+-- staggered by the distance from the axis instead of the column, and the
+-- stretch is scanned outwards from the axis, so that a stretch and its
+-- mirror image are bound at mirrored stitches and a stretch across the
+-- axis is bound symmetrically about it. A float along a warp end is
+-- scanned outwards from the middle row of a top-bottom symmetric cloth.
 local tiefold = nil
-local function tiesof(a, k, fixed, axis, L, pattern)
+local tieaxis = nil   -- {map, nc, nr, cloth, pinzi} with tie-symmetry = mirror
+
+-- twice the distance of column c from the axis m / 2, halved and rounded
+-- down: 0, 1, 2, ... outwards from the axis on both sides
+local function axisdist(c, m)
+  local d = abs(2 * c - m)
+  return (d - d % 2) // 2
+end
+
+-- the axis (m) of a stretch along a pick (axis "h": columns a..k of row
+-- fixed) or of the column of a stretch along a warp end ("v"): that of
+-- its motif if all its stitches belong to one motif, otherwise that of
+-- the cloth. A back float (back = true) takes the stitches of the face at
+-- its two ends. On a pinzi lattice the odd rows are shifted by half a
+-- stitch, and the mirror of column c is m - 1 - c there.
+local function runaxis(a, k, fixed, axis, back)
+  local T = tieaxis
+  local map, nr = T.map, T.nr
+  local function cell(t)
+    if axis == "h" then return t * nr + fixed end
+    return fixed * nr + t
+  end
+  local m, set = nil, false
+  local function see(t)
+    local v = map[cell(t)]
+    if v == nil then return end
+    if not set then m, set = v, true
+    elseif v ~= m then m = false end
+  end
+  if back then
+    if a - 1 >= 0 then see(a - 1) end
+    see(k + 1)
+  else
+    for t = a, k do see(t) end
+  end
+  if not m then m = T.cloth end
+  if axis == "h" and T.pinzi then m = m - (fixed % 2) end
+  return m
+end
+
+-- one side of a stretch: from p towards its last stitch E in steps of s,
+-- with <len> stitches already in the open part of the stretch
+local function tiescan(ties, p, E, s, len, L, natural)
+  while (E - p) * s >= 1 do
+    local rem = (E - p) * s
+    local nat = len >= 2 and rem >= 2 and natural(p)
+    local force = len >= L or (rem == 1 and len + 2 > L)
+    if nat or force then
+      ties[#ties + 1] = p
+      len = 0
+    else
+      len = len + 1
+    end
+    p = p + s
+  end
+end
+
+-- a stretch a..k across the axis m / 2: pairs of binding points at equal
+-- distances on both sides until one side ends, then each side alone
+local function tiejoint(ties, a, k, m, L, natural)
+  local lo, hi, len
+  if m % 2 == 0 then lo, hi, len = m // 2 - 1, m // 2 + 1, 1   -- a centre stitch
+  else lo, hi, len = (m - 1) // 2, (m + 1) // 2, 0 end
+  while lo > a and hi < k do
+    local remL, remR = lo - a, k - hi
+    local nat = len >= 2 and remL >= 2 and remR >= 2 and natural(lo)
+    local force = len + 2 + ((remL == 1) and 1 or 0) + ((remR == 1) and 1 or 0) > L
+    if nat or force then
+      ties[#ties + 1] = lo
+      ties[#ties + 1] = hi
+      tiescan(ties, lo - 1, a, -1, 0, L, natural)
+      tiescan(ties, hi + 1, k, 1, 0, L, natural)
+      return
+    end
+    len, lo, hi = len + 2, lo - 1, hi + 1
+  end
+  -- one side has ended: the rest of it belongs to the open stretch
+  if lo <= a and hi >= k then
+    -- three stitches about a centre stitch and L = 2: bind the centre
+    if m % 2 == 0 and k - a + 1 > L and a < m // 2 and m // 2 < k then
+      ties[#ties + 1] = m // 2
+    end
+  elseif hi < k then
+    tiescan(ties, hi, k, 1, len + max(0, lo - a + 1), L, natural)
+  elseif lo > a then
+    tiescan(ties, lo, a, -1, len + max(0, k - hi + 1), L, natural)
+  end
+end
+
+local function tiesof(a, k, fixed, axis, L, pattern, back)
   local ties = {}
   -- with pattern "none" there are no natural binding points, only those
   -- that keep each stretch within L stitches
-  if L > 0 and k - a + 1 > L then
-    local seg = a
-    for t = a + 1, k - 1 do
-      local c, r = t, fixed
-      if axis == "v" then c, r = fixed, t end
+  if L <= 0 or k - a + 1 <= L then return ties end
+  local m, natural
+  if axis == "h" then
+    local r = fixed
+    if tiefold then r = min(r, tiefold - 1 - r) end
+    if tieaxis then
+      m = runaxis(a, k, fixed, axis, back)
+      natural = function(p) return is_tie(axisdist(p, m), r, L, pattern) end
+    else
+      natural = function(p) return is_tie(p, r, L, pattern) end
+    end
+  else
+    local c = fixed
+    if tieaxis then
+      c = axisdist(c, runaxis(a, k, fixed, axis, back))
+      if tiefold then m = tiefold - 1 end
+    end
+    natural = function(p)
+      local r = p
       if tiefold then r = min(r, tiefold - 1 - r) end
-      local natural = (t - seg >= 2) and (k - t >= 2) and is_tie(c, r, L, pattern)
-      local force = ((t - seg >= L) and (k - t >= 1))
-                    or (t == k - 1 and k - seg + 1 > L)
-      if natural or force then
-        ties[#ties + 1] = t
-        seg = t + 1
-      end
+      return is_tie(c, r, L, pattern)
     end
   end
+  if not m then
+    tiescan(ties, a + 1, k, 1, 1, L, natural)        -- from left to right
+  elseif 2 * k < m then
+    tiescan(ties, k - 1, a, -1, 1, L, natural)       -- left of the axis
+  elseif 2 * a > m then
+    tiescan(ties, a + 1, k, 1, 1, L, natural)        -- right of the axis
+  else
+    tiejoint(ties, a, k, m, L, natural)
+  end
+  table.sort(ties)
   return ties
 end
+
+-- for the checks in tests/librocade-symmetry.lua
+M.testing = {
+  tiesof = tiesof,
+  settieaxis = function(t) tieaxis = t end,
+  settiefold = function(f) tiefold = f end,
+}
 
 -- The floats: maximal runs of one pattern colour along the float axis
 -- ("h": supplementary weft, along a pick; "v": along a warp end), each
@@ -1152,7 +1289,7 @@ local function backruns(grid, isground, nc, nr, axis, L, pattern, carry, yarn)
           if k - p.b > 1 then
             local a, b = p.b + 1, k - 1
             floats[#floats + 1] = {fixed = fixed, a = a, b = b, ci = p.last,
-                                   yarn = y, ties = tiesof(a, b, fixed, axis, L, pattern)}
+                                   yarn = y, ties = tiesof(a, b, fixed, axis, L, pattern, true)}
           end
           p.b, p.last = k, ci
         else
@@ -1312,12 +1449,20 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
         if r > m then
           local i, j = c * nr + r, c * nr + m
           grid[i], gground[i] = grid[j], gground[j]
+          S.axismap[i] = S.axismap[j]
           if dye then dye[i] = dye[j] end
         end
       end
     end
   end
   tiefold = opts.tb and nr or nil
+  -- binding points mirrored about the axes of the motifs (or of the
+  -- cloth), unless tie-symmetry = none
+  tieaxis = nil
+  if (opts.tiesym or "mirror") ~= "none" then
+    tieaxis = {map = S.axismap, nc = nc, nr = nr, cloth = nc - 1,
+               pinzi = (S.lattice == "pinzi")}
+  end
   local strict = opts.strict or "off"
   local K = floor(opts.pickcolours or 4)
   if strict == "enforce" then enforce(grid, isground, colours, nc, nr, K) end
@@ -1334,7 +1479,9 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
   local axis = (direction == "h") and "h" or "v"
   local L = floor(opts.maxfloat or 0)
   if L > 0 and L < 2 then L = 2 end
-  local merged = L > 0
+  -- on a pinzi lattice every brick is a float of its own, bound at its
+  -- two ends
+  local merged = L > 0 and S.lattice ~= "pinzi"
   local runs, cellrun = build_runs(grid, isground, nc, nr, axis,
                                    merged and L or 0, opts.tie or "twill")
   if not merged then
@@ -1462,6 +1609,7 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
   M.last.aspect, M.last.yarn, M.last.reps = S.aspect, yarn, reps
   M.last.panes = S.panes
   M.last.tiefold = tiefold
+  M.last.tieaxis = tieaxis
 
   -- The cloth is drawn in the coordinates of the design (bp), under the
   -- region's transformation, which carries the warp aspect: a stitch is
@@ -3481,8 +3629,17 @@ function M.wif(path, o)
   local yarnc = {}
   for y, ci in ipairs(reps) do yarnc[y] = reg(key255(colours[ci])) end
 
-  -- binding points of the floats of the face and of the back
-  local tieat, backtie = {}, {}
+  -- binding points of the floats of the face and of the back; on a pinzi
+  -- lattice every brick is a float of its own: where two bricks of one
+  -- yarn meet in a pick, the end beside the boundary on the side of the
+  -- axis of the motif is raised over the yarn and binds it (both ends of
+  -- a boundary on the axis)
+  local tieat, backtie, brickbind = {}, {}, {}
+  local pinzilat = (Lc.lattice == "pinzi")
+  if pinzilat and not embroidery and b < 2 then
+    warn("\\liwif: a brick of one warp end cannot be bound at its ends; "
+      .. "the floats are bound every few stitches instead (use stitch=2 or more)")
+  end
   if not embroidery then
     -- the floats of each yarn (colours of one yarn side by side are one
     -- float in the loom)
@@ -3490,13 +3647,31 @@ function M.wif(path, o)
     for i, ci in pairs(grid) do
       if not isground[ci] then ygrid[i] = yarn[ci] end
     end
-    local savedfold = tiefold
-    tiefold = Lc.tiefold
-    for _, run in ipairs(build_runs(ygrid, {}, nc, nr, "h", L, tie)) do
-      for _, t in ipairs(run.ties) do tieat[t * nr + run.fixed] = true end
+    local savedfold, savedaxis = tiefold, tieaxis
+    tiefold, tieaxis = Lc.tiefold, Lc.tieaxis
+    if pinzilat and b >= 2 then
+      for r = 0, nr - 1 do
+        for c = 0, nc - 2 do
+          local i, j = c * nr + r, (c + 1) * nr + r
+          if ygrid[i] and ygrid[i] == ygrid[j] then
+            local side = 1
+            if tieaxis then
+              local m = runaxis(c, c + 1, r, "h", false)
+              local d = 2 * (c + 1) - (m + 1)
+              side = (d > 0) and 1 or ((d < 0) and -1 or 0)
+            end
+            if side >= 0 then brickbind[i] = brickbind[i] or {}; brickbind[i][b - 1] = true end
+            if side <= 0 then brickbind[j] = brickbind[j] or {}; brickbind[j][0] = true end
+          end
+        end
+      end
+    else
+      for _, run in ipairs(build_runs(ygrid, {}, nc, nr, "h", L, tie)) do
+        for _, t in ipairs(run.ties) do tieat[t * nr + run.fixed] = true end
+      end
     end
     local bfl = backruns(grid, isground, nc, nr, "h", L, tie, carry, yarn)
-    tiefold = savedfold
+    tiefold, tieaxis = savedfold, savedaxis
     for _, run in ipairs(bfl) do
       for _, t in ipairs(run.ties) do backtie[(t * nr + run.fixed) .. ":" .. run.yarn] = true end
     end
@@ -3535,8 +3710,9 @@ function M.wif(path, o)
               local jb = (b == 1) and 0 or ((q + g0) % 2)    -- up at ground pick q
               local jd = (b == 1) and 0 or (1 - jb)
               local t = tieat[c * nr + r]
+              local bb = brickbind[c * nr + r]
               local bt = backtie[(c * nr + r) .. ":" .. y]
-              if onface then up = (t and j == jb) and true or false
+              if onface then up = ((t and j == jb) or (bb and bb[j])) and true or false
               else up = not (bt and j == jd) end
             end
             l[g + 1] = up and "1" or "0"

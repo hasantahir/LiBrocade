@@ -244,6 +244,19 @@ JSON 文件列出 \texttt{row\_threads}，\cs{lisvg} 与 \cs{lipng} 绘出各根
 \end{valuegrid}
 \end{keydef}
 
+\begin{keydef}{tie-symmetry}{\choices{mirror|none}}{初始值 \val{mirror}}
+固结点是否左右对称地选取（3.4 版）。取 \val{mirror} 时，浮线关于其所属图案的竖直轴线对称地固结；
+不属于任何图案（边带、边框）或跨越多个图案时，则关于织物的轴线：图案与其镜像在互为镜像的针上固结，
+跨越轴线的浮线关于轴线对称地固结，固结点的斜纹变为从轴线张开的人字纹。取 \val{none} 时，
+固结点与早期版本相同，从左到右选取，因此对称的图案可能被不对称地固结。规则见第~\ref{sec:floats}~节。
+在 \keyv{lattice}{pinzi} 格上，每块砖在其两端固结，无论此键取何值都是对称的。
+
+\begin{valuegrid}{2}{tie-symmetry}{none,mirror}
+\lifigure[seed=8, tie-symmetry=\V, max-float=3, stitch-size=0.1cm,
+  tile-size=3.4cm, fit-height=3.4cm]{crab}
+\end{valuegrid}
+\end{keydef}
+
 \begin{keydef}{float-direction}{\choices{horizontal|vertical}}{初始值
   \val{horizontal}}
 浮线的方向：沿纬向（\val{horizontal}，附加纬，与黎锦相同）或沿经向（\val{vertical}，附加经）。
