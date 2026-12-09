@@ -691,7 +691,9 @@ then on and a 0 on then off (the convention of IEEE~802.3), read from the
 left, eight bits to a character with the most significant bit first. The
 text repeats to fill the row. A message needs a border
 (\key{border} other than \val{none}); a message too long for the row is cut
-with a warning.
+with a warning. On a pinzi lattice each chip is a brick, so a border holds
+half as many bits; the examples with messages in this manual are woven on
+the square lattice for that reason.
 \end{keydef}
 
 \begin{keydef}{fringe-coding}{\choices{random|pam4}}{initially \val{random}}
@@ -701,7 +703,7 @@ for each strand, carrying two bits of the message in Gray code (00, 01,
 amplitude modulation.
 
 \begin{codeexample}[wide]
-\librocade[seed=3018, message={UESTC 3018}, fringe-coding=pam4,
+\librocade[seed=3018, lattice=square, message={UESTC 3018}, fringe-coding=pam4,
   width=14cm, height=6cm, figures=3, density=sparse,
   fit-width=\linewidth]
 \end{codeexample}

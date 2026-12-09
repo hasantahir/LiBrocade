@@ -81,7 +81,8 @@
 \end{codeexample}
 
 边带、边框与链纹是逐针设计的，在品字格上逐块砖织出：其形状按砖的长宽比变宽，
-正如在方格纸上绘制的边带织在砖上时那样。
+正如在方格纸上绘制的边带织在砖上时那样。布边也是如此，因而使中央图框变窄：在较窄的织物上，
+图案的每个单位可能会少一针，稍宽的织物可保持其大小（示例 \texttt{librocade-pinzi-maxed} 因此宽 14\,cm）。
 
 \paragraph{砖格纸与织谱。} \cs{lidraft} 把品字格织物的织出针迹绘在砖格纸上，每块砖的长度按砖的长宽比，
 并带蓝色计数线（\key{draft-guides}）；\cs{lichartsvg} 绘出同样的砖。\cs{liwif} 将奇数花纬移位
@@ -334,7 +335,7 @@ $\kappa_0(s)$，向末端逐渐增强，相邻纱端以约 4\,mm 为一绺共享
 \texttt{fringe east} 位于其两侧（第~\ref{sec:tikz}~节）。
 
 \begin{codeexample}[]
-\begin{brocade}[seed=6, width=5cm, height=4cm, figures=1,
+\begin{brocade}[seed=6, width=5cm, height=5.6cm, figures=1,
   fringe=both, fringe-style=dense, fit-width=4.5cm]
   \draw[latex-] (brocade.fringe south) -- ++(1.6,-0.3)
     node[right, font=\small] {fringe south};

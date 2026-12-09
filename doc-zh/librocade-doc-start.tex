@@ -17,6 +17,13 @@
 \keyv{tie-pattern}{twill}）。单面织所用的品字格可通过 \keyv{lattice}{pinzi} 或 \keyv{technique}{single-face} 启用（第~\ref{sec:pinzi-loom}~节），
 如需旧版垂直地纹可设 \keyv{ground-direction}{perpendicular}。
 
+\paragraph{本手册的图形织在砖格上。} 本手册的导言区设定了 \code|\lisetup{lattice=pinzi}|，
+因此其图形都织在黎族织者绘制单面织所用的砖格（品字格）上。未指定格的代码示例在此显示为砖格，
+而同样的代码在您自己的文档中会织在初始值方形格上，除非加上 \keyv{lattice}{pinzi}（或
+\keyv{technique}{single-face}），或用 \cs{lisetup} 统一设定。说明方形格的图形，以及只作用于方形格的键
+（\key{warp-aspect}、\key{max-float}、\key{tie-pattern}、\key{tie-symmetry}、\key{float-direction}、
+织机模型与刺绣）的图形，均设定 \keyv{lattice}{square}，\cs{licatalogue} 亦然。
+
 本手册以三枚徽标区分素材性质：\heritagebadge{}（参考已记录的黎族实物与照片，见附录~\ref{app:provenance}）、
 \studybadge{}（简化织机模型与导出工具，见第~\ref{sec:model-limits}~节）、
 \experimentalbadge{}（作者原创的数学、通信、计算、纳米光学与儿童主题纹样）。
@@ -26,7 +33,7 @@
 \modebadge{\heritagebadge\enspace\studybadge}
 
 \begin{codeexample}[wide]
-\librocade[seed=21, palette=cobalt, structure=backstrap brocade,
+\librocade[seed=21, palette=cobalt, structure=single-face relief,
   heritage composition, assembly=single, border=braid,
   lower-band=crosses, figure-sequence={coconut, hill, coconut},
   separator=none, fit-width=\linewidth]

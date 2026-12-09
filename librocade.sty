@@ -105,10 +105,12 @@
   \pgfmathsetmacro\li@yPaneHigh{\li@bottom+(\li@paneHighRow+1)*\li@stc}%
   \pgfmathsetmacro\li@yCentre{(\li@yPaneLow+\li@yPaneHigh)/2}%
   \pgfmathsetmacro\li@sepreach{max(0,(\li@panerows/2-7)*\li@stc)}%
-  \ifnum\li@panerows<24
+  % (only a panel has a central pane: bands, figure tiles and the
+  % catalogue lay out the same rows without one, and are not warned about)
+  \ifli@haspane\ifnum\li@panerows<24
     \PackageWarning{librocade}{The central pane has only \li@panerows\space
       stitch rows. Use a finer grid, a taller panel or density=sparse}%
-  \fi}
+  \fi\fi}
 
 %% ---------------------------------------------------------------------
 %% 2. Colour palettes
@@ -1306,7 +1308,9 @@
     \LiPickColour\strand{\offset+\k+random(0,1)}%
     \pgfmathsetmacro\xEnd{(\i-1)*\fringePitch+0.42*\fringePitch}%
     \pgfmathsetmacro\len{\li@fbase*(0.72+0.30*rnd)}%
-    \pgfmathsetmacro\sway{(0.8+0.6*\li@gnorm)*\li@stc*(rnd-0.5)*4.0}%
+    % (the sideways sway is narrower in stitches on a pinzi lattice, whose
+    % columns are \li@figx stitches wide, so that it is the same on the page)
+    \pgfmathsetmacro\sway{(0.8+0.6*\li@gnorm)*\li@stc*(rnd-0.5)*4.0/\li@figx}%
     \ifnum\li@fringecoding=1 \ifx\li@message\@empty\else
       \pgfmathtruncatemacro\nHi{mod(2*(\i-1),\li@nbits)}%
       \pgfmathtruncatemacro\nLo{mod(2*(\i-1)+1,\li@nbits)}%
@@ -2143,14 +2147,16 @@
   \edef\li@shcx{#1}\edef\li@shcy{#2}\edef\li@shu{#3}\edef\li@shflip{#4}%
   \def\li@shadecontext##1{%
     \LiUseThirdColour
-    \pgfmathsetmacro\li@shxA{\li@shcx-7.6*\li@shu}%
-    \pgfmathsetmacro\li@shxB{\li@shcx+7.6*\li@shu}%
+    % (on a pinzi lattice the figure is narrower in stitches by the brick
+    % aspect, and its shader sees each column as that many stitches across)
+    \pgfmathsetmacro\li@shxA{\li@shcx-7.6*\li@shu/\li@figx}%
+    \pgfmathsetmacro\li@shxB{\li@shcx+7.6*\li@shu/\li@figx}%
     \pgfmathsetmacro\li@shyA{\li@shcy-7.6*\li@shu}%
     \pgfmathsetmacro\li@shyB{\li@shcy+7.6*\li@shu}%
     \pgfmathsetmacro\li@shus{\li@shu/\li@stc}%
     \li@shade{##1}{\li@shxA}{\li@shyA}{\li@shxB}{\li@shyB}{\li@shcx}{\li@shcy}%
       {\fA,\fB,\fC,\fD}%
-      {u = \li@shus, flip = \ifnum\li@shflip<0 true\else false\fi,
+      {u = \li@shus, xs = \li@figx, flip = \ifnum\li@shflip<0 true\else false\fi,
        flipy = \ifli@flipy true\else false\fi, \li@shparams}}}
 
 %% \li@shaderband[<fallback>]{<shader>}{<centre y>}{<colour offset>}: a
@@ -3021,10 +3027,12 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
   \def\LiSlope{1.5}%
   \let\cy\li@yCentre
   \pgfmathsetmacro\medScale{min(1,((\li@yPaneHigh-\li@yPaneLow)/2-0.1)/1.2)}%
-  \pgfmathtruncatemacro\nMed{max(1,round(\li@width/(1.5*\medScale)))}%
+  % (on a pinzi lattice the medallions are drawn narrower in stitches by
+  % the brick aspect, as figures are, so that they keep their shape)
+  \pgfmathtruncatemacro\nMed{max(1,round(\li@width*\li@figx/(1.5*\medScale)))}%
   \pgfmathtruncatemacro\lastMed{\nMed-1}%
   \pgfmathsetmacro\xMedStart{\li@width/2-0.75*\nMed}%
-  \begin{scope}[shift={(\li@width/2,\li@yCentre)}, scale=\medScale,
+  \begin{scope}[shift={(\li@width/2,\li@yCentre)}, xscale=1/\li@figx, scale=\medScale,
                 shift={(-\li@width/2,-\li@yCentre)}]
   \pgfmathtruncatemacro\offset{random(0,3)}%
   \foreach \i in {0,...,\lastMed} {
@@ -3441,8 +3449,8 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
   \begingroup
     \edef\li@savedrnd{\pgfmath@rnd@z}%
     \pgfqkeys{/li brocade}{every panel, #1}%
-    \li@prepare
     \li@haspanetrue
+    \li@prepare
     \li@fitscale
     \ifpgfpicture
       \li@envinpicturetrue
@@ -3464,10 +3472,10 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
 \def\li@picoptions{}
 \tikzset{
   li/.code = {\expandafter\def\expandafter\li@picoptions\expandafter{\li@picoptions,#1}},
-  pics/li panel/.style = {code = {\li@pic{every panel, #1}{\li@prepare\li@haspanetrue}{}{\li@panel@draw}}},
+  pics/li panel/.style = {code = {\li@pic{every panel, #1}{\li@haspanetrue\li@prepare}{}{\li@panel@draw}}},
   pics/li figure/.style = {code = {\li@pic{every figure}{\li@setcentreground\li@setstitch
     \li@figurecolours\li@figuretile@size}{}{\li@figuretile@draw{#1}}}},
-  pics/li band/.style = {code = {\li@pic{every band}{\li@prepare\def\li@xs{0}%
+  pics/li band/.style = {code = {\li@pic{every band}{\li@haspanefalse\li@prepare\def\li@xs{0}%
     \li@bandstrip@size}{}{\li@bandstrip@draw{#1}}}},
   pics/li swatch/.style = {code = {\li@pic{every swatch}{\li@setcentreground\li@setstitch
     \li@shaderswatch@size}{}{\li@shaderswatch@draw{#1}}}},
@@ -3496,8 +3504,8 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
   \begingroup
     \edef\li@savedrnd{\pgfmath@rnd@z}%
     \pgfqkeys{/li brocade}{every panel, #1}%
-    \li@prepare
     \li@haspanetrue
+    \li@prepare
     \li@panel
   \li@endgroupkeeprandom}
 
@@ -3751,6 +3759,7 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
   \begingroup
     \edef\li@savedrnd{\pgfmath@rnd@z}%
     \pgfqkeys{/li brocade}{every band, #1}%
+    \li@haspanefalse
     \li@prepare
     \def\li@xs{0}%
     \edef\li@tmpname{#2}%
@@ -3803,7 +3812,10 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
 \newcommand\li@shaderswatch@size{%
   \ifx\li@swatchwidth\@empty \let\li@sww\li@tilesize \else \let\li@sww\li@swatchwidth \fi
   \ifx\li@swatchheight\@empty \let\li@swh\li@sww \else \let\li@swh\li@swatchheight \fi
-  \pgfmathtruncatemacro\li@swc{max(8,round(\li@sww/(\li@stc*\li@aspect)))}%
+  % (on a pinzi lattice the columns are rounded down, so that a swatch of
+  % wide bricks is never wider than asked)
+  \pgfmathtruncatemacro\li@swc{max(8,\li@figx>1 ? floor(\li@sww/(\li@stc*\li@aspect)+0.001)
+    : round(\li@sww/(\li@stc*\li@aspect)))}%
   \pgfmathtruncatemacro\li@swr{max(8,round(\li@swh/\li@stc))}%
   \pgfmathsetmacro\li@width{\li@swc*\li@stc}%
   \pgfmathsetmacro\li@top{\li@swr*\li@stc}%
@@ -3814,14 +3826,19 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
   \begin{scope}[x=1cm, y=1cm, xscale=\li@aspect]
     \pgfmathsetmacro\li@shox{(floor(\li@swc/2)+0.5)*\li@stc}%
     \pgfmathsetmacro\li@shoy{(floor(\li@swr/2)+0.5)*\li@stc}%
-    \pgfmathtruncatemacro\li@swu{max(1,round((min(\li@swc,\li@swr)-4)/15.4))}%
+    % a figure shader (fig:...) keeps its shape on a pinzi lattice, where
+    % each column is as wide as \li@figx stitches; bands and fields are
+    % woven stitch for stitch
+    \in@{fig:}{#1}%
+    \ifin@ \let\li@swx\li@figx \else \def\li@swx{1}\fi
+    \pgfmathtruncatemacro\li@swu{max(1,round((min(\li@swc*\li@swx,\li@swr)-4)/15.4))}%
     \li@stream[\li@seed@pane]{9}%
     \pgfmathtruncatemacro\li@loom@seed{random(1,999999)}%
     \li@palnamesfrom{\li@swatchoffset}%
     \li@woven{0}{0}{\li@width}{\li@top}{%
       \fill[LiGround] (0,0) rectangle (\li@width,\li@top);
       \li@shade{#1}{0}{0}{\li@width}{\li@top}{\li@shox}{\li@shoy}%
-        {\li@palnames}{u = \li@swu, \li@shparams}}%
+        {\li@palnames}{u = \li@swu, xs = \li@swx, \li@shparams}}%
   \end{scope}}
 
 %% \lipalette[<options>]{<palette>}: the ground and thread colours of a
@@ -3876,6 +3893,7 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
     \def\li@panelwidth{12}\def\li@panelheight{8}\def\li@aspect{1}%
     \li@setcentreground
     \li@setstitch
+    \li@haspanefalse
     \li@layout
     \def\li@xs{0}%
     \li@figurecolours
@@ -3998,6 +4016,7 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
     \def\li@panelwidth{12}\def\li@panelheight{8}\def\li@aspect{1}%
     \li@setcentreground
     \li@setstitch
+    \li@haspanefalse
     \li@layout
     \def\li@xs{0}%
     \li@figurecolours
@@ -4093,7 +4112,8 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
 
 \newcommand\licatalogue[1][]{%
   \begingroup
-    \pgfqkeys{/li brocade}{#1}%
+    % the catalogue shows every component on the square lattice
+    \pgfqkeys{/li brocade}{#1, lattice=square}%
     \li@output{\li@catalogueA{}}\par
     \li@output{\li@catalogueB{}}%
   \endgroup}

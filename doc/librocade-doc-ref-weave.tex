@@ -29,7 +29,7 @@ suits previews and the checking of a design.
 
 \begin{codeexample}[wide]
 \lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.1cm,
-  look=chart, fit-height=2.6cm]{crab}\hfill
+  lattice=square, look=chart, fit-height=2.6cm]{crab}\hfill
 \lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.1cm,
   lattice=pinzi, look=chart, fit-height=2.6cm]{crab}\hfill
 \lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.1cm,
@@ -319,7 +319,7 @@ selvedges are drawn rather than warped. Before version~3.1,
 \keyv{lattice}{pinzi}.
 
 \begin{valuegrid}{3}{loom-model}{free,physical}
-\librocade[seed=21, palette=ink, loom-model=\V, width=5cm, height=5.6cm,
+\librocade[seed=21, palette=ink, lattice=square, loom-model=\V, width=5cm, height=5.6cm,
   fringe=both, figure-sequence={patchgrid, srrgrid}, separator=stripes,
   fit-width=\linewidth]
 \end{valuegrid}
@@ -335,7 +335,7 @@ is 3 from version~3.1 (it was 5), which binds filled motifs more often and
 gives them a fine diagonal grain.
 
 \begin{valuegrid}{4}{max-float}{0,2,5,12}
-\lifigure[seed=3, max-float=\V, stitch-size=0.1cm, tile-size=3cm,
+\lifigure[seed=3, lattice=square, max-float=\V, stitch-size=0.1cm, tile-size=3cm,
   fit-height=3cm]{patchgrid}
 \end{valuegrid}
 \end{keydef}
@@ -349,7 +349,7 @@ value no stretch of a float exceeds \key{max-float} stitches. The rules are
 given in Section~\ref{sec:floats}.
 
 \begin{valuegrid}{4}{tie-pattern}{none,twill,satin,tabby}
-\lifigure[seed=3, max-float=3, tie-pattern=\V, stitch-size=0.1cm,
+\lifigure[seed=3, lattice=square, max-float=3, tie-pattern=\V, stitch-size=0.1cm,
   tile-size=3cm, fit-height=3cm]{patchgrid}
 \end{valuegrid}
 \end{keydef}
@@ -368,7 +368,7 @@ Section~\ref{sec:floats}. On a \keyv{lattice}{pinzi} lattice every brick is
 bound at its two ends, which is symmetric whatever this key.
 
 \begin{valuegrid}{2}{tie-symmetry}{none,mirror}
-\lifigure[seed=8, tie-symmetry=\V, max-float=3, stitch-size=0.1cm,
+\lifigure[seed=8, lattice=square, tie-symmetry=\V, max-float=3, stitch-size=0.1cm,
   tile-size=3.4cm, fit-height=3.4cm]{crab}
 \end{valuegrid}
 \end{keydef}
@@ -381,7 +381,7 @@ a supplementary warp). The initial value is set by
 \keyv{loom-model}{physical}.
 
 \begin{valuegrid}{4}{float-direction}{horizontal,vertical}
-\lifigure[seed=5, float-direction=\V, stitch-size=0.1cm,
+\lifigure[seed=5, lattice=square, float-direction=\V, stitch-size=0.1cm,
   tile-size=3cm, fit-height=3cm]{bird}
 \end{valuegrid}
 \end{keydef}
@@ -395,7 +395,7 @@ for one pick up, but each column is drawn narrower and the motifs become
 narrower. The width of a panel is kept.
 
 \begin{valuegrid}{4}{warp-aspect}{0.6,0.8,1}
-\lifigure[seed=6, warp-aspect=\V, fit-height=2.6cm]{fish}
+\lifigure[seed=6, lattice=square, warp-aspect=\V, fit-height=2.6cm]{fish}
 \end{valuegrid}
 \end{keydef}
 
@@ -412,7 +412,7 @@ given, without weaving them into the warp. Each strip has its own warp,
 so warp stripes and ikat slips do not cross the seams.
 
 \begin{valuegrid}{3}{assembly}{single,sewn}
-\librocade[seed=4, assembly=\V, width=6cm, height=5cm, figures=2,
+\librocade[seed=4, assembly=\V, width=6cm, height=5.6cm, figures=2,
   separator=stripes, fit-width=\linewidth]
 \end{valuegrid}
 \end{keydef}
@@ -488,7 +488,7 @@ the face mirrored, with no back floats. \cs{liwif} writes only the ground
 of an embroidered cloth.
 
 \begin{valuegrid}{3}{technique}{brocade,embroidery}
-\lifigure[seed=6, technique=\V, palette=madder,
+\lifigure[seed=6, lattice=square, technique=\V, palette=madder,
   tile-size=3cm, fit-height=3.2cm]{human}
 \end{valuegrid}
 \end{keydef}
@@ -499,7 +499,7 @@ the float direction is sewn in $\lceil n/s\rceil$ stitches of nearly equal
 length, where $s$ is this value.
 
 \begin{valuegrid}{4}{embroidery-stitch}{1,2,3,6}
-\lifigure[seed=6, technique=embroidery, embroidery-stitch=\V,
+\lifigure[seed=6, lattice=square, technique=embroidery, embroidery-stitch=\V,
   palette=madder, tile-size=2.4cm]{turtle}
 \end{valuegrid}
 \end{keydef}

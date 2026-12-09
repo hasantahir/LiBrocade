@@ -127,7 +127,10 @@ paper, charted for each lattice.
 Bands, borders and chains are designed stitch by stitch, and on a pinzi
 lattice they are woven brick for brick: their shapes become wider by the
 brick aspect, as a band charted on squared paper does when it is woven on
-bricks.
+bricks. So does the selvedge, which narrows the pane: on a narrow cloth
+the figures may then be drawn one stitch smaller per figure unit, and a
+slightly wider cloth keeps them at their size (the example
+\texttt{librocade-pinzi-maxed} is 14\,cm wide for this reason).
 
 \paragraph{Brick paper and drafts.} \cs{lidraft} draws the woven stitches
 of a pinzi cloth on brick paper, each brick as long as the brick aspect,
@@ -496,7 +499,7 @@ middle of the cloth, and \texttt{fringe west} and \texttt{fringe east}
 beside it (Section~\ref{sec:tikz}).
 
 \begin{codeexample}[]
-\begin{brocade}[seed=6, width=5cm, height=4cm, figures=1,
+\begin{brocade}[seed=6, width=5cm, height=5.6cm, figures=1,
   fringe=both, fringe-style=dense, fit-width=4.5cm]
   \draw[latex-] (brocade.fringe south) -- ++(1.6,-0.3)
     node[right, font=\small] {fringe south};

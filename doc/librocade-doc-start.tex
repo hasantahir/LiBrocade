@@ -28,6 +28,19 @@ retaining twill float tie-downs (\keyv{max-float}{3},
 (Section~\ref{sec:pinzi-loom}), and vertical ground ribs can be restored with
 \keyv{ground-direction}{perpendicular}.
 
+\paragraph{The pictures of this manual are woven on bricks.} The preamble
+of this manual sets \code|\lisetup{lattice=pinzi}|, so that its
+pictures are woven on the brick lattice \licjk{品字格} on which Li weavers
+chart single-face weaving. A code example that names no lattice therefore
+shows bricks here, while the same code in a document of your own weaves on
+the square lattice, the initial value, unless you add
+\keyv{lattice}{pinzi} (or \keyv{technique}{single-face}) or set it once
+with \cs{lisetup}. The pictures that explain the square lattice, or keys
+that act on it alone (\key{warp-aspect}, \key{max-float},
+\key{tie-pattern}, \key{tie-symmetry}, \key{float-direction}, the loom
+models and embroidery), set \keyv{lattice}{square}, and so does
+\cs{licatalogue}.
+
 Every section and library in this manual carries a badge distinguishing
 three kinds of material:
 \begin{description}[leftmargin=1.4em, style=nextline, itemsep=0.3ex]
@@ -49,13 +62,14 @@ three kinds of material:
 
 {\emergencystretch=4em
 \keyv{symmetry}{both} pairs the upper and lower halves while keeping figures
-upright (\keyv{top-bottom}{structural}); \keyv{structure}{backstrap brocade}
-applies the backstrap aspect ratio
-(\val{0.78}), aligned whole-cell grid (\keyv{lattice}{square}), and parallel
-ground ribs (\keyv{ground-direction}{parallel}).\par}
+upright (\keyv{top-bottom}{structural}); \keyv{structure}{single-face relief}
+weaves the panel single-face on the brick lattice \licjk{品字格}
+(\keyv{lattice}{pinzi}, bricks twice as long as they are tall, each bound at
+its ends), with ground ribs parallel to the floats
+(\keyv{ground-direction}{parallel}).\par}
 
 \begin{codeexample}[wide]
-\librocade[seed=21, palette=cobalt, structure=backstrap brocade,
+\librocade[seed=21, palette=cobalt, structure=single-face relief,
   heritage composition, assembly=single, border=braid,
   lower-band=crosses, figure-sequence={coconut, hill, coconut},
   separator=none, fit-width=\linewidth]

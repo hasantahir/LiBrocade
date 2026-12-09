@@ -571,7 +571,7 @@ $w$ 为单位长度的重量，与 Peirce 织物悬臂试验中的定义相同�
 \begin{keydef}{message}{\marg{text}}{初始为空}
 以曼彻斯特编码的通断键控织入两条边框中间行的文字：每个字符的每一位为两个码片，
 1 为先断后通，0 为先通后断（IEEE~802.3 的约定），从左读起，每个字符八位，最高有效位在前。
-文字重复以填满该行。信息需要边框（\key{border} 不为 \val{none}）；对该行而言过长的信息会被截断并给出警告。
+文字重复以填满该行。信息需要边框（\key{border} 不为 \val{none}）；对该行而言过长的信息会被截断并给出警告。在品字格上每个码片是一块砖，因此边框只能容纳一半的位数；本手册中带信息的示例因此织在方形格上。
 \end{keydef}
 
 \begin{keydef}{fringe-coding}{\choices{random|pam4}}{初始值 \val{random}}
@@ -579,7 +579,7 @@ $w$ 为单位长度的重量，与 Peirce 织物悬臂试验中的定义相同�
 00、01、11 与 10），与四电平脉冲幅度调制相同。
 
 \begin{codeexample}[wide]
-\librocade[seed=3018, message={UESTC 3018}, fringe-coding=pam4,
+\librocade[seed=3018, lattice=square, message={UESTC 3018}, fringe-coding=pam4,
   width=14cm, height=6cm, figures=3, density=sparse,
   fit-width=\linewidth]
 \end{codeexample}

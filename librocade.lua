@@ -3969,8 +3969,13 @@ function M.wif(path, o)
   else
     notes[#notes + 1] = "Pattern: a supplementary weft, one pick per yarn colour after ground pick "
       .. (hb + 1) .. " of each stitch row, " .. npattern .. " pattern picks in all."
-    notes[#notes + 1] = "Floats of more than " .. L .. " stitches are bound in a " .. tie
-      .. " order, on the face and on the back."
+    if pinzi then
+      notes[#notes + 1] = "Every brick of the face is a float bound at its two ends; back floats "
+        .. "of more than " .. L .. " stitches are bound in a " .. tie .. " order."
+    else
+      notes[#notes + 1] = "Floats of more than " .. L .. " stitches are bound in a " .. tie
+        .. " order, on the face and on the back."
+    end
     notes[#notes + 1] = "A yarn is carried behind the ground over gaps of up to "
       .. (Lc.carry or 12) .. " stitches; over a longer gap it is broken (discontinuous weft)."
     if type(carry) == "table" then
@@ -5505,7 +5510,9 @@ function M.shade(name, x0, y0, x1, y1, ox, oy, gx, gy, s, names, rgbs,
     local off = roff(lat, r)
     local run, ca = nil, nil
     for c = c0, c1 do
-      local x = (c + off - oc) * flip
+      -- (xs: the page width of a column over its height, for a figure on
+      -- a pinzi lattice; 1 for bands and fields, woven stitch for stitch)
+      local x = (c + off - oc) * flip * (P.xs or 1)
       local ok, k = pcall(f, x, y, floor(x + 0.5), floor(y + 0.5), P)
       if not ok then
         shctx = nil
