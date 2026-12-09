@@ -1570,6 +1570,9 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
       end
     end
   end
+  -- the bricks of a pinzi lattice are drawn as floats of yarn, each with
+  -- its own two ends (with max-float = 0, as squares of version 1.1)
+  if S.lattice == "pinzi" and L > 0 then merged = true end
   local carry = floor(opts.backfloat or 12)
   local technique = opts.technique or "brocade"
   local side = opts.side or "face"

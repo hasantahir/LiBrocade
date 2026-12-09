@@ -1,0 +1,63 @@
+% librocade-pinzi-heritage.tex: a heritage Li brocade woven single-face on
+% 品字格 (pinzi) bricks, at full strength (librocade 3.4), as a standalone
+% page cropped to the cloth. A jade skirt panel: the concentric diamond of
+% the artisans' brick paper (brickdiamond, charted brick by brick) between
+% facing peacocks, with coconut palms at the ends, in heritage bands. The
+% drawn figures keep their shape on the bricks: they are drawn narrower in
+% stitches by the brick aspect, so their 45-degree strokes step half a
+% brick per row, and the trunks of the palms stand straight as stacks of
+% 品 (1-2-1). Every brick is a float bound at its two ends, and the binding
+% is symmetric about each motif. The cloth is sewn from three strips and
+% closed at both ends by a woven heading braid, a laid twined cord and a
+% heavy-elastica fringe.
+%
+% Compile with LuaLaTeX. Choose the look with one of the styles below
+% (measured on this cloth):
+%   yarn light     fibres off             0.7 MB, about 8 s; opens anywhere
+%   yarn close     fibres, density 0.5    3.6 MB, about 11 s; for zooming in
+%   yarn showcase  fibres, density 2.5    11 MB,  about 19 s; for the PNG only
+%   chart          a flat weaver's chart, every brick a cell (look=chart)
+%                                         0.06 MB, about 4 s
+%
+% A PNG for sharing on a phone, 3000 px on its long side:
+%   pdftoppm -png -scale-to 3000 -singlefile \
+%     librocade-pinzi-heritage.pdf librocade-pinzi-heritage
+%
+% Begin the option list on the line of \librocade[ itself: a line break
+% before the first key is read as part of its name.
+\documentclass[border=4mm]{standalone}
+\usepackage{librocade}   % loads every library, the heritage library included
+
+\DeclareLiStyle{yarn light}{yarn-detail=high, fibres=false,
+  relief-samples=16}
+\DeclareLiStyle{yarn close}{yarn-detail=fibre, fibres=true,
+  fibre-density=0.5, relief-samples=32}
+\DeclareLiStyle{yarn showcase}{yarn-detail=fibre, fibres=true,
+  fibre-density=2.5, relief-samples=64}
+\DeclareLiStyle{chart}{look=chart}
+
+\begin{document}
+\librocade[seed=21, palette=jade, width=18cm, height=13cm, grid=coarse,
+  % structure: single-face weaving on the brick lattice (品字格), which
+  % sets technique=single-face and lattice=pinzi; then the bricks
+  structure=single-face relief, brick-aspect=2, tie-symmetry=mirror,
+  % composition (heritage library)
+  heritage composition, symmetry=both, top-bottom=structural,
+  heritage-figures, heritage-bands,
+  figure-sequence={coconut, peacock, brickdiamond, peacock, coconut},
+  figures=5, density=rich, chain-rows=both, pane-edge=teeth,
+  separator=diamonds,
+  % edge elements
+  selvedge=hainan, border=braid, assembly=sewn,
+  twined-cord=true, fringe=both, fringe-mode=warp,
+  fringe-style=dense, fringe-bending-length=0.2cm,
+  % yarn physics: yarn light, yarn close, yarn showcase or chart
+  yarn light, grid-threads=1-3,
+  yarn-finish=matte, twist=Z, thread-contrast=1.3, dye-variation=15,
+  % light on the single-face relief
+  relief=true, relief-depth=1, relief-height=1,
+  light-angle=135, light-elevation=25]%
+% The same cloth for the loom: WIF (each brick bound at its ends), SVG,
+% PNG, charts on brick paper and JSON (with the categories of the motifs).
+\liexportall[Heritage panel on pinzi bricks, librocade 3.4]{pinzi-heritage}
+\end{document}

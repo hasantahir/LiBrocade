@@ -1,0 +1,98 @@
+% librocade-pinzi-star.tex: a single-face Li brocade charted brick by brick
+% on 品字格 (pinzi) brick paper, at full strength (librocade 3.4), as a
+% standalone page cropped to the cloth. Three motifs are drawn directly on
+% the brick grid, as Li weavers draw them: an eight-pointed star of
+% concentric rings (the artisans' brick-paper star), frogs and people with
+% raised arms. Every brick is twice as long as it is tall
+% (brick-aspect=2), so half-brick steps run at 45 degrees, and every brick
+% is a float of its own, bound at its two ends. The panel is symmetric
+% from left to right and from top to bottom, and its binding points are
+% symmetric too (tie-symmetry=mirror). Both ends carry a twined cord and a
+% heavy-elastica fringe.
+%
+% How to read a chart on bricks (\DeclareLiChartFigure, lattice=pinzi):
+% rows from top to bottom; a, b, c, d are the four figure colours and . is
+% an empty brick; the bottom row lies on an even row of the cloth and
+% every other row above it is offset half a brick to the right, so a
+% vertical stroke on the axis is written ..a.. and .aa.. in turn (1-2-1).
+%
+% Compile with LuaLaTeX. Choose the look with one of the styles below
+% (measured on this cloth):
+%   yarn light     fibres off             0.7 MB, about 8 s; opens anywhere
+%   yarn close     fibres, density 0.5    3.6 MB, about 11 s; for zooming in
+%   yarn showcase  fibres, density 2.5    11 MB,  about 19 s; for the PNG only
+%   chart          a flat weaver's chart, every brick a cell (look=chart)
+%                                         0.06 MB, about 4 s
+%
+% A PNG for sharing on a phone, 3000 px on its long side:
+%   pdftoppm -png -scale-to 3000 -singlefile \
+%     librocade-pinzi-star.pdf librocade-pinzi-star
+%
+% Begin the option list on the line of \librocade[ itself: a line break
+% before the first key is read as part of its name.
+\documentclass[border=4mm]{standalone}
+\usepackage{librocade}   % loads every library, the heritage library included
+
+\DeclareLiStyle{yarn light}{yarn-detail=high, fibres=false,
+  relief-samples=16}
+\DeclareLiStyle{yarn close}{yarn-detail=fibre, fibres=true,
+  fibre-density=0.5, relief-samples=32}
+\DeclareLiStyle{yarn showcase}{yarn-detail=fibre, fibres=true,
+  fibre-density=2.5, relief-samples=64}
+\DeclareLiStyle{chart}{look=chart}
+
+% The motifs, charted brick by brick, with their categories
+\DeclareLiChartFigure[lattice=pinzi, category=auspicious]{brickstar}{
+  .........b........., ........bb........., ........b.b........,
+  .......b..b........, ...bbbbb.d.bbbbb..., ..bb....dd....bb...,
+  ...b....d.d....b..., ..bbdddd..ddddbb..., ...bdd...a...ddb...,
+  ..bbd...aa...dbb..., ...bddaaa.aaaddb..., ..bbdaa....aadbb...,
+  ...bdda..b..addb..., ..b.daabbbbaad.b..., ..b.d.abb.bba.d.b..,
+  .b.d.a.b..b.a.d.b.., .b.d.a.b.c.b.a.d.b., .b.d.a.b..b.a.d.b..,
+  ..b.d.abb.bba.d.b.., ..b.daabbbbaad.b..., ...bdda..b..addb...,
+  ..bbdaa....aadbb..., ...bddaaa.aaaddb..., ..bbd...aa...dbb...,
+  ...bdd...a...ddb..., ..bbdddd..ddddbb..., ...b....d.d....b...,
+  ..bb....dd....bb..., ...bbbbb.d.bbbbb..., .......b..b........,
+  ........b.b........, ........bb........., .........b.........}
+\DeclareLiChartFigure[lattice=pinzi, category=animal]{brickfrog}{
+  ............., .a.a....a.a.., ..aa.....aa.., ..a......a...,
+  ..aa..a..aa.., ..a..aa..a..., ..aa.aba.aa.., ..a..aa..a...,
+  ...a..a..a..., ...a.aa.a...., ....aabaa...., ....abba.....,
+  ....abbba...., ....abba....., ....aabaa...., ...a.aa.a....,
+  ...a..a..a..., ..a......a..., ..aa.....aa.., ..a......a...,
+  ..aa.....aa.., ..a......a..., ..aa.....aa.., .a.a....a.a..,
+  .............}
+\DeclareLiChartFigure[lattice=pinzi, category=figures]{brickhuman}{
+  ..........., ..........., ..........., .aa....aa.., ..a..a..a..,
+  .aa.aa.aa.., ..a.aba.a.., ..a.aa.a..., ...a.a.a..., ...aaaa....,
+  ....aaa...., ....aa....., .....a....., ....aa....., ....bab....,
+  ...baab...., ....bab...., ...baab...., .....a....., ....aa.....,
+  ....aaa...., ....aa....., ....a.a...., ...a..a...., ...a...a...,
+  ..aa..aa..., ...a...a..., ..aa..aa..., ...a...a..., ..aa..aa...,
+  ...a...a..., ..aa..aa..., ...a...a..., ..a....a..., ..a.....a..,
+  ..........., ...........}
+
+\begin{document}
+\librocade[seed=33, palette=gilt, width=18cm, height=13cm, grid=coarse,
+  % structure: single-face weaving on the brick lattice (品字格), which
+  % sets technique=single-face and lattice=pinzi; then the bricks
+  structure=single-face relief, brick-aspect=2, tie-symmetry=mirror,
+  % composition (heritage library)
+  heritage composition, symmetry=both, top-bottom=structural,
+  heritage-bands, lower-band=crosses,
+  figure-sequence={brickhuman, brickfrog, brickstar, brickfrog, brickhuman},
+  figures=5, density=rich, chain-rows=both, pane-edge=teeth,
+  separator=diamonds,
+  % edge elements
+  selvedge=hainan, border=braid, twined-cord=true, fringe=both,
+  fringe-mode=warp, fringe-style=dense, fringe-bending-length=0.2cm,
+  % yarn physics: yarn light, yarn close, yarn showcase or chart
+  yarn light, grid-threads=1-3,
+  yarn-finish=matte, twist=Z, thread-contrast=1.3, dye-variation=15,
+  % light on the single-face relief
+  relief=true, relief-depth=1, relief-height=1,
+  light-angle=135, light-elevation=25]%
+% The same cloth for the loom: WIF (each brick bound at its ends), SVG,
+% PNG, charts on brick paper and JSON (with the categories of the motifs).
+\liexportall[Charted single-face panel on pinzi bricks, librocade 3.4]{pinzi-star}
+\end{document}
