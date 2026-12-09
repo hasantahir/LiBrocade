@@ -10,6 +10,22 @@
 \val{smooth} 绘制精确的矢量图形。\keyv{loom}{true} 与 \keyv{loom}{false} 是这两个取值的同义词。
 \end{keydef}
 
+\begin{keydef}{look}{\choices{woven|chart}}{初始值 \val{woven}}
+织成的织物如何显示（3.4 版）。\val{woven} 绘制受浮雕光照的纱线。\val{chart} 把织物绘为织者的图稿：
+平面、无光照，每一针是其颜色（花纬纱线，或该针的地色、经向条纹或扎染色）的一格，相邻格之间有暗线，
+因此同色的两针仍是两格，与织娘的图稿相同。在品字格上，格子是砖。流苏绘为平面的股，双色绞绳绘为两色交替的格。
+图稿背后的织造不变：筛查与导出都与织成的织物相同。图稿编译快、文件小，适合预览与检查设计。
+
+\begin{codeexample}[wide]
+\lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.1cm,
+  look=chart, fit-height=2.6cm]{crab}\hfill
+\lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.1cm,
+  lattice=pinzi, look=chart, fit-height=2.6cm]{crab}\hfill
+\lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.1cm,
+  lattice=pinzi, fit-height=2.6cm]{crab}
+\end{codeexample}
+\end{keydef}
+
 \begin{keydef}{threads}{\choices{true|false}}{默认值 \val{true}，初始值
   \val{true}}
 线迹的纹理：地组织的平纹与花纹的纱线，在平滑渲染下则为精细的平纹纹理。取 \val{false} 时，

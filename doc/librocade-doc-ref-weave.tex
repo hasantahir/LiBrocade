@@ -15,6 +15,28 @@ exact vector shapes. \keyv{loom}{true} and \keyv{loom}{false} are
 synonyms of the two values.
 \end{keydef}
 
+\begin{keydef}{look}{\choices{woven|chart}}{initially \val{woven}}
+How a woven cloth is shown (version~3.4). \val{woven} draws the yarns,
+lit in relief. \val{chart} draws the cloth as a weaver's chart: flat and
+unlit, every stitch a cell in its colour (the pattern yarn, or the ground,
+warp stripe or dye of the stitch) with a dark line between neighbouring
+cells, so that two stitches of one colour stay two cells, as on the
+artisans' charts. On a pinzi lattice the cells are bricks. The fringe is
+drawn as flat strands and a twined cord as cells of its two colours. The
+weave behind the chart is the same: the screening and the exports are
+those of the woven cloth. A chart is quick to compile and small, which
+suits previews and the checking of a design.
+
+\begin{codeexample}[wide]
+\lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.1cm,
+  look=chart, fit-height=2.6cm]{crab}\hfill
+\lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.1cm,
+  lattice=pinzi, look=chart, fit-height=2.6cm]{crab}\hfill
+\lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.1cm,
+  lattice=pinzi, fit-height=2.6cm]{crab}
+\end{codeexample}
+\end{keydef}
+
 \begin{keydef}{threads}{\choices{true|false}}{default \val{true}, initially
   \val{true}}
 The texture of the threads: the plain weave of the ground and the yarns of

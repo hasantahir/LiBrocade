@@ -1818,7 +1818,8 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
 
   -- brightness of the ground from the relief, in steps of 1/12
   local light = {}
-  local depth = relief and (relief.depth or 0.5) or 0
+  local chartlook = (opts.look == "chart")
+  local depth = (relief and not chartlook) and (relief.depth or 0.5) or 0
   if depth > 0 then
     for idx, v in pairs(relieflight(rgrid, isground, nc, nr, relief, rand, height, a, pinzi)) do
       local steps = lean and 6 or 12
@@ -1863,6 +1864,89 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
   M.last.warpseed = S.warpseed
   M.last.contrast = contrast or 1
   M.last.finish = S.finish or "matte" 
+  M.last.look = chartlook and "chart" or "woven"
+
+  -- look = chart: the cloth as a weaver's chart, flat and unlit. Every
+  -- stitch is a cell in its colour (the pattern yarn, or the ground, warp
+  -- stripe or dye of its first end), with a dark line between neighbouring
+  -- cells, so that two stitches of one colour stay two cells; on a pinzi
+  -- lattice the cells are bricks. The fringe is drawn as flat strands and
+  -- a twined cord as cells of its two colours.
+  if chartlook then
+    local m = S.cm
+    local out = {string.format("q %.6f %.6f %.6f %.6f %.4f %.4f cm 0 J 0 j",
+      m[1], m[2], m[3], m[4], m[5] * 72 / 72.27, m[6] * 72 / 72.27)}
+    if back then
+      out[#out + 1] = "-1 0 0 1 " .. f3(2 * X0 + nc * Px) .. " 0 cm"
+    end
+    local cells, corder = {}, {}
+    local function cell(col, s)
+      local k = ckey(col)
+      if not cells[k] then cells[k] = {}; corder[#corder + 1] = k end
+      local t = cells[k]
+      t[#t + 1] = s
+    end
+    local g0 = colours[groundat(0) or 1] or S.grounds[1] or {0, 0, 0}
+    local line = mix(g0, 0, 0.62)
+    local lw = max(0.06 * Py, 0.12)
+    -- the strands of the fringe, flat, in the colour of their warp end
+    for _, sd in ipairs(S.strands) do
+      local col, x, y = nil, sd.x * BP_PER_CM, sd.y * BP_PER_CM
+      local x2, y2
+      if sd.axis == "h" then
+        local r = max(0, min(nr - 1, floor((sd.y - S.y0) / S.P + 1e-6)))
+        col = M.last.endcolour((sd.dir < 0) and 0 or (nc - 1), 0, r)
+        x2, y2 = x + sd.dir * sd.len * BP_PER_CM, y
+      else
+        local c = max(0, min(nc - 1, floor((sd.x - S.x0) / S.P + 1e-6)))
+        col = M.last.endcolour(c, 0, (sd.dir < 0) and 0 or (nr - 1))
+        x2, y2 = x, y + sd.dir * sd.len * BP_PER_CM
+      end
+      out[#out + 1] = string.format("%s RG %s w %s S", ckey(col),
+        f3(max(0.2, sd.width * BP_PER_CM * 0.8)), seg(x, y, x2, y2))
+    end
+    out[#out + 1] = ckey(line) .. " rg " .. rect(X0, Y0, nc * Px, nr * Py) .. " f"
+    out[#out + 1] = "q " .. rect(X0, Y0, nc * Px, nr * Py) .. " W n"
+    for r = 0, nr - 1 do
+      local off = rowoff(r)
+      for c = (off > 0) and -1 or 0, nc - 1 do
+        local cc = max(0, c)
+        local i = cc * nr + r
+        local v = rgrid[i]
+        local col
+        if c >= 0 and v and not isground[v] then
+          col = colours[v]
+        else
+          col = M.last.endcolour(cc, 0, r)
+        end
+        cell(col, rect(X0 + (c + off) * Px + 0.5 * lw, Y0 + r * Py + 0.5 * lw,
+                       Px - lw, Py - lw))
+      end
+    end
+    -- the twined cords: alternate cells of their two colours
+    for _, cd in ipairs(S.cords) do
+      local a, b2 = cd.a * BP_PER_CM, cd.b * BP_PER_CM
+      local pos = cd.pos * BP_PER_CM
+      local n = max(1, floor((b2 - a) / Px + 0.5))
+      for k = 0, n - 1 do
+        local col = (k % 2 == 0) and cd.colA or cd.colB
+        if cd.orient == "h" then
+          cell(col, rect(a + k * Px + 0.5 * lw, pos - 0.5 * Py + 0.5 * lw, Px - lw, Py - lw))
+        else
+          cell(col, rect(pos - 0.5 * Px + 0.5 * lw, a + k * Py + 0.5 * lw, Px - lw, Py - lw))
+        end
+      end
+    end
+    for _, k in ipairs(corder) do
+      out[#out + 1] = k .. " rg " .. table.concat(cells[k], " ") .. " f"
+    end
+    out[#out + 1] = "Q Q"
+    local n = node.new("whatsit", "pdf_literal")
+    n.mode = 0
+    n.data = table.concat(out, " ")
+    node.write(n)
+    return
+  end
 
   -- Helper for horizontal fringes: sample the yarn colour exiting row r at column edge c
   local function rowedgecolour(r, cEdge)
