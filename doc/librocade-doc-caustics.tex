@@ -221,8 +221,10 @@ a caustic lens without hand-coding \TikZ{} loops or rasterizing antialiased
 PDFs. Instead, the pipeline reads the package's native structured JSON cloth
 export (\cs{lijson}, Section~\ref{sec:export-data}), which records stitch
 index \val{0} as ground and indices \val{1..K} as supplementary weft threads,
-alongside \key{lattice} (\val{pinzi} or \val{square}), \key{warp-aspect},
-and \texttt{palette.threads}.
+alongside \key{lattice} (\val{pinzi} or \val{square}/\val{tianzi}),
+\key{brick-aspect} (initially \val{2} on \val{pinzi}, giving $2:1$ bricks whose
+half-brick steps run at $45^\circ$), \key{warp-aspect}, and
+\texttt{palette.threads}.
 
 \begin{libdef}{caustic}
 The optional library \file{librocadelibrarycaustic.code.tex} (installed
@@ -237,15 +239,19 @@ stagger metadata, and thread palette for optical transport solving.
 \end{cmddef}
 
 The library also declares the high-contrast palette \pal{caustic}
-(\texttt{\#000000} ground with crimson, gold, ivory, and blue threads) and
+(\texttt{\#000000} ground with crimson, gold, ivory, and blue threads),
 the style \styleref{caustic}, which sets \keyv{lattice}{pinzi},
-\keyv{warp-aspect}{0.78}, \keyv{ground}{black},
-\keyv{centre-ground}{black}, \keyv{fringe}{none}, \keyv{selvedge}{none},
-\keyv{border}{none}, \keyv{relief}{false}, \keyv{dye-variation}{0}, and
-\keyv{thread-contrast}{0}. Every cloth woven with the style is therefore
-counted on the pinzi lattice of the backstrap loom, in the proportions of
-a warp-faced cloth, as the preflight requires; the listings below inherit
-both keys from the style.
+\keyv{brick-aspect}{2}, \keyv{warp-aspect}{1}, \keyv{tie-symmetry}{mirror},
+\keyv{ground}{black}, \keyv{centre-ground}{black}, \keyv{fringe}{none},
+\keyv{selvedge}{none}, \keyv{border}{none}, \keyv{relief}{false},
+\keyv{fibres}{false}, \keyv{dye-variation}{0}, and \keyv{thread-contrast}{0},
+and the orthogonal-grid alias \styleref{caustic-square} (synonym
+\styleref{caustic-tianzi}). Every cloth woven with \styleref{caustic} is
+therefore counted on the full-resolution \licjk{品字格} brick lattice
+($P_x = \text{\key{stitch-size}}\cdot a_w$, $P_y = \text{\key{stitch-size}}/b_a$),
+and \file{caustic\_forge.py} reconstructs the exact $b_a$-to-1 brick proportions
+from the JSON export (with optional \texttt{--lattice} and
+\texttt{--brick-aspect} overrides).
 
 \begin{remark}[Key order with built-in palettes]
 In \file{librocade.sty}, selecting \key{palette} resets \key{ground} to the
@@ -287,7 +293,7 @@ coverage and lowers the contrast of the dark voids:
 \begin{codeonly}
 % Single figure (compile with --trim in caustic_forge.py)
 \lifigure[seed=21, palette=cobalt, caustic,
-  lattice=pinzi, warp-aspect=0.78,
+  lattice=pinzi, brick-aspect=2,
   tile-size=3.2cm, stitch-size=0.08cm]{coconut}%
 \licausticexport[Hainan Coconut Palm]{li_coconut_caustic}
 
@@ -319,9 +325,9 @@ Check & Recommended range & Remedy if triggered \\
 Ground luminance $Y$ & $\le 0.15$ & Place \texttt{caustic} after \key{palette} (logical ground is still forced to zero optical flux) \\
 Active stitch coverage & $15\%$ to $55\%$ & Use \texttt{--trim} on sparse figures or adjust \key{density} to keep sag moderate \\
 Cloth aspect ratio & $0.65:1$ to $1.55:1$ & Use near-square \key{width}/\key{height} or stack bands for a circular disc \\
-Projected stitch pitch & $\ge 0.65$\,mm & Increase \key{stitch-size} so a $0.8$\,mm LED pinhole resolves individual stitches \\
-Target resolution & $\ge 1.5\,s/a$ for \val{pinzi} & Pass \texttt{--target-res} at least this value, where $s$ is the longer side of the cloth in rows and $a$ its warp aspect, so the half-stitch offsets are resolved (139 for a panel of $92 \times 71$ stitches) \\
-Lattice & \keyv{lattice}{pinzi} & Any other lattice is reported, and with \texttt{--strict} rejected: apply the style \texttt{caustic} or set \keyv{lattice}{pinzi} and \keyv{warp-aspect}{0.78} \\
+Projected brick height & $\ge 0.55$\,mm & Increase \key{stitch-size} so a $0.8$\,mm LED pinhole resolves individual bricks cleanly \\
+Target resolution & $\ge \max(1.5\,s/a_w,\, s\cdot b_a)$ for \val{pinzi} & Pass \texttt{--target-res 0} (auto) or at least this value, where $s$ is the longer cloth side in stitch units, $a_w$ is \key{warp-aspect}, and $b_a$ is \key{brick-aspect} (143 for a $71 \times 142$ panel with $b_a=2$) \\
+Lattice & \keyv{lattice}{pinzi} & Any other lattice is reported, and with \texttt{--strict} rejected: apply the style \texttt{caustic} or set \keyv{lattice}{pinzi} and \keyv{brick-aspect}{2} \\
 \bottomrule
 \end{tabularx}
 \end{center}

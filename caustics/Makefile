@@ -4,6 +4,9 @@ PATTERN       ?= patterns/li_diamond.tex
 STEM          := $(basename $(notdir $(PATTERN)))
 
 # Mesh & solver parameters
+LATTICE       ?= auto
+BRICK_ASPECT  ?= 0
+TARGET_RES    ?= 0
 MESH_RES      ?= 384
 OT_ITERS      ?= 180
 POLAR_R       ?= 220
@@ -42,6 +45,8 @@ FFMPEG_VF     ?= pad=ceil(iw/2)*2:ceil(ih/2)*2
 stl:
 	python3 caustic_forge.py "$(PATTERN)" --outdir "$(BUILD_DIR)" \
 		--librocade-dir "$(LIBROCADE_DIR)" \
+		--lattice $(LATTICE) --brick-aspect $(BRICK_ASPECT) \
+		--target-res $(TARGET_RES) \
 		--mesh-res $(MESH_RES) --ot-iters $(OT_ITERS) \
 		--polar-r $(POLAR_R) --polar-th $(POLAR_TH) \
 		--tint-strength $(TINT_STRENGTH) $(FORGE_FLAGS)

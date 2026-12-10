@@ -1,16 +1,24 @@
 % !TEX program = lualatex
-% This has only one motif in the figure
 \documentclass[border=0pt]{standalone}
 \usepackage{librocade}
-\uselibrocadelibrary{caustic, kids}
+\uselibrocadelibrary{heritage, caustic}
 
 \begin{document}
-\lifigure[seed=100,
-  palette=neon,
+\librocade[seed=16,
+  palette=caustic,
   caustic,
   lattice=pinzi,
-  warp-aspect=0.78,
-  tile-size=7.0cm,
-  stitch-size=0.14cm]{turtle}%
-\licausticexport[turtle]{li_turtle}
+  brick-aspect=2,
+  width=10cm, height=10cm,
+  stitch-size=0.14cm,
+  density=sparse,
+  dividers=false,
+  symmetry=both,
+  lower-band=crosses,
+  upper-band=crosses,
+  figure-sequence={turtle},
+  figure-scale=1.6,
+  separator=none
+]%
+\licausticexport[Li Turtle (Pinzi)]{li_turtle}
 \end{document}

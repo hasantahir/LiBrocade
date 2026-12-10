@@ -1,23 +1,38 @@
 % librocadelibrarycaustic.code.tex
-% A library of the librocade package: optical caustic preset, authentic pinzi
-% dark-ground style, and structured JSON export helper for caustic_forge.py.
+% A library of the librocade package: optical caustic preset, authentic 品字格
+% (pinzi) dark-ground style (librocade 3.4+), and structured JSON export helper
+% for caustic_forge.py.
 % Load with \uselibrocadelibrary{caustic}.
 
 \DeclareLiPalette{caustic}{000000}{FF2924,FFC71F,FFFAF0,29A6FF}
 
-% Caustic-compliant style: authentic pinzi lattice, pure black ground, no clutter.
+% Caustic-compliant style: authentic 品字格 (pinzi) brick lattice at full
+% resolution (brick-aspect=2 -> 2:1 horizontal bricks, 45-degree half-brick
+% diagonals, symmetric end-bound floats), pure black optical void ground,
+% and no decorative clutter.
 % Place `caustic` AFTER `palette=...` because `palette` resets `ground`.
 \DeclareLiStyle{caustic}{%
   lattice=pinzi,
-  warp-aspect=0.78,
+  brick-aspect=2,
+  warp-aspect=1,
+  tie-symmetry=mirror,
   ground=black,
   centre ground=black,
   fringe=none,
   selvedge=none,
   border=none,
   relief=false,
+  fibres=false,
   dye variation=0,
   thread contrast=0}
+
+% Orthogonal 田字格 (square) caustic style for warp-patterning or square-grid motifs.
+\DeclareLiStyle{caustic-square}{%
+  caustic,
+  lattice=square,
+  brick-aspect=1,
+  warp-aspect=1}
+\DeclareLiStyle{caustic-tianzi}{caustic-square}
 
 \newcommand\licausticexport[2][librocade caustic]{%
   \lijson[title={#1}]{#2}}
