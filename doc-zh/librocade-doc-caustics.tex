@@ -150,7 +150,8 @@ $\nabla h = (\partial h/\partial x, \partial h/\partial y)$ 偏折，
 无需手写底层 \TikZ{} 循环，也无需对带抗锯齿边缘的 PDF 进行位图栅格化。
 流程直接读取宏包原生的结构化 JSON 导出文件（\cs{lijson}，见第~\ref{ch:export}~章）：
 其中针格索引 \val{0} 严格代表地组织，\val{1..K} 代表各色花纬，并完整保留 \key{lattice}
-（\val{pinzi} 品字斜格或 \val{square} 方格）、\key{warp-aspect} 与 \texttt{palette.threads}。
+（\val{pinzi} 品字格或 \val{square}/\val{tianzi} 田字格）、\key{brick-aspect}（\val{pinzi} 下默认 \val{2}，
+使半砖错步严格呈 $45^\circ$ 斜线）、\key{warp-aspect} 与 \texttt{palette.threads}。
 
 \begin{libdef}{caustic}
 可选扩展库 \file{librocadelibrarycaustic.code.tex}（置于 \file{librocade.sty} 同级目录）
@@ -162,12 +163,15 @@ $\nabla h = (\partial h/\partial x, \partial h/\partial y)$ 偏折，
 保存逻辑针格、品字斜格错位信息与花纬调色板，供最优传输求解器直接读取。
 \end{cmddef}
 
-该库同时声明高对比度调色板 \pal{caustic}（纯黑 \texttt{\#000000} 底色配朱红、明黄、象牙白与靛蓝花纬）
-以及样式 \styleref{caustic}，后者自动设置 \keyv{lattice}{pinzi}、\keyv{warp-aspect}{0.78}、
-\keyv{ground}{black}、\keyv{centre-ground}{black}、
+该库同时声明高对比度调色板 \pal{caustic}（纯黑 \texttt{\#000000} 底色配朱红、明黄、象牙白与靛蓝花纬）、
+样式 \styleref{caustic}（自动设置 \keyv{lattice}{pinzi}、\keyv{brick-aspect}{2}、\keyv{warp-aspect}{1}、
+\keyv{tie-symmetry}{mirror}、\keyv{ground}{black}、\keyv{centre-ground}{black}、
 \keyv{fringe}{none}、\keyv{selvedge}{none}、\keyv{border}{none}、\keyv{relief}{false}、
-\keyv{dye-variation}{0} 与 \keyv{thread-contrast}{0}。因此，使用该样式织出的每块织物都按踞腰织机的
-品字斜格、以经面织物的比例计数，符合预检的要求；下面的示例均从样式继承这两个键。
+\keyv{fibres}{false}、\keyv{dye-variation}{0} 与 \keyv{thread-contrast}{0}）以及方格样式
+\styleref{caustic-square}（同义词 \styleref{caustic-tianzi}）。使用 \styleref{caustic} 织出的每块织物均采用
+全分辨率品字格（$P_x = \text{\key{stitch-size}}\cdot a_w$、$P_y = \text{\key{stitch-size}}/b_a$），
+\file{caustic\_forge.py} 自动从 JSON 还原精确的 $b_a:1$ 砖格比例（亦支持命令行 \texttt{--lattice} 与
+\texttt{--brick-aspect} 覆盖）。
 
 \begin{remark}[与内置调色板联用时的键序规则]
 在 \file{librocade.sty} 中，设置 \key{palette} 会重置 \key{ground} 为该调色板的默认底色。
@@ -203,7 +207,7 @@ $\nabla h = (\partial h/\partial x, \partial h/\partial y)$ 偏折，
 \begin{codeonly}
 % Single pinzi figure (pass --trim to caustic_forge.py)
 \lifigure[seed=21, palette=cobalt, caustic,
-  lattice=pinzi, warp-aspect=0.78,
+  lattice=pinzi, brick-aspect=2,
   tile-size=3.2cm, stitch-size=0.08cm]{coconut}%
 \licausticexport[Hainan Coconut Palm]{li_coconut_caustic}
 
@@ -233,9 +237,9 @@ $\nabla h = (\partial h/\partial x, \partial h/\partial y)$ 偏折，
 底色相对亮度 $Y$ & $\le 0.15$ & 将 \texttt{caustic} 置于 \key{palette} 之后（求解时逻辑地组织仍强制为零光通量） \\
 有效花纬覆盖率 & $15\%$ 至 $55\%$ & 稀疏单体纹样加 \texttt{--trim}，或调整 \key{density} 以控制透镜矢高 \\
 织物宽高比 & $0.65:1$ 至 $1.55:1$ & 圆形透镜宜采用近似正方形 \key{width}/\key{height} 或堆叠多条边带 \\
-投影单针宽度 & $\ge 0.65$\,mm & 增大 \key{stitch-size}，保证 $0.8$\,mm 针孔光源可清晰分辨单针 \\
-目标分辨率 & \val{pinzi} 下 $\ge 1.5\,s/a$ & \texttt{--target-res} 至少取此值，其中 $s$ 为织物较长一边的行数、$a$ 为经面比例，以分辨半针错位（$92 \times 71$ 针的锦面为 139） \\
-格式 & \keyv{lattice}{pinzi} & 其他格式会给出警告，加 \texttt{--strict} 时被拒绝：应用 \texttt{caustic} 样式，或设 \keyv{lattice}{pinzi} 与 \keyv{warp-aspect}{0.78} \\
+投影砖格高度 & $\ge 0.55$\,mm & 增大 \key{stitch-size}，保证 $0.8$\,mm 针孔光源可清晰分辨单砖 \\
+目标分辨率 & \val{pinzi} 下 $\ge \max(1.5\,s/a_w,\, s\cdot b_a)$ & 传 \texttt{--target-res 0}（自动）或不低于此值，其中 $s$ 为长边针格数、$a_w$ 为 \key{warp-aspect}、$b_a$ 为 \key{brick-aspect}（$71 \times 142$、$b_a=2$ 锦面为 143） \\
+格式 & \keyv{lattice}{pinzi} & 其他格式会给出警告，加 \texttt{--strict} 时被拒绝：应用 \texttt{caustic} 样式，或设 \keyv{lattice}{pinzi} 与 \keyv{brick-aspect}{2} \\
 \bottomrule
 \end{tabularx}
 \end{center}

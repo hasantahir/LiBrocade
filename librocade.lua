@@ -1,11 +1,11 @@
 -- librocade.lua — Procedural Li brocade weaving engine for LuaTeX.
--- Copyright (C) 2026 Hasan T Abbas and Guiying (Sarah) Fu
+-- Copyright (C) 2026 Hasan T Abbas, 符桂英 (Guiying (Sarah) Fu), 王芳 (Wang Fang) and 杨美娇 (Yang Meijiao)
 -- SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial
 -- Dual-licensed under GNU AGPLv3+ or a Commercial License (see COMMERCIAL-LICENSE.md).
 
 -- librocade.lua: woven rendering for the librocade LaTeX package.
 --
--- Copyright (C) 2026 Hasan Abbas
+-- Copyright (C) 2026 Hasan T Abbas, 符桂英 (Guiying (Sarah) Fu), 王芳 (Wang Fang) and 杨美娇 (Yang Meijiao)
 -- This work may be distributed and/or modified under the conditions of
 -- the LaTeX Project Public License, either version 1.3c of this license
 -- or (at your option) any later version.
@@ -155,14 +155,26 @@ end
 function M.begin(x0, y0, x1, y1, pitch, stitch, grounds, opts)
   opts = opts or {}
   stitch = max(1, floor((stitch or 1) + 0.5))
+  local lat = opts.lattice or "square"
+  local ba = (lat == "pinzi") and max(1, tonumber(opts.brickaspect) or 2) or 1
+  local P = pitch * stitch
+  local by = max(1, floor(stitch / ba + 0.5))
   local S = {x0 = x0, y0 = y0, x1 = x1, y1 = y1, p = pitch, b = stitch,
-             P = pitch * stitch, grounds = grounds or {}, prims = {},
+             by = by, ba = ba, P = P, Px = P, Py = P / ba,
+             grounds = grounds or {}, prims = {},
              aspect = opts.aspect or 1, warpseed = floor(opts.warpseed or 1),
              panes = opts.panes, seam = opts.seam, shadow = opts.shadow,
              weft = opts.weft, twist = opts.twist or "S", detail = opts.detail or 0,
              pagescale = opts.pagescale or 1,
-             lattice = opts.lattice or "pinzi",
+             lattice = lat,
+             grounddir = opts.grounddir or "parallel",
              finish = opts.finish or "matte",
+             fibres = opts.fibres or false,
+             fibredensity = tonumber(opts.fibredensity) or 1,
+             gridthreads = opts.gridthreads or "1",
+             fringestyle = opts.fringestyle or "classic",
+             fringebend = tonumber(opts.fringebend) or 0.25,
+             fringecoded = opts.fringecoded and true or false,
              stripes = {}, strands = {}, cords = {}}
   -- the transformation of the region (pgf's current transformation: the
   -- warp aspect and any scaling, rotation or shift of the picture, pic or
@@ -193,9 +205,9 @@ function M.warpstripe(x, ya, yb, pattern)
   local S = state
   if not S or S.shadow then return end
   S.stripes[#S.stripes + 1] = {
-    c = floor((x - S.x0) / S.P + 1e-6),
-    r0 = max(0, floor((ya - S.y0) / S.P + 0.5)),
-    r1 = floor((yb - S.y0) / S.P + 0.5) - 1,
+    c = floor((x - S.x0) / (S.Px or S.P) + 1e-6),
+    r0 = max(0, floor((ya - S.y0) / (S.Py or S.P) + 0.5)),
+    r1 = floor((yb - S.y0) / (S.Py or S.P) + 0.5) - 1,
     pat = pattern}
 end
 
@@ -218,6 +230,29 @@ function M.twinedcord(pos, a, b, orient, colA, colB)
   if not S or S.shadow then return end
   S.cords[#S.cords + 1] = {pos = pos, a = a, b = b, orient = orient or "h",
                            colA = colA, colB = colB}
+end
+
+-- A figure placed in the region: its name, class, category and creator
+-- (for \lijson).
+function M.figureinfo(name, class, category, creator)
+  local S = state
+  if not S or S.shadow then return end
+  S.figures = S.figures or {}
+  S.figures[#S.figures + 1] = {name = name, class = class, category = category,
+                               creator = creator}
+end
+
+-- A motif given stitch by stitch (\LiChart in a figure): <rows> as written,
+-- separated by commas or white space, from top to bottom; <lattice> the
+-- lattice it was charted for ("" for any); <centre> the axis of the
+-- figure in cm ({x, y}); <flip> -1 for a figure turned to face the other
+-- way; <cols> the rgb triples of the colours a, b, c and d.
+function M.chartmotif(rows, lattice, centre, flip, cols)
+  if not state or not centre then return end
+  local list = {}
+  for row in rows:gmatch("[^,%s]+") do list[#list + 1] = row end
+  state.prims[#state.prims + 1] = {kind = "chart", rows = list, lattice = lattice or "",
+    centre = centre, flip = flip or 1, cols = cols or {}}
 end
 
 -- A lattice of seed motifs, placed later only where the cloth is still
@@ -271,10 +306,18 @@ local function rnd_toward(d) return d >= 0 and ceil(d - 0.5 - 1e-7) or -ceil(-d 
 
 local function weave(S, query)
   S.dye = {}
-  local P = S.P
-  local nc = floor((S.x1 - S.x0) / P + 0.5)
-  local nr = floor((S.y1 - S.y0) / P + 0.5)
+  local Px = S.Px or S.P
+  local Py = S.Py or S.P
+  local ba = S.ba or 1
+  local P = Px
+  local nc = floor((S.x1 - S.x0) / Px + 0.5)
+  local nr = floor((S.y1 - S.y0) / Py + 0.5)
   local grid, gground, colours, index, isground = {}, {}, {}, {}, {}
+  -- the vertical axis of the motif that wove each stitch, as m: the
+  -- stitch in column c mirrors the one in column m - c (false: no motif
+  -- axis, the axis of the cloth is used)
+  local axismap, curm = {}, false
+  S.axismap = axismap
 
   local function colour_index(rgb)
     local k = rgbkey(rgb)
@@ -296,18 +339,38 @@ local function weave(S, query)
   local function put(c, r, ci)
     if c >= 0 and c < nc and r >= 0 and r < nr then
       grid[c * nr + r] = ci
+      axismap[c * nr + r] = curm
       if isground[ci] then gground[c * nr + r] = ci end
     end
   end
 
-  -- Snap a coordinate to grid units on a lattice offset by off (0.5 =
-  -- stitch centres, 0 = stitch boundaries). With a reference point,
-  -- offsets from it are rounded by rule, so symmetric shapes stay
-  -- symmetric; without one, to the nearest lattice point.
-  local function snap(v, o, off, ref, rule)
-    local u = (v - o) / P
+  -- Snap a coordinate to isotropic Py-grid units (on square, Py == Px; on
+  -- pinzi with brick-aspect ba, 1 unit = 1 row height = 1/ba brick width,
+  -- so even-row brick centres lie at (c + 0.5)*ba and odd-row centres at
+  -- (c + 1.0)*ba, and 45-degree strokes step 1/ba brick per row).
+  local function snap_x(v, off, ref, rule)
+    if ba == 1 then
+      local u = (v - S.x0) / Px
+      if ref then
+        local ur = (ref - S.x0) / Px
+        local urs = floor(ur - off + 0.5 + 1e-7) + off
+        return urs + rule(u - ur)
+      end
+      return floor(u - off + 0.5 + 1e-7) + off
+    end
+    local u = (v - S.x0) / Py
     if ref then
-      local ur = (ref - o) / P
+      local urc = (ref - S.x0) / Px
+      local urs = (floor(urc - off + 0.5 + 1e-7) + off) * ba
+      return urs + rule(u - urc * ba)
+    end
+    local offx = (off == 0.5) and 0 or 0.5
+    return floor(u - offx + 0.5 + 1e-7) + offx
+  end
+  local function snap_y(v, off, ref, rule)
+    local u = (v - S.y0) / Py
+    if ref then
+      local ur = (ref - S.y0) / Py
       local urs = floor(ur - off + 0.5 + 1e-7) + off
       return urs + rule(u - ur)
     end
@@ -317,7 +380,7 @@ local function weave(S, query)
   -- true if every vertex already lies on a stitch centre
   local function on_centres(s)
     for _, q in ipairs(s.pts) do
-      local ux, uy = (q[1] - S.x0) / P - 0.5, (q[2] - S.y0) / P - 0.5
+      local ux, uy = (q[1] - S.x0) / Px - 0.5, (q[2] - S.y0) / Py - 0.5
       if abs(ux - floor(ux + 0.5)) > 1e-4 or abs(uy - floor(uy + 0.5)) > 1e-4 then
         return false
       end
@@ -325,28 +388,26 @@ local function weave(S, query)
     return true
   end
 
-  -- Snapped subpaths. Strokes: about the figure axis if there is one,
-  -- otherwise to the nearest lattice point. Fills: onto stitch centres;
-  -- about the figure axis if there is one; unchanged if already on
-  -- centres; otherwise about the shape's own centre, rounding half
-  -- towards it, so a diamond stays symmetric.
-  local function snapped(prim, off, isfill)
+  -- Snapped subpaths, in isotropic Py-units (identical to Px-units when ba == 1).
+  local function snapped(prim, off, isfill, off_y)
+    local oy = (off_y ~= nil) and off_y or off
     local out = {}
     for _, s in ipairs(prim.subs) do
       local rx, ry, rule
       if prim.centre then
         rx, ry = prim.centre[1], prim.centre[2]
         rule = isfill and rnd_toward or rnd_away
-      elseif isfill and not on_centres(s) then
+      elseif (isfill or s.closed) and not on_centres(s) then
         local lx, hx, ly, hy = math.huge, -math.huge, math.huge, -math.huge
         for _, q in ipairs(s.pts) do
           lx = min(lx, q[1]); hx = max(hx, q[1]); ly = min(ly, q[2]); hy = max(hy, q[2])
         end
-        rx, ry, rule = (lx + hx) / 2, (ly + hy) / 2, rnd_toward
+        rx, ry = (lx + hx) / 2, (ly + hy) / 2
+        rule = isfill and rnd_toward or rnd_away
       end
       local pts = {}
       for _, q in ipairs(s.pts) do
-        local x, y = snap(q[1], S.x0, off, rx, rule), snap(q[2], S.y0, off, ry, rule)
+        local x, y = snap_x(q[1], off, rx, rule), snap_y(q[2], oy, ry, rule)
         local last = pts[#pts]
         if not last or last[1] ~= x or last[2] ~= y then pts[#pts + 1] = {x, y} end
       end
@@ -378,28 +439,44 @@ local function weave(S, query)
     -- stitch wherever it is drawn
     local rest = {}
     for _, s in ipairs(prim.subs) do
-      if s.rect and not prim.centre then
+      if s.rect then
         local lx, hx, ly, hy = math.huge, -math.huge, math.huge, -math.huge
         for _, q in ipairs(s.pts) do
-          local ux, uy = (q[1] - S.x0) / P, (q[2] - S.y0) / P
+          local ux, uy = (q[1] - S.x0) / Px, (q[2] - S.y0) / Py
           lx = min(lx, ux); hx = max(hx, ux); ly = min(ly, uy); hy = max(hy, uy)
         end
         local cx, cy = (lx + hx) / 2, (ly + hy) / 2
-        local r0, r1 = boundary(ly, cy), boundary(hy, cy)
-        if r1 <= r0 then r0 = floor(cy); r1 = r0 + 1 end
-        if pinzi and not isground[ci] then
-          for rr = max(0, r0), min(nr, r1) - 1 do
-            local off = roff(S.lattice, rr)
-            local a, b = boundary(lx - off, cx - off), boundary(hx - off, cx - off)
-            if b <= a then a = floor(cx - off); b = a + 1 end
-            for cc = max(0, a), min(nc, b) - 1 do put(cc, rr, ci) end
+        if prim.centre and (hx - lx) <= 1.25 and (hy - ly) <= 1.25 then
+          -- single-stitch fill cell (e.g. \LiStitchFill): anchor symmetrically
+          -- to the figure axis (even row on pinzi so staggered rows stay aligned)
+          local cc0 = floor((prim.centre[1] - S.x0) / Px + 1e-7)
+          local rr0 = floor((prim.centre[2] - S.y0) / Py + 1e-7)
+          if pinzi and rr0 % 2 == 1 then rr0 = rr0 - 1 end
+          local dr = floor(cy - (prim.centre[2] - S.y0) / Py + 0.5)
+          local rr = rr0 + dr
+          local off = roff(S.lattice, rr)
+          local dx = cx - (prim.centre[1] - S.x0) / Px
+          local dc = floor(dx - off + 0.5 + 1e-7)
+          put(cc0 + dc, rr, ci)
+        elseif not prim.centre then
+          local r0, r1 = boundary(ly, cy), boundary(hy, cy)
+          if r1 <= r0 then r0 = floor(cy); r1 = r0 + 1 end
+          if pinzi and not isground[ci] then
+            for rr = max(0, r0), min(nr, r1) - 1 do
+              local off = roff(S.lattice, rr)
+              local a, b = boundary(lx - off, cx - off), boundary(hx - off, cx - off)
+              if b <= a then a = floor(cx - off); b = a + 1 end
+              for cc = max(0, a), min(nc, b) - 1 do put(cc, rr, ci) end
+            end
+          else
+            local a, b = boundary(lx, cx), boundary(hx, cx)
+            if b <= a then a = floor(cx); b = a + 1 end
+            for cc = max(0, a), min(nc, b) - 1 do
+              for rr = max(0, r0), min(nr, r1) - 1 do put(cc, rr, ci) end
+            end
           end
         else
-          local a, b = boundary(lx, cx), boundary(hx, cx)
-          if b <= a then a = floor(cx); b = a + 1 end
-          for cc = max(0, a), min(nc, b) - 1 do
-            for rr = max(0, r0), min(nr, r1) - 1 do put(cc, rr, ci) end
-          end
+          rest[#rest + 1] = s
         end
       else
         rest[#rest + 1] = s
@@ -419,7 +496,7 @@ local function weave(S, query)
     if npts == 1 then                                  -- shrunk to a point: one stitch
       local q = subs[1].pts[1] or subs[#subs].pts[1]
       local rr = floor(q[2])
-      put(floor(q[1] - roff(S.lattice, rr)), rr, ci)
+      put(floor(q[1] / ba - roff(S.lattice, rr)), rr, ci)
       return
     end
     if pinzi then
@@ -443,13 +520,13 @@ local function weave(S, query)
           end
           table.sort(xs)
           for k = 1, #xs - 1, 2 do
-            local ca = max(0, ceil(xs[k] - 0.5 - off - 2e-3))
-            local cb = min(nc - 1, floor(xs[k + 1] - 0.5 - off + 2e-3))
+            local ca = max(0, ceil(xs[k] / ba - 0.5 - off - 2e-3))
+            local cb = min(nc - 1, floor(xs[k + 1] / ba - 0.5 - off + 2e-3))
             for c = ca, cb do hit[c] = true end
           end
         end
         if ylo == yhi then
-          for c = max(0, floor(lo - off)), min(nc - 1, floor(hi - off)) do hit[c] = true end
+          for c = max(0, floor(lo / ba - off)), min(nc - 1, floor(hi / ba - off)) do hit[c] = true end
         end
         for c in pairs(hit) do put(c, r, ci) end
       end
@@ -486,29 +563,31 @@ local function weave(S, query)
     end
   end
 
-  -- One straight piece of a stroke, half-width h, butt ends.
+  -- One straight piece of a stroke, half-width h (in Py-units), butt ends.
   local function piece(Pt, Q, h, ci, open_end)
     local dx, dy = Q[1] - Pt[1], Q[2] - Pt[2]
     local len = sqrt(dx * dx + dy * dy)
     if len < EPS then
-      if h <= 0.5 then
+      if h <= 0.5 * ba + EPS then
         local rr = floor(Pt[2])
-        put(floor(Pt[1] - roff(S.lattice, rr)), rr, ci)
+        put(floor(Pt[1] / ba - roff(S.lattice, rr)), rr, ci)
       end
       return
     end
     local ux, uy = dx / len, dy / len
-    local tmax = open_end and (len - 0.5) or (len + EPS)
+    local tmax = open_end and (len - 0.5 * ba) or (len + EPS)
     -- On pinzi, a vertical stroke along an even-row centre / odd-row seam
     -- keeps both paired odd-row bricks (a straight 1-2-1 pinzi trunk)
-    local tol = (pinzi and h <= 0.5 + EPS and abs(uy) > 0.9) and (h + 1e-4) or (h - EPS)
-    local c0, c1 = max(0, floor(min(Pt[1], Q[1]) - h - 2)), min(nc - 1, ceil(max(Pt[1], Q[1]) + h + 1))
-    local r0, r1 = max(0, floor(min(Pt[2], Q[2]) - h - 1)), min(nr - 1, ceil(max(Pt[2], Q[2]) + h + 1))
+    local tol = (pinzi and h <= 0.5 * ba + EPS and abs(uy) > 0.9) and (h + 1e-4) or (h - EPS)
+    local c0 = max(0, floor((min(Pt[1], Q[1]) - h) / ba - 2))
+    local c1 = min(nc - 1, ceil((max(Pt[1], Q[1]) + h) / ba + 1))
+    local r0 = max(0, floor(min(Pt[2], Q[2]) - h - 1))
+    local r1 = min(nr - 1, ceil(max(Pt[2], Q[2]) + h + 1))
     for r = r0, r1 do
       local vy = r + 0.5 - Pt[2]
       local off = roff(S.lattice, r)
       for c = c0, c1 do
-        local vx = c + 0.5 + off - Pt[1]
+        local vx = (c + 0.5 + off) * ba - Pt[1]
         local t = vx * ux + vy * uy
         if t >= -EPS and t <= tmax and abs(vx * uy - vy * ux) < tol then
           put(c, r, ci)
@@ -517,7 +596,7 @@ local function weave(S, query)
     end
   end
 
-  -- Miter join at V between unit directions d1 and d2.
+  -- Miter join at V between unit directions d1 and d2 (in Py-units).
   local function join(V, d1, d2, h, ci)
     local s = abs(d1[1] * d2[2] - d1[2] * d2[1])
     if s < 0.05 then return end
@@ -525,8 +604,8 @@ local function weave(S, query)
     for r = max(0, floor(V[2] - R)), min(nr - 1, ceil(V[2] + R)) do
       local vy = r + 0.5 - V[2]
       local off = roff(S.lattice, r)
-      for c = max(0, floor(V[1] - R - 1)), min(nc - 1, ceil(V[1] + R)) do
-        local vx = c + 0.5 + off - V[1]
+      for c = max(0, floor((V[1] - R) / ba - 1)), min(nc - 1, ceil((V[1] + R) / ba + 1)) do
+        local vx = (c + 0.5 + off) * ba - V[1]
         if abs(vx * d1[2] - vy * d1[1]) < h - EPS and abs(vx * d2[2] - vy * d2[1]) < h - EPS then
           put(c, r, ci)
         end
@@ -535,22 +614,40 @@ local function weave(S, query)
   end
 
   local function stroke(prim, ci)
-    local n = max(1, floor(prim.width / P + 0.5))   -- stitches across the line
-    local h = n / 2
+    local n = max(1, floor(prim.width / Px + 0.5))   -- brick widths across the line
+    local h = (n * ba) / 2                           -- half-width in isotropic Py-units
     local odd = (n % 2 == 1)
-    local subs = snapped(prim, odd and 0.5 or 0, false)
+    -- Pure horizontal strokes outside figures (braid borders, dividers, pane edge)
+    -- snap y to row seams when n*ba is even so touching rows leave no gaps.
+    local horiz_only = (ba > 1 and not prim.centre and (floor(n * ba + 0.5) % 2 == 0))
+    if horiz_only then
+      for _, sb in ipairs(prim.subs) do
+        if #sb.pts < 2 then horiz_only = false break end
+        local yref = sb.pts[1][2]
+        for k = 2, #sb.pts do
+          if abs(sb.pts[k][2] - yref) > 1e-4 then horiz_only = false break end
+        end
+        if not horiz_only then break end
+      end
+    end
+    local subs = snapped(prim, odd and 0.5 or 0, false, horiz_only and 0 or (odd and 0.5 or 0))
+    -- a line an even number of stitches wide is symmetric about a
+    -- boundary between stitches
+    if prim.centre and not odd then
+      curm = 2 * floor((prim.centre[1] - S.x0) / Px + 0.5 + 1e-7) - 1
+    end
 
     local dash
     if prim.dash and #prim.dash > 0 then
       dash = {}
-      for i, v in ipairs(prim.dash) do dash[i] = max(1, floor(v / P + 0.5)) end
+      for i, v in ipairs(prim.dash) do dash[i] = max(1, floor(v / Px + 0.5)) * ba end
       if #dash % 2 == 1 then
         local m = #dash
         for i = 1, m do dash[m + i] = dash[i] end
       end
       dash.period = 0
       for _, v in ipairs(dash) do dash.period = dash.period + v end
-      dash.phase = floor((prim.phase or 0) / P + 0.5)
+      dash.phase = floor((prim.phase or 0) / Px + 0.5) * ba
     end
 
     local function on_at(s)
@@ -625,18 +722,23 @@ local function weave(S, query)
     if ncol == 0 then return pts end
     local sp, k = prim.spacing, prim.size
     local reach = k + prim.margin
+    local reach_r = max(reach, floor(reach * ba + 0.5))
     local half = max(1, floor(sp / 2))
-    local c0 = max(0, ceil((prim.box[1] - S.x0) / P - EPS))
-    local c1 = min(nc - 1, floor((prim.box[3] - S.x0) / P + EPS) - 1)
-    local r0 = max(0, ceil((prim.box[2] - S.y0) / P - EPS))
-    local r1 = min(nr - 1, floor((prim.box[4] - S.y0) / P + EPS) - 1)
+    local half_r = max(2, floor(half * ba + 0.5))
+    if pinzi and half_r % 2 == 1 then half_r = half_r + 1 end
+    local c0 = max(0, ceil((prim.box[1] - S.x0) / Px - EPS))
+    local c1 = min(nc - 1, floor((prim.box[3] - S.x0) / Px + EPS) - 1)
+    local r0 = max(0, ceil((prim.box[2] - S.y0) / Py - EPS))
+    local r1 = min(nr - 1, floor((prim.box[4] - S.y0) / Py + EPS) - 1)
+    local rstart = r0 + reach_r
+    if pinzi and rstart % 2 == 1 then rstart = rstart + 1 end
     local row = 0
-    for r = r0 + reach, r1 - reach, half do
+    for r = rstart, r1 - reach_r, half_r do
       local start = c0 + reach + ((row % 2 == 1) and half or 0)
       for c = start, c1 - reach, sp do
         local free = true
         for cc = c - reach, c + reach do
-          for rr = r - reach, r + reach do
+          for rr = r - reach_r, r + reach_r do
             if grid[cc * nr + rr] ~= g then free = false break end
           end
           if not free then break end
@@ -651,7 +753,14 @@ local function weave(S, query)
   local function seed_cells(c, r, k)
     if k == 0 then return {{c, r}} end
     if pinzi then
+      -- crisp 45-degree symmetric pinzi diamond (1-2-3-2-1 when ba >= 2,
+      -- or 1-2-1 compact diamond when ba < 2)
       local d = (r % 2 == 1) and 1 or -1
+      if ba >= 1.8 then
+        return {{c, r - 2}, {c, r - 1}, {c + d, r - 1},
+                {c - 1, r}, {c, r}, {c + 1, r},
+                {c, r + 1}, {c + d, r + 1}, {c, r + 2}}
+      end
       return {{c, r}, {c - 1, r}, {c + 1, r}, {c, r - 1}, {c + d, r - 1},
               {c, r + 1}, {c + d, r + 1}}
     end
@@ -691,9 +800,59 @@ local function weave(S, query)
     end
   end
 
+  -- A motif given stitch by stitch (\LiChart): rows from top to bottom,
+  -- one character to a stitch (a, b, c, d: the colours of the figure),
+  -- centred on the axis of the figure. On a pinzi lattice the bottom row
+  -- lies on an even row of the cloth, so that the rows above it are offset
+  -- by half a brick in turn as on the chart; a chart turned to face the
+  -- other way (flip) mirrors each row about the axis of the chart.
+  local chartwarned = false
+  local function chart(prim)
+    local rows = prim.rows
+    local H = #rows
+    if H == 0 or not prim.centre then return end
+    local W = 0
+    for _, rw in ipairs(rows) do W = max(W, #rw) end
+    local pz = (S.lattice == "pinzi")
+    local want = prim.lattice
+    if want == "tianzi" then want = "square" end
+    if want ~= "" and want ~= (S.lattice or "square") and not chartwarned then
+      chartwarned = true
+      texio.write_nl("term and log", "Package librocade Warning: a chart drawn for the "
+        .. want .. " lattice is woven on the " .. (S.lattice or "square") .. " lattice")
+    end
+    local cc = floor((prim.centre[1] - S.x0) / Px + 1e-7)
+    local rr = floor((prim.centre[2] - S.y0) / Py + 1e-7)
+    local r0 = rr - floor((H - 1) / 2)
+    if pz and r0 % 2 == 1 then r0 = r0 - 1 end
+    local c0 = cc - floor((W - 1) / 2)
+    curm = 2 * c0 + W - 1
+    local flip = (prim.flip or 1) < 0
+    local slots = {a = 1, b = 2, c = 3, d = 4}
+    local idx = {}
+    for k, rw in ipairs(rows) do
+      local r = r0 + H - k
+      local q = (r - r0) % 2
+      for i = 1, #rw do
+        local slot = slots[rw:sub(i, i):lower()]
+        if slot and prim.cols[slot] then
+          local col = i - 1
+          if flip then col = (pz and q == 1) and (W - 2 - col) or (W - 1 - col) end
+          idx[slot] = idx[slot] or colour_index(prim.cols[slot])
+          put(c0 + col, r, idx[slot])
+        end
+      end
+    end
+  end
+
   for _, prim in ipairs(S.prims) do
+    -- a motif with an axis is snapped symmetric about the stitch centre
+    -- nearest to it (see snapped)
+    curm = prim.centre and 2 * floor((prim.centre[1] - S.x0) / P + 1e-7) or false
     if prim.kind == "seeds" then
       seeds(prim)
+    elseif prim.kind == "chart" then
+      chart(prim)
     elseif prim.kind == "shader" then
       shaded(prim)
     else
@@ -733,6 +892,165 @@ local function lum(c) return 0.299 * c[1] + 0.587 * c[2] + 0.114 * c[3] end
 
 -- the woven grid of the last region, kept for inspection
 M.last = nil
+
+-- The slant of the twist on a horizontal yarn. A Z-twisted yarn held
+-- vertically shows its fibres like the middle stroke of a Z ("/"); laid
+-- horizontally, the same helix shows them the other way ("\"). Grooves on
+-- vertical yarns use the shear k, those on horizontal yarns HSLANT * k.
+local HSLANT = -1
+
+-- a cheap deterministic hash in [0, 1) used for the small irregularities of
+-- hand weaving (slub, waver, fringe lengths)
+local function hash01(a, b2, s)
+  local n = (a * 73856093 + b2 * 19349663 + s * 83492791) % 65536
+  return n / 65536
+end
+
+-- the number of pattern threads laid together in one shed on a pattern row
+-- (grid-threads): one count per row, because all the floats of a row are
+-- woven in the same shed; with 1-3 the rows mix 1, 2 and 3 threads
+function M.threads_of_row(mode, row, seed)
+  if mode == "2" then return 2 end
+  if mode == "3" then return 3 end
+  if mode == "1-3" or mode == "mixed" or mode == "auto" then
+    local h = M.shaderlib.hash(row, 7, (seed or 1) + 109)   -- well mixed: rows independent
+    return (h < 0.22) and 1 or ((h < 0.64) and 2 or 3)
+  end
+  return 1
+end
+
+-- The heavy elastica of a fringe end, in units of its length L. The end is
+-- n straight segments of length h = 1/n at angles phi_1..phi_n (from +x),
+-- so it cannot stretch. Its energy, in units of B / L, is
+--   E = sum_j (1 / 2h) (phi_j+1 - phi_j - h kappa(jh))^2      (bending)
+--     + (1 / h) (phi_1 - phi0 - (h/2) kappa(0))^2           (clamped at the hem)
+--     + G h^2 sum_k (n - k + 1/2) sin phi_k                  (weight, gravity along -y)
+-- with kappa the natural curvature times L and G = w L^3 / B the gravity
+-- number. The equilibrium is the minimum of E, found by damped Newton steps
+-- (the Hessian is tridiagonal) with the load raised in stages from the
+-- unloaded shape, so the end settles into the stable shape and never into
+-- a looped one. Returns the n segment angles and the largest gradient.
+function M.hang(G, phi0, kappa, n)
+  n = n or 20
+  local sin, cos, abs = math.sin, math.cos, math.abs
+  local h = 1 / n
+  local c = {}
+  for k = 1, n do c[k] = n - k + 0.5 end
+  local kap = {}
+  for j = 0, n - 1 do kap[j] = kappa(j * h) end
+  -- the unloaded shape
+  local phi = {}
+  phi[1] = phi0 + 0.5 * h * kap[0]
+  for k = 2, n do phi[k] = phi[k - 1] + h * kap[k - 1] end
+  local function energy(p, g)
+    local e = (p[1] - phi0 - 0.5 * h * kap[0]) ^ 2 / h
+    for j = 1, n - 1 do e = e + (p[j + 1] - p[j] - h * kap[j]) ^ 2 / (2 * h) end
+    local wsum = 0
+    for k = 1, n do wsum = wsum + c[k] * sin(p[k]) end
+    return e + g * h * h * wsum
+  end
+  local gmax = 0
+  local function newton(g)
+    for _ = 1, 60 do
+      -- gradient and tridiagonal Hessian
+      local gr, dg, off = {}, {}, {}
+      for k = 1, n do
+        gr[k] = g * h * h * c[k] * cos(phi[k])
+        dg[k] = -g * h * h * c[k] * sin(phi[k])
+      end
+      local t = 2 * (phi[1] - phi0 - 0.5 * h * kap[0]) / h
+      gr[1] = gr[1] + t
+      dg[1] = dg[1] + 2 / h
+      for j = 1, n - 1 do
+        local q = (phi[j + 1] - phi[j] - h * kap[j]) / h
+        gr[j + 1] = gr[j + 1] + q
+        gr[j] = gr[j] - q
+        dg[j + 1] = dg[j + 1] + 1 / h
+        dg[j] = dg[j] + 1 / h
+        off[j] = -1 / h
+      end
+      gmax = 0
+      for k = 1, n do gmax = math.max(gmax, abs(gr[k])) end
+      if gmax < 1e-11 then return end
+      -- solve (H + lambda I) d = -g, raising lambda until H + lambda I is
+      -- positive definite (Thomas algorithm), then backtrack on the energy
+      local lambda, d = 0, nil
+      for _ = 1, 40 do
+        local cp, dp, ok = {}, {}, true
+        local b1 = dg[1] + lambda
+        if b1 <= 0 then ok = false end
+        if ok then
+          cp[1] = (off[1] or 0) / b1
+          dp[1] = -gr[1] / b1
+          for k = 2, n do
+            local bk = dg[k] + lambda - off[k - 1] * cp[k - 1]
+            if bk <= 0 then ok = false break end
+            cp[k] = (off[k] or 0) / bk
+            dp[k] = (-gr[k] - off[k - 1] * dp[k - 1]) / bk
+          end
+        end
+        if ok then
+          d = {}
+          d[n] = dp[n]
+          for k = n - 1, 1, -1 do d[k] = dp[k] - cp[k] * d[k + 1] end
+          break
+        end
+        lambda = (lambda == 0) and 1e-3 * (2 / h) or lambda * 4
+      end
+      if not d then return end
+      local e0, step = energy(phi, g), 1
+      local trial = {}
+      for _ = 1, 30 do
+        for k = 1, n do trial[k] = phi[k] + step * d[k] end
+        if energy(trial, g) <= e0 then break end
+        step = step * 0.5
+      end
+      for k = 1, n do phi[k] = trial[k] end
+    end
+  end
+  if G > 0 then
+    local stages = {}
+    local g = G
+    while g > 2 do table.insert(stages, 1, g); g = g / 3 end
+    table.insert(stages, 1, g)
+    for _, gs in ipairs(stages) do newton(gs) end
+  end
+  return phi, gmax
+end
+
+-- for the exporters: the thread count of a row of the last cloth, and
+-- whether any row has more than one thread
+-- the threads of a line of floats as drawn: a row, or a column when the
+-- floats run along the warp
+local function last_row_threads(Lc, line)
+  return M.threads_of_row(Lc.gridthreads or "1", line, Lc.warpseed)
+end
+-- whether the exports record bundled pattern picks: only when the floats
+-- run along the weft, so that a row is one pattern pick
+local function last_has_threads(Lc)
+  return (Lc.gridthreads or "1") ~= "1" and (Lc.axis or "h") == "h"
+end
+-- the threads of the pattern pick of a row, as the exports record them: 1
+-- on a row without pattern stitches, which has no pattern pick to bundle
+local function last_pick_threads(Lc, row)
+  local m = last_row_threads(Lc, row)
+  if m == 1 then return 1 end
+  local haspat = Lc.rowpattern
+  if not haspat then
+    haspat = {}
+    local grid, isg, nr, nc = Lc.grid, Lc.isground or {}, Lc.nr, Lc.nc
+    for r = 0, nr - 1 do
+      local any = false
+      for c = 0, nc - 1 do
+        local ci = grid[c * nr + r]
+        if ci and not isg[ci] then any = true break end
+      end
+      haspat[r] = any
+    end
+    Lc.rowpattern = haspat
+  end
+  return haspat[row] and m or 1
+end
 
 -- Relief: the light on the woven surface. The pattern floats stand above
 -- the ground; their height is given by height(x, y) (in stitches, x and y
@@ -831,32 +1149,155 @@ end
 -- The binding points of a stretch a..k of yarn along the float axis
 -- ("h": along a pick; "v": along a warp end) at <fixed>, so that no part
 -- of it is longer than L stitches. A binding point is never the first or
--- last stitch of the stretch.
+-- last stitch of the stretch, and is natural where is_tie places one, or
+-- forced where the stretch would otherwise grow longer than L.
 -- With top-bottom symmetry the natural binding points of row r are those
 -- of row tiefold - 1 - r in the upper half, so that rows that mirror each
 -- other are bound alike (and their sheds can share a pattern rod).
+-- With left-right symmetry of the binding points (tieaxis, tie-symmetry
+-- = mirror) a stretch along a pick is bound symmetrically about the
+-- vertical axis of its motif, or of the cloth: the natural points are
+-- staggered by the distance from the axis instead of the column, and the
+-- stretch is scanned outwards from the axis, so that a stretch and its
+-- mirror image are bound at mirrored stitches and a stretch across the
+-- axis is bound symmetrically about it. A float along a warp end is
+-- scanned outwards from the middle row of a top-bottom symmetric cloth.
 local tiefold = nil
-local function tiesof(a, k, fixed, axis, L, pattern)
+local tieaxis = nil   -- {map, nc, nr, cloth, pinzi} with tie-symmetry = mirror
+
+-- twice the distance of column c from the axis m / 2, halved and rounded
+-- down: 0, 1, 2, ... outwards from the axis on both sides
+local function axisdist(c, m)
+  local d = abs(2 * c - m)
+  return (d - d % 2) // 2
+end
+
+-- the axis (m) of a stretch along a pick (axis "h": columns a..k of row
+-- fixed) or of the column of a stretch along a warp end ("v"): that of
+-- its motif if all its stitches belong to one motif, otherwise that of
+-- the cloth. A back float (back = true) takes the stitches of the face at
+-- its two ends. On a pinzi lattice the odd rows are shifted by half a
+-- stitch, and the mirror of column c is m - 1 - c there.
+local function runaxis(a, k, fixed, axis, back)
+  local T = tieaxis
+  local map, nr = T.map, T.nr
+  local function cell(t)
+    if axis == "h" then return t * nr + fixed end
+    return fixed * nr + t
+  end
+  local m, set = nil, false
+  local function see(t)
+    local v = map[cell(t)]
+    if v == nil then return end
+    if not set then m, set = v, true
+    elseif v ~= m then m = false end
+  end
+  if back then
+    if a - 1 >= 0 then see(a - 1) end
+    see(k + 1)
+  else
+    for t = a, k do see(t) end
+  end
+  if not m then m = T.cloth end
+  if axis == "h" and T.pinzi then m = m - (fixed % 2) end
+  return m
+end
+
+-- one side of a stretch: from p towards its last stitch E in steps of s,
+-- with <len> stitches already in the open part of the stretch
+local function tiescan(ties, p, E, s, len, L, natural)
+  while (E - p) * s >= 1 do
+    local rem = (E - p) * s
+    local nat = len >= 2 and rem >= 2 and natural(p)
+    local force = len >= L or (rem == 1 and len + 2 > L)
+    if nat or force then
+      ties[#ties + 1] = p
+      len = 0
+    else
+      len = len + 1
+    end
+    p = p + s
+  end
+end
+
+-- a stretch a..k across the axis m / 2: pairs of binding points at equal
+-- distances on both sides until one side ends, then each side alone
+local function tiejoint(ties, a, k, m, L, natural)
+  local lo, hi, len
+  if m % 2 == 0 then lo, hi, len = m // 2 - 1, m // 2 + 1, 1   -- a centre stitch
+  else lo, hi, len = (m - 1) // 2, (m + 1) // 2, 0 end
+  while lo > a and hi < k do
+    local remL, remR = lo - a, k - hi
+    local nat = len >= 2 and remL >= 2 and remR >= 2 and natural(lo)
+    local force = len + 2 + ((remL == 1) and 1 or 0) + ((remR == 1) and 1 or 0) > L
+    if nat or force then
+      ties[#ties + 1] = lo
+      ties[#ties + 1] = hi
+      tiescan(ties, lo - 1, a, -1, 0, L, natural)
+      tiescan(ties, hi + 1, k, 1, 0, L, natural)
+      return
+    end
+    len, lo, hi = len + 2, lo - 1, hi + 1
+  end
+  -- one side has ended: the rest of it belongs to the open stretch
+  if lo <= a and hi >= k then
+    -- three stitches about a centre stitch and L = 2: bind the centre
+    if m % 2 == 0 and k - a + 1 > L and a < m // 2 and m // 2 < k then
+      ties[#ties + 1] = m // 2
+    end
+  elseif hi < k then
+    tiescan(ties, hi, k, 1, len + max(0, lo - a + 1), L, natural)
+  elseif lo > a then
+    tiescan(ties, lo, a, -1, len + max(0, k - hi + 1), L, natural)
+  end
+end
+
+local function tiesof(a, k, fixed, axis, L, pattern, back)
   local ties = {}
   -- with pattern "none" there are no natural binding points, only those
   -- that keep each stretch within L stitches
-  if L > 0 and k - a + 1 > L then
-    local seg = a
-    for t = a + 1, k - 1 do
-      local c, r = t, fixed
-      if axis == "v" then c, r = fixed, t end
+  if L <= 0 or k - a + 1 <= L then return ties end
+  local m, natural
+  if axis == "h" then
+    local r = fixed
+    if tiefold then r = min(r, tiefold - 1 - r) end
+    if tieaxis then
+      m = runaxis(a, k, fixed, axis, back)
+      natural = function(p) return is_tie(axisdist(p, m), r, L, pattern) end
+    else
+      natural = function(p) return is_tie(p, r, L, pattern) end
+    end
+  else
+    local c = fixed
+    if tieaxis then
+      c = axisdist(c, runaxis(a, k, fixed, axis, back))
+      if tiefold then m = tiefold - 1 end
+    end
+    natural = function(p)
+      local r = p
       if tiefold then r = min(r, tiefold - 1 - r) end
-      local natural = (t - seg >= 2) and (k - t >= 2) and is_tie(c, r, L, pattern)
-      local force = ((t - seg >= L) and (k - t >= 1))
-                    or (t == k - 1 and k - seg + 1 > L)
-      if natural or force then
-        ties[#ties + 1] = t
-        seg = t + 1
-      end
+      return is_tie(c, r, L, pattern)
     end
   end
+  if not m then
+    tiescan(ties, a + 1, k, 1, 1, L, natural)        -- from left to right
+  elseif 2 * k < m then
+    tiescan(ties, k - 1, a, -1, 1, L, natural)       -- left of the axis
+  elseif 2 * a > m then
+    tiescan(ties, a + 1, k, 1, 1, L, natural)        -- right of the axis
+  else
+    tiejoint(ties, a, k, m, L, natural)
+  end
+  table.sort(ties)
   return ties
 end
+
+-- for the checks in tests/librocade-symmetry.lua
+M.testing = {
+  tiesof = tiesof,
+  settieaxis = function(t) tieaxis = t end,
+  settiefold = function(f) tiefold = f end,
+}
 
 -- The floats: maximal runs of one pattern colour along the float axis
 -- ("h": supplementary weft, along a pick; "v": along a warp end), each
@@ -983,7 +1424,7 @@ local function backruns(grid, isground, nc, nr, axis, L, pattern, carry, yarn)
           if k - p.b > 1 then
             local a, b = p.b + 1, k - 1
             floats[#floats + 1] = {fixed = fixed, a = a, b = b, ci = p.last,
-                                   yarn = y, ties = tiesof(a, b, fixed, axis, L, pattern)}
+                                   yarn = y, ties = tiesof(a, b, fixed, axis, L, pattern, true)}
           end
           p.b, p.last = k, ci
         else
@@ -1134,8 +1575,9 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
   -- made the reflection of its lower half, stitch for stitch, ground and
   -- ikat dye included; binding points are chosen symmetrically
   if opts.fold then
-    local ra = max(0, floor((opts.fold[1] - S.y0) / S.P + 0.5))
-    local rb = min(nr - 1, floor((opts.fold[2] - S.y0) / S.P + 0.5) - 1)
+    local Pyf = S.Py or S.P
+    local ra = max(0, floor((opts.fold[1] - S.y0) / Pyf + 0.5))
+    local rb = min(nr - 1, floor((opts.fold[2] - S.y0) / Pyf + 0.5) - 1)
     local dye = S.dye
     for c = 0, nc - 1 do
       for r = ra, rb do
@@ -1143,12 +1585,20 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
         if r > m then
           local i, j = c * nr + r, c * nr + m
           grid[i], gground[i] = grid[j], gground[j]
+          S.axismap[i] = S.axismap[j]
           if dye then dye[i] = dye[j] end
         end
       end
     end
   end
   tiefold = opts.tb and nr or nil
+  -- binding points mirrored about the axes of the motifs (or of the
+  -- cloth), unless tie-symmetry = none
+  tieaxis = nil
+  if (opts.tiesym or "mirror") ~= "none" then
+    tieaxis = {map = S.axismap, nc = nc, nr = nr, cloth = nc - 1,
+               pinzi = (S.lattice == "pinzi")}
+  end
   local strict = opts.strict or "off"
   local K = floor(opts.pickcolours or 4)
   if strict == "enforce" then enforce(grid, isground, colours, nc, nr, K) end
@@ -1165,7 +1615,9 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
   local axis = (direction == "h") and "h" or "v"
   local L = floor(opts.maxfloat or 0)
   if L > 0 and L < 2 then L = 2 end
-  local merged = L > 0
+  -- on a pinzi lattice every brick is a float of its own, bound at its
+  -- two ends
+  local merged = L > 0 and S.lattice ~= "pinzi"
   local runs, cellrun = build_runs(grid, isground, nc, nr, axis,
                                    merged and L or 0, opts.tie or "twill")
   if not merged then
@@ -1184,6 +1636,9 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
       end
     end
   end
+  -- the bricks of a pinzi lattice are drawn as floats of yarn, each with
+  -- its own two ends (with max-float = 0, as squares of version 1.1)
+  if S.lattice == "pinzi" and L > 0 then merged = true end
   local carry = floor(opts.backfloat or 12)
   local technique = opts.technique or "brocade"
   local side = opts.side or "face"
@@ -1290,20 +1745,28 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
   if back then twistZ = not twistZ end
   M.last.axis, M.last.L, M.last.tie, M.last.carry = axis, L, tie, carry
   M.last.technique, M.last.side, M.last.b, M.last.p = technique, side, S.b, S.p
-  M.last.aspect, M.last.yarn, M.last.reps = S.aspect, yarn, reps
+  M.last.by, M.last.ba = S.by or S.b, S.ba or 1
+  M.last.warpaspect = S.aspect
+  M.last.aspect, M.last.yarn, M.last.reps = S.aspect * (S.ba or 1), yarn, reps
   M.last.panes = S.panes
   M.last.tiefold = tiefold
+  M.last.tieaxis = tieaxis
+  M.last.figures = S.figures
 
   -- The cloth is drawn in the coordinates of the design (bp), under the
-  -- region's transformation, which carries the warp aspect: a stitch is
-  -- square here and <aspect> times as wide on the page.
+  -- region's transformation, which carries the warp aspect: on a square
+  -- lattice Px == Py == P; on a pinzi lattice Px == P and Py == P / ba so
+  -- every brick has aspect ba:1 without halving horizontal resolution, and
+  -- the ground weave keeps square thread pitch Tx == Ty (b ends x by picks).
   local a = S.aspect
-  local Py = S.P * BP_PER_CM            -- one stitch
-  local Px = Py
-  local Ty = S.p * BP_PER_CM            -- one warp end, one pick
-  local Tx = Ty
-  local P, T = Py, Ty
+  local ba = S.ba or 1
+  local Px = (S.Px or S.P) * BP_PER_CM  -- one brick / stitch width
+  local Py = (S.Py or S.P) * BP_PER_CM  -- one brick / stitch row height
   local b = S.b
+  local by = S.by or b
+  local Tx = Px / b                     -- one warp end
+  local Ty = Py / by                    -- one ground pick
+  local P, T = Px, Tx
   local X0, Y0 = S.x0 * BP_PER_CM, S.y0 * BP_PER_CM
   -- the level of detail: 1 plain threads (as in version 1.2), 2 yarns
   -- (warp beads, rounded floats, cast shadows, binding ends), 3 yarns with
@@ -1326,11 +1789,31 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
   M.lastdetail = detail
   local yarns = detail >= 2
   local matte = (S.finish ~= "glossy" and S.finish ~= "classic")
-  local names = {"strandsh", "strand", "strandhi", "twist", "fray", "loop", "gfill", "groove",
-                 "warp0", "warp1", "bead0", "bead1", "beadhi0", "beadhi1",
+  local gdir = S.grounddir or "parallel"
+  local gaxis = (gdir == "horizontal") and "h"
+    or ((gdir == "vertical") and "v"
+    or ((gdir == "perpendicular") and ((axis == "h") and "v" or "h") or axis))
+  M.last.gaxis = gaxis
+  M.last.grounddir = gdir
+
+  local names = {"dfr_s0", "dfr_s1", "dfr_s2", "dfr_s3", "dfr_s4", "dfr_s5",
+                 "strandsh", "strand", "strandhi", "twist", "fray", "loop", "gfill", "groove",
+                 "hgroove", "grib", "hbeadsh0", "hbeadsh1", "hbead0", "hbead1",
+                 "hbeadtw0", "hbeadtw1", "hbeadfl0", "hbeadfl1", "hbeadhi0", "hbeadhi1",
+                 "htabby0", "htabby1",
+                 "warp0", "warp1", "beadcore", "beadsh0", "beadsh1", "bead0", "bead1",
+                 "beadtw0", "beadtw1", "beadfl0", "beadfl1", "beadhi0", "beadhi1",
                  "tabby0", "tabby1", "seam", "turn", "turnhi", "yshadow2", "yshadow", "ybody",
-                 "ylit", "ycrown", "yspec", "ytwisth", "ytwistv", "pinch", "bind", "bindhi",
-                 "cordsh", "corddk", "cordlt",
+                 "ylit", "ycrown", "yspec", "ytwisth", "ytwistv", "ytwisthhi", "ytwistvhi",
+                 "yshadow2_2", "yshadow_2", "ybody_2", "ylit_2", "ycrown_2",
+                 "ytwisth_2", "ytwistv_2", "ytwisthhi_2", "ytwistvhi_2",
+                 "yshadow2_3", "yshadow_3", "ybody_3", "ylit_3", "ycrown_3",
+                 "ytwisth_3", "ytwistv_3", "ytwisthhi_3", "ytwistvhi_3",
+                 "flockdk", "flocklt", "flockhi", "ytuckb", "ytuckn",
+                 "flockdk_2", "flocklt_2", "flockhi_2",
+                 "flockdk_3", "flocklt_3", "flockhi_3",
+                 "pinch", "bindsh", "bind", "bindhi", "bindtw", "bindfl",
+                 "cordsh", "corddk", "cordlt", "cordtw", "cordhi",
                  "sfill", "shade", "lit", "seamst", "fibre"}
   local layers, order = {}, {}
   for _, l in ipairs(names) do layers[l] = {}; order[l] = {} end
@@ -1421,9 +1904,10 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
 
   -- brightness of the ground from the relief, in steps of 1/12
   local light = {}
-  local depth = relief and (relief.depth or 0.5) or 0
+  local chartlook = (opts.look == "chart")
+  local depth = (relief and not chartlook) and (relief.depth or 0.5) or 0
   if depth > 0 then
-    for idx, v in pairs(relieflight(rgrid, isground, nc, nr, relief, rand, height, a, pinzi)) do
+    for idx, v in pairs(relieflight(rgrid, isground, nc, nr, relief, rand, height, a * ba, pinzi)) do
       local steps = lean and 6 or 12
       light[idx] = floor((1 - depth * (1 - v)) * steps + 0.5) / steps
     end
@@ -1451,6 +1935,7 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
     if gi and dyes[i] then return colours[dyes[i]] end
     return gi and colours[gi] or (S.grounds[1] or {0, 0, 0})
   end
+  M.last.hasstripe = function(c, r) return stripeat(c, r) ~= nil end
   M.last.weft = S.weft or mix(colours[groundat(0) or 1] or S.grounds[1] or {0, 0, 0}, 0, 0.15)
   M.last.dyed = next(dyes) ~= nil
   M.last.runs = runs
@@ -1461,8 +1946,93 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
   M.last.gground = gground
   M.last.dye = dyes
   M.last.twist = S.twist or "S"
+  M.last.gridthreads = S.gridthreads or "1"
+  M.last.warpseed = S.warpseed
   M.last.contrast = contrast or 1
   M.last.finish = S.finish or "matte" 
+  M.last.look = chartlook and "chart" or "woven"
+
+  -- look = chart: the cloth as a weaver's chart, flat and unlit. Every
+  -- stitch is a cell in its colour (the pattern yarn, or the ground, warp
+  -- stripe or dye of its first end), with a dark line between neighbouring
+  -- cells, so that two stitches of one colour stay two cells; on a pinzi
+  -- lattice the cells are bricks. The fringe is drawn as flat strands and
+  -- a twined cord as cells of its two colours.
+  if chartlook then
+    local m = S.cm
+    local out = {string.format("q %.6f %.6f %.6f %.6f %.4f %.4f cm 0 J 0 j",
+      m[1], m[2], m[3], m[4], m[5] * 72 / 72.27, m[6] * 72 / 72.27)}
+    if back then
+      out[#out + 1] = "-1 0 0 1 " .. f3(2 * X0 + nc * Px) .. " 0 cm"
+    end
+    local cells, corder = {}, {}
+    local function cell(col, s)
+      local k = ckey(col)
+      if not cells[k] then cells[k] = {}; corder[#corder + 1] = k end
+      local t = cells[k]
+      t[#t + 1] = s
+    end
+    local g0 = colours[groundat(0) or 1] or S.grounds[1] or {0, 0, 0}
+    local line = mix(g0, 0, 0.62)
+    local lw = max(0.06 * Py, 0.12)
+    -- the strands of the fringe, flat, in the colour of their warp end
+    for _, sd in ipairs(S.strands) do
+      local col, x, y = nil, sd.x * BP_PER_CM, sd.y * BP_PER_CM
+      local x2, y2
+      if sd.axis == "h" then
+        local r = max(0, min(nr - 1, floor((sd.y - S.y0) / (S.Py or S.P) + 1e-6)))
+        col = M.last.endcolour((sd.dir < 0) and 0 or (nc - 1), 0, r)
+        x2, y2 = x + sd.dir * sd.len * BP_PER_CM, y
+      else
+        local c = max(0, min(nc - 1, floor((sd.x - S.x0) / (S.Px or S.P) + 1e-6)))
+        col = M.last.endcolour(c, 0, (sd.dir < 0) and 0 or (nr - 1))
+        x2, y2 = x, y + sd.dir * sd.len * BP_PER_CM
+      end
+      out[#out + 1] = string.format("%s RG %s w %s S", ckey(col),
+        f3(max(0.2, sd.width * BP_PER_CM * 0.8)), seg(x, y, x2, y2))
+    end
+    out[#out + 1] = ckey(line) .. " rg " .. rect(X0, Y0, nc * Px, nr * Py) .. " f"
+    out[#out + 1] = "q " .. rect(X0, Y0, nc * Px, nr * Py) .. " W n"
+    for r = 0, nr - 1 do
+      local off = rowoff(r)
+      for c = (off > 0) and -1 or 0, nc - 1 do
+        local cc = max(0, c)
+        local i = cc * nr + r
+        local v = rgrid[i]
+        local col
+        if c >= 0 and v and not isground[v] then
+          col = colours[v]
+        else
+          col = M.last.endcolour(cc, 0, r)
+        end
+        cell(col, rect(X0 + (c + off) * Px + 0.5 * lw, Y0 + r * Py + 0.5 * lw,
+                       Px - lw, Py - lw))
+      end
+    end
+    -- the twined cords: alternate cells of their two colours
+    for _, cd in ipairs(S.cords) do
+      local a, b2 = cd.a * BP_PER_CM, cd.b * BP_PER_CM
+      local pos = cd.pos * BP_PER_CM
+      local n = max(1, floor((b2 - a) / Px + 0.5))
+      for k = 0, n - 1 do
+        local col = (k % 2 == 0) and cd.colA or cd.colB
+        if cd.orient == "h" then
+          cell(col, rect(a + k * Px + 0.5 * lw, pos - 0.5 * Py + 0.5 * lw, Px - lw, Py - lw))
+        else
+          cell(col, rect(pos - 0.5 * Px + 0.5 * lw, a + k * Py + 0.5 * lw, Px - lw, Py - lw))
+        end
+      end
+    end
+    for _, k in ipairs(corder) do
+      out[#out + 1] = k .. " rg " .. table.concat(cells[k], " ") .. " f"
+    end
+    out[#out + 1] = "Q Q"
+    local n = node.new("whatsit", "pdf_literal")
+    n.mode = 0
+    n.data = table.concat(out, " ")
+    node.write(n)
+    return
+  end
 
   -- Helper for horizontal fringes: sample the yarn colour exiting row r at column edge c
   local function rowedgecolour(r, cEdge)
@@ -1477,13 +2047,152 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
     return gi and colours[gi] or (S.grounds[1] or {0, 0, 0})
   end
 
-  -- the fringe: twisted multi-strand cords exiting along warp (v) or weft/horizontal (h) direction
+  -- the fringe: either classic twisted cords or dense physics-based elastica warp fringe
+  local dense_fringe = (S.fringestyle == "dense")
+  if dense_fringe and #S.strands > 0 then
+    -- The dense fringe: every loose warp end is an inextensible elastic rod
+    -- (bending rigidity B, weight w per length, length L) clamped where it
+    -- leaves the hem and free at its tip. It keeps a natural curvature
+    -- kappa0(s), the set left by spinning and by lying in the loom, which
+    -- neighbouring ends share in locks. The cloth hangs: gravity pulls along
+    -- -y of the cloth, so a bottom fringe hangs and a side fringe droops; a
+    -- fringe on the top edge is drawn lying flat (no load in the picture).
+    -- Its shape is the minimum of its bending and gravitational energy (the
+    -- heavy elastica: B (phi' - kappa0)' = w (L - s) cos phi, phi(0) = exit
+    -- angle, no moment at the tip), computed by M.hang. In units of L the
+    -- problem depends on the gravity number G = w L^3 / B = (L / c)^3, c
+    -- being the bending length of the yarn (fringe bending length).
+    local edges = {}
+    for _, sd in ipairs(S.strands) do
+      local ek = (sd.axis or "v") .. "|" .. tostring(sd.dir)
+      if not edges[ek] then
+        edges[ek] = { axis = sd.axis or "v", dir = sd.dir, len_sum = 0, n = 0,
+                      edge_pos = (sd.axis == "h") and sd.x or sd.y }
+      end
+      edges[ek].len_sum = edges[ek].len_sum + sd.len
+      edges[ek].n = edges[ek].n + 1
+      -- the strands along the edge, for a fringe that carries a code
+      local lst = edges[ek].list or {}
+      lst[#lst + 1] = {pos = (sd.axis == "h") and sd.y or sd.x, len = sd.len}
+      edges[ek].list = lst
+    end
+    -- the length of the strand nearest to a position along the edge (cm)
+    local function codedlen(ed, pos)
+      local best, bd = ed.list[1].len, math.huge
+      for _, q in ipairs(ed.list) do
+        local dd = math.abs(q.pos - pos)
+        if dd < bd then best, bd = q.len, dd end
+      end
+      return best
+    end
+    local sin, cos, pi = math.sin, math.cos, math.pi
+    -- Kajiya-Kay shading of a fibre lying in the cloth plane, lit like the cloth
+    local Lx_f, Ly_f, Lz_f = lx * 0.72, ly * 0.72, 0.69
+    local Hx_f, Hy_f, Hz_f = Lx_f, Ly_f, Lz_f + 1.0
+    local Hn_f = sqrt(Hx_f * Hx_f + Hy_f * Hy_f + Hz_f * Hz_f)
+    Hx_f, Hy_f, Hz_f = Hx_f / Hn_f, Hy_f / Hn_f, Hz_f / Hn_f
+    local hsh = M.shaderlib.hash
+    local cbend = max(0.02, tonumber(S.fringebend) or 0.25)  -- cm, in the picture
+    local NSEG = 20
+
+    for _, ed in pairs(edges) do
+      local mean_len = (ed.len_sum / max(1, ed.n)) * BP_PER_CM
+      local span_len = (ed.axis == "h") and (nr * Py) or (nc * Px)
+      local span_start = (ed.axis == "h") and Y0 or X0
+      local edge_xy = ed.edge_pos * BP_PER_CM
+      local d = ed.dir
+      -- the exit angle (from +x) and whether the strands carry their weight
+      local phi0, loaded
+      if ed.axis == "h" then
+        phi0, loaded = (d < 0) and pi or 0, true
+      else
+        phi0, loaded = (d < 0) and (-pi / 2) or (pi / 2), d < 0
+      end
+      -- the loose warp ends: each end of the edge drawn as three fibres
+      -- (back, middle and front of the curtain)
+      local n_ends = max(12, floor((span_len / Px) * b + 0.5))
+      local n_fil = max(40, min(500, floor(1.5 * n_ends)))
+      local step = span_len / n_fil
+      local layer_ao = { 0.32, 0.66, 1.00 }
+      for pass = 1, 3 do
+        local ao_base = layer_ao[pass]
+        for i = 0, n_fil - 1 do
+          local s0 = span_start + (i + hsh(i, pass * 17, S.warpseed + 41)) * step
+          local s_rel = s0 - span_start
+          local col
+          if ed.axis == "h" then
+            local r = max(0, min(nr - 1, floor((s0 - Y0) / Py)))
+            col = rowedgecolour(r, (d < 0) and 0 or (nc - 1))
+          else
+            local c = max(0, min(nc - 1, floor((s0 - X0) / Px)))
+            col = warpcolour(c, (d < 0) and 0 or (nr - 1))
+          end
+          -- the length, cut a little unevenly, and the gravity number
+          -- (a fringe that carries PAM-4 code keeps the length of each
+          -- strand, so that the code can be read from the curtain)
+          local Lb = mean_len * (0.95 + 0.08 * hsh(i, pass * 13, S.warpseed + 101))
+          if S.fringecoded then Lb = codedlen(ed, s0 / BP_PER_CM) * BP_PER_CM end
+          local G = loaded and (Lb / BP_PER_CM / cbend) ^ 3 or 0
+          -- the natural curvature, in units of 1/L: a lock value shared by
+          -- neighbouring ends (smooth noise across the edge, about 4 mm per
+          -- lock), a little of the strand's own, growing towards the tip
+          local u = s_rel / (0.4 * BP_PER_CM)
+          local lock = (M.shaderlib.noise(u, pass * 0.37, S.warpseed + 7) - 0.5) * 3.2
+          local own = (hsh(i, pass * 31, S.warpseed + 89) - 0.5) * 0.8
+          local k0 = lock + own
+          local function kfun(sg) return k0 * (0.35 + 1.3 * sg) end
+          local phis = M.hang(G, phi0, kfun, NSEG)          -- segment angles
+          -- the polyline, shaded fibre by fibre and grouped into tone steps
+          local px = (ed.axis == "h") and edge_xy or s0
+          local py = (ed.axis == "h") and s0 or edge_xy
+          local ds = Lb / NSEG
+          local cur_key, cur_lyr, cur_col, path = nil, nil, nil, nil
+          local function flush()
+            if path then add(cur_lyr, cur_col, table.concat(path, " ")) end
+            path = nil
+          end
+          for k = 1, NSEG do
+            local ph = phis[k]
+            local tx, ty = cos(ph), sin(ph)
+            local nx_p, ny_p = px + ds * tx, py + ds * ty
+            local th_dot = tx * Hx_f + ty * Hy_f
+            local tl_dot = tx * Lx_f + ty * Ly_f
+            local sin_tl = sqrt(max(0.0, 1.0 - tl_dot * tl_dot))
+            local sin_th = sqrt(max(0.0, 1.0 - th_dot * th_dot))
+            local uu = (k - 0.5) / NSEG
+            local spec = sin_th ^ 11
+            local root_ao = 0.70 + 0.30 * min(1.0, uu / 0.24)
+            -- tone steps keep the number of colours, and so the file, small
+            local dstep = floor((0.28 + 0.72 * sin_tl) * root_ao * 5 + 0.5) / 5
+            local diff = ao_base * dstep
+            local s_amt = (pass == 3) and (0.32 * spec * contrast) or ((pass == 2) and (0.09 * spec * contrast) or 0)
+            local lyr_idx
+            if pass == 1 then lyr_idx = 0
+            elseif pass == 2 then lyr_idx = (s_amt > 0.035) and 2 or 1
+            else lyr_idx = (s_amt > 0.21) and 5 or ((s_amt > 0.11) and 4 or 3) end
+            local sq = floor(s_amt * 20 + 0.5) / 20
+            local sc = { clamp(col[1] * diff + sq), clamp(col[2] * diff + sq), clamp(col[3] * diff + sq) }
+            local lyr = "dfr_s" .. lyr_idx
+            local key = lyr .. ckey(sc)
+            if key ~= cur_key then
+              flush()
+              cur_key, cur_lyr, cur_col = key, lyr, sc
+              path = { f3(px) .. " " .. f3(py) .. " m" }
+            end
+            path[#path + 1] = f3(nx_p) .. " " .. f3(ny_p) .. " l"
+            px, py = nx_p, ny_p
+          end
+          flush()
+        end
+      end
+    end
+  else
   for _, sd in ipairs(S.strands) do
     local col, tone
     local x, y = sd.x * BP_PER_CM, sd.y * BP_PER_CM
     local cx1, cy1, cx2, cy2, x2, y2
     if sd.axis == "h" then
-      local r = floor((sd.y - S.y0) / S.P + 1e-6)
+      local r = floor((sd.y - S.y0) / (S.Py or S.P) + 1e-6)
       r = max(0, min(nr - 1, r))
       local cEdge = (sd.dir < 0) and 0 or (nc - 1)
       col = rowedgecolour(r, cEdge)
@@ -1495,7 +2204,7 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
       x2  = (sd.x + sd.dir * sd.len) * BP_PER_CM
       y2  = (sd.y + sd.sway) * BP_PER_CM
     else
-      local c = floor((sd.x - S.x0) / S.P + 1e-6)
+      local c = floor((sd.x - S.x0) / (S.Px or S.P) + 1e-6)
       c = max(0, min(nc - 1, c))
       local r = (sd.dir < 0) and 0 or (nr - 1)
       col = warpcolour(c, r)
@@ -1544,21 +2253,22 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
       end
     end
   end
+  end
   local strandw = (#S.strands > 0) and S.strands[1].width * BP_PER_CM or 0
 
   -- the weft turns round the outermost warp end at each selvedge, every
   -- other pick on each side
   if detail >= 3 and nc > 0 then
     local wc = S.weft or mix(colours[groundat(0) or 1] or S.grounds[1] or {0, 0, 0}, 0, 0.15)
-    local xl, xr = X0, X0 + nc * P
-    for q = 0, nr * b - 2 do
-      local y1, y2 = Y0 + (q + 0.5) * T, Y0 + (q + 1.5) * T
+    local xl, xr = X0, X0 + nc * Px
+    for q = 0, nr * by - 2 do
+      local y1, y2 = Y0 + (q + 0.5) * Ty, Y0 + (q + 1.5) * Ty
       if q % 2 == 0 then
-        add("loop", wc, f3(xl) .. " " .. f3(y1) .. " m " .. f3(xl - 0.55 * T) .. " "
-          .. f3(y1) .. " " .. f3(xl - 0.55 * T) .. " " .. f3(y2) .. " " .. f3(xl) .. " " .. f3(y2) .. " c")
+        add("loop", wc, f3(xl) .. " " .. f3(y1) .. " m " .. f3(xl - 0.55 * Tx) .. " "
+          .. f3(y1) .. " " .. f3(xl - 0.55 * Tx) .. " " .. f3(y2) .. " " .. f3(xl) .. " " .. f3(y2) .. " c")
       else
-        add("loop", wc, f3(xr) .. " " .. f3(y1) .. " m " .. f3(xr + 0.55 * T) .. " "
-          .. f3(y1) .. " " .. f3(xr + 0.55 * T) .. " " .. f3(y2) .. " " .. f3(xr) .. " " .. f3(y2) .. " c")
+        add("loop", wc, f3(xr) .. " " .. f3(y1) .. " m " .. f3(xr + 0.55 * Tx) .. " "
+          .. f3(y1) .. " " .. f3(xr + 0.55 * Tx) .. " " .. f3(y2) .. " " .. f3(xr) .. " " .. f3(y2) .. " c")
       end
     end
   end
@@ -1575,7 +2285,46 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
   local kkh, kkv = kk(1, 0), kk(0, 1)
 
   local bleed = 0.03                     -- bp: no hairline between runs
+  local show_fibres = S.fibres and threads
+  local f_dens = max(0.25, min(2.5, tonumber(S.fibredensity) or 1))
+  local gt_mode = S.gridthreads or "1"
+  local k_ground = twistZ and 0.48 or -0.48
+
+  -- Luminance-adaptive spun-ply shading: dark yarns (black/indigo) read via
+  -- specular ply crests over deep shadow valleys; mid/bright yarns (crimson,
+  -- yellow, cyan, pink, white) read via crisp shadowed ply grooves + lit crowns.
+  local function ply_tones(col, cfac)
+    local L = lum(col)
+    local dk_amt, rim_amt, lt_amt, hi_amt
+    if L < 0.16 then
+      dk_amt  = 0.68 * cfac
+      rim_amt = 0.52 * cfac
+      lt_amt  = (0.14 + 0.10 * (L / 0.16)) * cfac
+      hi_amt  = (0.26 + 0.08 * (L / 0.16)) * cfac
+    elseif L < 0.68 then
+      dk_amt  = 0.42 * cfac
+      rim_amt = 0.32 * cfac
+      lt_amt  = 0.14 * cfac
+      hi_amt  = 0.30 * cfac
+    else
+      dk_amt  = 0.36 * cfac
+      rim_amt = 0.28 * cfac
+      lt_amt  = 0.08 * cfac
+      hi_amt  = 0.20 * cfac
+    end
+    return mix(col, 0, clamp(dk_amt)),
+           mix(col, 0, clamp(rim_amt)),
+           mix(col, 1, clamp(lt_amt)),
+           mix(col, 1, clamp(hi_amt))
+  end
+
   local dye = S.dye or {}
+  local function groundcolour(i)
+    local gi = groundat(i)
+    local dy = dye[i]
+    if gi and dy then return dy end     -- warp ikat: the dye shows
+    return gi
+  end
   for c = 0, nc - 1 do
     local tone = coltone[c]
     local x = X0 + c * Px
@@ -1583,12 +2332,6 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
     -- one brightness of the relief; then its threads, in the longer runs
     -- of one colour, so that the light does not cut every thread into
     -- short strokes (the file stays small).
-    local function groundcolour(i)
-      local gi = groundat(i)
-      local dy = dye[i]
-      if gi and dy then return dy end     -- warp ikat: the dye shows
-      return gi
-    end
     local r = 0
     while r < nr do
       local gi = groundcolour(c * nr + r)
@@ -1603,13 +2346,13 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
         local base = {g0[1] * tone * lf, g0[2] * tone * lf, g0[3] * tone * lf}
         local fill = base
         if yarns then
-          -- the interstices between the warp beads, where the weft shows
-          local gapAmt = matte and 0.18 or 0.50
+          -- the interstices between the ground ribs/beads, where the crossing yarn shows
+          local gapAmt = show_fibres and 0.48 or (matte and ((gaxis == "h") and 0.28 or 0.18) or 0.50)
           fill = S.weft and {S.weft[1] * lf, S.weft[2] * lf, S.weft[3] * lf}
                  or mix(base, 0, gapAmt * contrast)
         end
-        local y, h = Y0 + r * P, (r1 - r) * P
-        add("gfill", fill, rect(x - bleed, y - bleed, P + 2 * bleed, h + 2 * bleed))
+        local y, h = Y0 + r * Py, (r1 - r) * Py
+        add("gfill", fill, rect(x - bleed, y - bleed, Px + 2 * bleed, h + 2 * bleed))
       end
       r = r1
     end
@@ -1621,36 +2364,53 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
       while r1 < nr and groundcolour(c * nr + r1) == gi and stripeat(c, r1) == st do
         r1 = r1 + 1
       end
-      if gi then
+      -- Vertical ground beads when gaxis == "v", or on explicit vertical warp-stripe columns
+      if gi and (gaxis == "v" or st) then
         local g0 = colours[gi]
         local base = {g0[1] * tone, g0[2] * tone, g0[3] * tone}
-        local y, h = Y0 + r * P, (r1 - r) * P
+        local y, h = Y0 + r * Py, (r1 - r) * Py
         if yarns then
           -- warp-faced plain weave: each end shows as a bead where it is
           -- up, every other pick, between the beads of its neighbours
           for j = 0, b - 1 do
-            local xt = x + (j + 0.5) * T
-            local up = (r * b + c * b + j + flip) % 2 == 0
+            local xt = x + (j + 0.5) * Tx
+            local up = (r * by + c * b + j + flip) % 2 == 0
             local tc = st and st.th[j]
             local col = tc and {tc[1] * tone, tc[2] * tone, tc[3] * tone} or base
-            add(up and "bead0" or "bead1", col, seg(xt, y, xt, y + h))
-            if matte then
-              local hl = mix(col, 1, (0.07 + 0.06 * lum(col)) * contrast)
-              add(up and "beadhi0" or "beadhi1", hl,
-                  seg(xt + 0.14 * T * lx, y, xt + 0.14 * T * lx, y + h))
+            if show_fibres then
+              local pdk, prim, plt, phi = ply_tones(col, contrast)
+              local darkb = lum(col) < 0.14
+              local bcol = darkb and mix(col, 1, 0.09 * contrast) or col
+              local ccol = darkb and mix(col, 1, 0.04 * contrast) or mix(col, 0, 0.24 * contrast)
+              add("beadcore", ccol, seg(xt, y, xt, y + h))
+              add(up and "beadsh0" or "beadsh1", prim, seg(xt, y, xt, y + h))
+              add(up and "bead0" or "bead1", bcol, seg(xt, y, xt, y + h))
+              -- Diagonal 3-ply twisted cord grooves & lit ply crests across every bead
+              add(up and "beadtw0" or "beadtw1", pdk,
+                  seg(xt, y - k_ground * xt, xt, y + h - k_ground * xt))
+              local xfl = xt + 0.08 * T * lx
+              add(up and "beadfl0" or "beadfl1", darkb and mix(col, 1, 0.22 * contrast) or phi,
+                  seg(xfl, y - k_ground * xfl, xfl, y + h - k_ground * xfl))
             else
-              local hl = mix(col, 1, (0.06 + 0.22 * kkv) * (0.6 + 0.4 * lum(col)) * contrast * 1.6)
-              add(up and "beadhi0" or "beadhi1", hl,
-                  seg(xt + 0.2 * T * lx, y, xt + 0.2 * T * lx, y + h))
+              add(up and "bead0" or "bead1", col, seg(xt, y, xt, y + h))
+              if matte then
+                local hl = mix(col, 1, (0.07 + 0.06 * lum(col)) * contrast)
+                add(up and "beadhi0" or "beadhi1", hl,
+                    seg(xt + 0.14 * T * lx, y, xt + 0.14 * T * lx, y + h))
+              else
+                local hl = mix(col, 1, (0.06 + 0.22 * kkv) * (0.6 + 0.4 * lum(col)) * contrast * 1.6)
+                add(up and "beadhi0" or "beadhi1", hl,
+                    seg(xt + 0.2 * T * lx, y, xt + 0.2 * T * lx, y + h))
+              end
             end
           end
         else
           local hi = mix(base, 1, (0.05 + 0.10 * lum(base)) * contrast)
           local lo = mix(base, 0, 0.25 * contrast)
           for j = 0, b - 1 do
-            local xt = x + j * T
+            local xt = x + j * Tx
             -- warp end j is up at pick q when q + (its number) is even
-            local parity = (r * b + c * b + j + flip) % 2
+            local parity = (r * by + c * b + j + flip) % 2
             local tc = st and st.th[j]
             if tc then
               local wc = {tc[1] * tone, tc[2] * tone, tc[3] * tone}
@@ -1673,40 +2433,209 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
     end
   end
 
+  -- Horizontal ground ribs parallel to horizontal brocade floats (authentic Hainan waist-loom ground!)
+  if gaxis == "h" then
+    for r = 0, nr - 1 do
+      local tone = rowtone[r]
+      local y = Y0 + r * Py
+      local c = 0
+      while c < nc do
+        local gi = groundcolour(c * nr + r)
+        local st = stripeat(c, r)
+        local c1 = c + 1
+        while c1 < nc and groundcolour(c1 * nr + r) == gi and (stripeat(c1, r) ~= nil) == (st ~= nil) do
+          c1 = c1 + 1
+        end
+        if gi and not st then
+          local g0 = colours[gi]
+          local base = {g0[1] * tone, g0[2] * tone, g0[3] * tone}
+          local x, w = X0 + c * Px, (c1 - c) * Px
+          if yarns then
+            local dark = lum(base) < 0.12
+            local ribAmt = dark and (matte and 0.08 or 0.10) or (matte and 0.03 or 0.05)
+            local beadAmt = dark and (matte and 0.14 or 0.20) or (matte and 0.08 or 0.14)
+            for i = 0, by - 1 do
+              local yt = y + (i + 0.5) * Ty
+              local up = (r * by + i + c * b + flip) % 2 == 0
+              local ribc = mix(base, 1, ribAmt * contrast)
+              local beadc = mix(base, 1, beadAmt * contrast)
+              add("grib", ribc, seg(x, yt, x + w, yt))
+              if show_fibres then
+                local pdk, prim, plt, phi = ply_tones(beadc, contrast)
+                add(up and "hbeadsh0" or "hbeadsh1", prim, seg(x, yt, x + w, yt))
+                add(up and "hbead0" or "hbead1", beadc, seg(x, yt, x + w, yt))
+                add(up and "hbeadtw0" or "hbeadtw1", pdk,
+                    seg(x - HSLANT * k_ground * yt, yt, x + w - HSLANT * k_ground * yt, yt))
+                local yfl = yt + 0.08 * Ty * ly
+                add(up and "hbeadfl0" or "hbeadfl1", dark and mix(base, 1, 0.24 * contrast) or phi,
+                    seg(x - HSLANT * k_ground * yfl, yfl, x + w - HSLANT * k_ground * yfl, yfl))
+              else
+                add(up and "hbead0" or "hbead1", beadc, seg(x, yt, x + w, yt))
+                if matte then
+                  local hl = mix(base, 1, ((dark and 0.17 or 0.10) + 0.07 * lum(base)) * contrast)
+                  add(up and "hbeadhi0" or "hbeadhi1", hl,
+                      seg(x, yt + 0.15 * Ty * ly, x + w, yt + 0.15 * Ty * ly))
+                else
+                  local hl = mix(base, 1, (0.06 + 0.22 * kkh) * (0.6 + 0.4 * lum(base)) * contrast * 1.5)
+                  add(up and "hbeadhi0" or "hbeadhi1", hl,
+                      seg(x, yt + 0.20 * Ty * ly, x + w, yt + 0.20 * Ty * ly))
+                end
+              end
+            end
+          else
+            local hi = mix(base, 1, (0.05 + 0.10 * lum(base)) * contrast)
+            local lo = mix(base, 0, 0.25 * contrast)
+            for i = 0, by - 1 do
+              local yt = y + i * Ty
+              local parity = (r * by + i + c * b + flip) % 2
+              if threads then
+                add(parity == 0 and "htabby0" or "htabby1", hi,
+                    seg(x, yt + 0.55 * Ty, x + w, yt + 0.55 * Ty))
+                if not lean then add("hgroove", lo, rect(x, yt, w, 0.12 * Ty)) end
+              end
+            end
+          end
+        end
+        c = c1
+      end
+    end
+  end
+
   -- the pattern
   local ga = threads and 0.14 * min(Px, Py) or 0     -- between floats
   local ge = threads and 0.10 * min(Px, Py) or 0     -- at the ends
   local depthf = (depth > 0) and depth or 0.25
-  if merged and yarns and matte then
-    -- Authentic matte spun-cotton backstrap brocade (v3.1):
-    -- tightly packed weft floats (0.94*P, minimal tuck seam), subtle per-float cotton slub
-    -- and hand-beaten micro-waver, matte folded underside + diffuse upper crown (zero plastic
-    -- specular), S/Z-twist cotton ply grooves, and crisp ground-warp tie-downs.
-    local ga, ge = 0.06 * P, 0.04 * P
-    local hh = P - ga
-    local k = twistZ and 0.52 or -0.52
-    local function fhash(a, b2, s)
-      local n = (a * 73856093 + b2 * 19349663 + s * 83492791) % 65536
-      return n / 65536
+
+  local fhash = hash01
+
+  local function subthread_count(run)
+    return M.threads_of_row(gt_mode, run.fixed, S.warpseed)
+  end
+
+  local function lyrsuf(m) return (m == 1) and "" or ("_" .. m) end
+
+  -- Cubic Bezier helper for curling micro-fibres
+  local function cbez(x0, y0, x1, y1, x2, y2, x3, y3)
+    return f3(x0) .. " " .. f3(y0) .. " m " .. f3(x1) .. " " .. f3(y1) .. " "
+      .. f3(x2) .. " " .. f3(y2) .. " " .. f3(x3) .. " " .. f3(y3) .. " c"
+  end
+
+  -- Emit fine, tightly-contained helical spun ply filaments strictly inside a
+  -- sub-thread (no rough protruding hairs; luminance-adaptive cotton/silk
+  -- twisted-ply shading visible across dark, vivid, and pale yarns including
+  -- 1-stitch motif elements).
+  local function emit_subthread_fibres(ax, x0, y0, w, h, base, s_seed, m)
+    if not show_fibres then return end
+    local thick = (ax == "h") and h or w
+    local span = (ax == "h") and w or h
+    if thick < 0.22 or span < 0.30 then return end
+    local suf = lyrsuf(m)
+    local dir = (twistZ and 1 or -1) * ((ax == "h") and HSLANT or 1)
+    local pdk, _, plt, phi = ply_tones(base, contrast)
+    -- Slightly gentler micro-filament contrast than macro ply grooves so
+    -- the individual fibres layer smoothly over the twisted cord relief
+    local function blend(a, b2, f)
+      return {a[1] + (b2[1] - a[1]) * f, a[2] + (b2[2] - a[2]) * f, a[3] + (b2[3] - a[3]) * f}
     end
+    local fdk = blend(base, pdk, 0.86)
+    local flt = blend(base, plt, 0.90)
+    local fhi = blend(base, phi, 0.95)
+
+    local step = max(0.32 * thick, 0.34) / f_dens
+    local nsteps = max(2, floor(span / step))
+    local slant = dir * 0.50 * thick
+    local a_min, a_max = 0.05 * span, 0.95 * span
+    local function cl_a(v) return max(a_min, min(a_max, v)) end
+
+    for i = 0, nsteps - 1 do
+      local t = (i + 0.5) / nsteps
+      local along = a_min + t * (a_max - a_min)
+      -- 6 fine helical spun-cotton striations per twist cycle:
+      --   1 & 2: inter-fibre micro-crevices, 3 & 4: mid ply body fibres, 5 & 6: lit crown fibres
+      for b_i = 1, 6 do
+        local u1 = fhash(i * 11 + b_i, s_seed, 19)
+        local u2 = fhash(i * 17 + b_i, s_seed, 37)
+        local u3 = fhash(i * 23 + b_i, s_seed, 59)
+        local off_a = ((b_i - 3.5) * 0.165 + (u1 - 0.5) * 0.08) * step
+        local p_a = along + off_a
+        if p_a > a_min + 0.03 * thick and p_a < a_max - 0.03 * thick then
+          local lyr, col, d_acr, c_off
+          if b_i <= 2 then
+            lyr, col, d_acr, c_off = "flockdk" .. suf, fdk, (0.34 + 0.08 * u3) * thick, (b_i == 1 and -0.07 or -0.02) * thick
+          elseif b_i >= 5 then
+            lyr, col, d_acr, c_off = "flockhi" .. suf, fhi, (0.24 + 0.08 * u3) * thick, (b_i == 5 and 0.05 or 0.11) * thick
+          else
+            lyr, col, d_acr, c_off = "flocklt" .. suf, flt, (0.30 + 0.08 * u3) * thick, (b_i == 3 and -0.01 or 0.04) * thick
+          end
+          local jitter_ang = 0.86 + 0.28 * u2
+          local d_alg = slant * 0.88 * jitter_ang
+          -- fibres stop short of the float ends, where the yarn dives under
+          -- the binding warp (the tuck shading covers the last part)
+          local function cap_clamp(p)
+            local inset = min(0.14 * thick, 0.46 * span)
+            return max(inset, min(span - inset, p))
+          end
+          if ax == "h" then
+            local yc = y0 + 0.5 * h + c_off * (ly >= 0 and 1 or -1)
+            local yA = max(y0 + 0.11 * h, min(y0 + 0.89 * h, yc - d_acr))
+            local yB = max(y0 + 0.11 * h, min(y0 + 0.89 * h, yc + d_acr))
+            local y1 = yc - 0.28 * (yc - yA)
+            local y2 = yc + 0.28 * (yB - yc)
+            local pA = cap_clamp(p_a - 0.50 * d_alg)
+            local p1 = cap_clamp(p_a - 0.15 * d_alg)
+            local p2 = cap_clamp(p_a + 0.15 * d_alg)
+            local pB = cap_clamp(p_a + 0.50 * d_alg)
+            add(lyr, col, cbez(x0 + pA, yA, x0 + p1, y1, x0 + p2, y2, x0 + pB, yB))
+          else
+            local xc = x0 + 0.5 * w + c_off * (lx >= 0 and 1 or -1)
+            local xA = max(x0 + 0.11 * w, min(x0 + 0.89 * w, xc - d_acr))
+            local xB = max(x0 + 0.11 * w, min(x0 + 0.89 * w, xc + d_acr))
+            local x1 = xc - 0.28 * (xc - xA)
+            local x2 = xc + 0.28 * (xB - xc)
+            local pA = cap_clamp(p_a - 0.50 * d_alg)
+            local p1 = cap_clamp(p_a - 0.15 * d_alg)
+            local p2 = cap_clamp(p_a + 0.15 * d_alg)
+            local pB = cap_clamp(p_a + 0.50 * d_alg)
+            add(lyr, col, cbez(xA, y0 + pA, x1, y0 + p1, x2, y0 + p2, xB, y0 + pB))
+          end
+        end
+      end
+    end
+  end
+
+  if merged and yarns and matte then
+    -- Matte spun-cotton backstrap brocade (v3.1+):
+    -- supports 1 to 3 parallel threads per grid cell (grid threads=1|2|3|1-3)
+    -- and optional internal spun ply texture (fibres=true).
+    local Pa = (axis == "h") and Py or Px
+    local Pl = (axis == "h") and Px or Py
+    -- On pinzi, each brick is a discrete float bound at both ends: give it
+    -- a clear woven valley between rows and dark warp separation between
+    -- neighbouring bricks so adjacent same-colour bricks never fuse flat.
+    local ga = (pinzi and 0.16 or 0.06) * Pa
+    local ge = (pinzi and 0.16 or 0.04) * Pl
+    local hh = Pa - ga
+    local k = twistZ and 0.52 or -0.52
+    -- the twist grooves of a horizontal float, as a segment in the sheared frame
+    local function tseg_h(xa, xb, yc) return seg(xa - HSLANT * k * yc, yc, xb - HSLANT * k * yc, yc) end
     for _, run in ipairs(runs) do
       local c0 = colours[run.ci]
       local tone = (axis == "h") and rowtone[run.fixed] or coltone[run.fixed]
-      -- 3-step quantized cotton slub keeps subtle organic grain while preserving compact PDF colour buckets
-      local sbin = floor(fhash(run.a, run.fixed, S.warpseed + 17) * 3)
-      local slub = (sbin == 0) and 0.98 or ((sbin == 2) and 1.02 or 1.0)
-      local base = {clamp(c0[1] * tone * slub), clamp(c0[2] * tone * slub), clamp(c0[3] * tone * slub)}
       local len = run.b - run.a + 1
-      local waver = (fhash(run.a + run.b, run.fixed, S.warpseed + 7) - 0.5) * 0.06 * P
+      local m = subthread_count(run)
+      local suf = lyrsuf(m)
+      -- one plain thread without fibres: exactly the rendering of v3.2.0
+      local legacy = (m == 1) and not show_fibres
+      local lwaver = legacy and (fhash(run.a + run.b, run.fixed, S.warpseed + 7) - 0.5) * 0.06 * Pa or 0
       local x0, y0, w, h
       if axis == "h" then
-        x0 = X0 + (run.a + rowoff(run.fixed)) * P + ge / 2
-        y0 = Y0 + run.fixed * P + ga / 2 + waver
-        w, h = max(0.3 * P, len * P - ge), hh
+        x0 = X0 + (run.a + rowoff(run.fixed)) * Px + ge / 2
+        y0 = Y0 + run.fixed * Py + ga / 2 + lwaver
+        w, h = max(0.3 * Px, len * Px - ge), hh
       else
-        x0 = X0 + run.fixed * P + ga / 2 + waver
-        y0 = Y0 + run.a * P + ge / 2
-        w, h = hh, max(0.3 * P, len * P - ge)
+        x0 = X0 + run.fixed * Px + ga / 2 + lwaver
+        y0 = Y0 + run.a * Py + ge / 2
+        w, h = hh, max(0.3 * Py, len * Py - ge)
       end
 
       local gc, gr = run.a, run.fixed
@@ -1714,37 +2643,138 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
       local gi = groundat(gc * nr + gr)
       local gcol = gi and colours[gi] or S.grounds[1] or {0, 0, 0}
 
-      local dk = mix(base, 0, 0.19 * contrast)
-      local crown = mix(base, 1, 0.09 * contrast)
-      if axis == "h" then
-        local yc = y0 + h / 2
-        if depth > 0 then
-          add("yshadow", mix(gcol, 0, 0.34 * contrast),
-              seg(x0, yc - 0.14 * h, x0 + w, yc - 0.14 * h))
+      local sub_h = hh / m
+      local cap_in = 0
+      if legacy then
+        local sbin = floor(fhash(run.a, run.fixed, S.warpseed + 17) * 3)
+        local slub = (sbin == 0) and 0.98 or ((sbin == 2) and 1.02 or 1.0)
+        local base = {clamp(c0[1] * tone * slub), clamp(c0[2] * tone * slub), clamp(c0[3] * tone * slub)}
+        local dk = mix(base, 0, 0.19 * contrast)
+        local crown = mix(base, 1, 0.09 * contrast)
+        if axis == "h" then
+          local yc = y0 + h / 2
+          if depth > 0 then
+            add("yshadow", mix(gcol, 0, 0.34 * contrast),
+                seg(x0, yc - 0.14 * h, x0 + w, yc - 0.14 * h))
+          end
+          add("ybody", dk, seg(x0, yc - 0.04 * h, x0 + w, yc - 0.04 * h))
+          add("ylit", base, seg(x0, yc + 0.05 * h, x0 + w, yc + 0.05 * h))
+          add("ycrown", crown, seg(x0, yc + 0.17 * h, x0 + w, yc + 0.17 * h))
+          if detail >= 3 and w > 0.5 * h then
+            -- inset by the shear of the stroke so the grooves stay on the float
+            add("ytwisth", mix(base, 0, 0.16 * contrast), tseg_h(x0 + 0.17 * h, x0 + w - 0.17 * h, yc))
+          end
+        else
+          local xc = x0 + w / 2
+          if depth > 0 then
+            add("yshadow", mix(gcol, 0, 0.34 * contrast),
+                seg(xc - 0.14 * w, y0, xc - 0.14 * w, y0 + h))
+          end
+          add("ybody", dk, seg(xc - 0.04 * w, y0, xc - 0.04 * w, y0 + h))
+          add("ylit", base, seg(xc + 0.05 * w, y0, xc + 0.05 * w, y0 + h))
+          add("ycrown", crown, seg(xc + 0.17 * w, y0, xc + 0.17 * w, y0 + h))
+          if detail >= 3 and h > 0.5 * w then
+            add("ytwistv", mix(base, 0, 0.16 * contrast),
+                seg(xc, y0 + 0.17 * w - k * xc, xc, y0 + h - 0.17 * w - k * xc))
+          end
         end
-        add("ybody", dk, seg(x0, yc - 0.04 * h, x0 + w, yc - 0.04 * h))
-        add("ylit", base, seg(x0, yc + 0.05 * h, x0 + w, yc + 0.05 * h))
-        add("ycrown", crown, seg(x0, yc + 0.17 * h, x0 + w, yc + 0.17 * h))
-        if detail >= 3 and w > 0.5 * h then
-          add("ytwisth", mix(base, 0, 0.16 * contrast),
-              seg(x0 - k * yc, yc, x0 + w - k * yc, yc))
-        end
-      else
-        local xc = x0 + w / 2
-        if depth > 0 then
-          add("yshadow", mix(gcol, 0, 0.34 * contrast),
-              seg(xc - 0.14 * w, y0, xc - 0.14 * w, y0 + h))
-        end
-        add("ybody", dk, seg(xc - 0.04 * w, y0, xc - 0.04 * w, y0 + h))
-        add("ylit", base, seg(xc + 0.05 * w, y0, xc + 0.05 * w, y0 + h))
-        add("ycrown", crown, seg(xc + 0.17 * w, y0, xc + 0.17 * w, y0 + h))
-        if detail >= 3 and h > 0.5 * w then
-          add("ytwistv", mix(base, 0, 0.16 * contrast),
-              seg(xc, y0 - k * xc, xc, y0 + h - k * xc))
+      end
+      for si = 1, (legacy and 0 or m) do
+        local s_seed = run.fixed * 97 + run.a * 13 + si * 31 + S.warpseed
+        local sbin = floor(fhash(run.a + si * 3, run.fixed, S.warpseed + 17) * 3)
+        -- Tight realistic dye consistency (within ~1.5% across threads of the same yarn)
+        local slub = (sbin == 0) and 0.992 or ((sbin == 2) and 1.008 or 1.0)
+        local ptone = (m > 1) and (1 + (fhash(si, run.fixed * 5 + run.ci, S.warpseed + 53) - 0.5) * 0.025) or 1
+        local base = {clamp(c0[1] * tone * slub * ptone),
+                      clamp(c0[2] * tone * slub * ptone),
+                      clamp(c0[3] * tone * slub * ptone)}
+        local pdk, prim, plt, phi = ply_tones(base, contrast)
+        local dk = show_fibres and prim or mix(base, 0, 0.16 * contrast)
+        local crown = show_fibres and plt or mix(base, 1, 0.08 * contrast)
+        local waver = (fhash(run.a + run.b + si * 11, run.fixed, S.warpseed + 7) - 0.5) * 0.03 * sub_h
+        if axis == "h" then
+          local sy0 = y0 + (si - 1) * sub_h + waver
+          local yc = sy0 + 0.5 * sub_h
+          local xa, xb = x0 + cap_in, max(x0 + cap_in, x0 + w - cap_in)
+          if depth > 0 or m > 1 or show_fibres then
+            local shc = (si == 1) and mix(gcol, 0, (show_fibres and 0.52 or 0.34) * contrast)
+                        or mix(base, 0, (show_fibres and 0.50 or 0.42) * contrast)
+            add("yshadow" .. suf, shc, seg(xa, yc - 0.16 * sub_h, xb, yc - 0.16 * sub_h))
+          end
+          add("ybody" .. suf, dk, seg(xa, yc - 0.04 * sub_h, xb, yc - 0.04 * sub_h))
+          add("ylit" .. suf, base, seg(xa, yc + 0.05 * sub_h, xb, yc + 0.05 * sub_h))
+          add("ycrown" .. suf, crown, seg(xa, yc + 0.17 * sub_h, xb, yc + 0.17 * sub_h))
+          if show_fibres then
+            -- the float ends where the yarn dives under the binding warp: a
+            -- tuck in shadow, not a rounded cap
+            local tb, tn = min(0.22 * sub_h, 0.24 * w), min(0.10 * sub_h, 0.12 * w)
+            local yb0, ybh = sy0 + 0.05 * sub_h, 0.90 * sub_h
+            add("ytuckb", mix(base, 0, 0.30 * contrast), rect(x0, yb0, tb, ybh))
+            add("ytuckb", mix(base, 0, 0.30 * contrast), rect(x0 + w - tb, yb0, tb, ybh))
+            add("ytuckn", mix(base, 0, 0.58 * contrast), rect(x0, yb0, tn, ybh))
+            add("ytuckn", mix(base, 0, 0.58 * contrast), rect(x0 + w - tn, yb0, tn, ybh))
+            -- the twisted-ply groove and its lit crest, inside the tucks
+            local tw_in = min(0.32 * sub_h, 0.36 * w)
+            local twa = x0 + tw_in
+            local twb = x0 + w - tw_in
+            if twb > twa then
+              add("ytwisth" .. suf, pdk, seg(twa - HSLANT * k * yc, yc, twb - HSLANT * k * yc, yc))
+              local yhi = yc + 0.09 * sub_h * (ly >= 0 and 1 or -1)
+              add("ytwisthhi" .. suf, phi, seg(twa - HSLANT * k * yhi, yhi, twb - HSLANT * k * yhi, yhi))
+            end
+          elseif detail >= 3 and w > 0.5 * sub_h then
+            add("ytwisth" .. suf, mix(base, 0, 0.17 * contrast),
+                seg(x0 + 0.17 * sub_h - HSLANT * k * yc, yc, x0 + w - 0.17 * sub_h - HSLANT * k * yc, yc))
+          end
+          emit_subthread_fibres("h", x0, sy0, w, sub_h, base, s_seed, m)
+        else
+          local sx0 = x0 + (si - 1) * sub_h + waver
+          local xc = sx0 + 0.5 * sub_h
+          local ya, yb = y0 + cap_in, max(y0 + cap_in, y0 + h - cap_in)
+          if depth > 0 or m > 1 or show_fibres then
+            local shc = (si == 1) and mix(gcol, 0, (show_fibres and 0.52 or 0.34) * contrast)
+                        or mix(base, 0, (show_fibres and 0.50 or 0.42) * contrast)
+            add("yshadow" .. suf, shc, seg(xc - 0.16 * sub_h, ya, xc - 0.16 * sub_h, yb))
+          end
+          add("ybody" .. suf, dk, seg(xc - 0.04 * sub_h, ya, xc - 0.04 * sub_h, yb))
+          add("ylit" .. suf, base, seg(xc + 0.05 * sub_h, ya, xc + 0.05 * sub_h, yb))
+          add("ycrown" .. suf, crown, seg(xc + 0.17 * sub_h, ya, xc + 0.17 * sub_h, yb))
+          if show_fibres then
+            local tb, tn = min(0.22 * sub_h, 0.24 * h), min(0.10 * sub_h, 0.12 * h)
+            local xb0, xbw = sx0 + 0.05 * sub_h, 0.90 * sub_h
+            add("ytuckb", mix(base, 0, 0.30 * contrast), rect(xb0, y0, xbw, tb))
+            add("ytuckb", mix(base, 0, 0.30 * contrast), rect(xb0, y0 + h - tb, xbw, tb))
+            add("ytuckn", mix(base, 0, 0.58 * contrast), rect(xb0, y0, xbw, tn))
+            add("ytuckn", mix(base, 0, 0.58 * contrast), rect(xb0, y0 + h - tn, xbw, tn))
+            local tw_in = min(0.32 * sub_h, 0.36 * h)
+            local twa = y0 + tw_in
+            local twb = y0 + h - tw_in
+            if twb > twa then
+              add("ytwistv" .. suf, pdk, seg(xc, twa - k * xc, xc, twb - k * xc))
+              local xhi = xc + 0.09 * sub_h * (lx >= 0 and 1 or -1)
+              add("ytwistvhi" .. suf, phi, seg(xhi, twa - k * xhi, xhi, twb - k * xhi))
+            end
+          elseif detail >= 3 and h > 0.5 * sub_h then
+            add("ytwistv" .. suf, mix(base, 0, 0.17 * contrast),
+                seg(xc, y0 + 0.17 * sub_h - k * xc, xc, y0 + h - 0.17 * sub_h - k * xc))
+          end
+          emit_subthread_fibres("v", sx0, y0, sub_h, h, base, s_seed, m)
         end
       end
 
-      -- Crisp ground-warp tie-downs creating authentic woven diagonal twill grain
+      -- On pinzi, draw the binding ground-warp end cleanly at the seam where
+      -- two same-colour bricks meet so every brick stays tactile and distinct
+      if pinzi and axis == "h" and run.b + 1 < nc and grid[(run.b + 1) * nr + run.fixed] == run.ci then
+        local c = run.b
+        local r = run.fixed
+        local wc = warpcolour(c, r)
+        local bc = {wc[1] * coltone[c], wc[2] * coltone[c], wc[3] * coltone[c]}
+        local xc = X0 + (c + 1 + rowoff(r)) * Px
+        add("pinch", mix(c0, 0, 0.45 * contrast), rect(xc - 0.14 * Px, y0 + 0.04 * h, 0.28 * Px, 0.92 * h))
+        add("bind", bc, seg(xc, y0 - 0.04 * h, xc, y0 + 1.04 * h))
+      end
+
+      -- Ground-warp tie-downs creating woven diagonal twill grain across all 1..m sub-threads
       for _, t in ipairs(run.ties) do
         local c, r = t, run.fixed
         if axis == "v" then c, r = run.fixed, t end
@@ -1757,83 +2787,154 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
         local g = min(nc * b - 1, g0 + j)
         if axis == "h" then
           local xc = X0 + (g + 0.5) * T
-          add("bind", bc, seg(xc, y0, xc, y0 + h))
+          if show_fibres then
+            local bdk, brim, blt, bhi = ply_tones(bc, contrast)
+            local darkb = lum(bc) < 0.14
+            local bcol = darkb and mix(bc, 1, 0.09 * contrast) or bc
+            local bfl = darkb and mix(bc, 1, 0.24 * contrast) or bhi
+            add("pinch", mix(c0, 0, 0.44 * contrast), rect(xc - 0.56 * T, y0 + 0.07 * h, 1.12 * T, 0.86 * h))
+            add("bindsh", brim, seg(xc, y0 + 0.18 * T, xc, y0 + h - 0.18 * T))
+            add("bind", bcol, seg(xc, y0 + 0.24 * T, xc, y0 + h - 0.24 * T))
+            add("bindtw", bdk, seg(xc - 0.26 * T, y0 + 0.26 * h, xc + 0.26 * T, y0 + 0.46 * h))
+            add("bindtw", bdk, seg(xc - 0.26 * T, y0 + 0.56 * h, xc + 0.26 * T, y0 + 0.76 * h))
+            add("bindfl", bfl, seg(xc - 0.20 * T, y0 + 0.14 * h, xc + 0.22 * T, y0 + 0.34 * h))
+            add("bindfl", bfl, seg(xc - 0.20 * T, y0 + 0.42 * h, xc + 0.22 * T, y0 + 0.62 * h))
+            add("bindfl", bfl, seg(xc - 0.20 * T, y0 + 0.70 * h, xc + 0.22 * T, y0 + 0.88 * h))
+          else
+            add("bind", bc, seg(xc, y0, xc, y0 + h))
+          end
         else
           local yc = Y0 + r * P + (j + 0.5) * T
-          add("bind", bc, seg(x0, yc, x0 + w, yc))
+          if show_fibres then
+            local bdk, brim, blt, bhi = ply_tones(bc, contrast)
+            local darkb = lum(bc) < 0.14
+            local bcol = darkb and mix(bc, 1, 0.09 * contrast) or bc
+            local bfl = darkb and mix(bc, 1, 0.24 * contrast) or bhi
+            add("pinch", mix(c0, 0, 0.44 * contrast), rect(x0 + 0.07 * w, yc - 0.56 * T, 0.86 * w, 1.12 * T))
+            add("bindsh", brim, seg(x0 + 0.18 * T, yc, x0 + w - 0.18 * T, yc))
+            add("bind", bcol, seg(x0 + 0.24 * T, yc, x0 + w - 0.24 * T, yc))
+            add("bindtw", bdk, seg(x0 + 0.26 * w, yc - 0.26 * T, x0 + 0.46 * w, yc + 0.26 * T))
+            add("bindtw", bdk, seg(x0 + 0.56 * w, yc - 0.26 * T, x0 + 0.76 * w, yc + 0.26 * T))
+            add("bindfl", bfl, seg(x0 + 0.14 * w, yc - 0.20 * T, x0 + 0.34 * w, yc + 0.22 * T))
+            add("bindfl", bfl, seg(x0 + 0.42 * w, yc - 0.20 * T, x0 + 0.62 * w, yc + 0.22 * T))
+            add("bindfl", bfl, seg(x0 + 0.70 * w, yc - 0.20 * T, x0 + 0.88 * w, yc + 0.22 * T))
+          else
+            add("bind", bc, seg(x0, yc, x0 + w, yc))
+          end
         end
       end
     end
   elseif merged and yarns then
     -- Classic glossy capsule yarn shader (yarn finish=glossy)
-    local ga, ge = 0.16 * P, 0.1 * P
-    local hh = P - ga
-    local soff = 0.13 * P * (0.6 + 1.2 * depth)
+    local Pa = (axis == "h") and Py or Px
+    local Pl = (axis == "h") and Px or Py
+    local ga = (pinzi and 0.20 or 0.16) * Pa
+    local ge = (pinzi and 0.16 or 0.10) * Pl
+    local hh = Pa - ga
+    local soff = 0.13 * Pa * (0.6 + 1.2 * depth)
     local k = twistZ and 0.55 or -0.55
     for _, run in ipairs(runs) do
       local c0 = colours[run.ci]
       local tone = (axis == "h") and rowtone[run.fixed] or coltone[run.fixed]
       local base = {c0[1] * tone, c0[2] * tone, c0[3] * tone}
       local len = run.b - run.a + 1
+      local m = subthread_count(run)
+      local suf = lyrsuf(m)
       local x0, y0, w, h
       if axis == "h" then
-        x0, y0 = X0 + (run.a + rowoff(run.fixed)) * P + ge / 2, Y0 + run.fixed * P + ga / 2
-        w, h = len * P - ge, hh
+        x0, y0 = X0 + (run.a + rowoff(run.fixed)) * Px + ge / 2, Y0 + run.fixed * Py + ga / 2
+        w, h = len * Px - ge, hh
       else
-        x0, y0 = X0 + run.fixed * P + ga / 2, Y0 + run.a * P + ge / 2
-        w, h = hh, len * P - ge
+        x0, y0 = X0 + run.fixed * Px + ga / 2, Y0 + run.a * Py + ge / 2
+        w, h = hh, len * Py - ge
       end
-      local sx0, sy0, sx1, sy1
-      if axis == "h" then
-        local yc = y0 + h / 2
-        sx0, sx1 = x0 + h / 2, max(x0 + h / 2, x0 + w - h / 2)
-        sy0, sy1 = yc, yc
-      else
-        local xc = x0 + w / 2
-        sx0, sx1 = xc, xc
-        sy0, sy1 = y0 + w / 2, max(y0 + w / 2, y0 + h - w / 2)
-      end
-      if depth > 0 then
-        local gc, gr = run.a, run.fixed
-        if axis == "v" then gc, gr = run.fixed, run.a end
-        local gi = groundat(gc * nr + gr)
-        local gcol = gi and colours[gi] or S.grounds[1] or {0, 0, 0}
-        local dx2, dy2 = -lx * soff * 1.6, -ly * soff * 1.6
-        add("yshadow2", mix(gcol, 0, 0.28 * contrast),
-            seg(sx0 + dx2, sy0 + dy2, sx1 + dx2, sy1 + dy2))
-        add("yshadow", mix(gcol, 0, 0.55 * contrast),
-            seg(sx0 - lx * soff, sy0 - ly * soff, sx1 - lx * soff, sy1 - ly * soff))
-      end
-      local dk = mix(base, 0, (0.18 + 0.2 * depth) * contrast)
-      add("ybody", dk, seg(sx0, sy0, sx1, sy1))
+      local sub_h = hh / m
+      local gc, gr = run.a, run.fixed
+      if axis == "v" then gc, gr = run.fixed, run.a end
+      local gi = groundat(gc * nr + gr)
+      local gcol = gi and colours[gi] or S.grounds[1] or {0, 0, 0}
       local spec = (axis == "h") and kkh or kkv
       local la = (axis == "h") and ly or lx
-      if axis == "h" then
-        local dy = (la >= 0) and 0.18 * h or -0.18 * h
-        add("ylit", base, seg(sx0, sy0 + dy, sx1, sy1 + dy))
-        if w > 0.7 * h then
-          local yh = (la >= 0) and (y0 + 0.66 * h) or (y0 + 0.2 * h)
-          add("yspec", mix(base, 1, (0.08 + 0.3 * spec) * contrast),
-              rect(x0 + 0.3 * h, yh, w - 0.6 * h, 0.13 * h))
+      local pdk, _, _, phi = ply_tones(base, contrast)
+      for si = 1, m do
+        local s_seed = run.fixed * 97 + run.a * 13 + si * 31 + S.warpseed
+        local sx0, sy0, sx1, sy1, bx0, by0
+        if axis == "h" then
+          bx0, by0 = x0, y0 + (si - 1) * sub_h
+          local yc = by0 + sub_h / 2
+          sx0, sx1 = x0 + sub_h / 2, max(x0 + sub_h / 2, x0 + w - sub_h / 2)
+          sy0, sy1 = yc, yc
+        else
+          bx0, by0 = x0 + (si - 1) * sub_h, y0
+          local xc = bx0 + sub_h / 2
+          sx0, sx1 = xc, xc
+          sy0, sy1 = y0 + sub_h / 2, max(y0 + sub_h / 2, y0 + h - sub_h / 2)
         end
-        if detail >= 3 and w > 0.6 * h then
-          local yc = y0 + h / 2
-          add("ytwisth", mix(base, 0, 0.22 * contrast),
-              seg(x0 + 0.25 * h - k * yc, yc, x0 + w - 0.25 * h - k * yc, yc))
+        if depth > 0 then
+          local dx2, dy2 = -lx * soff * 1.6 / m, -ly * soff * 1.6 / m
+          add("yshadow2" .. suf, mix(gcol, 0, 0.28 * contrast),
+              seg(sx0 + dx2, sy0 + dy2, sx1 + dx2, sy1 + dy2))
+          add("yshadow" .. suf, mix(gcol, 0, 0.55 * contrast),
+              seg(sx0 - lx * soff / m, sy0 - ly * soff / m, sx1 - lx * soff / m, sy1 - ly * soff / m))
         end
-      else
-        local dx = (la >= 0) and 0.18 * w or -0.18 * w
-        add("ylit", base, seg(sx0 + dx, sy0, sx1 + dx, sy1))
-        if h > 0.7 * w then
-          local xh = (la >= 0) and (x0 + 0.66 * w) or (x0 + 0.2 * w)
-          add("yspec", mix(base, 1, (0.08 + 0.3 * spec) * contrast),
-              rect(xh, y0 + 0.3 * w, 0.13 * w, h - 0.6 * w))
+        local dk = mix(base, 0, (0.18 + 0.2 * depth) * contrast)
+        add("ybody" .. suf, dk, seg(sx0, sy0, sx1, sy1))
+        if axis == "h" then
+          local dy = (la >= 0) and 0.18 * sub_h or -0.18 * sub_h
+          add("ylit" .. suf, base, seg(sx0, sy0 + dy, sx1, sy1 + dy))
+          if w > 0.7 * sub_h then
+            local yh = (la >= 0) and (by0 + 0.66 * sub_h) or (by0 + 0.2 * sub_h)
+            add("yspec", mix(base, 1, (0.08 + 0.3 * spec) * contrast),
+                rect(x0 + 0.3 * sub_h, yh, w - 0.6 * sub_h, 0.13 * sub_h))
+          end
+          if show_fibres then
+            local yc = by0 + sub_h / 2
+            local tw_in = min(0.32 * sub_h, 0.36 * w)
+            local twa, twb = x0 + tw_in, x0 + w - tw_in
+            if twb > twa then
+              add("ytwisth" .. suf, pdk, seg(twa - HSLANT * k * yc, yc, twb - HSLANT * k * yc, yc))
+              local yhi = yc + 0.09 * sub_h * (la >= 0 and 1 or -1)
+              add("ytwisthhi" .. suf, phi, seg(twa - HSLANT * k * yhi, yhi, twb - HSLANT * k * yhi, yhi))
+            end
+          elseif detail >= 3 and w > 0.6 * sub_h then
+            local yc = by0 + sub_h / 2
+            add("ytwisth" .. suf, mix(base, 0, 0.22 * contrast),
+                seg(x0 + 0.25 * sub_h - HSLANT * k * yc, yc, x0 + w - 0.25 * sub_h - HSLANT * k * yc, yc))
+          end
+          emit_subthread_fibres("h", bx0, by0, w, sub_h, base, s_seed, m)
+        else
+          local dx = (la >= 0) and 0.18 * sub_h or -0.18 * sub_h
+          add("ylit" .. suf, base, seg(sx0 + dx, sy0, sx1 + dx, sy1))
+          if h > 0.7 * sub_h then
+            local xh = (la >= 0) and (bx0 + 0.66 * sub_h) or (bx0 + 0.2 * sub_h)
+            add("yspec", mix(base, 1, (0.08 + 0.3 * spec) * contrast),
+                rect(xh, y0 + 0.3 * sub_h, 0.13 * sub_h, h - 0.6 * sub_h))
+          end
+          if show_fibres then
+            local xc = bx0 + sub_h / 2
+            local tw_in = min(0.32 * sub_h, 0.36 * h)
+            local twa, twb = y0 + tw_in, y0 + h - tw_in
+            if twb > twa then
+              add("ytwistv" .. suf, pdk, seg(xc, twa - k * xc, xc, twb - k * xc))
+              local xhi = xc + 0.09 * sub_h * (la >= 0 and 1 or -1)
+              add("ytwistvhi" .. suf, phi, seg(xhi, twa - k * xhi, xhi, twb - k * xhi))
+            end
+          elseif detail >= 3 and h > 0.6 * sub_h then
+            local xc = bx0 + sub_h / 2
+            add("ytwistv" .. suf, mix(base, 0, 0.22 * contrast),
+                seg(xc, y0 + 0.25 * sub_h - k * xc, xc, y0 + h - 0.25 * sub_h - k * xc))
+          end
+          emit_subthread_fibres("v", bx0, by0, sub_h, h, base, s_seed, m)
         end
-        if detail >= 3 and h > 0.6 * w then
-          local xc = x0 + w / 2
-          add("ytwistv", mix(base, 0, 0.22 * contrast),
-              seg(xc, y0 + 0.25 * w - k * xc, xc, y0 + h - 0.25 * w - k * xc))
-        end
+      end
+      if pinzi and axis == "h" and run.b + 1 < nc and grid[(run.b + 1) * nr + run.fixed] == run.ci then
+        local c = run.b
+        local r = run.fixed
+        local wc = warpcolour(c, r)
+        local bc = {wc[1] * coltone[c], wc[2] * coltone[c], wc[3] * coltone[c]}
+        local xc = X0 + (c + 1 + rowoff(r)) * Px
+        add("pinch", mix(c0, 0, 0.45 * contrast), rect(xc - 0.14 * Px, y0 + 0.04 * h, 0.28 * Px, 0.92 * h))
+        add("bind", bc, seg(xc, y0 - 0.04 * h, xc, y0 + 1.04 * h))
       end
       for _, t in ipairs(run.ties) do
         local c, r = t, run.fixed
@@ -1852,12 +2953,20 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
           add("bind", bc, seg(xc, y0 + 0.45 * T, xc, y0 + h - 0.45 * T))
           add("bindhi", mix(bc, 1, 0.3 * contrast),
               seg(xc + 0.16 * T * lx, y0 + 0.5 * T, xc + 0.16 * T * lx, y0 + h - 0.5 * T))
+          if show_fibres then
+            local bdk = ply_tones(bc, contrast)
+            add("bindtw", bdk, seg(xc - 0.24 * T, y0 + 0.36 * h, xc + 0.24 * T, y0 + 0.64 * h))
+          end
         else
           local yc = Y0 + r * P + (j + 0.5) * T
           add("pinch", pinch, rect(x0, yc - 0.75 * T, w, 1.5 * T))
           add("bind", bc, seg(x0 + 0.45 * T, yc, x0 + w - 0.45 * T, yc))
           add("bindhi", mix(bc, 1, 0.3 * contrast),
               seg(x0 + 0.5 * T, yc + 0.16 * T * ly, x0 + w - 0.5 * T, yc + 0.16 * T * ly))
+          if show_fibres then
+            local bdk = ply_tones(bc, contrast)
+            add("bindtw", bdk, seg(x0 + 0.36 * w, yc - 0.24 * T, x0 + 0.64 * w, yc + 0.24 * T))
+          end
         end
       end
     end
@@ -1906,7 +3015,7 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
           end
         end
         -- binding points: a ground end crosses over the float
-        for _, t in ipairs(run.ties) do
+      for _, t in ipairs(run.ties) do
           local c, r = t, run.fixed
           if axis == "v" then c, r = run.fixed, t end
           local wc = warpcolour(c, r)
@@ -2003,9 +3112,9 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
   if back and technique ~= "embroidery" then
     local function pt(fixed, along)
       if axis == "h" then
-        return min(X0 + nc * P, X0 + (along + rowoff(fixed)) * P), Y0 + (fixed + 0.5) * P
+        return min(X0 + nc * Px, X0 + (along + rowoff(fixed)) * Px), Y0 + (fixed + 0.5) * Py
       end
-      return X0 + (fixed + 0.5) * P, Y0 + along * P
+      return X0 + (fixed + 0.5) * Px, Y0 + along * Py
     end
     local function endof(p, hi) return hi and (p.b + 1 - 0.2) or (p.a + 0.2) end
     local function bez(x0, y0, x1, y1, x2, y2, x3, y3)
@@ -2052,6 +3161,8 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
       local colA = cd.colA or {0.78, 0.26, 0.20}
       local colB = cd.colB or {0.93, 0.88, 0.78}
       local dkA, dkB = mix(colA, 0, 0.18), mix(colB, 0, 0.18)
+      local pdkA, _, _, phiA = ply_tones(colA, contrast)
+      local pdkB, _, _, phiB = ply_tones(colB, contrast)
       local shcol = {0.06, 0.08, 0.11}
       if cd.orient == "v" then
         local xc = cd.pos * BP_PER_CM
@@ -2064,6 +3175,11 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
           local isA = (i % 2 == 0)
           add("corddk", isA and dkA or dkB, seg(xc - 0.30 * P, y1, xc + 0.30 * P, y2))
           add("cordlt", isA and colA or colB, seg(xc - 0.22 * P, y1 + 0.1 * pitch, xc + 0.26 * P, y2 - 0.05 * pitch))
+          if show_fibres then
+            local ym = 0.5 * (y1 + y2)
+            add("cordtw", isA and pdkA or pdkB, seg(xc - 0.22 * P, ym - 0.14 * pitch, xc + 0.22 * P, ym + 0.14 * pitch))
+            add("cordhi", isA and phiA or phiB, seg(xc - 0.14 * P, y1 + 0.16 * pitch, xc + 0.20 * P, y2 - 0.12 * pitch))
+          end
         end
       else
         local yc = cd.pos * BP_PER_CM
@@ -2076,6 +3192,11 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
           local isA = (i % 2 == 0)
           add("corddk", isA and dkA or dkB, seg(x1, yc - 0.30 * P, x2, yc + 0.30 * P))
           add("cordlt", isA and colA or colB, seg(x1 + 0.1 * pitch, yc - 0.22 * P, x2 - 0.05 * pitch, yc + 0.26 * P))
+          if show_fibres then
+            local xm = 0.5 * (x1 + x2)
+            add("cordtw", isA and pdkA or pdkB, seg(xm - 0.14 * pitch, yc - 0.22 * P, xm + 0.14 * pitch, yc + 0.22 * P))
+            add("cordhi", isA and phiA or phiB, seg(x1 + 0.16 * pitch, yc - 0.14 * P, x2 - 0.12 * pitch, yc + 0.20 * P))
+          end
         end
       end
     end
@@ -2085,7 +3206,7 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
   -- whip stitches across it
   if S.panes and S.seam then
     for _, yb in ipairs(S.panes) do
-      local rr = floor((yb - S.y0) / S.P + 0.5)
+      local rr = floor((yb - S.y0) / (S.Py or S.P) + 0.5)
       if rr > 0 and rr < nr then
         local y = Y0 + rr * Py
         add("seam", mix(S.grounds[1] or {0, 0, 0}, 0, 0.6),
@@ -2121,6 +3242,36 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
       .. "] " .. f3(phase % (on + off)) .. " d"
     strokes(l)
     out[#out + 1] = "[] 0 d 0 J"
+  end
+  local function dashed_arr(l, width, arr, phase, cap)
+    if #order[l] == 0 then return end
+    local sum, parts = 0, {}
+    for i = 1, #arr do
+      sum = sum + arr[i]
+      parts[i] = f3(arr[i])
+    end
+    local ph = phase % sum
+    if ph < 0 then ph = ph + sum end
+    out[#out + 1] = (cap or 0) .. " J " .. f3(width) .. " w [" .. table.concat(parts, " ")
+      .. "] " .. f3(ph) .. " d"
+    strokes(l)
+    out[#out + 1] = "[] 0 d 0 J"
+  end
+  if #order["dfr_s0"] + #order["dfr_s1"] + #order["dfr_s3"] > 0 then
+    -- Uniform fine silky filaments (no bloated shadow blobs, no pasted-on highlight strips)
+    local fw = max(0.32, min(0.68, 0.16 * P))
+    out[#out + 1] = "1 J 1 j " .. f3(1.45 * fw) .. " w"
+    strokes("dfr_s0")
+    out[#out + 1] = f3(1.00 * fw) .. " w"
+    strokes("dfr_s1")
+    strokes("dfr_s2")
+    out[#out + 1] = f3(0.76 * fw) .. " w"
+    strokes("dfr_s3")
+    out[#out + 1] = f3(0.66 * fw) .. " w"
+    strokes("dfr_s4")
+    out[#out + 1] = f3(0.56 * fw) .. " w"
+    strokes("dfr_s5")
+    out[#out + 1] = "0 J 0 j"
   end
   if #order["strand"] > 0 then
     local twistOn = max(0.45, 1.15 * strandw)
@@ -2158,23 +3309,81 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
   end
   fills("gfill")
   if yarns then
-    if matte then
+    if #order["grib"] > 0 then
+      out[#out + 1] = "0 J " .. f3((matte and 0.78 or 0.74) * T) .. " w"
+      strokes("grib")
+    end
+    if show_fibres then
+      -- Continuous recessed warp column core so vertical ground warps read as
+      -- continuous woven threads diving up and down over the weft picks
+      if #order["beadcore"] > 0 then
+        out[#out + 1] = "0 J " .. f3(0.64 * T) .. " w"
+        strokes("beadcore")
+      end
+      -- 3D plump rounded ground beads with sheared 3-ply twisted cord grooves & specular ply crests
+      local on_sh, on_bd = 0.40 * T, 0.34 * T
+      dashed("beadsh0", 0.90 * T, on_sh, 2 * T - on_sh, on_sh / 2 - 0.5 * T + 4 * T, 1)
+      dashed("beadsh1", 0.90 * T, on_sh, 2 * T - on_sh, on_sh / 2 - 1.5 * T + 4 * T, 1)
+      dashed("bead0",   0.78 * T, on_bd, 2 * T - on_bd, on_bd / 2 - 0.5 * T + 4 * T, 1)
+      dashed("bead1",   0.78 * T, on_bd, 2 * T - on_bd, on_bd / 2 - 1.5 * T + 4 * T, 1)
+      dashed("hbeadsh0", 0.84 * T, on_sh, 2 * T - on_sh, on_sh / 2 - 0.5 * T + 4 * T, 1)
+      dashed("hbeadsh1", 0.84 * T, on_sh, 2 * T - on_sh, on_sh / 2 - 1.5 * T + 4 * T, 1)
+      dashed("hbead0",   0.72 * T, on_bd, 2 * T - on_bd, on_bd / 2 - 0.5 * T + 4 * T, 1)
+      dashed("hbead1",   0.72 * T, on_bd, 2 * T - on_bd, on_bd / 2 - 1.5 * T + 4 * T, 1)
+      -- 3 diagonal twisted-ply grooves + 3 bright ply crests per bead (exact 2*T weave period)
+      local g_on, g_off = 0.11 * T, 0.19 * T
+      local g_rem = 2 * T - (3 * g_on + 2 * g_off)
+      local g_mid = 0.5 * (3 * g_on + 2 * g_off)
+      local g_arr = {g_on, g_off, g_on, g_off, g_on, g_rem}
+      local f_on, f_off = 0.10 * T, 0.20 * T
+      local f_rem = 2 * T - (3 * f_on + 2 * f_off)
+      local f_mid = 0.5 * (3 * f_on + 2 * f_off)
+      local f_arr = {f_on, f_off, f_on, f_off, f_on, f_rem}
+      if #order["beadtw0"] + #order["beadtw1"] + #order["beadfl0"] + #order["beadfl1"] > 0 then
+        out[#out + 1] = "q 1 " .. f3(k_ground) .. " 0 1 0 0 cm"
+        dashed_arr("beadtw0", 0.74 * T, g_arr, g_mid - 0.5 * T + 4 * T, 0)
+        dashed_arr("beadtw1", 0.74 * T, g_arr, g_mid - 1.5 * T + 4 * T, 0)
+        dashed_arr("beadfl0", 0.58 * T, f_arr, f_mid - 0.64 * T + 4 * T, 0)
+        dashed_arr("beadfl1", 0.58 * T, f_arr, f_mid - 1.64 * T + 4 * T, 0)
+        out[#out + 1] = "Q"
+      end
+      if #order["hbeadtw0"] + #order["hbeadtw1"] + #order["hbeadfl0"] + #order["hbeadfl1"] > 0 then
+        out[#out + 1] = "q 1 0 " .. f3(HSLANT * k_ground) .. " 1 0 0 cm"
+        dashed_arr("hbeadtw0", 0.70 * T, g_arr, g_mid - 0.5 * T + 4 * T, 0)
+        dashed_arr("hbeadtw1", 0.70 * T, g_arr, g_mid - 1.5 * T + 4 * T, 0)
+        dashed_arr("hbeadfl0", 0.54 * T, f_arr, f_mid - 0.64 * T + 4 * T, 0)
+        dashed_arr("hbeadfl1", 0.54 * T, f_arr, f_mid - 1.64 * T + 4 * T, 0)
+        out[#out + 1] = "Q"
+      end
+    elseif matte then
       local wb, on = 0.94 * T, 0.96 * T
       dashed("bead0", wb, on, 2 * T - on, on / 2 - 0.5 * T + 4 * T, 0)
       dashed("bead1", wb, on, 2 * T - on, on / 2 - 1.5 * T + 4 * T, 0)
+      dashed("hbead0", 0.80 * T, on, 2 * T - on, on / 2 - 0.5 * T + 4 * T, 0)
+      dashed("hbead1", 0.80 * T, on, 2 * T - on, on / 2 - 1.5 * T + 4 * T, 0)
       local onh = 0.55 * T
       dashed("beadhi0", 0.24 * T, onh, 2 * T - onh, onh / 2 - 0.5 * T + 4 * T, 0)
       dashed("beadhi1", 0.24 * T, onh, 2 * T - onh, onh / 2 - 1.5 * T + 4 * T, 0)
+      dashed("hbeadhi0", 0.22 * T, onh, 2 * T - onh, onh / 2 - 0.5 * T + 4 * T, 0)
+      dashed("hbeadhi1", 0.22 * T, onh, 2 * T - onh, onh / 2 - 1.5 * T + 4 * T, 0)
     else
       local wb, on = 0.9 * T, 0.85 * T
       dashed("bead0", wb, on, 2 * T - on, on / 2 - 0.5 * T + 4 * T)
       dashed("bead1", wb, on, 2 * T - on, on / 2 - 1.5 * T + 4 * T)
+      dashed("hbead0", 0.78 * T, on, 2 * T - on, on / 2 - 0.5 * T + 4 * T)
+      dashed("hbead1", 0.78 * T, on, 2 * T - on, on / 2 - 1.5 * T + 4 * T)
       local onh, hy = 0.5 * T, 0.22 * T * ly
       dashed("beadhi0", 0.24 * T, onh, 2 * T - onh, onh / 2 - 0.5 * T - hy + 4 * T)
       dashed("beadhi1", 0.24 * T, onh, 2 * T - onh, onh / 2 - 1.5 * T - hy + 4 * T)
+      local hx = 0.22 * T * lx
+      dashed("hbeadhi0", 0.22 * T, onh, 2 * T - onh, onh / 2 - 0.5 * T - hx + 4 * T)
+      dashed("hbeadhi1", 0.22 * T, onh, 2 * T - onh, onh / 2 - 1.5 * T - hx + 4 * T)
     end
   end
-  if threads then fills("groove") end
+  if threads then
+    fills("groove")
+    fills("hgroove")
+  end
   if #order["warp0"] + #order["warp1"] > 0 then
     out[#out + 1] = f3(1.9 * Tx) .. " w [" .. f3(Ty) .. " " .. f3(Ty) .. "] 0 d"
     strokes("warp0")
@@ -2183,11 +3392,20 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
     out[#out + 1] = "[] 0 d"
   end
   if threads then
-    out[#out + 1] = f3(0.45 * Tx) .. " w [" .. f3(Ty) .. " " .. f3(Ty) .. "] 0 d"
-    strokes("tabby0")
-    out[#out + 1] = "[" .. f3(Ty) .. " " .. f3(Ty) .. "] " .. f3(Ty) .. " d"
-    strokes("tabby1")
-    out[#out + 1] = "[] 0 d"
+    if #order["tabby0"] + #order["tabby1"] > 0 then
+      out[#out + 1] = f3(0.45 * Tx) .. " w [" .. f3(Ty) .. " " .. f3(Ty) .. "] 0 d"
+      strokes("tabby0")
+      out[#out + 1] = "[" .. f3(Ty) .. " " .. f3(Ty) .. "] " .. f3(Ty) .. " d"
+      strokes("tabby1")
+      out[#out + 1] = "[] 0 d"
+    end
+    if #order["htabby0"] + #order["htabby1"] > 0 then
+      out[#out + 1] = f3(0.45 * Ty) .. " w [" .. f3(Tx) .. " " .. f3(Tx) .. "] 0 d"
+      strokes("htabby0")
+      out[#out + 1] = "[" .. f3(Tx) .. " " .. f3(Tx) .. "] " .. f3(Tx) .. " d"
+      strokes("htabby1")
+      out[#out + 1] = "[] 0 d"
+    end
   end
   fills("seam")
   if #order["turn"] > 0 then
@@ -2203,59 +3421,148 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
     out[#out + 1] = "q " .. rect(X0, Y0, nc * Px, nr * Py) .. " W n"
   end
   if yarns and matte then
-    local hh = 0.94 * P
-    out[#out + 1] = "0 J " .. f3(0.96 * hh) .. " w"
-    strokes("yshadow")
-    out[#out + 1] = f3(0.92 * hh) .. " w"
-    strokes("ybody")
-    out[#out + 1] = f3(0.72 * hh) .. " w"
-    strokes("ylit")
-    out[#out + 1] = f3(0.34 * hh) .. " w"
-    strokes("ycrown")
-    if #order["ytwisth"] > 0 then
-      local k = twistZ and 0.52 or -0.52
-      out[#out + 1] = "q 1 0 " .. f3(k) .. " 1 0 0 cm"
-      dashed("ytwisth", 0.62 * hh, 0.09 * hh, 0.42 * hh, 0, 0)
-      out[#out + 1] = "Q"
+    local hh0 = (pinzi and 0.84 or 0.94) * ((axis == "h") and Py or Px)
+    local k = twistZ and 0.52 or -0.52
+    local cap_str = "0 J "      -- float ends are tucked under the warp, never rounded
+    for m = 1, 3 do
+      local suf = (m == 1) and "" or ("_" .. m)
+      if #order["ybody" .. suf] > 0 then
+        local sh = hh0 / m
+        -- Keep a distinct inter-thread cleft when 2 or 3 parallel threads share a grid cell
+        local plain = (m == 1) and not show_fibres     -- as in v3.2.0
+        local body_frac = plain and 0.92 or ((m == 1) and 0.90 or ((m == 2) and 0.80 or 0.76))
+        local lit_frac  = plain and 0.72 or ((m == 1) and 0.70 or ((m == 2) and 0.62 or 0.58))
+        local crn_frac  = plain and 0.34 or ((m == 1) and 0.32 or 0.28)
+        out[#out + 1] = cap_str .. f3((m == 1 and 0.96 or 0.90) * sh) .. " w"
+        strokes("yshadow" .. suf)
+        out[#out + 1] = f3(body_frac * sh) .. " w"
+        strokes("ybody" .. suf)
+        out[#out + 1] = f3(lit_frac * sh) .. " w"
+        strokes("ylit" .. suf)
+        out[#out + 1] = f3(crn_frac * sh) .. " w"
+        strokes("ycrown" .. suf)
+        if show_fibres then
+          out[#out + 1] = "0 J"
+        end
+        if #order["ytwisth" .. suf] > 0 then
+          out[#out + 1] = "q 1 0 " .. f3(HSLANT * k) .. " 1 0 0 cm"
+          if show_fibres then
+            dashed("ytwisth" .. suf,   0.72 * sh, 0.13 * sh, 0.31 * sh, 0, 0)
+            dashed("ytwisthhi" .. suf, 0.46 * sh, 0.13 * sh, 0.31 * sh, 0.22 * sh, 0)
+          else
+            dashed("ytwisth" .. suf, (plain and 0.62 or 0.58) * sh, 0.09 * sh, 0.42 * sh, 0, 0)
+          end
+          out[#out + 1] = "Q"
+        end
+        if #order["ytwistv" .. suf] > 0 then
+          out[#out + 1] = "q 1 " .. f3(k) .. " 0 1 0 0 cm"
+          if show_fibres then
+            dashed("ytwistv" .. suf,   0.72 * sh, 0.13 * sh, 0.31 * sh, 0, 0)
+            dashed("ytwistvhi" .. suf, 0.46 * sh, 0.13 * sh, 0.31 * sh, 0.22 * sh, 0)
+          else
+            dashed("ytwistv" .. suf, (plain and 0.62 or 0.58) * sh, 0.09 * sh, 0.42 * sh, 0, 0)
+          end
+          out[#out + 1] = "Q"
+        end
+        if #order["flockdk" .. suf] + #order["flocklt" .. suf] + #order["flockhi" .. suf] > 0 then
+          local fw = max(0.05, 0.056 * sh)
+          out[#out + 1] = "1 J " .. f3(fw) .. " w"
+          strokes("flockdk" .. suf)
+          strokes("flocklt" .. suf)
+          out[#out + 1] = f3(0.78 * fw) .. " w"
+          strokes("flockhi" .. suf)
+          out[#out + 1] = "0 J"
+        end
+      end
     end
-    if #order["ytwistv"] > 0 then
-      local k = twistZ and 0.52 or -0.52
-      out[#out + 1] = "q 1 " .. f3(k) .. " 0 1 0 0 cm"
-      dashed("ytwistv", 0.62 * hh, 0.09 * hh, 0.42 * hh, 0, 0)
-      out[#out + 1] = "Q"
-    end
-    if #order["bind"] > 0 then
-      out[#out + 1] = "0 J " .. f3(0.86 * T) .. " w"
+    fills("ytuckb")
+    fills("ytuckn")
+    if #order["pinch"] > 0 then fills("pinch") end
+    if pinzi and axis == "h" then
+      out[#out + 1] = "0 J " .. f3(0.14 * Px) .. " w"
       strokes("bind")
+    elseif #order["bind"] > 0 then
+      if show_fibres then
+        out[#out + 1] = "1 J " .. f3(0.92 * T) .. " w"
+        strokes("bindsh")
+        out[#out + 1] = f3(0.80 * T) .. " w"
+        strokes("bind")
+        out[#out + 1] = f3(0.20 * T) .. " w"
+        strokes("bindtw")
+        out[#out + 1] = f3(0.18 * T) .. " w"
+        strokes("bindfl")
+        out[#out + 1] = "0 J"
+      else
+        out[#out + 1] = "0 J " .. f3(0.86 * T) .. " w"
+        strokes("bind")
+      end
     end
   elseif yarns then
-    local hh = 0.84 * P
-    out[#out + 1] = "1 J " .. f3(hh) .. " w"
-    strokes("yshadow2")
-    strokes("yshadow")
-    strokes("ybody")
-    out[#out + 1] = f3(0.62 * hh) .. " w"
-    strokes("ylit")
-    out[#out + 1] = "0 J"
-    fills("yspec")
-    if #order["ytwisth"] > 0 then
-      local k = twistZ and 0.55 or -0.55
-      out[#out + 1] = "q 1 0 " .. f3(k) .. " 1 0 0 cm"
-      dashed("ytwisth", 0.62 * hh, 0.07 * hh, 0.48 * hh, 0, 0)
-      out[#out + 1] = "Q"
+    local hh0 = (pinzi and 0.80 or 0.84) * ((axis == "h") and Py or Px)
+    local k = twistZ and 0.55 or -0.55
+    for m = 1, 3 do
+      local suf = (m == 1) and "" or ("_" .. m)
+      if #order["ybody" .. suf] > 0 then
+        local sh = hh0 / m
+        out[#out + 1] = "1 J " .. f3(sh) .. " w"
+        strokes("yshadow2" .. suf)
+        strokes("yshadow" .. suf)
+        strokes("ybody" .. suf)
+        out[#out + 1] = f3(0.62 * sh) .. " w"
+        strokes("ylit" .. suf)
+        out[#out + 1] = "0 J"
+      end
     end
-    if #order["ytwistv"] > 0 then
-      local k = twistZ and 0.55 or -0.55
-      out[#out + 1] = "q 1 " .. f3(k) .. " 0 1 0 0 cm"
-      dashed("ytwistv", 0.62 * hh, 0.07 * hh, 0.48 * hh, 0, 0)
-      out[#out + 1] = "Q"
+    -- the highlights, then the twist (in this order, as in v3.2.0)
+    fills("yspec")
+    for m = 1, 3 do
+      local suf = (m == 1) and "" or ("_" .. m)
+      if #order["ybody" .. suf] > 0 then
+        local sh = hh0 / m
+        if #order["ytwisth" .. suf] > 0 then
+          out[#out + 1] = "q 1 0 " .. f3(HSLANT * k) .. " 1 0 0 cm"
+          if show_fibres then
+            dashed("ytwisth" .. suf,   0.72 * sh, 0.12 * sh, 0.32 * sh, 0, 0)
+            dashed("ytwisthhi" .. suf, 0.44 * sh, 0.12 * sh, 0.32 * sh, 0.22 * sh, 0)
+          else
+            dashed("ytwisth" .. suf, 0.62 * sh, 0.07 * sh, 0.48 * sh, 0, 0)
+          end
+          out[#out + 1] = "Q"
+        end
+        if #order["ytwistv" .. suf] > 0 then
+          out[#out + 1] = "q 1 " .. f3(k) .. " 0 1 0 0 cm"
+          if show_fibres then
+            dashed("ytwistv" .. suf,   0.72 * sh, 0.12 * sh, 0.32 * sh, 0, 0)
+            dashed("ytwistvhi" .. suf, 0.44 * sh, 0.12 * sh, 0.32 * sh, 0.22 * sh, 0)
+          else
+            dashed("ytwistv" .. suf, 0.62 * sh, 0.07 * sh, 0.48 * sh, 0, 0)
+          end
+          out[#out + 1] = "Q"
+        end
+        if #order["flockdk" .. suf] + #order["flocklt" .. suf] + #order["flockhi" .. suf] > 0 then
+          local fw = max(0.05, 0.054 * sh)
+          out[#out + 1] = "1 J " .. f3(fw) .. " w"
+          strokes("flockdk" .. suf)
+          strokes("flocklt" .. suf)
+          out[#out + 1] = f3(0.78 * fw) .. " w"
+          strokes("flockhi" .. suf)
+          out[#out + 1] = "0 J"
+        end
+      end
     end
     fills("pinch")
-    if #order["bind"] > 0 then
+    if pinzi and axis == "h" then
+      out[#out + 1] = "0 J " .. f3(0.14 * Px) .. " w"
+      strokes("bind")
+    elseif #order["bind"] > 0 then
       out[#out + 1] = "1 J " .. f3(0.9 * T) .. " w"
       strokes("bind")
       out[#out + 1] = f3(0.26 * T) .. " w"
       strokes("bindhi")
+      if #order["bindtw"] > 0 then
+        out[#out + 1] = f3(0.18 * T) .. " w"
+        strokes("bindtw")
+      end
       out[#out + 1] = "0 J"
     end
   end
@@ -2267,6 +3574,12 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
     strokes("corddk")
     out[#out + 1] = f3(0.72 * cw) .. " w"
     strokes("cordlt")
+    if #order["cordtw"] > 0 then
+      out[#out + 1] = f3(0.18 * cw) .. " w"
+      strokes("cordtw")
+      out[#out + 1] = f3(0.22 * cw) .. " w"
+      strokes("cordhi")
+    end
     out[#out + 1] = "0 J"
   end
   fills("sfill")
@@ -2351,17 +3664,24 @@ end
 -- appear, from the lowest pick; a shed is the pattern of floats, binding
 -- points and tie-downs of a pick across the whole width of the cloth, as
 -- in the weavability screening.
-function M.draft(r0, r1, ncols, cell, colour, c0, lang, guides)
+function M.draft(r0, r1, ncols, cell, colour, c0, lang, guides, widthdim, show_nums)
   local Lc = M.last
   if not Lc or not Lc.shedkey then tex.sprint(text(lang).nocloth) return end
   local grid, colours, isground, nc, nr = Lc.grid, Lc.colours, Lc.isground, Lc.nc, Lc.nr
   local faceties, backties = Lc.faceties or {}, Lc.backties or {}
   local pinzi = (Lc.lattice == "pinzi")
   guides = floor(guides or 10)
+  if show_nums == nil then show_nums = true end
   r0 = max(0, floor(r0 or 0)); r1 = min(nr - 1, floor((r1 and r1 >= 0) and r1 or nr - 1))
   c0 = max(0, floor(c0 or 0))
-  ncols = min(nc - c0, floor((ncols and ncols > 0) and ncols or nc))
+  ncols = min(nc - c0, floor((ncols and ncols > 0) and ncols or (nc - c0)))
   local nrows = r1 - r0 + 1
+  if widthdim and widthdim ~= "" then
+    local w_pt = tex.sp(widthdim) / 65536
+    if w_pt > 0 and ncols > 0 then
+      cell = string.format("%.4fpt", w_pt / ncols)
+    end
+  end
   local rod, nrods, rodof = {}, 0, {}
   for r = 0, nr - 1 do
     local key = Lc.shedkey[r]
@@ -2372,7 +3692,10 @@ function M.draft(r0, r1, ncols, cell, colour, c0, lang, guides)
   end
   local out
   if pinzi then
-    out = {"\\begin{tikzpicture}[x=" .. cell .. ", y=" .. cell .. ", yscale=0.66]"}
+    -- brick paper: each brick as long as the brick aspect of the cloth
+    local ys = 1 / max(1, min(3, Lc.aspect or 2))
+    out = {"\\begin{tikzpicture}[x=" .. cell .. ", y=" .. cell .. ", yscale="
+      .. string.format("%.4f", ys) .. "]"}
   else
     out = {"\\begin{tikzpicture}[x=" .. cell .. ", y=" .. cell .. "]"}
   end
@@ -2429,25 +3752,51 @@ function M.draft(r0, r1, ncols, cell, colour, c0, lang, guides)
       end
     end
     out[#out + 1] = table.concat(gl, " ") .. ";"
-    if guides > 0 then
-      local mg = {"\\draw[blue!55!black, line width=0.55pt]"}
-      for x = guides, ncols - 1, guides do
-        mg[#mg + 1] = string.format("(%d,0) -- (%d,%d)", x, x, nrows)
-      end
-      for y = guides, nrows - 1, guides do
-        mg[#mg + 1] = string.format("(0,%d) -- (%d,%d)", y, ncols, y)
-      end
-      if #mg > 1 then out[#out + 1] = table.concat(mg, " ") .. ";" end
-    end
-    out[#out + 1] = table.concat(dots, " ")
-    out[#out + 1] = "\\end{scope}"
   else
-    out[#out + 1] = string.format("\\draw[very thin, black!25, step=%s] (0,0) grid (%d,%d);",
-                                  cell, ncols, nrows)
-    out[#out + 1] = table.concat(dots, " ")
+    out[#out + 1] = string.format("\\draw[very thin, black!22, step=1] (0,0) grid (%d,%d);",
+                                  ncols, nrows)
   end
+  if guides > 0 then
+    if guides >= 10 and guides % 2 == 0 then
+      local halfg = floor(guides / 2)
+      local sg = {"\\draw[black!42, line width=0.30pt]"}
+      for x = halfg, ncols - 1, guides do
+        sg[#sg + 1] = string.format("(%d,0) -- (%d,%d)", x, x, nrows)
+      end
+      for y = halfg, nrows - 1, guides do
+        sg[#sg + 1] = string.format("(0,%d) -- (%d,%d)", y, ncols, y)
+      end
+      if #sg > 1 then out[#out + 1] = table.concat(sg, " ") .. ";" end
+    end
+    local mg = {"\\draw[blue!55!black, line width=0.55pt]"}
+    for x = guides, ncols - 1, guides do
+      mg[#mg + 1] = string.format("(%d,0) -- (%d,%d)", x, x, nrows)
+    end
+    for y = guides, nrows - 1, guides do
+      mg[#mg + 1] = string.format("(0,%d) -- (%d,%d)", y, ncols, y)
+    end
+    if #mg > 1 then out[#out + 1] = table.concat(mg, " ") .. ";" end
+  end
+  out[#out + 1] = table.concat(dots, " ")
+  if pinzi then
+    out[#out + 1] = "\\end{scope}"
+  end
+  if show_nums and guides > 0 then
+    local step_n = guides
+    for x = 0, ncols, step_n do
+      local lbl = (x == 0) and (c0 + 1) or (c0 + x)
+      out[#out + 1] = string.format("\\node[anchor=north, inner sep=1.5pt, font=\\tiny, black!70] at (%d,0) {%d};",
+                                    x, lbl)
+    end
+    for y = 0, nrows, step_n do
+      local lbl = (y == 0) and (r0 + 1) or (r0 + y)
+      out[#out + 1] = string.format("\\node[anchor=east, inner sep=1.5pt, font=\\tiny, black!70] at (0,%d) {%d};",
+                                    y, lbl)
+    end
+  end
+  local rod_step = (nrows > 80) and 5 or 1
   for r = r0, r1 do
-    if rodof[r] then
+    if rodof[r] and ((r - r0) % rod_step == 0 or r == r1) then
       out[#out + 1] = string.format("\\node[anchor=west, inner sep=1pt, font=\\tiny] at (%d.3,%d.5) {%d};",
                                     ncols, r - r0, rodof[r])
     end
@@ -2455,7 +3804,7 @@ function M.draft(r0, r1, ncols, cell, colour, c0, lang, guides)
   out[#out + 1] = string.format("\\draw[thin] (0,0) rectangle (%d,%d);", ncols, nrows)
   out[#out + 1] = "\\end{tikzpicture}"
   tex.sprint(table.concat(out, " "))
-  M.lastdraft = {rods = nrods}
+  M.lastdraft = {rods = nrods, cols = ncols, rows = nrows}
 end
 
 -- one number of the weavability screening, for use in text
@@ -2483,7 +3832,7 @@ end
 -- shaft; "straight": a shaft per end), plan ("liftplan" for a dobby or
 -- Jacquard loom; "treadles": a tie-up and a treadling, one treadle per
 -- distinct shed), title, author, maxfloat (0: that of the cloth).
-M.version = "3.1.3"
+M.version = "3.4.0"
 local function key255(c)
   return string.format("%d,%d,%d", floor(clamp(c[1]) * 255 + 0.5),
     floor(clamp(c[2]) * 255 + 0.5), floor(clamp(c[3]) * 255 + 0.5))
@@ -2517,6 +3866,10 @@ function M.wif(path, o)
   if Lc.axis == "v" and not embroidery then
     warn("\\liwif: the floats of this cloth run along the warp; the WIF "
       .. "weaves its pattern as a supplementary weft (float direction=horizontal)")
+    if (Lc.gridthreads or "1") ~= "1" then
+      warn("\\liwif: grid threads bundles the floats of each column of this "
+        .. "cloth; the WIF records no weft thickness for them")
+    end
   end
 
   -- the colour table
@@ -2545,8 +3898,17 @@ function M.wif(path, o)
   local yarnc = {}
   for y, ci in ipairs(reps) do yarnc[y] = reg(key255(colours[ci])) end
 
-  -- binding points of the floats of the face and of the back
-  local tieat, backtie = {}, {}
+  -- binding points of the floats of the face and of the back; on a pinzi
+  -- lattice every brick is a float of its own: where two bricks of one
+  -- yarn meet in a pick, the end beside the boundary on the side of the
+  -- axis of the motif is raised over the yarn and binds it (both ends of
+  -- a boundary on the axis)
+  local tieat, backtie, brickbind = {}, {}, {}
+  local pinzilat = (Lc.lattice == "pinzi")
+  if pinzilat and not embroidery and b < 2 then
+    warn("\\liwif: a brick of one warp end cannot be bound at its ends; "
+      .. "the floats are bound every few stitches instead (use stitch=2 or more)")
+  end
   if not embroidery then
     -- the floats of each yarn (colours of one yarn side by side are one
     -- float in the loom)
@@ -2554,13 +3916,31 @@ function M.wif(path, o)
     for i, ci in pairs(grid) do
       if not isground[ci] then ygrid[i] = yarn[ci] end
     end
-    local savedfold = tiefold
-    tiefold = Lc.tiefold
-    for _, run in ipairs(build_runs(ygrid, {}, nc, nr, "h", L, tie)) do
+    local savedfold, savedaxis = tiefold, tieaxis
+    tiefold, tieaxis = Lc.tiefold, Lc.tieaxis
+    if pinzilat and b >= 2 then
+      for r = 0, nr - 1 do
+        for c = 0, nc - 2 do
+          local i, j = c * nr + r, (c + 1) * nr + r
+          if ygrid[i] and ygrid[i] == ygrid[j] then
+            local side = 1
+            if tieaxis then
+              local m = runaxis(c, c + 1, r, "h", false)
+              local d = 2 * (c + 1) - (m + 1)
+              side = (d > 0) and 1 or ((d < 0) and -1 or 0)
+            end
+            if side >= 0 then brickbind[i] = brickbind[i] or {}; brickbind[i][b - 1] = true end
+            if side <= 0 then brickbind[j] = brickbind[j] or {}; brickbind[j][0] = true end
+          end
+        end
+      end
+    else
+      for _, run in ipairs(build_runs(ygrid, {}, nc, nr, "h", L, tie)) do
       for _, t in ipairs(run.ties) do tieat[t * nr + run.fixed] = true end
+      end
     end
     local bfl = backruns(grid, isground, nc, nr, "h", L, tie, carry, yarn)
-    tiefold = savedfold
+    tiefold, tieaxis = savedfold, savedaxis
     for _, run in ipairs(bfl) do
       for _, t in ipairs(run.ties) do backtie[(t * nr + run.fixed) .. ":" .. run.yarn] = true end
     end
@@ -2568,14 +3948,16 @@ function M.wif(path, o)
 
   -- the picks: the ends raised in each (a string of 0 and 1) and its colour
   local pinzi = (Lc.lattice == "pinzi")
+  local by = Lc.by or b
   local picks, npattern, hb = {}, 0, floor(b / 2)
+  local pat_i = min(by - 1, floor(by / 2))
   for r = 0, nr - 1 do
-    for i = 0, b - 1 do
-      local q = r * b + i
+    for i = 0, by - 1 do
+      local q = r * by + i
       local l = {}
       for g = 0, ends - 1 do l[g + 1] = ((g + q) % 2 == 0) and "1" or "0" end
       picks[#picks + 1] = {lift = table.concat(l), colour = weftc}
-      if i == hb and not embroidery then
+      if i == pat_i and not embroidery then
         local order, seen = {}, {}
         for c = 0, nc - 1 do
           local ci = grid[c * nr + r]
@@ -2599,13 +3981,14 @@ function M.wif(path, o)
               local jb = (b == 1) and 0 or ((q + g0) % 2)    -- up at ground pick q
               local jd = (b == 1) and 0 or (1 - jb)
               local t = tieat[c * nr + r]
+              local bb = brickbind[c * nr + r]
               local bt = backtie[(c * nr + r) .. ":" .. y]
-              if onface then up = (t and j == jb) and true or false
+              if onface then up = ((t and j == jb) or (bb and bb[j])) and true or false
               else up = not (bt and j == jd) end
             end
             l[g + 1] = up and "1" or "0"
           end
-          picks[#picks + 1] = {lift = table.concat(l), colour = yarnc[y]}
+          picks[#picks + 1] = {lift = table.concat(l), colour = yarnc[y], row = r}
           npattern = npattern + 1
         end
       end
@@ -2678,6 +4061,8 @@ function M.wif(path, o)
   w("WARP COLORS=true")
   w("WEFT COLORS=true")
   if treadles then w("TIEUP=true") w("TREADLING=true") else w("LIFTPLAN=true") end
+  local bundles = (not embroidery) and last_has_threads(Lc)
+  if bundles then w("WEFT THICKNESS=true") end
   w("")
   w("[TEXT]")
   w("Title=" .. (o.title or "librocade cloth"))
@@ -2694,8 +4079,13 @@ function M.wif(path, o)
   else
     notes[#notes + 1] = "Pattern: a supplementary weft, one pick per yarn colour after ground pick "
       .. (hb + 1) .. " of each stitch row, " .. npattern .. " pattern picks in all."
-    notes[#notes + 1] = "Floats of more than " .. L .. " stitches are bound in a " .. tie
-      .. " order, on the face and on the back."
+    if pinzi then
+      notes[#notes + 1] = "Every brick of the face is a float bound at its two ends; back floats "
+        .. "of more than " .. L .. " stitches are bound in a " .. tie .. " order."
+    else
+      notes[#notes + 1] = "Floats of more than " .. L .. " stitches are bound in a " .. tie
+        .. " order, on the face and on the back."
+    end
     notes[#notes + 1] = "A yarn is carried behind the ground over gaps of up to "
       .. (Lc.carry or 12) .. " stitches; over a longer gap it is broken (discontinuous weft)."
     if type(carry) == "table" then
@@ -2707,9 +4097,15 @@ function M.wif(path, o)
       end
     end
   end
+  if bundles then
+    notes[#notes + 1] = "Grid threads: on some pattern rows 2 or 3 pattern threads are laid together "
+      .. "in the one shed of the pattern pick; WEFT THICKNESS gives these picks 2 or 3 times "
+      .. "the thickness of one thread."
+  end
   if pinzi then
-    notes[#notes + 1] = "Lattice: pinzi (running-bond staggered bricks; odd pattern rows shifted by "
-      .. hb .. " warp end)."
+    notes[#notes + 1] = "Lattice: pinzi (running-bond staggered bricks, each a float of its own bound "
+      .. "at its ends; odd pattern rows shifted by " .. hb .. " warp end; the length of a brick "
+      .. "over its height is given by the warp spacing)."
   end
   if Lc.dyed then
     notes[#notes + 1] = "Warp ikat: the colour of an end changes along the warp. Each end is "
@@ -2766,6 +4162,17 @@ function M.wif(path, o)
   w("")
   w("[WEFT COLORS]")
   for p = 1, Q do w(p .. "=" .. picks[p].colour) end
+  if bundles then
+    w("")
+    w("[WEFT THICKNESS]")
+    for p = 1, Q do
+      local r = picks[p].row
+      if r then
+        local mth = last_pick_threads(Lc, r)
+        if mth > 1 then w(string.format("%d=%.4f", p, mth * (Lc.p or 0.05))) end
+      end
+    end
+  end
   local f = io.open(path, "wb")
   if not f then
     tex.error("librocade: cannot write the WIF file " .. path)
@@ -2815,6 +4222,9 @@ end
 -- 1. Standalone Vector SVG exporter (\lisvg)
 function M.svg(path, o)
   o = o or {}
+  if o.mode == "chart" or o.mode == "draft" then
+    return M.chartsvg(path, o)
+  end
   local Lc = M.last
   if not Lc or not Lc.endcolour then
     texio.write_nl("term and log", "Package librocade Warning: \\lisvg: no woven cloth yet; nothing written")
@@ -2822,18 +4232,22 @@ function M.svg(path, o)
   end
   local nc, nr = Lc.nc, Lc.nr
   local b = Lc.b or 2
-  local aspect = Lc.aspect or 1
+  local by = Lc.by or b
+  local ba = Lc.ba or 1
+  local waspect = Lc.warpaspect or (Lc.aspect or 1) / ba
   local pinzi = (Lc.lattice == "pinzi")
   local back = (Lc.side == "back")
   local axis = Lc.axis or "h"
+  local gaxis = Lc.gaxis or axis
+  local hasstripe = Lc.hasstripe or function() return false end
   local scale = max(2, tonumber(o.scale) or 12)
   local pad = max(0, tonumber(o.padding) or 8)
   local show_threads = (o.threads ~= false)
   local contrast = Lc.contrast or 1
 
-  local Py = scale
-  local Px = scale * aspect
-  local Tx, Ty = Px / b, Py / b
+  local Px = scale * waspect
+  local Py = scale / ba
+  local Tx, Ty = Px / b, Py / by
   local W = nc * Px
   local H = nr * Py
   local svgW = floor(W + 2 * pad + 0.5)
@@ -2865,12 +4279,13 @@ function M.svg(path, o)
   local g0 = colours[1] or {0.1, 0.1, 0.15}
   w(string.format('    <rect x="0" y="0" width="%.2f" height="%.2f" fill="%s"/>', W, H, rgbhex(g0)))
 
-  local bead_paths = {}
-  local function add_bead(hex, d)
-    local t = bead_paths[hex]
-    if not t then t = {}; bead_paths[hex] = t; bead_paths[#bead_paths + 1] = hex end
+  local bead_paths, hrib_paths, hbead_paths = {}, {}, {}
+  local function add_path_bucket(tbl, hex, d)
+    local t = tbl[hex]
+    if not t then t = {}; tbl[hex] = t; tbl[#tbl + 1] = hex end
     t[#t + 1] = d
   end
+  local is_matte = (Lc.finish ~= "glossy" and Lc.finish ~= "classic")
 
   for c = 0, nc - 1 do
     local tone = coltone[c] or 1
@@ -2889,22 +4304,24 @@ function M.svg(path, o)
       local col = colours[gi] or g0
       local base = {col[1] * tone * lf, col[2] * tone * lf, col[3] * tone * lf}
       local y, h = r * Py, (r1 - r) * Py
-      local is_matte = (Lc.finish ~= "glossy" and Lc.finish ~= "classic")
-      local fillc = show_threads and mix(base, 0, (is_matte and 0.18 or 0.42) * contrast) or base
+      local gapAmt = is_matte and ((gaxis == "h") and 0.28 or 0.18) or 0.42
+      local fillc = show_threads and mix(base, 0, gapAmt * contrast) or base
       w(string.format('    <rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" fill="%s"/>',
         x - 0.05, y - 0.05, Px + 0.1, h + 0.1, rgbhex(fillc)))
-      if show_threads then
+      if show_threads and (gaxis == "v" or hasstripe(c, r)) then
         for j = 0, b - 1 do
           local ec = Lc.endcolour(c, j, r)
           local ebase = {ec[1] * tone * lf, ec[2] * tone * lf, ec[3] * tone * lf}
           local hex = rgbhex(ebase)
           local xt = x + (j + 0.5) * Tx
           for rr = r, r1 - 1 do
-            for i = 0, b - 1 do
-              local q = rr * b + i
-              if ((q + c * b + j + (back and 1 or 0)) % 2) == 0 then
-                local yc = (q + 0.5) * Ty
-                add_bead(hex, string.format("M%.2f %.2fV%.2f", xt, yc - 0.42 * Ty, yc + 0.42 * Ty))
+            if gaxis == "v" or hasstripe(c, rr) then
+              for i = 0, by - 1 do
+                local q = rr * by + i
+                if ((q + c * b + j + (back and 1 or 0)) % 2) == 0 then
+                  local yc = (q + 0.5) * Ty
+                  add_path_bucket(bead_paths, hex, string.format("M%.2f %.2fV%.2f", xt, yc - 0.42 * Ty, yc + 0.42 * Ty))
+                end
               end
             end
           end
@@ -2914,6 +4331,61 @@ function M.svg(path, o)
     end
   end
 
+  if show_threads and gaxis == "h" then
+    for r = 0, nr - 1 do
+      local tone = rowtone[r] or 1
+      local c = 0
+      while c < nc do
+        local idx = c * nr + r
+        local gi = dyes[idx] or gground[idx] or 1
+        local lf = light[idx] or 1
+        local st = hasstripe(c, r)
+        local c1 = c + 1
+        while c1 < nc do
+          local i2 = c1 * nr + r
+          if (dyes[i2] or gground[i2] or 1) ~= gi or (light[i2] or 1) ~= lf or hasstripe(c1, r) ~= st then break end
+          c1 = c1 + 1
+        end
+        if not st then
+          local col = colours[gi] or g0
+          local base = {col[1] * tone * lf, col[2] * tone * lf, col[3] * tone * lf}
+          local dark = lum(base) < 0.12
+          local ribhex = rgbhex(mix(base, 1, (dark and (is_matte and 0.08 or 0.10) or (is_matte and 0.03 or 0.06)) * contrast))
+          local beadhex = rgbhex(mix(base, 1, (dark and (is_matte and 0.16 or 0.22) or (is_matte and 0.10 or 0.16)) * contrast))
+          local x0, x1 = c * Px, c1 * Px
+          for i = 0, by - 1 do
+            local yc = (r * by + i + 0.5) * Ty
+            add_path_bucket(hrib_paths, ribhex, string.format("M%.2f %.2fH%.2f", x0, yc, x1))
+            local q = r * by + i
+            for cc = c, c1 - 1 do
+              for j = 0, b - 1 do
+                if ((q + cc * b + j + (back and 1 or 0)) % 2) == 0 then
+                  local xc = (cc * b + j + 0.5) * Tx
+                  add_path_bucket(hbead_paths, beadhex, string.format("M%.2f %.2fH%.2f", xc - 0.42 * Tx, yc, xc + 0.42 * Tx))
+                end
+              end
+            end
+          end
+        end
+        c = c1
+      end
+    end
+  end
+
+  if show_threads and #hrib_paths > 0 then
+    w(string.format('    <g fill="none" stroke-width="%.2f" stroke-linecap="butt">', 0.78 * Ty))
+    for _, hex in ipairs(hrib_paths) do
+      w(string.format('      <path stroke="%s" d="%s"/>', hex, table.concat(hrib_paths[hex], "")))
+    end
+    w('    </g>')
+  end
+  if show_threads and #hbead_paths > 0 then
+    w(string.format('    <g fill="none" stroke-width="%.2f" stroke-linecap="butt">', 0.46 * Ty))
+    for _, hex in ipairs(hbead_paths) do
+      w(string.format('      <path stroke="%s" d="%s"/>', hex, table.concat(hbead_paths[hex], "")))
+    end
+    w('    </g>')
+  end
   if show_threads and #bead_paths > 0 then
     w(string.format('    <g fill="none" stroke-width="%.2f" stroke-linecap="round">', 0.86 * Tx))
     for _, hex in ipairs(bead_paths) do
@@ -2924,8 +4396,8 @@ function M.svg(path, o)
 
   w('    <g clip-path="url(#cloth-clip)">')
   local is_matte = (Lc.finish ~= "glossy" and Lc.finish ~= "classic")
-  local hh = (is_matte and 0.94 or 0.82) * Py
-  local ge = (is_matte and 0.04 or 0.10) * Px
+  local hh = (pinzi and 0.82 or (is_matte and 0.94 or 0.82)) * Py
+  local ge = (pinzi and 0.16 or (is_matte and 0.04 or 0.10)) * Px
   local rCap = hh * 0.46
   for _, run in ipairs(runs) do
     local c0 = colours[run.ci] or {0.9, 0.8, 0.6}
@@ -2939,15 +4411,32 @@ function M.svg(path, o)
       local x0 = (run.a + off) * Px + ge * 0.5
       local fw = len * Px - ge
       local yc = (run.fixed + 0.5) * Py
+      local mth = last_row_threads(Lc, run.fixed)
       if show_threads and is_matte then
         local x1 = x0 + fw
-        w(string.format('      <line x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f" stroke="%s" stroke-width="%.2f" stroke-linecap="butt"/>',
-          x0, yc - 0.04 * hh, x1, yc - 0.04 * hh, rgbhex(dk), hh * 0.92))
-        w(string.format('      <line x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f" stroke="%s" stroke-width="%.2f" stroke-linecap="butt"/>',
-          x0, yc + 0.05 * hh, x1, yc + 0.05 * hh, rgbhex(base), hh * 0.72))
-        w(string.format('      <line x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f" stroke="%s" stroke-width="%.2f" stroke-linecap="butt"/>',
-          x0, yc + 0.17 * hh, x1, yc + 0.17 * hh, rgbhex(hi), hh * 0.34))
-        for _, t in ipairs(run.ties) do
+        if mth == 1 then
+          w(string.format('      <line x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f" stroke="%s" stroke-width="%.2f" stroke-linecap="butt"/>',
+            x0, yc - 0.04 * hh, x1, yc - 0.04 * hh, rgbhex(dk), hh * 0.92))
+          w(string.format('      <line x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f" stroke="%s" stroke-width="%.2f" stroke-linecap="butt"/>',
+            x0, yc + 0.05 * hh, x1, yc + 0.05 * hh, rgbhex(base), hh * 0.72))
+          w(string.format('      <line x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f" stroke="%s" stroke-width="%.2f" stroke-linecap="butt"/>',
+            x0, yc + 0.17 * hh, x1, yc + 0.17 * hh, rgbhex(hi), hh * 0.34))
+        else
+          -- 2 or 3 threads laid together in the shed (grid-threads)
+          local sh = hh / mth
+          local fb = (mth == 2) and 0.80 or 0.76
+          local fl = (mth == 2) and 0.62 or 0.58
+          for si = 1, mth do
+            local ys = yc - 0.5 * hh + (si - 0.5) * sh
+            w(string.format('      <line x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f" stroke="%s" stroke-width="%.2f" stroke-linecap="butt"/>',
+              x0, ys - 0.04 * sh, x1, ys - 0.04 * sh, rgbhex(dk), sh * fb))
+            w(string.format('      <line x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f" stroke="%s" stroke-width="%.2f" stroke-linecap="butt"/>',
+              x0, ys + 0.05 * sh, x1, ys + 0.05 * sh, rgbhex(base), sh * fl))
+            w(string.format('      <line x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f" stroke="%s" stroke-width="%.2f" stroke-linecap="butt"/>',
+              x0, ys + 0.17 * sh, x1, ys + 0.17 * sh, rgbhex(hi), sh * 0.28))
+          end
+        end
+      for _, t in ipairs(run.ties) do
           local shift = pinzi and ((run.fixed % 2) * floor(b / 2)) or 0
           local g0 = t * b + shift
           local q = run.fixed * b + floor(b / 2)
@@ -2959,17 +4448,22 @@ function M.svg(path, o)
             xc, yc - 0.48 * hh, xc, yc + 0.48 * hh, rgbhex(bc), 0.86 * Tx))
         end
       elseif show_threads then
-        local xa = x0 + rCap
-        local xb = max(xa, x0 + fw - rCap)
-        w(string.format('      <line x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f" stroke="%s" stroke-width="%.2f" stroke-linecap="round"/>',
-          xa, yc, xb, yc, rgbhex(dk), hh))
-        w(string.format('      <line x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f" stroke="%s" stroke-width="%.2f" stroke-linecap="round"/>',
-          xa, yc + 0.12 * hh, xb, yc + 0.12 * hh, rgbhex(base), hh * 0.64))
-        if fw > 0.75 * hh then
+        local sh = hh / mth
+        local rc = sh * 0.46
+        local xa = x0 + ((mth == 1) and rCap or rc)
+        local xb = max(xa, x0 + fw - ((mth == 1) and rCap or rc))
+        for si = 1, mth do
+          local ys = yc - 0.5 * hh + (si - 0.5) * sh
           w(string.format('      <line x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f" stroke="%s" stroke-width="%.2f" stroke-linecap="round"/>',
-            xa, yc + 0.22 * hh, xb, yc + 0.22 * hh, rgbhex(hi), hh * 0.14))
+            xa, ys, xb, ys, rgbhex(dk), sh))
+          w(string.format('      <line x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f" stroke="%s" stroke-width="%.2f" stroke-linecap="round"/>',
+            xa, ys + 0.12 * sh, xb, ys + 0.12 * sh, rgbhex(base), sh * 0.64))
+          if fw > 0.75 * sh then
+            w(string.format('      <line x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f" stroke="%s" stroke-width="%.2f" stroke-linecap="round"/>',
+              xa, ys + 0.22 * sh, xb, ys + 0.22 * sh, rgbhex(hi), sh * 0.14))
+          end
         end
-        for _, t in ipairs(run.ties) do
+      for _, t in ipairs(run.ties) do
           local shift = pinzi and ((run.fixed % 2) * floor(b / 2)) or 0
           local g0 = t * b + shift
           local q = run.fixed * b + floor(b / 2)
@@ -2985,11 +4479,16 @@ function M.svg(path, o)
           x0, yc - hh * 0.5, fw, hh, rgbhex(base)))
       end
     else
-      local xc = (run.fixed + 0.5) * Px
       local y0 = run.a * Py + ge * 0.5
       local fh = len * Py - ge
-      w(string.format('      <line x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f" stroke="%s" stroke-width="%.2f" stroke-linecap="round"/>',
-        xc, y0 + rCap, xc, max(y0 + rCap, y0 + fh - rCap), rgbhex(base), 0.82 * Px))
+      local mth = last_row_threads(Lc, run.fixed)
+      local sw = 0.82 * Px / mth
+      for si = 1, mth do
+        local xc = run.fixed * Px + 0.09 * Px + (si - 0.5) * sw
+        if mth == 1 then xc = (run.fixed + 0.5) * Px end
+        w(string.format('      <line x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f" stroke="%s" stroke-width="%.2f" stroke-linecap="round"/>',
+          xc, y0 + rCap, xc, max(y0 + rCap, y0 + fh - rCap), rgbhex(base), (mth == 1) and (0.82 * Px) or (0.86 * sw)))
+      end
     end
   end
   w('    </g>')
@@ -3005,6 +4504,247 @@ function M.svg(path, o)
   f:close()
   M.lastsvg = {width = svgW, height = svgH, file = path}
   texio.write_nl("log", string.format("librocade: wrote %s (%dx%d px vector SVG)", path, svgW, svgH))
+end
+
+-- 1b. Downloadable Print-Ready Weaver's Drafting Chart SVG (\lichartsvg)
+-- Supports full cloth width (180+ grid cells), 10-cell bold & 5-cell medium counting guides,
+-- numbered column/row axes, face/back tie-down dots, rod indices, and yarn stitch-count legend.
+function M.chartsvg(path, o)
+  o = o or {}
+  local Lc = M.last
+  if not Lc then
+    texio.write_nl("term and log", "Package librocade Warning: \\lichartsvg: no woven cloth yet; nothing written")
+    return
+  end
+  local grid, colours, isground = Lc.grid, Lc.colours, Lc.isground
+  local yarn, reps = Lc.yarn or {}, Lc.reps or {}
+  local nc, nr = Lc.nc, Lc.nr
+  local faceties, backties = Lc.faceties or {}, Lc.backties or {}
+  local pinzi = (Lc.lattice == "pinzi")
+  local rodof, nrods = compute_rods(Lc)
+
+  local cell = max(4, tonumber(o.scale) or 10)
+  local cy_h = pinzi and (cell / max(1, min(3, Lc.aspect or 2))) or cell
+  local guides = floor(tonumber(o.guides) or 10)
+  local show_rods = (o.rods ~= false)
+  local show_colour = (o.colour ~= false)
+  local show_ties = (o.ties ~= false)
+
+  local thr_col = last_has_threads(Lc)
+  local padL, padR = 46, (show_rods and 54 or 28) + (thr_col and 26 or 0)
+  local padT, padB = 54, 72
+  local gridW, gridH = nc * cell, nr * cy_h
+  local svgW = floor(padL + gridW + padR + 0.5)
+  local svgH = floor(padT + gridH + padB + 0.5)
+
+  -- Count stitches per yarn for the weaver's legend
+  local counts = {}
+  for y = 1, #reps do counts[y] = 0 end
+  for r = 0, nr - 1 do
+    for c = 0, nc - 1 do
+      local ci = grid[c * nr + r]
+      if ci and not isground[ci] then
+        local y = yarn[ci] or 1
+        counts[y] = (counts[y] or 0) + 1
+      end
+    end
+  end
+
+  local title = o.title or "Li Brocade Weaver Drafting Chart"
+  local weave_lbl = (Lc.technique == "embroidery") and "Double-face embroidery"
+    or "Single-face reverse-woven relief (danmianzhi)"
+  local lat_lbl = pinzi and "pinzi (0.5 staggered)" or "square (aligned grid)"
+
+  local out = {}
+  local function w(s) out[#out + 1] = s end
+  w('<?xml version="1.0" encoding="UTF-8"?>')
+  w(string.format('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d">',
+    svgW, svgH, svgW, svgH))
+  w("  <title>" .. xml_esc(title) .. "</title>")
+  w(string.format('  <rect width="%d" height="%d" fill="#FFFFFF"/>', svgW, svgH))
+  w(string.format('  <text x="%d" y="22" font-family="sans-serif" font-size="14" font-weight="bold" fill="#111111">%s</text>',
+    padL, xml_esc(title)))
+  w(string.format('  <text x="%d" y="38" font-family="sans-serif" font-size="10" fill="#444444">%d cols x %d rows | lattice: %s | %s | rods: %d</text>',
+    padL, nc, nr, lat_lbl, weave_lbl, nrods))
+
+  -- Clip grid area and draw stitch cells (row 0 at bottom, matching weaver's bottom-up counting)
+  w(string.format('  <defs><clipPath id="draft-clip"><rect x="%d" y="%d" width="%.2f" height="%.2f"/></clipPath></defs>',
+    padL, padT, gridW, gridH))
+  w('  <g clip-path="url(#draft-clip)">')
+  local cell_buckets = {}
+  local function add_cell(hex, s)
+    local t = cell_buckets[hex]
+    if not t then t = {}; cell_buckets[hex] = t; cell_buckets[#cell_buckets + 1] = hex end
+    t[#t + 1] = s
+  end
+  local fties_svg, bties_svg = {}, {}
+  for r = 0, nr - 1 do
+    local yTop = padT + (nr - 1 - r) * cy_h
+    local off = pinzi and (0.5 * (r % 2)) or 0
+    local c = 0
+    while c < nc do
+      local ci = grid[c * nr + r]
+      if ci and not isground[ci] then
+        local a = c
+        while c + 1 < nc and grid[(c + 1) * nr + r] == ci do c = c + 1 end
+        local hex = show_colour and rgbhex(colours[ci] or {0, 0, 0}) or "#1A1A1A"
+        add_cell(hex, string.format("M%.2f %.2fh%.2fv%.2fh%.2fZ",
+          padL + (a + off) * cell, yTop, (c - a + 1) * cell, cy_h, -(c - a + 1) * cell))
+      end
+      c = c + 1
+    end
+    if show_ties then
+      for cc = 0, nc - 1 do
+        local idx = cc * nr + r
+        if faceties[idx] then
+          fties_svg[#fties_svg + 1] = string.format('<circle cx="%.2f" cy="%.2f" r="%.2f"/>',
+            padL + (cc + 0.5 + off) * cell, yTop + 0.5 * cy_h, min(cell, cy_h) * 0.22)
+        elseif backties[idx] then
+          bties_svg[#bties_svg + 1] = string.format('<circle cx="%.2f" cy="%.2f" r="%.2f"/>',
+            padL + (cc + 0.5 + off) * cell, yTop + 0.5 * cy_h, min(cell, cy_h) * 0.16)
+        end
+      end
+    end
+  end
+  for _, hex in ipairs(cell_buckets) do
+    w(string.format('    <path fill="%s" d="%s"/>', hex, table.concat(cell_buckets[hex], "")))
+  end
+
+  -- Fine gridlines
+  local gl = {}
+  for r = 0, nr do
+    local y = padT + r * cy_h
+    gl[#gl + 1] = string.format("M%d %.2fH%.2f", padL, y, padL + gridW)
+  end
+  if pinzi then
+    for r = 0, nr - 1 do
+      local y = padT + (nr - 1 - r) * cy_h
+      local startc = (r % 2 == 1) and 0.5 or 1
+      for x = startc, nc - 0.1, 1 do
+        gl[#gl + 1] = string.format("M%.2f %.2fV%.2f", padL + x * cell, y, y + cy_h)
+      end
+    end
+  else
+    for c = 0, nc do
+      local x = padL + c * cell
+      gl[#gl + 1] = string.format("M%.2f %dV%.2f", x, padT, padT + gridH)
+    end
+  end
+  w(string.format('    <path fill="none" stroke="#C8C8C8" stroke-width="0.5" d="%s"/>', table.concat(gl, "")))
+
+  -- 5-cell medium & 10-cell bold counting guides
+  if guides > 0 then
+    if guides >= 10 and guides % 2 == 0 then
+      local halfg = floor(guides / 2)
+      local sg = {}
+      for c = halfg, nc - 1, guides do
+        sg[#sg + 1] = string.format("M%.2f %dV%.2f", padL + c * cell, padT, padT + gridH)
+      end
+      for r = halfg, nr - 1, guides do
+        local y = padT + (nr - r) * cy_h
+        sg[#sg + 1] = string.format("M%d %.2fH%.2f", padL, y, padL + gridW)
+      end
+      if #sg > 0 then
+        w(string.format('    <path fill="none" stroke="#888888" stroke-width="0.85" d="%s"/>', table.concat(sg, "")))
+      end
+    end
+    local mg = {}
+    for c = guides, nc - 1, guides do
+      mg[#mg + 1] = string.format("M%.2f %dV%.2f", padL + c * cell, padT, padT + gridH)
+    end
+    for r = guides, nr - 1, guides do
+      local y = padT + (nr - r) * cy_h
+      mg[#mg + 1] = string.format("M%d %.2fH%.2f", padL, y, padL + gridW)
+    end
+    if #mg > 0 then
+      w(string.format('    <path fill="none" stroke="#1E4B8A" stroke-width="1.3" d="%s"/>', table.concat(mg, "")))
+    end
+  end
+
+  if #fties_svg > 0 then
+    w('    <g fill="#FFFFFF" stroke="#222222" stroke-width="0.4">' .. table.concat(fties_svg, "") .. '</g>')
+  end
+  if #bties_svg > 0 then
+    w('    <g fill="#111111">' .. table.concat(bties_svg, "") .. '</g>')
+  end
+  w('  </g>')
+
+  -- Outer border
+  w(string.format('  <rect x="%d" y="%d" width="%.2f" height="%.2f" fill="none" stroke="#111111" stroke-width="1.2"/>',
+    padL, padT, gridW, gridH))
+
+  -- Axis counting numbers (bottom & top columns, left pick numbers, right rod numbers)
+  if guides > 0 then
+    w('  <g font-family="sans-serif" font-size="9" fill="#333333" text-anchor="middle">')
+    for c = 0, nc, guides do
+      local lbl = (c == 0) and 1 or c
+      local x = padL + c * cell
+      w(string.format('    <text x="%.2f" y="%.2f">%d</text>', x, padT + gridH + 13, lbl))
+      w(string.format('    <text x="%.2f" y="%.2f">%d</text>', x, padT - 4, lbl))
+    end
+    w('  </g>')
+    w('  <g font-family="sans-serif" font-size="9" fill="#333333" text-anchor="end">')
+    for r = 0, nr, guides do
+      local lbl = (r == 0) and 1 or r
+      local y = padT + (nr - r) * cy_h + 3
+      w(string.format('    <text x="%d" y="%.2f">%d</text>', padL - 6, y, lbl))
+    end
+    w('  </g>')
+  end
+  if show_rods then
+    local rod_step = (nr > 100) and 5 or 1
+    w('  <g font-family="sans-serif" font-size="8" fill="#555555" text-anchor="start">')
+    for r = 0, nr - 1 do
+      if rodof[r] and (r % rod_step == 0 or r == nr - 1) then
+        local y = padT + (nr - 1 - r + 0.72) * cy_h
+        w(string.format('    <text x="%.2f" y="%.2f">R%d</text>', padL + gridW + 6, y, rodof[r]))
+      end
+    end
+    w('  </g>')
+  end
+  if thr_col then
+    -- the number of pattern threads laid together on each row (grid-threads)
+    local xt = padL + gridW + (show_rods and 34 or 6)
+    w('  <g font-family="sans-serif" font-size="8" fill="#8A2B0E" text-anchor="start">')
+    for r = 0, nr - 1 do
+      local mth = last_pick_threads(Lc, r)
+      if mth > 1 then
+        w(string.format('    <text x="%.2f" y="%.2f">x%d</text>', xt, padT + (nr - 1 - r + 0.72) * cy_h, mth))
+      end
+    end
+    w('  </g>')
+    w(string.format('  <text x="%d" y="%.2f" font-family="sans-serif" font-size="9" fill="#8A2B0E">x2, x3: lay 2 or 3 pattern threads together in the shed of that row</text>',
+      padL, padT + gridH + 60))
+  end
+
+  -- Yarn colour swatch legend at bottom
+  local ly_leg = padT + gridH + 34
+  local lx_leg = padL
+  local ghex = rgbhex(colours[1] or {0, 0, 0})
+  w(string.format('  <rect x="%d" y="%.2f" width="12" height="12" fill="%s" stroke="#333333" stroke-width="0.6"/>',
+    lx_leg, ly_leg, ghex))
+  w(string.format('  <text x="%d" y="%.2f" font-family="sans-serif" font-size="10" fill="#222222">Ground (%s)</text>',
+    lx_leg + 16, ly_leg + 10, ghex))
+  lx_leg = lx_leg + 115
+  for y, ci in ipairs(reps) do
+    local hx = rgbhex(colours[ci] or {1, 1, 1})
+    w(string.format('  <rect x="%d" y="%.2f" width="12" height="12" fill="%s" stroke="#333333" stroke-width="0.6"/>',
+      lx_leg, ly_leg, hx))
+    w(string.format('  <text x="%d" y="%.2f" font-family="sans-serif" font-size="10" fill="#222222">Y%d %s (%d)</text>',
+      lx_leg + 16, ly_leg + 10, y, hx, counts[y] or 0))
+    lx_leg = lx_leg + 128
+  end
+  w('</svg>')
+
+  local f = io.open(path, "wb")
+  if not f then
+    tex.error("librocade: cannot write the SVG chart file " .. path)
+    return
+  end
+  f:write(table.concat(out, "\n"), "\n")
+  f:close()
+  M.lastchartsvg = {width = svgW, height = svgH, cols = nc, rows = nr, file = path}
+  texio.write_nl("log", string.format("librocade: wrote %s (%dx%d grid drafting chart SVG)", path, nc, nr))
 end
 
 -- 2. Native Compressed PNG exporter (\lipng) using LuaTeX's built-in zlib
@@ -3048,16 +4788,20 @@ function M.png(path, o)
   end
   local nc, nr = Lc.nc, Lc.nr
   local b = Lc.b or 2
-  local aspect = Lc.aspect or 1
+  local by = Lc.by or b
+  local ba = Lc.ba or 1
+  local waspect = Lc.warpaspect or (Lc.aspect or 1) / ba
   local pinzi = (Lc.lattice == "pinzi")
   local back = (Lc.side == "back")
   local axis = Lc.axis or "h"
+  local gaxis = Lc.gaxis or axis
+  local hasstripe = Lc.hasstripe or function() return false end
   local scale = max(2, floor((tonumber(o.scale) or 8) + 0.5))
   local show_threads = (o.threads ~= false)
   local contrast = Lc.contrast or 1
 
-  local Py = scale
-  local Px = max(2, floor(scale * aspect + 0.5))
+  local Px = max(2, floor(scale * waspect + 0.5))
+  local Py = max(2, floor(scale / ba + 0.5))
   local W = nc * Px
   local H = nr * Py
   local buf = {}
@@ -3092,33 +4836,57 @@ function M.png(path, o)
   local runs = Lc.runs or {}
 
   for c = 0, nc - 1 do
-    local tone = coltone[c] or 1
+    local ctone = coltone[c] or 1
     for r = 0, nr - 1 do
       local idx = c * nr + r
       local gi = dyes[idx] or gground[idx] or 1
       local lf = light[idx] or 1
       local col = colours[gi] or g0
+      local is_stripe = hasstripe(c, r)
+      local use_horiz = (gaxis == "h" and not is_stripe)
+      local tone = use_horiz and (rowtone[r] or 1) or ctone
       local base = {col[1] * tone * lf, col[2] * tone * lf, col[3] * tone * lf}
       local is_matte = (Lc.finish ~= "glossy" and Lc.finish ~= "classic")
-      local gapc = show_threads and mix(base, 0, (is_matte and 0.18 or 0.40) * contrast) or base
+      local gapAmt = is_matte and (use_horiz and 0.28 or 0.18) or 0.40
+      local gapc = show_threads and mix(base, 0, gapAmt * contrast) or base
       local x0, y0 = c * Px, r * Py
       fill_rect_px(x0, y0, x0 + Px - 1, y0 + Py - 1, gapc)
       if show_threads then
         local tx = Px / b
-        local ty = Py / b
-        for j = 0, b - 1 do
-          local ec = Lc.endcolour(c, j, r)
-          local eb = {ec[1] * tone * lf, ec[2] * tone * lf, ec[3] * tone * lf}
-          local ehi = mix(eb, 1, 0.16 * contrast)
-          for i = 0, b - 1 do
-            local q = r * b + i
-            if ((q + c * b + j + (back and 1 or 0)) % 2) == 0 then
-              local bx0 = x0 + j * tx + 0.1 * tx
-              local bx1 = x0 + (j + 1) * tx - 0.15 * tx
-              local by0 = y0 + i * ty - 0.2 * ty
-              local by1 = y0 + (i + 1) * ty + 0.2 * ty
-              fill_rect_px(bx0, by0, bx1, by1, eb)
-              fill_rect_px(bx0, by0 + 0.25 * ty, bx0 + max(0, (bx1 - bx0) * 0.35), by1 - 0.25 * ty, ehi)
+        local ty = Py / by
+        if use_horiz then
+          local dark = lum(base) < 0.12
+          local ribc = mix(base, 1, (dark and (is_matte and 0.08 or 0.10) or (is_matte and 0.03 or 0.05)) * contrast)
+          local ehi = mix(base, 1, (dark and (is_matte and 0.16 or 0.22) or (is_matte and 0.10 or 0.16)) * contrast)
+          for i = 0, by - 1 do
+            local by0 = y0 + i * ty + 0.10 * ty
+            local by1 = y0 + (i + 1) * ty - 0.14 * ty
+            fill_rect_px(x0, by0, x0 + Px - 1, by1, ribc)
+            local q = r * by + i
+            for j = 0, b - 1 do
+              if ((q + c * b + j + (back and 1 or 0)) % 2) == 0 then
+                local bx0 = x0 + j * tx
+                local bx1 = x0 + (j + 1) * tx - 0.1 * tx
+                local yh = by0 + max(0, (by1 - by0) * 0.55)
+                fill_rect_px(bx0, yh, bx1, by1, ehi)
+              end
+            end
+          end
+        else
+          for j = 0, b - 1 do
+            local ec = Lc.endcolour(c, j, r)
+            local eb = {ec[1] * ctone * lf, ec[2] * ctone * lf, ec[3] * ctone * lf}
+            local ehi = mix(eb, 1, 0.16 * contrast)
+            for i = 0, by - 1 do
+              local q = r * by + i
+              if ((q + c * b + j + (back and 1 or 0)) % 2) == 0 then
+                local bx0 = x0 + j * tx + 0.1 * tx
+                local bx1 = x0 + (j + 1) * tx - 0.15 * tx
+                local by0 = y0 + i * ty - 0.2 * ty
+                local by1 = y0 + (i + 1) * ty + 0.2 * ty
+                fill_rect_px(bx0, by0, bx1, by1, eb)
+                fill_rect_px(bx0, by0 + 0.25 * ty, bx0 + max(0, (bx1 - bx0) * 0.35), by1 - 0.25 * ty, ehi)
+              end
             end
           end
         end
@@ -3140,12 +4908,29 @@ function M.png(path, o)
       local x1 = floor((run.a + off + len) * Px - 0.08 * Px) - 1
       local y0 = floor(run.fixed * Py + 0.10 * Py)
       local y1 = floor((run.fixed + 1) * Py - 0.10 * Py) - 1
+      local mth = last_row_threads(Lc, run.fixed)
+      if mth > 1 and (y1 - y0 + 1) < 3 * mth then mth = 1 end   -- too few pixels to show them
       if show_threads and y1 - y0 >= 3 then
-        fill_rect_px(x0, y0, x1, y1, dk)
-        fill_rect_px(x0, y0 + 1, x1, y1, base)
-        local yh = floor(y0 + (y1 - y0) * 0.7)
-        fill_rect_px(x0 + 1, yh, x1 - 1, yh, hi)
-        for _, t in ipairs(run.ties) do
+        if mth == 1 then
+          fill_rect_px(x0, y0, x1, y1, dk)
+          fill_rect_px(x0, y0 + 1, x1, y1, base)
+          local yh = floor(y0 + (y1 - y0) * 0.7)
+          fill_rect_px(x0 + 1, yh, x1 - 1, yh, hi)
+        else
+          -- 2 or 3 threads laid together in the shed (grid-threads), a pixel apart
+          local hb = y1 - y0 + 1
+          for si = 0, mth - 1 do
+            local ya = y0 + floor(si * hb / mth)
+            local yb = y0 + floor((si + 1) * hb / mth) - 2
+            if yb >= ya then
+              fill_rect_px(x0, ya, x1, yb, dk)
+              if yb > ya then fill_rect_px(x0, ya + 1, x1, yb, base) end
+              local yh = floor(ya + (yb - ya) * 0.7)
+              if yb - ya >= 2 then fill_rect_px(x0 + 1, yh, x1 - 1, yh, hi) end
+            end
+          end
+        end
+      for _, t in ipairs(run.ties) do
           local shift = pinzi and ((run.fixed % 2) * floor(b / 2)) or 0
           local g0 = t * b + shift
           local q = run.fixed * b + floor(b / 2)
@@ -3163,7 +4948,17 @@ function M.png(path, o)
       local x1 = floor((run.fixed + 1) * Px - 0.10 * Px) - 1
       local y0 = floor(run.a * Py + 0.08 * Py)
       local y1 = floor((run.a + len) * Py - 0.08 * Py) - 1
-      fill_rect_px(x0, y0, x1, y1, base)
+      local mth = last_row_threads(Lc, run.fixed)
+      if mth > 1 and (x1 - x0 + 1) >= 3 * mth then
+        local wb = x1 - x0 + 1
+        for si = 0, mth - 1 do
+          local xa = x0 + floor(si * wb / mth)
+          local xb = x0 + floor((si + 1) * wb / mth) - 2
+          if xb >= xa then fill_rect_px(xa, y0, xb, y1, base) end
+        end
+      else
+        fill_rect_px(x0, y0, x1, y1, base)
+      end
     end
   end
 
@@ -3216,7 +5011,12 @@ function M.chart(path, o)
   if fmt == "csv" then
     if header then
       lines[#lines + 1] = string.format("# librocade %s,%dx%d,lattice=%s,rods=%d",
-        M.version, nc, nr, Lc.lattice or "pinzi", nrods)
+        M.version, nc, nr, Lc.lattice or "square", nrods)
+      if last_has_threads(Lc) then
+        local t = {}
+        for r = nr - 1, 0, -1 do t[#t + 1] = tostring(last_pick_threads(Lc, r)) end
+        lines[#lines + 1] = "# threads per row (grid-threads), top to bottom: " .. table.concat(t, ",")
+      end
     end
     for r = nr - 1, 0, -1 do
       local row = {}
@@ -3230,7 +5030,7 @@ function M.chart(path, o)
   else
     if header then
       lines[#lines + 1] = string.format("# librocade %s counted stitch chart (%d cols x %d rows, lattice=%s)",
-        M.version, nc, nr, Lc.lattice or "pinzi")
+        M.version, nc, nr, Lc.lattice or "square")
       lines[#lines + 1] = "# . = ground (" .. rgbhex(colours[1] or {0, 0, 0}) .. ")"
       for y, ci in ipairs(reps) do
         local ch = syms:sub(y, y)
@@ -3239,6 +5039,9 @@ function M.chart(path, o)
       end
       if Lc.lattice == "pinzi" then
         lines[#lines + 1] = "# Pinzi lattice: odd rows (counted from bottom row 0) shift right by 0.5 stitch."
+      end
+      if last_has_threads(Lc) then
+        lines[#lines + 1] = "# x2, x3: lay 2 or 3 pattern threads together in the shed of that row (grid-threads)."
       end
     end
     for r = nr - 1, 0, -1 do
@@ -3254,6 +5057,10 @@ function M.chart(path, o)
         end
       end
       local s = table.concat(chars)
+      if last_has_threads(Lc) then
+        local mth = last_pick_threads(Lc, r)
+        if mth > 1 then s = s .. "  x" .. mth end
+      end
       if show_rods and rodof[r] then
         s = s .. "  # rod " .. tostring(rodof[r])
       end
@@ -3338,11 +5145,14 @@ function M.json(path, o)
     w = nc,
     h = nr,
     stitch = Lc.b or 2,
-    lattice = Lc.lattice or "pinzi",
-    warp_aspect = Lc.aspect or 1,
+    lattice = Lc.lattice or "square",
+    warp_aspect = Lc.warpaspect or Lc.aspect or 1,
+    brick_aspect = Lc.ba or 1,
     float_direction = Lc.axis or "h",
+    ground_direction = Lc.gaxis or (Lc.axis or "h"),
     side = Lc.side or "face",
     technique = Lc.technique or "brocade",
+    weave_style = (Lc.technique == "embroidery") and "double-face-embroidery" or "single-face-relief",
     palette = {
       ground = rgbhex(colours[1] or {0, 0, 0}),
       threads = threads,
@@ -3365,6 +5175,23 @@ function M.json(path, o)
       cut_ends = A.cutends or 0,
     },
   }
+  if last_has_threads(Lc) then
+    -- the number of pattern threads laid together on each row, bottom to top
+    local rt = {}
+    for r = 0, nr - 1 do rt[#rt + 1] = last_pick_threads(Lc, r) end
+    doc.grid_threads = Lc.gridthreads
+    doc.row_threads = rt
+  end
+  if Lc.figures and #Lc.figures > 0 then
+    -- the figures of the cloth, from left to right, with their category
+    -- (class and category) and creator
+    local figs = {}
+    for _, fg in ipairs(Lc.figures) do
+      figs[#figs + 1] = {name = fg.name, class = fg.class, category = fg.category,
+                         creator = fg.creator}
+    end
+    doc.figures = figs
+  end
 
   local f = io.open(path, "wb")
   if not f then
@@ -3774,27 +5601,29 @@ function M.shade(name, x0, y0, x1, y1, ox, oy, gx, gy, s, names, rgbs,
   end
   local P = params or {}
   P.n = #names
+  local lat = (state and state.lattice) or P.lattice or "square"
+  local ba = (lat == "pinzi") and max(1, tonumber((state and state.ba) or P.brickaspect) or 2) or 1
+  local sy = s / ba
   if state then gx, gy = state.x0, state.y0 end   -- the loom's own grid
   local c0, c1 = floor((x0 - gx) / s + 0.5), floor((x1 - gx) / s + 0.5) - 1
-  local r0, r1 = floor((y0 - gy) / s + 0.5), floor((y1 - gy) / s + 0.5) - 1
+  local r0, r1 = floor((y0 - gy) / sy + 0.5), floor((y1 - gy) / sy + 0.5) - 1
   local oc = floor((ox - gx) / s)            -- origin: centre of this stitch
-  local orr = floor((oy - gy) / s)
+  local orr = floor((oy - gy) / sy)
   P.W, P.H = c1 - c0 + 1, r1 - r0 + 1
   local flip = P.flip and -1 or 1
   -- flipy: the rows reflected about the origin (a motif in the reflected
   -- upper half of a symmetric panel); foldy (cm): the rows above that
   -- line take the values of their reflections below it
   local flipy = P.flipy and -1 or 1
-  local foldsum = P.foldy and (floor((2 * P.foldy - 2 * gy) / s + 0.5) - 1) or nil
-  shctx = {oc = oc, orr = orr, flip = flip, s = s, gy = gy,
+  local foldsum = P.foldy and (floor((2 * P.foldy - 2 * gy) / sy + 0.5) - 1) or nil
+  shctx = {oc = oc, orr = orr, flip = flip, s = sy, gy = gy,
            warpseed = floor(P.warpseed or P.seed or 1), panes = P.panes,
            prob = P.slipprob or 0.22}
-  local lat = (state and state.lattice) or P.lattice or "pinzi"
   local runs = {}
   for r = r0, r1 do
     local rr = r
     if foldsum and r > foldsum - r then rr = foldsum - r end
-    local y = (rr - orr) * flipy
+    local y = ((rr - orr) / ba) * flipy
     local off = roff(lat, r)
     local run, ca = nil, nil
     for c = c0, c1 do
@@ -3882,7 +5711,8 @@ function M.discard() pop() end
 function M.probe(x, y)
   local L = M.last
   if not L then return nil end
-  local r = floor((y - L.y0) / L.P)
+  local Py = L.P / (L.ba or 1)
+  local r = floor((y - L.y0) / Py)
   local c = floor((x - L.x0) / L.P - roff(L.lattice, r))
   local ci = L.grid[c * L.nr + r]
   return ci and L.colours[ci]

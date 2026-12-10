@@ -714,8 +714,14 @@ def _load_fallback_target_for_legacy(meta: dict, mpath: Path) -> np.ndarray | No
         if doc.get("generator") != "librocade":
             return None
         w, h = int(doc["w"]), int(doc["h"])
-        is_pinzi = str(doc.get("lattice", "square")).lower() == "pinzi"
-        wa = float(doc.get("warp_aspect", 1.0))
+        lat = str(doc.get("lattice", "square")).lower()
+        if lat == "tianzi":
+            lat = "square"
+        is_pinzi = lat == "pinzi"
+        wa = max(float(doc.get("warp_aspect", 1.0)), 1e-6)
+        ba = max(float(doc.get("brick_aspect", 1.0)) if is_pinzi else 1.0, 1e-6)
+        cell_w = wa
+        cell_h = 1.0 / ba
         grid = np.zeros((h, w), dtype=np.int32)
         for r, row_str in enumerate(doc.get("rows", [])):
             if not row_str or r >= h:
@@ -726,19 +732,19 @@ def _load_fallback_target_for_legacy(meta: dict, mpath: Path) -> np.ndarray | No
                 end = min(col + cnt, w)
                 grid[r, col:end] = s
                 col = end
-        phys_w = (w + (0.5 if is_pinzi else 0.0)) * wa
-        phys_h = float(h)
+        phys_w = (w + (0.5 if is_pinzi else 0.0)) * cell_w
+        phys_h = h * cell_h
         side = max(phys_w, phys_h)
         target_res = int(meta.get("target_res", 96))
         ss = 4
         S = target_res * ss
         y_phys = (np.arange(S) + 0.5) / S * side - 0.5 * (side - phys_h)
         x_phys = (np.arange(S) + 0.5) / S * side - 0.5 * (side - phys_w)
-        r_idx = np.floor(y_phys).astype(np.int32)
+        r_idx = np.floor(y_phys / cell_h).astype(np.int32)
         valid_r = (r_idx >= 0) & (r_idx < h)
         r_safe = np.clip(r_idx, 0, h - 1)
-        row_shift = np.where((r_safe % 2 == 1) & is_pinzi, 0.5 * wa, 0.0)
-        c_idx = np.floor((x_phys[None, :] - row_shift[:, None]) / wa).astype(np.int32)
+        row_shift = np.where((r_safe % 2 == 1) & is_pinzi, 0.5 * cell_w, 0.0)
+        c_idx = np.floor((x_phys[None, :] - row_shift[:, None]) / cell_w).astype(np.int32)
         valid = valid_r[:, None] & (c_idx >= 0) & (c_idx < w)
         st = np.where(valid, grid[r_safe[:, None], np.clip(c_idx, 0, w - 1)], 0)
         lum = (st > 0).astype(np.float64).reshape(target_res, ss, target_res, ss).mean(axis=(1, 3))

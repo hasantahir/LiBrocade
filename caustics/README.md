@@ -59,9 +59,14 @@ exported OBJ mesh against three quantitative gates:
 - **Honest thread tones**: dark threads (such as `#24523A` deep forest green)
   preserve their true relative brightness and linear colour transmittance rather
   than being boosted to full-brightness mint.
-- **Pinzi (品字格) stagger**: `--target-res 0` auto-selects a pinzi-resolving
-  grid; pass `--target-res 280` (or `370` for ~4 px/stitch) for smooth,
-  zero-stipple 0.8 mm pinhole projection with crisp half-stitch stagger.
+- **Pinzi (品字格) brick geometry (librocade v3.4+)**: reads `lattice`
+  (`pinzi` / `square` / `tianzi`), `brick_aspect` (default `2.0` on `pinzi` so
+  every brick is 2:1 and half-brick diagonals run at exact 45°), and
+  `warp_aspect` directly from the `librocade` JSON. Pass `LATTICE=pinzi|square`
+  or `BRICK_ASPECT=2` via `Makefile` (or `--lattice` / `--brick-aspect` on
+  `caustic_forge.py`) to override defaults, and `--target-res 0` to auto-select
+  a resolution that resolves every brick row and half-brick offset cleanly
+  (or `--target-res 280`/`370` for smooth, zero-stipple 0.8 mm pinhole renders).
 - **STS diamond turning**: every solve reports sag, max slope vs. relief-angle
   margin, 1 mm high-pass fine-relief stroke (STS vs. FTS), `R = 0.5 mm` diamond
   tool nose-radius fillet deviation, and cast-PMMA refractive index sensitivity
@@ -73,8 +78,9 @@ exported OBJ mesh against three quantitative gates:
 # Install dependencies (Mitsuba 3.9+ includes native Apple Silicon Metal & NVIDIA CUDA GPU wheels)
 python3 -m pip install --upgrade numpy scipy pymupdf pillow mitsuba imageio-ffmpeg
 
-# Forge & run automated 3-gate pass/fail verification
+# Forge & run automated 3-gate pass/fail verification (v3.4 品字格 brick-aspect=2)
 make verify PATTERN=patterns/hainan_deer_caustic.tex
+make verify PATTERN=patterns/li_pinzi_star_caustic.tex
 
 # Track 1: Realistic single White LED + colorless PMMA (phosphor-white SPD, PMMA dispersion, diamond-turned finish)
 make white-render PATTERN=patterns/hainan_deer_caustic.tex FORGE_FLAGS="--target-res 280"
@@ -114,7 +120,9 @@ These parameters are passed to `caustic_forge.py` (via `Makefile` variables or `
 
 | Variable / Flag | Default | High Quality | Ultra / Archival | Visual Effect |
 | --- | --- | --- | --- | --- |
-| `TARGET_RES` (`--target-res`) | `0` (auto ~`139`) | `280` | `370` | Controls optical target cells per side. `0` yields a crisp dot-matrix stitch look; `280` (~3 px/stitch) merges stitches into smooth, continuous woven strokes under a `0.8 mm` pinhole; `370` (~4 px/stitch) maximizes pinzi (品字格) half-stitch detail for close-ups and print. |
+| `LATTICE` (`--lattice`) | `auto` | `pinzi` / `square` | `auto` | Respects the `.tex`/JSON lattice configuration by default (`auto`); set `pinzi` (品字格) or `square`/`tianzi` (田字格) to configure cloths without an explicit lattice key. |
+| `BRICK_ASPECT` (`--brick-aspect`) | `0` (auto) | `2.0` | `2.0` | Brick width:height ratio on `pinzi` (`0` respects `.tex`/JSON; `2.0` gives exact 45° half-brick diagonals). |
+| `TARGET_RES` (`--target-res`) | `0` (auto ~`143`) | `280` | `370` | Controls optical target cells per side. `0` auto-resolves every pinzi brick row and half-brick offset (`max(1.5·s/a_w, s·b_a)`); `280` merges bricks into smooth woven strokes under a `0.8 mm` pinhole; `370` maximizes pinzi (品字格) detail for close-ups and print. |
 | `MESH_RES` (`--mesh-res`) | `640` | `640` | `960` | Controls conformal Laguerre triangle subdivision (`h_sub` = `0.22 mm` at `640`, `0.15 mm` at `960`). `640` already passes all 3 gates with `0.00%` stray light; `960` refines curved domes for extreme oblique turntable angles or raw flat-STL inspection. |
 | `--stitch-relief` (via `FORGE_FLAGS`) | `0.0` | `0.15`–`0.20` | `0.20` | Adds subtle woven-thread micro-shading across each stitch while preserving honest thread colours. |
 

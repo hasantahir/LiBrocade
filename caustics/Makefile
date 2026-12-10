@@ -4,6 +4,8 @@ PATTERN       ?= patterns/hainan_deer_caustic.tex
 STEM          := $(basename $(notdir $(PATTERN)))
 
 # Exact Meyron-Merigot-Thibert solver & mesh parameters
+LATTICE       ?= auto
+BRICK_ASPECT  ?= 0
 TARGET_RES    ?= 0
 MESH_RES      ?= 640
 NEWTON_ITERS  ?= 12
@@ -57,6 +59,7 @@ RES_Y         ?= $(RES)
 lens:
 	$(PYTHON) caustic_forge.py "$(PATTERN)" --outdir "$(BUILD_DIR)" \
 		--librocade-dir "$(LIBROCADE_DIR)" \
+		--lattice $(LATTICE) --brick-aspect $(BRICK_ASPECT) \
 		--target-res $(TARGET_RES) --mesh-res $(MESH_RES) \
 		--newton-iters $(NEWTON_ITERS) --beam-waist-mm $(BEAM_WAIST_MM) \
 		--tint-strength $(TINT_STRENGTH) $(FORGE_FLAGS)
@@ -137,6 +140,7 @@ color-video: lens
 rgb-lasers:
 	$(PYTHON) caustic_forge.py "$(PATTERN)" --outdir "$(BUILD_DIR)" \
 		--librocade-dir "$(LIBROCADE_DIR)" \
+		--lattice $(LATTICE) --brick-aspect $(BRICK_ASPECT) \
 		--rgb-lasers --target-res $(TARGET_RES) --mesh-res $(MESH_RES) \
 		--beam-waist-mm $(BEAM_WAIST_MM) $(FORGE_FLAGS)
 
@@ -167,6 +171,7 @@ rgb-video: rgb-lasers
 rgb-sectors:
 	$(PYTHON) caustic_forge.py "$(PATTERN)" --outdir "$(BUILD_DIR)" \
 		--librocade-dir "$(LIBROCADE_DIR)" \
+		--lattice $(LATTICE) --brick-aspect $(BRICK_ASPECT) \
 		--rgb-sectors --spoke-margin-mm $(SPOKE_MARGIN) \
 		--target-res $(TARGET_RES) --mesh-res $(MESH_RES) \
 		--beam-waist-mm $(BEAM_WAIST_MM) $(FORGE_FLAGS)

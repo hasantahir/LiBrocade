@@ -1,0 +1,37 @@
+% !TEX program = lualatex
+% Authentic v3.4 品字格 (pinzi) brick-charted eight-pointed star caustic pattern.
+% Every brick is 2:1 (brick-aspect=2) so half-brick diagonals run at 45 degrees.
+\documentclass[border=0pt]{standalone}
+\usepackage{librocade}
+\uselibrocadelibrary{heritage, caustic}
+
+\DeclareLiChartFigure[lattice=pinzi, category=auspicious]{causticbrickstar}{
+  .........b........., ........bb........., ........b.b........,
+  .......b..b........, ...bbbbb.d.bbbbb..., ..bb....dd....bb...,
+  ...b....d.d....b..., ..bbdddd..ddddbb..., ...bdd...a...ddb...,
+  ..bbd...aa...dbb..., ...bddaaa.aaaddb..., ..bbdaa....aadbb...,
+  ...bdda..b..addb..., ..b.daabbbbaad.b..., ..b.d.abb.bba.d.b..,
+  .b.d.a.b..b.a.d.b.., .b.d.a.b.c.b.a.d.b., .b.d.a.b..b.a.d.b..,
+  ..b.d.abb.bba.d.b.., ..b.daabbbbaad.b..., ...bdda..b..addb...,
+  ..bbdaa....aadbb..., ...bddaaa.aaaddb..., ..bbd...aa...dbb...,
+  ...bdd...a...ddb..., ..bbdddd..ddddbb..., ...b....d.d....b...,
+  ..bb....dd....bb..., ...bbbbb.d.bbbbb..., .......b..b........,
+  ........b.b........, ........bb........., .........b.........}
+
+\begin{document}
+\librocade[seed=33,
+  palette=hainan-scarlet,
+  caustic,
+  lattice=pinzi,
+  brick-aspect=2,
+  width=8.5cm, height=8.5cm,
+  stitch-size=0.15cm,
+  density=sparse,
+  dividers=false,
+  symmetry=both,
+  lower-band=crosses,
+  upper-band=crosses,
+  figure-sequence={causticbrickstar},
+  separator=none]%
+\licausticexport[Hainan Pinzi Brick Star (v3.4)]{li_pinzi_star_caustic}
+\end{document}

@@ -50,10 +50,17 @@ def find_librocade_dir(tex_path: Path, explicit_dir: str | None) -> Path | None:
     return None
 
 
-def compile_tex(tex_path: Path, build_dir: Path, librocade_dir: Path | None) -> tuple[Path, Path | None]:
+def compile_tex(
+    tex_path: Path,
+    build_dir: Path,
+    librocade_dir: Path | None,
+    lattice: str = "auto",
+    brick_aspect: float = 0.0,
+) -> tuple[Path, Path | None]:
     """
     Compile a .tex file with lualatex.
-    Automatically ensures a structured .json stitch grid is exported for librocade sources.
+    Automatically ensures a structured .json stitch grid is exported for librocade sources,
+    and optionally configures default lattice / brick-aspect via \\lisetup when overridden.
     """
     if shutil.which("lualatex") is None:
         raise RuntimeError("lualatex not found in PATH. Install TeX Live / MacTeX first.")
@@ -77,16 +84,24 @@ def compile_tex(tex_path: Path, build_dir: Path, librocade_dir: Path | None) -> 
 
     before_jsons = {p: p.stat().st_mtime for p in build_dir.glob("*.json")}
 
+    setup_opts = []
+    if lattice and lattice != "auto":
+        setup_opts.append(f"lattice={lattice}")
+    if brick_aspect and brick_aspect > 0.0:
+        setup_opts.append(f"brick-aspect={brick_aspect:g}")
+
     compile_target = tex_path
-    if uses_librocade and not explicit_json_call:
+    if uses_librocade and (not explicit_json_call or setup_opts):
         wrapper = build_dir / f"_{tex_path.stem}_caustic_wrapper.tex"
         pos_path = tex_path.as_posix()
         json_posix = auto_json_path.as_posix()
-        wrapper_code = (
-            f"\\AtEndDocument{{\\lijson[title={{{tex_path.stem}}}]{{{json_posix}}}}}\n"
-            f"\\input{{{pos_path}}}\n"
-        )
-        wrapper.write_text(wrapper_code, encoding="utf-8")
+        lines = []
+        if setup_opts:
+            lines.append(f"\\AtBeginDocument{{\\lisetup{{{', '.join(setup_opts)}}}}}")
+        if not explicit_json_call:
+            lines.append(f"\\AtEndDocument{{\\lijson[title={{{tex_path.stem}}}]{{{json_posix}}}}}")
+        lines.append(f"\\input{{{pos_path}}}")
+        wrapper.write_text("\n".join(lines) + "\n", encoding="utf-8")
         compile_target = wrapper
 
     cmd = [
@@ -143,19 +158,26 @@ def load_librocade_json(
     mirror_for_front_view: bool = True,
     min_thread_luma: float = 0.15,
     stitch_relief: float = 0.0,
+    lattice_override: str = "auto",
+    brick_aspect_override: float = 0.0,
 ):
     """
     Decode a native librocade v3.x JSON stitch grid into physically honest linear
     optical irradiance (lum, 0 = dark ground) and linear RGB + filter-transmittance maps:
-      - Preserves pinzi (品字格) half-stitch stagger and warp_aspect.
+      - Preserves 品字格 (pinzi) half-brick odd-row stagger, brick_aspect (v3.4+,
+        where Px = warp_aspect and Py = 1 / brick_aspect so 2:1 bricks have exact
+        45-degree half-brick diagonals), and warp_aspect.
+      - Backwards-compatible with v3.0-v3.3 JSON files lacking brick_aspect (defaults to 1.0)
+        and supports the lattice=tianzi synonym of square.
       - Mirrors horizontally by default (mirror_for_front_view=True) so the projected
-        brocade viewed from the lens side (matching Blender & real viewers) faces the
-        exact right direction rather than mirrored left-to-right.
+        brocade viewed from the lens side (matching real viewers) faces the exact right
+        direction rather than mirrored left-to-right.
       - Preserves each thread's true relative brightness & color tone in linear light
         (dark threads like #24523A stay deep forest green instead of being boosted to
         bright mint), with a configurable min_thread_luma floor for optical resolvability.
-      - Optional stitch_relief (0..0.4) adds subtle inter-stitch thread shading so
-        individual woven stitches remain visually distinct without creating stray-light gaps.
+      - Optional stitch_relief (0..0.4) adds subtle inter-brick / inter-stitch thread
+        shading so individual woven bricks remain visually distinct without creating
+        stray-light gaps.
     """
     doc = json.loads(json_path.read_text(encoding="utf-8"))
     if doc.get("generator") != "librocade":
@@ -163,7 +185,19 @@ def load_librocade_json(
 
     w, h = int(doc["w"]), int(doc["h"])
     lattice = str(doc.get("lattice", "square")).lower()
-    warp_aspect = float(doc.get("warp_aspect", 1.0))
+    if lattice_override and lattice_override != "auto":
+        lattice = lattice_override.lower()
+    if lattice == "tianzi":
+        lattice = "square"
+    is_pinzi = lattice == "pinzi"
+
+    warp_aspect = max(float(doc.get("warp_aspect", 1.0)), 1e-6)
+    if brick_aspect_override and brick_aspect_override > 0.0:
+        brick_aspect = float(brick_aspect_override) if is_pinzi else 1.0
+    else:
+        brick_aspect = float(doc.get("brick_aspect", 1.0)) if is_pinzi else 1.0
+    brick_aspect = max(brick_aspect, 1e-6)
+
     pal = doc.get("palette", {})
     ground_hex = str(pal.get("ground", "#000000"))
     threads_hex = list(pal.get("threads", ["#FFFFFF"]))
@@ -190,21 +224,31 @@ def load_librocade_json(
     r_offset = 0
     if trim_margins and np.any(grid > 0):
         ys, xs = np.where(grid > 0)
-        pad = 2
-        r0, r1 = max(0, int(ys.min()) - pad), min(h, int(ys.max()) + pad + 1)
-        c0, c1 = max(0, int(xs.min()) - pad), min(w, int(xs.max()) + pad + 1)
+        pad_x = 2
+        pad_y = max(2, int(round(2 * brick_aspect)))
+        r0, r1 = max(0, int(ys.min()) - pad_y), min(h, int(ys.max()) + pad_y + 1)
+        c0, c1 = max(0, int(xs.min()) - pad_x), min(w, int(xs.max()) + pad_x + 1)
         grid = grid[r0:r1, c0:c1]
-        r_offset = r0
+        r_offset = r0  # Preserve pinzi odd/even row stagger parity
         h, w = grid.shape
 
-    is_pinzi = lattice == "pinzi"
-    phys_w = (w + (0.5 if is_pinzi else 0.0)) * warp_aspect
-    phys_h = float(h)
+    # Exact v3.4+ brick geometry in stitch-size units (matching librocade.lua M.finish/M.svg/M.png):
+    #   cell_w = warp_aspect, cell_h = 1 / brick_aspect  =>  brick ratio = warp_aspect * brick_aspect
+    cell_w = warp_aspect
+    cell_h = 1.0 / brick_aspect
+    phys_w = (w + (0.5 if is_pinzi else 0.0)) * cell_w
+    phys_h = h * cell_h
     side = max(phys_w, phys_h)
 
-    min_pinzi_res = int(math.ceil(1.5 * side / max(warp_aspect, 1e-6))) if is_pinzi else int(math.ceil(side))
+    if is_pinzi:
+        # Resolve both horizontal half-brick offsets and vertical brick rows cleanly
+        min_res_x = int(math.ceil(1.5 * side / cell_w))
+        min_res_y = int(math.ceil(side / cell_h))
+        min_pinzi_res = max(min_res_x, min_res_y)
+    else:
+        min_pinzi_res = int(math.ceil(max(side / cell_w, side / cell_h)))
     if target_res <= 0:
-        # Auto-select clean pinzi-resolving resolution (e.g. 140 px for standard 10cm Hainan panels)
+        # Auto-select clean pinzi-resolving resolution (e.g. 143 px for standard 10cm 2:1 brick panels)
         target_res = max(min_pinzi_res, 96)
 
     # Build honest linear RGB and optical flux LUTs:
@@ -233,12 +277,13 @@ def load_librocade_json(
     y_phys = (np.arange(S) + 0.5) / S * side - 0.5 * (side - phys_h)
     x_phys = (np.arange(S) + 0.5) / S * side - 0.5 * (side - phys_w)
 
-    r_idx = np.floor(y_phys).astype(np.int32)
+    r_float = y_phys / cell_h
+    r_idx = np.floor(r_float).astype(np.int32)
     valid_r = (r_idx >= 0) & (r_idx < h)
     r_safe = np.clip(r_idx, 0, h - 1)
 
-    row_shift = np.where(((r_safe + r_offset) % 2 == 1) & is_pinzi, 0.5 * warp_aspect, 0.0)
-    c_float = (x_phys[None, :] - row_shift[:, None]) / warp_aspect
+    row_shift = np.where(((r_safe + r_offset) % 2 == 1) & is_pinzi, 0.5 * cell_w, 0.0)
+    c_float = (x_phys[None, :] - row_shift[:, None]) / cell_w
     c_idx = np.floor(c_float).astype(np.int32)
     valid = valid_r[:, None] & (c_idx >= 0) & (c_idx < w)
     c_safe = np.clip(c_idx, 0, w - 1)
@@ -248,9 +293,9 @@ def load_librocade_json(
 
     # Optional woven-stitch luminance relief (subtle darker thread edge without creating zero-flux ground)
     if stitch_relief > 0.0:
-        fy = y_phys[:, None] - r_idx[:, None]  # [0, 1) within stitch row
-        fx = c_float - c_idx                   # [0, 1) within stitch col
-        # Smooth woven pillow profile: 1.0 in center, (1 - relief) at stitch border
+        fy = r_float[:, None] - r_idx[:, None]  # [0, 1) within brick/stitch row
+        fx = c_float - c_idx                    # [0, 1) within brick/stitch col
+        # Smooth woven pillow profile: 1.0 in center, (1 - relief) at brick/stitch boundary
         relief_prof = (1.0 - stitch_relief) + stitch_relief * (np.sin(np.pi * fx) * np.sin(np.pi * fy))
         relief_prof = np.where(st > 0, relief_prof, 0.0)
     else:
@@ -286,11 +331,14 @@ def load_librocade_json(
     # --- CAUSTIC COMPLIANCE PREFLIGHT CHECKS ---
     active_pct = float(np.mean(lum > 0.0) * 100.0)
     aspect_ratio = phys_w / max(phys_h, 1e-6)
-    stitch_mm = proj_mm / max(side, 1.0)
+    brick_w_mm = proj_mm * cell_w / max(side, 1.0)
+    brick_h_mm = proj_mm * cell_h / max(side, 1.0)
+    stitch_mm = min(brick_w_mm, brick_h_mm)
     warnings = []
 
     print(
-        f"   [librocade] {w}x{h} stitches | lattice={lattice} | warp_aspect={warp_aspect:.2f} | "
+        f"   [librocade] {w}x{h} stitches | lattice={lattice} | brick_aspect={brick_aspect:.2f} | "
+        f"warp_aspect={warp_aspect:.2f} | cell={brick_w_mm:.2f}x{brick_h_mm:.2f} mm | "
         f"target_res={target_res} px | front_view_mirror={mirror_for_front_view}"
     )
     if ground_luma > 0.15:
@@ -312,20 +360,20 @@ def load_librocade_json(
             f"Cloth aspect ratio is {aspect_ratio:.2f}:1 (far from 1:1 square). "
             "A circular caustic disc works best with roughly square panels or stacked bands."
         )
-    if stitch_mm < 0.65:
+    if stitch_mm < 0.55:
         warnings.append(
-            f"Projected stitch size is {stitch_mm:.2f} mm (<0.65 mm on {proj_mm:.0f} mm screen). "
-            "Increase stitch-size in LaTeX so an 0.8 mm LED pinhole resolves individual stitches cleanly."
+            f"Projected brick/stitch height is {stitch_mm:.2f} mm (<0.55 mm on {proj_mm:.0f} mm screen). "
+            "Increase stitch-size in LaTeX so an 0.8 mm LED pinhole resolves individual bricks cleanly."
         )
     if not is_pinzi:
         warnings.append(
             f"Lattice is '{lattice}' instead of authentic Li brocade 'pinzi' (品字格). "
-            "Apply the `caustic` style (or set `lattice=pinzi, warp-aspect=0.78`) in LaTeX."
+            "Apply the `caustic` style (or set `lattice=pinzi, brick-aspect=2`) in LaTeX."
         )
     if target_res < min_pinzi_res:
         warnings.append(
             f"target_res={target_res} is below the {min_pinzi_res} px needed to resolve "
-            f"{'pinzi half-stitch offsets' if is_pinzi else 'individual stitches'} cleanly. "
+            f"{'pinzi brick rows and half-brick offsets' if is_pinzi else 'individual stitches'} cleanly. "
             f"Pass --target-res {min_pinzi_res} (or 0 for auto)."
         )
     if not pal_source:
@@ -341,7 +389,10 @@ def load_librocade_json(
         "librocade_title": doc.get("title", ""),
         "librocade_grid": [w, h],
         "librocade_lattice": lattice,
+        "librocade_brick_aspect": brick_aspect,
         "librocade_warp_aspect": warp_aspect,
+        "librocade_technique": doc.get("technique", "brocade"),
+        "librocade_ground_direction": doc.get("ground_direction", "h"),
         "librocade_ground": ground_hex,
         "librocade_threads": threads_hex,
         "palette_provenance": pal_source if pal_source else "unrecorded",
@@ -352,6 +403,8 @@ def load_librocade_json(
         "stitch_relief": stitch_relief,
         "active_coverage_pct": round(active_pct, 2),
         "projected_stitch_mm": round(stitch_mm, 3),
+        "projected_brick_w_mm": round(brick_w_mm, 3),
+        "projected_brick_h_mm": round(brick_h_mm, 3),
         "compliance_warnings": warnings,
     }
     return lum, rgb_lin, filt_lin, meta_extra
@@ -627,6 +680,18 @@ def main():
     ap.add_argument("input", help="Path to librocade .tex, librocade .json export, or .pdf file")
     ap.add_argument("--outdir", default="build", help="Output folder")
     ap.add_argument("--librocade-dir", default=None, help="Directory containing librocade.sty & librocade.lua")
+    ap.add_argument(
+        "--lattice",
+        choices=["auto", "pinzi", "square", "tianzi"],
+        default="auto",
+        help="Pinzi/square lattice override (auto = respect .tex / JSON configuration)",
+    )
+    ap.add_argument(
+        "--brick-aspect",
+        type=float,
+        default=0.0,
+        help="Pinzi brick width:height aspect override (0 = respect .tex / JSON; librocade v3.4 pinzi default is 2.0)",
+    )
     ap.add_argument("--trim", action="store_true", help="Crop empty ground margins on sparse single figures")
     ap.add_argument("--strict", action="store_true", help="Abort on optical compliance, STS mfg, or ray-trace gate failures")
     ap.add_argument("--target-res", type=int, default=0, help="Target OT grid resolution (0 = auto pinzi-resolving; up to 370 for 4 px/stitch)")
@@ -677,12 +742,20 @@ def main():
             mirror_for_front_view=mirror_front,
             min_thread_luma=args.min_thread_luma,
             stitch_relief=args.stitch_relief,
+            lattice_override=args.lattice,
+            brick_aspect_override=args.brick_aspect,
         )
     elif ext == ".tex":
         lrc_dir = find_librocade_dir(in_path, args.librocade_dir)
         if lrc_dir:
             print(f"   Found librocade package at: {lrc_dir}")
-        pdf_path, json_path = compile_tex(in_path, out_dir, lrc_dir)
+        pdf_path, json_path = compile_tex(
+            in_path,
+            out_dir,
+            lrc_dir,
+            lattice=args.lattice,
+            brick_aspect=args.brick_aspect,
+        )
         if json_path is not None:
             print(f"2) Decoding native librocade stitch grid: {json_path.name}")
             lum, rgb_lin, filt_lin, source_meta = load_librocade_json(
