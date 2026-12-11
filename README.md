@@ -44,6 +44,9 @@ cloth; pdfLaTeX and XeLaTeX draw flat vector shapes.
 - **For the loom:** WIF drafts, SVG, PNG, counted charts and JSON
   (`\liexportall`), the weaver's draft (`\lidraft`) and a weavability
   screening.
+- **Belts:** `layout=belt` weaves a narrow band lengthwise with its
+  figures stacked along it; drafts and charts can be turned
+  (`draft-rotate`, `rotate`) to suit the weaver.
 - **Recipes:** `\lirecipe` writes the choices behind a panel as a small
   JSON file; `\librocade[recipe=design.json]` weaves it again, so other
   programs can write designs that LaTeX weaves.

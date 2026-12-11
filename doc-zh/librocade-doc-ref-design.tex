@@ -266,6 +266,21 @@
 \end{valuegrid}
 \end{keydef}
 
+\begin{keydef}{layout}{\choices{panel|belt}}{初始值 \val{panel}}
+织物的布局（3.4 版）。\val{belt} 纵向织一条窄带，图案自下而上沿带子排列，每个几乎与两侧布边之间的带宽同宽，
+图案之间为 \key{belt-separator}，两端各有一行链纹（需 \key{chain-rows}）；锦面的边带与中央图框不适用。
+它设定 \keyv{width}{4cm}、\keyv{height}{24cm} 与 \keyv{lattice}{pinzi}，除非在其后另行给出（第~\ref{sec:belt}~节）。
+\end{keydef}
+
+\begin{keydef}{figure-orientation}{\choices{upright|left|right|down}}{初始值 \val{upright}}
+从织者看来，腰带上的图案朝向哪一方：直立、向左或向右转四分之一圈，或倒置。
+\end{keydef}
+
+\begin{keydef}{belt-separator}{\choices{triple|dashes|zigzag|dots|none}}{初始值 \val{triple}}
+腰带上两个图案之间的分隔行：一行短划、一道折线与一行短划（\val{triple}，与织机上照片中的腰带相同），
+其中之一，三个点，或无。
+\end{keydef}
+
 \begin{keydef}{fills}{\choices{true|false}}{默认值 \val{true}，初始值
   \val{true}}
 图案主体（龟甲、蛙、蟹、贴片天线等）中的双色针迹填充，与黎族织者填充其纹样的方式相同。

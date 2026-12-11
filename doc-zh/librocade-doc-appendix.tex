@@ -113,7 +113,9 @@
     选用品字格，\keyv{technique}{warp patterning} 选用方形格（田字格）。\cs{LiChart} 与 \cs{DeclareLiChartFigure}
     逐针（在品字格上逐块砖）给出纹样，并新增图案 \fig{brickdiamond}。\keyv{look}{chart} 把织物绘为平面图稿。
     图案带有两级分类与创作者，由 \cs{licatalogue} 显示、\cs{lijson} 导出。新增流苏一节；\key{fit-width}
-    与 \key{fit-height} 为流苏的最长股留出空间；细密流苏保持 PAM-4 编码。新增荧光纱线的调色板 \pal{hainan-neon}。新增配方：\cs{lirecipe} 把一块锦面背后的选择写成 JSON，
+    与 \key{fit-height} 为流苏的最长股留出空间；细密流苏保持 PAM-4 编码。新增荧光纱线的调色板 \pal{hainan-neon}。织物外观不再有间隙：浮线彼此相接，固结点显露为经纱的一小点（\key{tie-speck}）。
+依据织机上的一条腰带，新增腰带（\keyv{layout}{belt}、\key{figure-orientation}、\key{belt-separator}）
+与可转向的图稿（\key{draft-rotate}，\cs{lichartsvg} 与 \cs{lichart} 的 \val{rotate}）。新增配方：\cs{lirecipe} 把一块锦面背后的选择写成 JSON，
 键 \key{recipe} 再将其应用（第~\ref{sec:export-recipe}~节）；\cs{liexportall} 也一并写出配方。取 \keyv{tie-symmetry}{none}
     与方形格时，图形与导出文件与 3.3.0 版相同，只有带流苏的缩放织物的大小、图录的分组、JSON 导出中新增的图案列表与导出文件中记录的版本号不同。
   \item[3.3.0 (2026-12-08)] 纱线的物理。\key{grid-threads} 在一行的梭口中并排铺入一至三根花纬纱线，

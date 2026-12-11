@@ -321,6 +321,29 @@ rounded to a whole number of stitches.
 \end{valuegrid}
 \end{keydef}
 
+\begin{keydef}{layout}{\choices{panel|belt}}{initially \val{panel}}
+The layout of the cloth (version~3.4). \val{belt} weaves a narrow band
+lengthwise, its figures stacked along it from the bottom up, each nearly
+as wide as the band between the selvedges, with \key{belt-separator}
+between them and a chain row at each end (with \key{chain-rows}); the
+bands and the pane of a panel do not apply. It sets \keyv{width}{4cm},
+\keyv{height}{24cm} and \keyv{lattice}{pinzi} unless they are given after
+it (Section~\ref{sec:belt}).
+\end{keydef}
+
+\begin{keydef}{figure-orientation}{\choices{upright|left|right|down}}{initially
+  \val{upright}}
+Which way the figures of a belt face, seen from the weaver: upright,
+turned a quarter turn to the left or to the right, or upside down.
+\end{keydef}
+
+\begin{keydef}{belt-separator}{\choices{triple|dashes|zigzag|dots|none}}{initially
+  \val{triple}}
+The rows between two figures of a belt: a row of dashes, a zigzag and a
+row of dashes (\val{triple}, as on the belt photographed on the loom), one
+of them, three dots, or nothing.
+\end{keydef}
+
 \begin{keydef}{fills}{\choices{true|false}}{default \val{true}, initially
   \val{true}}
 Two-colour stitch fills in the bodies of figures (the shell of the

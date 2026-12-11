@@ -16,8 +16,10 @@ synonyms of the two values.
 \end{keydef}
 
 \begin{keydef}{look}{\choices{woven|chart}}{initially \val{woven}}
-How a woven cloth is shown (version~3.4). \val{woven} draws the yarns,
-lit in relief. \val{chart} draws the cloth as a weaver's chart: flat and
+How a woven cloth is shown (version~3.4). \val{woven} draws the yarns as
+they lie on the face, lit in relief: the floats touch, and a tie-down shows
+as a narrow speck of the warp (\key{tie-speck}, Section~\ref{sec:floats}).
+\val{chart} draws the cloth as a weaver's chart: flat and
 unlit, every stitch a cell in its colour (the pattern yarn, or the ground,
 warp stripe or dye of the stitch) with a dark line between neighbouring
 cells, so that two stitches of one colour stay two cells, as on the
@@ -373,6 +375,19 @@ bound at its two ends, which is symmetric whatever this key.
 \end{valuegrid}
 \end{keydef}
 
+\begin{keydef}{tie-speck}{\meta{fraction}}{initially \val{0.12}}
+The width of a tie-down as the woven look shows it, as a fraction of a
+stitch (version~3.4): the warp end that ties a float down, or that ties
+two floats meeting in a line, shows as a narrow speck of its own colour.
+\val{0} hides the specks; the floats touch whatever the value
+(Section~\ref{sec:floats}).
+
+\begin{valuegrid}{3}{tie-speck}{0,0.12,0.25}
+\lifigure[seed=8, lattice=pinzi, tie-speck=\V, stitch-size=0.1cm,
+  tile-size=3.4cm, fit-height=3cm]{crab}
+\end{valuegrid}
+\end{keydef}
+
 \begin{keydef}{float-direction}{\choices{horizontal|vertical}}{initially
   \val{horizontal}}
 The direction of the floats: along the weft (\val{horizontal}, a
@@ -657,6 +672,12 @@ The side of a square of the draft (overridden when \key{draft-width} is set).
 \begin{keydef}[draft-color]{draft-colour}{\choices{true|false}}{initially
   \val{true}}
 The yarn colours, or black. \key{draft-color} is a synonym.
+\end{keydef}
+\begin{keydef}{draft-rotate}{\choices{0|90|180|270}}{initially \val{0}}
+Turns the draft by a whole number of quarter turns, \val{90} to the left
+(version~3.4), so that a weaver can read it the way the cloth lies on the
+loom (Section~\ref{sec:belt}). The numbers stay upright, and the picks
+are still counted from the weaver's end.
 \end{keydef}
 
 %% --------------------------------------------------------------------

@@ -2104,7 +2104,7 @@
   \endgroup}
 
 %% \liexportall[<title>]{<prefix>}: writes .wif, .svg, -chart.svg, .png,
-%% .txt, .csv, .json and -recipe.json at once.
+%% .txt, .csv, .json and, after a panel, -recipe.json at once.
 \newcommand\liexportall[2][librocade cloth]{%
   \liwif[title={#1}]{#2}%
   \lisvg[title={#1}]{#2}%
@@ -2113,7 +2113,7 @@
   \lichart[format=txt]{#2}%
   \lichart[format=csv]{#2}%
   \lijson[title={#1}]{#2}%
-  \lirecipe[title={#1}]{#2-recipe}}
+  \ifx\li@recipe@opts\@empty\else \lirecipe[title={#1}]{#2-recipe}\fi}
 
 
 %% \lidrawdown[<options>]{<file>}: the drawdown of a WIF, from \liwif or
@@ -3846,7 +3846,7 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
   \pgfmathsetmacro\unit{max(1,round(\li@figurescale*(\li@bw-2*\li@stc)*\li@figx/15.4/\li@stc))*\li@stc}%
   \pgfmathsetmacro\li@su{\li@stc/\unit}%
   % the rows of a separator, and the room at each end (chain rows)
-  \ifcase\li@beltsep\relax \def\li@bsrows{9}\or \def\li@bsrows{3}\or \def\li@bsrows{5}%
+  \ifcase\li@beltsep\relax \def\li@bsrows{12}\or \def\li@bsrows{3}\or \def\li@bsrows{6}%
   \or \def\li@bsrows{3}\or \def\li@bsrows{0}\fi
   \ifnum\li@chainrows>0 \def\li@bend{8}\else \def\li@bend{2}\fi
   \pgfmathsetmacro\li@blo{\li@bottom+\li@bend*\li@stc}%
@@ -3897,11 +3897,11 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
 %% them, or three dots.
 \newcommand\li@beltseparator[1]{%
   \begin{scope}
-    \clip (\li@xs+\li@stc,{#1-6*\li@stc}) rectangle (\li@width-\li@xs-\li@stc,{#1+6*\li@stc});
+    \clip (\li@xs+\li@stc,{#1-7*\li@stc}) rectangle (\li@width-\li@xs-\li@stc,{#1+7*\li@stc});
     \ifcase\li@beltsep\relax
-      \li@stitchrow{#1-3*\li@stc}{\sepColour}{1}{1}{0}%
+      \li@stitchrow{#1-5*\li@stc}{\sepColour}{1}{1}{0}%
       \li@beltzigzag{#1}{\sepColourB}%
-      \li@stitchrow{#1+3*\li@stc}{\sepColour}{1}{1}{0}%
+      \li@stitchrow{#1+5*\li@stc}{\sepColour}{1}{1}{0}%
     \or
       \li@stitchrow{#1}{\sepColour}{1}{1}{0}%
     \or
@@ -3912,14 +3912,14 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
     \fi
   \end{scope}}
 %% \li@beltzigzag{<y>}{<colour>}: a zigzag one stitch thick across the
-%% belt, two stitches high, at 45 degrees on the page (on a 品字格, half a
-%% brick per row).
+%% belt, four stitches from trough to crest, at 45 degrees on the page (on
+%% a 品字格, half a brick per row).
 \newcommand\li@beltzigzag[2]{%
-  \pgfmathsetmacro\li@zdx{2*\li@stc/\li@figx}%
+  \pgfmathsetmacro\li@zdx{4*\li@stc/\li@figx}%
   \pgfmathtruncatemacro\li@zn{ceil(\li@width/\li@zdx)}%
   \draw[color=#2, line width=\li@stc cm, line join=miter]
-    (0,{#1-\li@stc})
-    \foreach \j in {1,...,\li@zn} { -- ({\j*\li@zdx},{#1+(2*mod(\j,2)-1)*\li@stc}) };}
+    (0,{#1-2*\li@stc})
+    \foreach \j in {1,...,\li@zn} { -- ({\j*\li@zdx},{#1+(2*mod(\j,2)-1)*2*\li@stc}) };}
 
 %% \li@paneofpanel: the central pane. In smooth rendering, a pane that
 %% top-bottom symmetry reflects (every pane with top-bottom=literal; a
@@ -3955,6 +3955,7 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
 %% The seed (or pane seed) chooses its colours.
 \newcommand\lifigure[2][]{%
   \begingroup
+    \gdef\li@recipe@opts{}% a recipe is that of a panel
     \edef\li@savedrnd{\pgfmath@rnd@z}%
     \pgfqkeys{/li brocade}{every figure, #1}%
     \li@setcentreground
@@ -4011,6 +4012,7 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
 %% panel width and 17 stitch rows, on the ground colour.
 \newcommand\liband[2][]{%
   \begingroup
+    \gdef\li@recipe@opts{}% a recipe is that of a panel
     \edef\li@savedrnd{\pgfmath@rnd@z}%
     \pgfqkeys{/li brocade}{every band, #1}%
     \li@haspanefalse

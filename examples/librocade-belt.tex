@@ -1,0 +1,26 @@
+% librocade-belt.tex: belts woven lengthwise (version 3.4), after a belt
+% photographed on the backstrap loom: an orange warp woven from the bottom
+% up, figures in supplementary weft stacked along it, and rows of dashes
+% and a zigzag between them. The second belt turns its figures a quarter
+% turn; the draft of the last one is turned the same way, as a weaver may
+% want to read it. \liexportall writes the files of the last belt,
+% its recipe included (with the palette declared here).
+%
+%   lualatex librocade-belt.tex
+\documentclass[border=4mm]{standalone}
+\usepackage{librocade}
+% the yarns of the belt in the photograph
+\DeclareLiPalette{loom-belt}{AF7042}{5A94B1,DBE7E5,A1432E,2F4259}
+\begin{document}
+\librocade[layout=belt, seed=12, palette=loom-belt, width=4cm, height=26cm,
+  figure-sequence={deer, frog, bird, human}, selvedge=hainan,
+  fringe=both, yarn-detail=fibre, fibres=true, fibre-density=0.5]
+\hspace{8mm}
+\librocade[layout=belt, seed=12, palette=loom-belt, width=4cm, height=26cm,
+  figure-sequence={deer, frog, bird, human}, selvedge=hainan,
+  fringe=both, figure-orientation=left, belt-separator=dashes]
+\hspace{8mm}
+\lidraft[draft-to=70, draft-cell=2.4mm, draft-rotate=90]
+\liexportall[Belt]{belt}
+\lichartsvg[rotate=90, title={Belt, turned for the weaver}]{belt-chart-turned}
+\end{document}

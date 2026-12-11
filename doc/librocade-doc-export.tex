@@ -70,7 +70,9 @@ numbers, left pick numbers, right pattern-rod indices, float tie-down dots,
 and a yarn-swatch legend with stitch counts. Options: \val{cell} (pixels per
 grid cell, initially \val{10}), \val{guides} (initially \val{10}),
 \val{title}, \val{numbers=true|false}, \val{rods=true|false},
-\val{ties=true|false}, and \val{legend=true|false}. Pair with the
+\val{ties=true|false}, \val{legend=true|false}, and \val{rotate} (\val{0},
+\val{90}, \val{180} or \val{270} degrees, \val{90} to the left; the grid
+turns, the numbers, title and legend stay upright; version~3.4). Pair with the
 \texttt{draft-180} style preset for 180-column loom designs (see
 \file{examples/librocade-weaver-180.tex}).
 \end{cmddef}
@@ -88,8 +90,10 @@ stitch height, initially \val{8}) and \val{threads=true|false} (initially
 Writes the counted stitch grid of the last woven cloth as a plain-text ASCII
 chart (\val{format=txt}, default, with palette hex legend and per-row
 pattern rod numbers) or as a numeric matrix (\val{format=csv}). Options:
-\val{format=txt|csv}, \val{header=true|false} (initially \val{true}), and
-\val{rods=true|false} (initially \val{true}). Both formats import directly
+\val{format=txt|csv}, \val{header=true|false} (initially \val{true}),
+\val{rods=true|false} (initially \val{true}), and \val{rotate} (\val{0},
+\val{90}, \val{180} or \val{270}; turned a quarter turn, each line is a
+column of the cloth, and the header says where pick~1 is). Both formats import directly
 into the companion WeChat Mini Program (\licjk{织锦小工坊}).
 \end{cmddef}
 
@@ -102,8 +106,8 @@ Writes a structured JSON file holding dimensions (\val{w}, \val{h}),
 
 \begin{cmddef}{liexportall}{\oarg{title}\marg{prefix}}
 Writes all eight files at once: \file{\meta{prefix}.wif}, \val{.svg},
-\val{-chart.svg}, \val{.png}, \val{.txt}, \val{.csv}, \val{.json}, and the
-recipe \val{-recipe.json} (Section~\ref{sec:export-recipe}).
+\val{-chart.svg}, \val{.png}, \val{.txt}, \val{.csv}, \val{.json}, and,
+after a panel, the recipe \val{-recipe.json} (Section~\ref{sec:export-recipe}).
 \end{cmddef}
 
 \begin{codeonly}

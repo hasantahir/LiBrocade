@@ -11,7 +11,8 @@
 \end{keydef}
 
 \begin{keydef}{look}{\choices{woven|chart}}{初始值 \val{woven}}
-织成的织物如何显示（3.4 版）。\val{woven} 绘制受浮雕光照的纱线。\val{chart} 把织物绘为织者的图稿：
+织成的织物如何显示（3.4 版）。\val{woven} 按纱线在正面的样子绘制，受浮雕光照：浮线彼此相接，
+固结点显露为经纱的一小点（\key{tie-speck}，第~\ref{sec:floats}~节）。\val{chart} 把织物绘为织者的图稿：
 平面、无光照，每一针是其颜色（花纬纱线，或该针的地色、经向条纹或扎染色）的一格，相邻格之间有暗线，
 因此同色的两针仍是两格，与织娘的图稿相同。在品字格上，格子是砖。流苏绘为平面的股，双色绞绳绘为两色交替的格。
 图稿背后的织造不变：筛查与导出都与织成的织物相同。图稿编译快、文件小，适合预览与检查设计。
@@ -291,6 +292,16 @@ JSON 文件列出 \texttt{row\_threads}，\cs{lisvg} 与 \cs{lipng} 绘出各根
 \end{valuegrid}
 \end{keydef}
 
+\begin{keydef}{tie-speck}{\meta{fraction}}{初始值 \val{0.12}}
+织物外观中固结点显露的宽度，以一针的分数表示（3.4 版）：压住一段浮线的经纱，或压住同一行中相遇的两段浮线的经纱，
+显露为一小点其自身颜色。\val{0} 隐去这些小点；无论取何值，浮线都彼此相接（第~\ref{sec:floats}~节）。
+
+\begin{valuegrid}{3}{tie-speck}{0,0.12,0.25}
+\lifigure[seed=8, lattice=pinzi, tie-speck=\V, stitch-size=0.1cm,
+  tile-size=3.4cm, fit-height=3cm]{crab}
+\end{valuegrid}
+\end{keydef}
+
 \begin{keydef}{float-direction}{\choices{horizontal|vertical}}{初始值
   \val{horizontal}}
 浮线的方向：沿纬向（\val{horizontal}，附加纬，与黎锦相同）或沿经向（\val{vertical}，附加经）。
@@ -518,6 +529,10 @@ sheds.
 \begin{keydef}[draft-color]{draft-colour}{\choices{true|false}}{初始值
   \val{true}}
 使用纱线颜色或黑色。\key{draft-color} 是同义词。
+\end{keydef}
+\begin{keydef}{draft-rotate}{\choices{0|90|180|270}}{初始值 \val{0}}
+把织谱转过整数个四分之一圈，\val{90} 为向左转（3.4 版），使织者能按织物在织机上的方向阅读（第~\ref{sec:belt}~节）。
+数字保持直立，纬行仍从织者一端起数。
 \end{keydef}
 
 %% --------------------------------------------------------------------

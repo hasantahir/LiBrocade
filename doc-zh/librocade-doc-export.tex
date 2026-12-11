@@ -11,6 +11,8 @@
 \cs{lipng}（内置 \texttt{zlib} 压缩 PNG）、\cs{lichart}（ASCII \val{.txt} 或数值 \val{.csv} 计数织稿）、
 \cs{lijson}（结构化 JSON，含调色板、地纹方向、RLE 针格、挑花杆与筛查指标）、
 \cs{lirecipe}（配方，见第~\ref{sec:export-recipe}~节）以及一键导出全部八个文件（含配方 \val{-recipe.json}）的 \cs{liexportall}。
+\cs{lichartsvg} 与 \cs{lichart} 的选项 \val{rotate}（\val{0}、\val{90}、\val{180} 或 \val{270} 度，\val{90} 为向左转；3.4 版）
+转动图稿：SVG 中网格转动，数字、标题与图例保持直立；文本图稿转过四分之一圈时，每行是织物的一列，表头注明第~1~纬的位置。
 
 \begin{codeonly}
 \librocade[seed=15, draft-180, palette=hainan-indigo, symmetry=both]

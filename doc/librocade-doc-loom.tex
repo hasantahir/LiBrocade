@@ -97,8 +97,13 @@ lattice with the floats along the warp.
 \paragraph{Bricks are floats.} On \licjk{品字格} paper each brick is one
 unit of the pattern. Every brick is therefore woven as a float of its
 own, bound at its two ends, even where it touches a brick of the same
-colour: two yellow bricks side by side stay two bricks, with a dark line
-between them, and never merge into one bar. \key{max-float} does not
+colour: two yellow bricks side by side stay two bricks and never merge
+into one bar. Between them the warp end that ties them down shows as a
+narrow speck of its own colour (\key{tie-speck}), as in the belt of
+Section~\ref{sec:belt}; in the woven look nothing else separates them.
+The outlines of the bricks belong to the chart: \keyv{look}{chart},
+\cs{lidraft} and \cs{lichartsvg} draw them, as the brick paper does.
+\key{max-float} does not
 apply on this lattice. In \cs{liwif} each boundary between two bricks of
 one yarn in a pick is bound by the end beside it on the side of the axis
 of the motif, so that the binding is symmetric too.
@@ -162,17 +167,57 @@ artisans answer them.
 \begin{itemize}
   \item A brick is one stitch: $b$ warp ends (\key{stitch}) by one pick
     row, twice as long as it is tall.
-  \item The bricks lie along the weft and the rows are staggered, as on
-    the brick paper; the digital chart, whose cells are tall and whose
-    columns are staggered, is taken to be the same lattice turned through
-    90 degrees (rotate the picture to see a cloth that way).
-  \item Every brick is bound at its two ends; a stitch drawn as one, two
-    or three cells on a chart is one, two or three bricks.
+  \item Where the pattern yarn is a weft, as in single-face weaving and in
+    the belt of Section~\ref{sec:belt}, the bricks lie along the weft and
+    the rows are staggered, as on the brick paper; the digital chart,
+    whose cells are tall and whose columns are staggered, is the same
+    lattice turned through 90 degrees (\key{draft-rotate} turns a draft
+    that way). In warp-faced cloth patterned by the warp the units of the
+    pattern run along the warp instead.
+  \item Every brick is bound at its two ends, as the belt photographed on
+    the loom shows; a stitch drawn as one, two or three cells on a chart
+    is one, two or three bricks.
   \item The hatching of cells on squared paper is shading; a hatched cell
     is one stitch.
   \item The face of the cloth is the raised (\licjk{凸}) side, which the
     artisans find more vivid; \keyv{side}{back} shows the other side.
 \end{itemize}
+
+%% --------------------------------------------------------------------
+\section{Belts (\licjk{腰带})}\label{sec:belt}
+
+A photograph that the artisans shared shows a belt on the backstrap loom:
+an orange warp, woven from the bottom up, with figures in supplementary
+weft stacked along it (an animal with antlers, a bird, a pair of figures)
+and, between them, rows of dashes and a zigzag. Every unit of the pattern
+is a short float of the pattern weft across the band, about twice as long
+as it is tall and bound at its two ends, and the rows are staggered by
+half a unit: brick paper, read the way it is woven. The artisans add that
+the logic of such a pattern differs from that of a brocade panel, and that
+the chart is turned to suit the weaver: ``For this type of narrow-width
+webbing, the weaving is done vertically from bottom to top. The grid
+pattern can be oriented in different directions according to user
+requirements, facilitating the weaving process.''
+
+\keyv{layout}{belt} weaves such a band. Its figures are stacked along it
+from the bottom up, each nearly as wide as the band between the
+selvedges, from \key{figure-sequence} (repeated along the belt) or from
+the pool, with separating rows between them (\key{belt-separator}) and a
+chain row at each end. \key{figure-orientation} turns the figures, and
+\key{draft-rotate}, and the option \val{rotate} of \cs{lichartsvg} and
+\cs{lichart}, turn the chart, its numbers upright; the picks are counted
+from the weaver's end whichever way the chart is turned.
+
+\begin{codeexample}[wide]
+\librocade[layout=belt, seed=5, palette=hainan-ochre, height=16cm,
+  figure-sequence={frog, turtle, human, fish}, fit-height=8cm]\hfill
+\librocade[layout=belt, seed=5, palette=hainan-ochre, height=16cm,
+  figure-sequence={frog, turtle, human, fish}, fit-height=8cm,
+  figure-orientation=left, belt-separator=dashes]\hfill
+\librocade[layout=belt, seed=9, palette=hainan-neon, width=3cm,
+  height=16cm, fit-height=8cm]\hfill
+\lidraft[draft-to=47, draft-cell=1.7mm, draft-rotate=90, draft-guides=10]
+\end{codeexample}
 
 %% --------------------------------------------------------------------
 \section{The warp}\label{sec:warp}
@@ -258,6 +303,21 @@ extra binding points. Every stretch of every float is therefore at most
 $L$ stitches long, whatever the pattern. A binding point is the end of its column that the plain
 weave raises at that pick (end $g$ at pick $q$ when $g+q$ is even), drawn
 on that end and one end wide.
+
+\paragraph{How the floats are drawn.} The face of a cloth is covered by
+yarn (version~3.4): the floats of neighbouring picks touch, and so do two
+floats that meet in a pick. Under each float lies its cell in the yarn's
+own shadow colour, so that a cleft between threads shows yarn, never the
+ground. Where a float is tied down, and where it meets another float in
+its line, the warp end that ties it shows as a narrow speck of its own
+colour (\key{tie-speck}) in a shallow dent of the yarn. The initial width,
+0.12 of a stitch, follows the belt of Section~\ref{sec:belt}, where the
+speck is a sixth of a brick or less and partly hidden by the plump weft.
+Earlier versions drew a gap of 4 to 16 per cent of a stitch between
+floats and between picks, and the binding end a whole warp end wide with
+a dark shadow; weavers pointed out that cloth shows neither.
+\texttt{tests/librocade-joints.py} checks that inside a solid block on a
+dark ground nothing but the specks is dark.
 
 \paragraph{Symmetric binding points.} Li weavers compose motifs
 symmetrically, and a symmetric motif should be bound symmetrically: a
