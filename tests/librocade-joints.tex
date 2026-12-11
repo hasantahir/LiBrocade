@@ -1,0 +1,19 @@
+% Solid blocks of one colour on a dark ground, for tests/librocade-joints.py:
+% the share of the block that shows the ground or a dark joint.
+% \LAT, \FIG and \EXTRA are given on the command line by the script.
+\documentclass[border=2mm]{standalone}
+\usepackage{librocade}
+\DeclareLiChartFigure[lattice=pinzi]{blockp}{
+  aaaaaaaaaaaaaa, aaaaaaaaaaaaaa, aaaaaaaaaaaaaa, aaaaaaaaaaaaaa,
+  aaaaaaaaaaaaaa, aaaaaaaaaaaaaa, aaaaaaaaaaaaaa, aaaaaaaaaaaaaa,
+  aaaaaaaaaaaaaa, aaaaaaaaaaaaaa, aaaaaaaaaaaaaa, aaaaaaaaaaaaaa}
+\DeclareLiChartFigure[lattice=square]{blocks}{
+  aaaaaaaaaaaaaaaaaaaaaaaa, aaaaaaaaaaaaaaaaaaaaaaaa, aaaaaaaaaaaaaaaaaaaaaaaa,
+  aaaaaaaaaaaaaaaaaaaaaaaa, aaaaaaaaaaaaaaaaaaaaaaaa, aaaaaaaaaaaaaaaaaaaaaaaa,
+  aaaaaaaaaaaaaaaaaaaaaaaa, aaaaaaaaaaaaaaaaaaaaaaaa, aaaaaaaaaaaaaaaaaaaaaaaa,
+  aaaaaaaaaaaaaaaaaaaaaaaa, aaaaaaaaaaaaaaaaaaaaaaaa, aaaaaaaaaaaaaaaaaaaaaaaa}
+\definecolor{Gold}{HTML}{F2C230}
+\begin{document}
+\edef\x{\noexpand\lifigure[lattice=\LAT, ground=black!85, colours={Gold,Gold,Gold,Gold},
+  fit-height=5cm, \EXTRA]{\FIG}}\x
+\end{document}
