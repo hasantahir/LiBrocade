@@ -120,6 +120,18 @@
 \newcount\li@n
 \newcount\li@m
 
+%% \ifli@builtin: true while the package and its libraries load. Palettes,
+%% styles and charts declared otherwise belong to the document, and
+%% \lirecipe writes those that a panel uses into its recipe.
+\newif\ifli@builtin \li@builtintrue
+\AtEndOfPackage{\li@builtinfalse}
+%% \li@curlib: the library being loaded; \li@libof@<name> records the
+%% library of each palette, style and figure, so that a recipe names the
+%% libraries it needs.
+\def\li@curlib{}
+\newcommand\li@notelib[1]{%
+  \ifx\li@curlib\@empty\else \expandafter\xdef\csname li@libof@#1\endcsname{\li@curlib}\fi}
+
 %% Every palette name is also recorded in \li@palettelist for \licatalogue.
 \def\li@palettelist{}
 \def\li@npalettes{0}
@@ -129,6 +141,8 @@
     \else \xdef\li@palettelist{\li@palettelist,#1}\fi
     \xdef\li@npalettes{\the\numexpr\li@npalettes+1\relax}%
   \fi
+  \ifli@builtin\else \expandafter\gdef\csname li@docpal@#1\endcsname{}\fi
+  \li@notelib{#1}%
   \expandafter\gdef\csname li@palette@#1\endcsname{\li@loadpalette{#2}{#3}}}
 
 \newcommand\li@loadpalette[2]{%
@@ -168,10 +182,16 @@
 \DeclareLiPalette{hainan-ochre}    {15547A} {DEB364,CE5462,EAD092,82A8C2}
 \DeclareLiPalette{hainan-forest}   {214A42} {DC863D,D26B74,EDE1CA,B23A32}
 \DeclareLiPalette{hainan-festival} {19202B} {25A8B5,D63B85,A7CE3C,E5AE2E,DC4040}
+% v3.4: a warp-patterned cloth (经线提花) on the backstrap loom, woven in
+% fluorescent yarns, sampled from photographs: neon green, neon pink,
+% lemon yellow, sky blue, black, orange and violet; the ground is the red
+% of its plain-woven ends.
+\DeclareLiPalette{hainan-neon}     {D83926} {8CDA51,F35087,E7D939,4EA0D9,251612,E77439,9868A9}
 \DeclareLiPalette{hainan_indigo}   {164A6C} {E9DEC7,C84831,D69A4C,24523A,B86958}
 \DeclareLiPalette{hainan_ochre}    {15547A} {DEB364,CE5462,EAD092,82A8C2}
 \DeclareLiPalette{hainan_forest}   {214A42} {DC863D,D26B74,EDE1CA,B23A32}
 \DeclareLiPalette{hainan_festival} {19202B} {25A8B5,D63B85,A7CE3C,E5AE2E,DC4040}
+\DeclareLiPalette{hainan_neon}     {D83926} {8CDA51,F35087,E7D939,4EA0D9,251612,E77439,9868A9}
 
 %% \DeclareLiCosinePalette{<name>}{<ground>}{<a>}{<b>}{<c>}{<d>}{<n>}
 %%   n thread colours sampled from the cosine palette of I. Quilez,
@@ -869,6 +889,9 @@
   every band/.style         = {},
   every swatch/.style       = {},
   name/.store in            = \li@name,
+  % a recipe (JSON, written by \lirecipe): its palettes, styles, charts
+  % and options, applied here
+  recipe/.code              = {\li@readrecipe{#1}},
   % hyphenated key names, styles and TikZ keys
   .unknown/.code            = {\li@unknownkey{\pgfkeyscurrentname}{#1}},
   % internal: each list entry becomes the next colour, figure or band
@@ -2028,7 +2051,27 @@
     \fi
   \endgroup}
 
-%% \liexportall[<title>]{<prefix>}: writes .wif, .svg, -chart.svg, .png, .txt, .csv, and .json at once.
+%% \lirecipe[<options>]{<file>}: the recipe of the last panel (\librocade
+%% or brocade environment): its options, with those of \lisetup before it,
+%% and the palettes, styles and charts that the document declared and the
+%% panel uses, as JSON. The option recipe=<file> applies it again.
+\pgfqkeys{/li recipe}{title/.store in = \li@recipetitle, title={librocade cloth}}
+\newcommand\lirecipe[2][]{%
+  \begingroup
+    \pgfqkeys{/li recipe}{#1}%
+    \filename@parse{#2}%
+    \ifx\filename@ext\relax \edef\li@recipefile{#2.json}\else \edef\li@recipefile{#2}\fi
+    \ifli@loomavailable
+      \directlua{librocade.recipewrite("\luaescapestring{\li@recipefile}",
+        "\luaescapestring{\detokenize\expandafter{\li@recipe@opts}}",
+        {title = "\luaescapestring{\li@recipetitle}"})}%
+    \else
+      \PackageWarning{librocade}{\string\lirecipe\space needs LuaLaTeX; \li@recipefile\space was not written}%
+    \fi
+  \endgroup}
+
+%% \liexportall[<title>]{<prefix>}: writes .wif, .svg, -chart.svg, .png,
+%% .txt, .csv, .json and -recipe.json at once.
 \newcommand\liexportall[2][librocade cloth]{%
   \liwif[title={#1}]{#2}%
   \lisvg[title={#1}]{#2}%
@@ -2036,7 +2079,8 @@
   \lipng{#2}%
   \lichart[format=txt]{#2}%
   \lichart[format=csv]{#2}%
-  \lijson[title={#1}]{#2}}
+  \lijson[title={#1}]{#2}%
+  \lirecipe[title={#1}]{#2-recipe}}
 
 
 %% \lidrawdown[<options>]{<file>}: the drawdown of a WIF, from \liwif or
@@ -2371,6 +2415,7 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
     \expandafter\gdef\csname li@figcreator@#2\endcsname{}%
   \fi
   \LiSetFigureInfo{#2}{#1}%
+  \li@notelib{#2}%
   \expandafter\gdef\csname li@fig@#2\endcsname{#3}}
 %% \li@figureinfo{<name>}: tells the loom which figure it weaves (\lijson)
 \newcommand\li@figureinfo[1]{%
@@ -2469,7 +2514,11 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
   \gdef\li@filattice{}%
   \DeclareLiFigure[#1]{#2}{}%
   \expandafter\xdef\csname li@fig@#2\endcsname
-    {\noexpand\LiChart[\li@filattice]{\unexpanded{#3}}}}
+    {\noexpand\LiChart[\li@filattice]{\unexpanded{#3}}}%
+  % kept for \lirecipe
+  \ifli@builtin\else \expandafter\gdef\csname li@docchart@#2\endcsname{}\fi
+  \expandafter\gdef\csname li@chartrows@#2\endcsname{#3}%
+  \expandafter\xdef\csname li@chartlat@#2\endcsname{\li@filattice}}
 \ExplSyntaxOn
 \seq_new:N \l__librocade_chart_seq
 \tl_new:N \l__librocade_chart_tl
@@ -3183,6 +3232,8 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
 %% and applied by the handler of unknown keys, so no internals of pgfkeys
 %% are touched; a style may name other styles.
 \newcommand\DeclareLiStyle[2]{%
+  \ifli@builtin\else \expandafter\gdef\csname li@docstyle@#1\endcsname{}\fi
+  \li@notelib{#1}%
   \expandafter\gdef\csname li@style@#1\endcsname{#2}}
 
 
@@ -3195,7 +3246,22 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
 
 %% \lisetup{<options>}: settings for the rest of the current group (or of
 %% the document, in the preamble), like \sisetup.
-\newcommand\lisetup[1]{\pgfqkeys{/li brocade}{#1}\li@resolvecolours}
+\newcommand\lisetup[1]{\pgfqkeys{/li brocade}{#1}\li@resolvecolours
+  \edef\li@recipe@setup{\unexpanded\expandafter{\li@recipe@setup}\unexpanded{#1},}}
+
+%% Recipes. \li@recipe@setup: the options of \lisetup so far (scoped like
+%% the settings themselves); \li@recipe@opts: those of the last panel,
+%% after them, for \lirecipe.
+\def\li@recipe@setup{}
+\def\li@recipe@opts{}
+\newcommand\li@recipe@keep[1]{%
+  \xdef\li@recipe@opts{\unexpanded\expandafter{\li@recipe@setup}\unexpanded{#1}}}
+\newcommand\li@readrecipe[1]{%
+  \ifli@loomavailable
+    \directlua{librocade.recipe("\luaescapestring{#1}")}%
+  \else
+    \PackageError{librocade}{recipe=#1 needs LuaLaTeX}{}%
+  \fi}
 
 %% \li@prepare: resolves the options before drawing.
 \newcommand\li@prepare{%
@@ -3449,6 +3515,7 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
   \begingroup
     \edef\li@savedrnd{\pgfmath@rnd@z}%
     \pgfqkeys{/li brocade}{every panel, #1}%
+    \li@recipe@keep{#1}%
     \li@haspanetrue
     \li@prepare
     \li@fitscale
@@ -3504,6 +3571,7 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
   \begingroup
     \edef\li@savedrnd{\pgfmath@rnd@z}%
     \pgfqkeys{/li brocade}{every panel, #1}%
+    \li@recipe@keep{#1}%
     \li@haspanetrue
     \li@prepare
     \li@panel
@@ -4140,7 +4208,10 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
     \IfFileExists{librocadelibrary#1.code.tex}{%
       \expandafter\edef\csname li@libcat@#1\endcsname{\the\catcode`\@}%
       \makeatletter
-      \input{librocadelibrary#1.code.tex}%
+      \def\li@curlib{#1}%
+      \ifli@builtin \input{librocadelibrary#1.code.tex}%
+      \else \li@builtintrue \input{librocadelibrary#1.code.tex}\li@builtinfalse \fi
+      \def\li@curlib{}%
       \catcode`\@=\csname li@libcat@#1\endcsname\relax}{%
       \PackageError{librocade}{Unknown library `#1'}%
         {The libraries are comms, computing, nano, shaders, courses,\MessageBreak heritage and kids.}}%

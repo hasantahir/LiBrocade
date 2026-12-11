@@ -5090,6 +5090,519 @@ function M.json(path, o)
 end
 
 
+------------------------------------------------------------------------
+-- Recipes
+------------------------------------------------------------------------
+-- A recipe is what the designer chose, not the woven cloth: the options
+-- of a panel (with those of \lisetup before it), and the palettes,
+-- styles and charts that the document declared and the panel uses.
+-- \lirecipe writes one; the option recipe=<file> applies one. Options
+-- are applied in the order in which they are written, so the objects of
+-- a recipe keep their order (a key given twice keeps its last place).
+
+local JNULL = setmetatable({}, {__tostring = function() return "null" end})
+local objkeys = setmetatable({}, {__mode = "k"})   -- object -> ordered names
+
+local function jobject()
+  local o = {}
+  objkeys[o] = {}
+  return o
+end
+
+local function jset(o, k, v)
+  local keys = objkeys[o]
+  if o[k] ~= nil then
+    for j = #keys, 1, -1 do if keys[j] == k then table.remove(keys, j) end end
+  end
+  keys[#keys + 1] = k
+  o[k] = v
+end
+
+local function json_decode(s)
+  local i, n = 1, #s
+  local function err(msg) error(string.format("%s (character %d)", msg, i), 0) end
+  local function ws() i = s:find("[^ \t\r\n]", i) or n + 1 end
+  local esc = {['"'] = '"', ["\\"] = "\\", ["/"] = "/", b = "\b", f = "\f",
+               n = "\n", r = "\r", t = "\t"}
+  local function str()
+    local out, j = {}, i + 1
+    while true do
+      local c = s:sub(j, j)
+      if c == "" then err("unfinished string") end
+      if c == '"' then i = j + 1; return table.concat(out) end
+      if c == "\\" then
+        local e = s:sub(j + 1, j + 1)
+        if esc[e] then
+          out[#out + 1] = esc[e]; j = j + 2
+        elseif e == "u" then
+          local cp = tonumber(s:sub(j + 2, j + 5), 16)
+          if not cp then i = j; err("bad \\u escape") end
+          j = j + 6
+          if cp >= 0xD800 and cp <= 0xDBFF and s:sub(j, j + 1) == "\\u" then
+            local lo = tonumber(s:sub(j + 2, j + 5), 16)
+            if lo and lo >= 0xDC00 and lo <= 0xDFFF then
+              cp = 0x10000 + (cp - 0xD800) * 0x400 + (lo - 0xDC00); j = j + 6
+            end
+          end
+          out[#out + 1] = utf8.char(cp)
+        else
+          i = j; err("bad escape")
+        end
+      else
+        local k = s:find('["\\]', j) or n + 1
+        out[#out + 1] = s:sub(j, k - 1); j = k
+      end
+    end
+  end
+  local value
+  value = function()
+    ws()
+    local c = s:sub(i, i)
+    if c == "{" then
+      local o = jobject()
+      i = i + 1; ws()
+      if s:sub(i, i) == "}" then i = i + 1; return o end
+      while true do
+        ws()
+        if s:sub(i, i) ~= '"' then err("expected a name in quotes") end
+        local k = str(); ws()
+        if s:sub(i, i) ~= ":" then err("expected ':'") end
+        i = i + 1
+        jset(o, k, value())
+        ws()
+        local d = s:sub(i, i); i = i + 1
+        if d == "}" then return o elseif d ~= "," then i = i - 1; err("expected ',' or '}'") end
+      end
+    elseif c == "[" then
+      local a = {}
+      i = i + 1; ws()
+      if s:sub(i, i) == "]" then i = i + 1; return a end
+      while true do
+        a[#a + 1] = value()
+        ws()
+        local d = s:sub(i, i); i = i + 1
+        if d == "]" then return a elseif d ~= "," then i = i - 1; err("expected ',' or ']'") end
+      end
+    elseif c == '"' then return str()
+    elseif s:sub(i, i + 3) == "true" then i = i + 4; return true
+    elseif s:sub(i, i + 4) == "false" then i = i + 5; return false
+    elseif s:sub(i, i + 3) == "null" then i = i + 4; return JNULL
+    else
+      local num = s:match("^-?%d+%.?%d*[eE]?[-+]?%d*", i)
+      if not num then err("unexpected character") end
+      i = i + #num
+      local v = tonumber(num)
+      if not v then err("bad number") end
+      return v
+    end
+  end
+  local v = value(); ws()
+  if i <= n then err("text after the end") end
+  return v
+end
+
+-- The pretty JSON of a recipe: objects in their order, short lists on
+-- one line.
+local function recipe_json(v, ind)
+  ind = ind or ""
+  if v == JNULL then return "null" end
+  local t = type(v)
+  if t == "string" then
+    return '"' .. v:gsub('\\', '\\\\'):gsub('"', '\\"'):gsub('\n', '\\n'):gsub('\t', '\\t') .. '"'
+  elseif t == "number" then
+    if math.type(v) == "integer" or v == math.floor(v) and math.abs(v) < 1e15 then
+      return string.format("%d", v)
+    end
+    return string.format("%.10g", v)
+  elseif t == "boolean" then
+    return tostring(v)
+  elseif objkeys[v] then
+    local keys = objkeys[v]
+    if #keys == 0 then return "{}" end
+    local items, in2 = {}, ind .. "  "
+    for _, k in ipairs(keys) do
+      items[#items + 1] = in2 .. recipe_json(k) .. ": " .. recipe_json(v[k], in2)
+    end
+    return "{\n" .. table.concat(items, ",\n") .. "\n" .. ind .. "}"
+  elseif t == "table" then
+    if #v == 0 then return "[]" end
+    local items, len, flat = {}, 0, true
+    for j = 1, #v do
+      if type(v[j]) == "table" and v[j] ~= JNULL then flat = false end
+      items[j] = recipe_json(v[j], ind .. "  ")
+      len = len + #items[j] + 2
+    end
+    if flat and len < 80 then return "[" .. table.concat(items, ", ") .. "]" end
+    return "[\n" .. ind .. "  " .. table.concat(items, ",\n" .. ind .. "  ") .. "\n" .. ind .. "]"
+  end
+  return "null"
+end
+
+-- Text that goes from a recipe into TeX: no %, no #, balanced braces,
+-- and no control sequence but a length (\linewidth, ...), so that a
+-- recipe from elsewhere can only set options.
+local recipe_lengths = {linewidth = true, textwidth = true, columnwidth = true,
+  paperwidth = true, paperheight = true, textheight = true, hsize = true, vsize = true}
+local function recipe_check(s, what)
+  if s:find("[%%#]") then error(what .. " contains % or #", 0) end
+  if s:find("\\[^%a]") or s:find("\\$") then error(what .. " contains TeX code", 0) end
+  for cs in s:gmatch("\\(%a+)") do
+    if not recipe_lengths[cs] then error(what .. " contains the command \\" .. cs, 0) end
+  end
+  local depth = 0
+  for c in s:gmatch("[{}]") do
+    depth = depth + (c == "{" and 1 or -1)
+    if depth < 0 then break end
+  end
+  if depth ~= 0 then error(what .. " has unbalanced braces", 0) end
+  return s
+end
+
+local function recipe_hex(v, what)
+  if type(v) ~= "string" then error(what .. " is not a colour", 0) end
+  local h = v:match("^#?(%x%x%x%x%x%x)$")
+  if not h then error(what .. ": " .. v .. " is not a colour RRGGBB", 0) end
+  return h:upper()
+end
+
+-- A JSON value as the value of an option. A colour "#RRGGBB" becomes a
+-- colour defined for the purpose (in X.colours).
+local function recipe_value(v, what, X)
+  if v == true then return "true" elseif v == false then return "false" end
+  if type(v) == "number" then
+    if math.type(v) == "integer" or v == math.floor(v) and math.abs(v) < 1e15 then
+      return string.format("%d", v)
+    end
+    return string.format("%.10g", v)
+  end
+  if type(v) == "string" then
+    local h = v:match("^#(%x%x%x%x%x%x)$")
+    if h then
+      X.ncol = X.ncol + 1
+      local k, name = X.ncol, ""
+      repeat name = string.char(65 + (k - 1) % 26) .. name; k = (k - 1) // 26 until k == 0
+      name = "LiRecipe" .. name
+      X.colours[#X.colours + 1] = "\\definecolor{" .. name .. "}{HTML}{" .. h:upper() .. "}"
+      return name
+    end
+    return recipe_check(v, what)
+  end
+  if type(v) == "table" and v ~= JNULL and not objkeys[v] then
+    local items = {}
+    for j, e in ipairs(v) do
+      local t = recipe_value(e, what, X)
+      if t:find(",") then t = "{" .. t .. "}" end
+      items[j] = t
+    end
+    return table.concat(items, ", ")
+  end
+  error(what .. " cannot be an object or null", 0)
+end
+
+-- An ordered object of options as a key list for pgfkeys: null gives the
+-- key alone (a style, or a key without a value).
+local function recipe_keys(o, what, X)
+  if not objkeys[o] then error(what .. " must be an object", 0) end
+  local items = {}
+  for _, k in ipairs(objkeys[o]) do
+    recipe_check(k, what .. ": the name " .. k)
+    if k:find("[{},=]") then error(what .. ": the name " .. k .. " is not an option", 0) end
+    local v = o[k]
+    if v == JNULL then
+      items[#items + 1] = k
+    else
+      items[#items + 1] = k .. "={" .. recipe_value(v, what .. ": " .. k, X) .. "}"
+    end
+  end
+  return table.concat(items, ", ")
+end
+
+local function recipe_load(path)
+  local file = (kpse and kpse.find_file(path, "tex")) or path
+  local f = io.open(file, "rb")
+  if not f then error("cannot read the recipe " .. path, 0) end
+  local text = f:read("a")
+  f:close()
+  local ok, R = pcall(json_decode, text)
+  if not ok then error("the recipe " .. path .. " is not valid JSON: " .. R, 0) end
+  if not objkeys[R] or R.format ~= "librocade-recipe" then
+    error(path .. " is not a librocade recipe (\"format\": \"librocade-recipe\")", 0)
+  end
+  return R
+end
+
+local recipe_depth = 0
+function M.recipe(path)
+  local ok, err = pcall(function()
+    if recipe_depth > 8 then error("recipes read each other in a circle", 0) end
+    local R = recipe_load(path)
+    local rv = type(R.librocade) == "string" and R.librocade or "?"
+    local a1, b1 = rv:match("^(%d+)%.(%d+)")
+    local a2, b2 = M.version:match("^(%d+)%.(%d+)")
+    if a1 ~= a2 or b1 ~= b2 then
+      texio.write_nl("term and log", string.format(
+        "Package librocade Warning: The recipe %s was written by librocade %s; this is %s, so the cloth may differ.",
+        path, rv, M.version))
+    end
+    local code, X = {}, {colours = {}, ncol = 0}
+    if type(R.libraries) == "table" then
+      for _, lib in ipairs(R.libraries) do
+        if type(lib) == "string" and not token.is_defined("li@library@" .. lib) then
+          error("it needs the library " .. lib .. ": add \\uselibrocadelibrary{" .. lib
+                .. "} to the preamble", 0)
+        end
+      end
+    end
+    if objkeys[R.palettes] then
+      for _, name in ipairs(objkeys[R.palettes]) do
+        local P = R.palettes[name]
+        recipe_check(name, "palette name")
+        if not objkeys[P] or type(P.threads) ~= "table" or #P.threads < 1 then
+          error("palette " .. name .. " needs a ground and a list of threads", 0)
+        end
+        local th = {}
+        for j, c in ipairs(P.threads) do th[j] = recipe_hex(c, "palette " .. name) end
+        code[#code + 1] = "\\DeclareLiPalette{" .. name .. "}{" .. recipe_hex(P.ground, "palette " .. name)
+          .. "}{" .. table.concat(th, ",") .. "}"
+      end
+    end
+    if objkeys[R.styles] then
+      for _, name in ipairs(objkeys[R.styles]) do
+        recipe_check(name, "style name")
+        code[#code + 1] = "\\DeclareLiStyle{" .. name .. "}{"
+          .. recipe_keys(R.styles[name], "style " .. name, X) .. "}"
+      end
+    end
+    if objkeys[R.charts] then
+      for _, name in ipairs(objkeys[R.charts]) do
+        local C = R.charts[name]
+        recipe_check(name, "chart name")
+        if not objkeys[C] or type(C.rows) ~= "table" or #C.rows < 1 then
+          error("chart " .. name .. " needs its rows", 0)
+        end
+        local rows = {}
+        for j, row in ipairs(C.rows) do
+          if type(row) ~= "string" or not row:match("^[^,%s\\%%#{}]+$") then
+            error("chart " .. name .. ": row " .. j .. " is not a row of a chart", 0)
+          end
+          rows[j] = row
+        end
+        local info = {}
+        if C.lattice ~= nil then info[#info + 1] = "lattice=" .. recipe_value(C.lattice, "chart " .. name, X) end
+        if C.category ~= nil then info[#info + 1] = "category={" .. recipe_value(C.category, "chart " .. name, X) .. "}" end
+        if C.creator ~= nil then info[#info + 1] = "creator={" .. recipe_value(C.creator, "chart " .. name, X) .. "}" end
+        code[#code + 1] = "\\DeclareLiChartFigure[" .. table.concat(info, ", ") .. "]{" .. name .. "}{"
+          .. table.concat(rows, ", ") .. "}"
+      end
+    end
+    local keys = R.options ~= nil and recipe_keys(R.options, "options", X) or ""
+    for _, c in ipairs(X.colours) do code[#code + 1] = c end
+    code[#code + 1] = "\\pgfqkeys{/li brocade}{" .. keys .. "}"
+    recipe_depth = recipe_depth + 1
+    tex.sprint(table.concat(code))
+    tex.sprint("\\directlua{librocade.recipedone()}")
+    texio.write_nl("log", "librocade: applied the recipe " .. path)
+  end)
+  if not ok then tex.error("librocade: recipe " .. path .. ": " .. err) end
+end
+function M.recipedone() recipe_depth = math.max(0, recipe_depth - 1) end
+
+-- Writing: the options as TeX gave them (detokenized) back into JSON.
+local function kv_split(s)
+  local items, depth, start = {}, 0, 1
+  for j = 1, #s do
+    local c = s:sub(j, j)
+    if c == "{" then depth = depth + 1
+    elseif c == "}" then depth = depth - 1
+    elseif c == "," and depth == 0 then items[#items + 1] = s:sub(start, j - 1); start = j + 1 end
+  end
+  items[#items + 1] = s:sub(start)
+  return items
+end
+local function kv_trim(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
+local function kv_unbrace(s)
+  s = kv_trim(s)
+  if s:sub(1, 1) == "{" and s:sub(-1) == "}" then
+    local depth = 0
+    for j = 1, #s do
+      local c = s:sub(j, j)
+      if c == "{" then depth = depth + 1 elseif c == "}" then depth = depth - 1 end
+      if depth == 0 and j < #s then return s end
+    end
+    return kv_trim(s:sub(2, -2))
+  end
+  return s
+end
+local function kv_scalar(v)
+  v = kv_unbrace(v):gsub("(\\%a+) ", "%1")
+  if v == "true" then return true elseif v == "false" then return false end
+  if v:match("^-?%d+$") then return math.tointeger(tonumber(v)) or tonumber(v) end
+  if v:match("^-?%d*%.%d+$") then return tonumber(v) end
+  return v
+end
+local function kv_value(v)
+  local parts = kv_split(kv_unbrace(v))
+  if #parts > 1 then
+    local a = {}
+    for _, p in ipairs(parts) do
+      if kv_trim(p) ~= "" then a[#a + 1] = kv_scalar(p) end
+    end
+    return a
+  end
+  return kv_scalar(v)
+end
+-- an ordered object from a key list; recipe=<file> is replaced by the
+-- options of that recipe (and its palettes, styles and charts kept in W)
+local function kv_object(s, W, warn)
+  local o = jobject()
+  for _, item in ipairs(kv_split(s)) do
+    item = kv_trim(item)
+    if item ~= "" then
+      local depth, eq = 0, nil
+      for j = 1, #item do
+        local c = item:sub(j, j)
+        if c == "{" then depth = depth + 1 elseif c == "}" then depth = depth - 1
+        elseif c == "=" and depth == 0 then eq = j; break end
+      end
+      local k = eq and kv_trim(item:sub(1, eq - 1)) or kv_unbrace(item)
+      local v = eq and kv_value(item:sub(eq + 1)) or JNULL
+      if k == "recipe" and type(v) == "string" and W then
+        local ok, R = pcall(recipe_load, v)
+        if ok then
+          for _, part in ipairs({"palettes", "styles", "charts"}) do
+            if objkeys[R[part]] then
+              for _, n in ipairs(objkeys[R[part]]) do jset(W[part], n, R[part][n]) end
+            end
+          end
+          if objkeys[R.options] then
+            for _, n in ipairs(objkeys[R.options]) do jset(o, n, R.options[n]) end
+          end
+        else
+          warn("the recipe " .. v .. " could not be read, so recipe=" .. v .. " is kept as it is")
+          jset(o, k, v)
+        end
+      else
+        local bad = false
+        local function scan(x)
+          if type(x) == "string" then
+            for cs in x:gmatch("\\(%a+)") do if not recipe_lengths[cs] then bad = cs end end
+          elseif type(x) == "table" and x ~= JNULL then
+            for _, e in ipairs(x) do scan(e) end
+          end
+        end
+        scan(v)
+        if bad then
+          warn("the option " .. k .. " uses the command \\" .. bad .. " and is left out")
+        else
+          jset(o, k, v)
+        end
+      end
+    end
+  end
+  return o
+end
+
+function M.recipewrite(path, raw, o)
+  o = o or {}
+  local function warn(msg)
+    texio.write_nl("term and log", "Package librocade Warning: \\lirecipe: " .. msg .. ".")
+  end
+  if raw == nil or raw == "" then
+    warn("no panel yet; " .. path .. " was not written")
+    return
+  end
+  local W = {palettes = jobject(), styles = jobject(), charts = jobject()}
+  local options = kv_object(raw, W, warn)
+  -- the names the panel uses: values, keys alone, and the figures woven
+  local used = {}
+  local function collect(x)
+    if type(x) == "string" then used[x] = true
+    elseif type(x) == "table" and x ~= JNULL and not objkeys[x] then
+      for _, e in ipairs(x) do collect(e) end
+    end
+  end
+  local function walk(obj)
+    for _, k in ipairs(objkeys[obj]) do
+      local v = obj[k]
+      if v == JNULL then used[k] = true else collect(v) end
+    end
+  end
+  walk(options)
+  if M.last and M.last.figures then
+    for _, fg in ipairs(M.last.figures) do used[fg.name] = true end
+  end
+  -- styles of the document that the panel names (and those they name)
+  local queue = {}
+  for k in pairs(used) do queue[#queue + 1] = k end
+  table.sort(queue)
+  local qi = 1
+  while qi <= #queue do
+    local k = queue[qi]; qi = qi + 1
+    if token.is_defined("li@docstyle@" .. k) and W.styles[k] == nil then
+      local so = kv_object(macro("li@style@" .. k), nil, warn)
+      jset(W.styles, k, so)
+      for _, n in ipairs(objkeys[so]) do
+        if so[n] == JNULL then used[n] = true; queue[#queue + 1] = n
+        else collect(so[n]) end
+      end
+    end
+  end
+  local names = {}
+  for k in pairs(used) do names[#names + 1] = k end
+  table.sort(names)
+  for _, k in ipairs(names) do
+    if token.is_defined("li@docpal@" .. k) and W.palettes[k] == nil then
+      local g, t = macro("li@palette@" .. k):match("{(%x+)}%s*{([^}]*)}")
+      if g then
+        local th = {}
+        for h in t:gmatch("%x%x%x%x%x%x") do th[#th + 1] = h:upper() end
+        local P = jobject()
+        jset(P, "ground", g:upper()); jset(P, "threads", th)
+        jset(W.palettes, k, P)
+      end
+    end
+    if token.is_defined("li@docchart@" .. k) and W.charts[k] == nil then
+      local C = jobject()
+      local lat = macro("li@chartlat@" .. k)
+      if lat ~= "" then jset(C, "lattice", lat) end
+      local cls, cat = macro("li@figclass@" .. k), macro("li@figcategory@" .. k)
+      if cls ~= "" then jset(C, "category", cls .. (cat ~= "" and ("/" .. cat) or "")) end
+      local cr = macro("li@figcreator@" .. k)
+      if cr ~= "" then jset(C, "creator", cr) end
+      local rows = {}
+      for row in macro("li@chartrows@" .. k):gmatch("[^,%s]+") do rows[#rows + 1] = row end
+      jset(C, "rows", rows)
+      jset(W.charts, k, C)
+    end
+  end
+  -- the libraries that provide the palettes, styles and figures it names
+  local libs, seen = {}, {}
+  for _, k in ipairs(names) do
+    local lib = macro("li@libof@" .. k)
+    if lib ~= "" and not seen[lib] then seen[lib] = true; libs[#libs + 1] = lib end
+  end
+  table.sort(libs)
+  local R = jobject()
+  jset(R, "format", "librocade-recipe")
+  jset(R, "format_version", 1)
+  jset(R, "librocade", M.version)
+  jset(R, "title", o.title or "librocade cloth")
+  jset(R, "libraries", libs)
+  for _, part in ipairs({"palettes", "styles", "charts"}) do
+    if #objkeys[W[part]] > 0 then jset(R, part, W[part]) end
+  end
+  jset(R, "options", options)
+  local f = io.open(path, "wb")
+  if not f then
+    tex.error("librocade: cannot write the recipe " .. path)
+    return
+  end
+  f:write(recipe_json(R), "\n")
+  f:close()
+  texio.write_nl("log", "librocade: wrote the recipe " .. path)
+end
+
+
 -- \lidrawdown: the drawdown of a WIF (any WIF, from librocade or from
 -- weaving software): at each crossing the warp end if it is raised, the
 -- weft otherwise. Pick 1 at the bottom, end 1 at the left.

@@ -9,7 +9,8 @@
 \cs{liwif}（WIF~1.1 织机文件）、\cs{lisvg}（独立矢量实物 SVG，设 \val{mode=chart} 导出图纸）、
 \cs{lichartsvg}（可直接下载打印的矢量 SVG 织娘计数图纸，含 5/10 格蓝线、上下列号、左纬行号、右挑花杆号、固结压点与用纱色卡统计）、
 \cs{lipng}（内置 \texttt{zlib} 压缩 PNG）、\cs{lichart}（ASCII \val{.txt} 或数值 \val{.csv} 计数织稿）、
-\cs{lijson}（结构化 JSON，含调色板、地纹方向、RLE 针格、挑花杆与筛查指标）以及一键全导出全部七个文件的 \cs{liexportall}。
+\cs{lijson}（结构化 JSON，含调色板、地纹方向、RLE 针格、挑花杆与筛查指标）、
+\cs{lirecipe}（配方，见第~\ref{sec:export-recipe}~节）以及一键导出全部八个文件（含配方 \val{-recipe.json}）的 \cs{liexportall}。
 
 \begin{codeonly}
 \librocade[seed=15, draft-180, palette=hainan-indigo, symmetry=both]
@@ -21,6 +22,50 @@
 双色辫子边（\keyv{border}{twined} / \keyv{twined-cord}{true}）、多条彩经织边
 （\keyv{selvedge}{hainan}）与左右流苏（\keyv{fringe}{sides}）示例见
 \file{examples/librocade-v31-matte.tex}。
+
+\section{配方}\label{sec:export-recipe}
+
+配方记录的是为一块织物所做的选择，而不是织物本身：一块锦面的选项，以及文档自行声明、
+且该锦面用到的调色板、样式与图纸纹样。配方是一个小型 JSON 文件，人可以直接阅读，其他程序也可以生成；
+在同一版本的 \lrc{} 下，\LuaLaTeX{} 会把它逐针还原为同一块织物。相比之下，\cs{lijson} 记录的是织成的结果。
+
+\begin{cmddef}{lirecipe}{\oarg{options}\marg{file}}
+写出由 \cs{librocade} 或 \envref{brocade} 环境织出的最后一块锦面的配方（省略扩展名时补上 \val{.json}）：
+按给出顺序记录其选项，并把此前 \cs{lisetup} 的选项放在前面；记录文档声明、且该锦面提及或织入的调色板、样式与图纸纹样；
+并列出其余名称所需的扩展库。选项：\val{title}。若某个选项的值含有长度以外的命令
+（长度指 \cs{linewidth}、\cs{textwidth}、\cs{columnwidth}、\cs{paperwidth}、\cs{paperheight}、\cs{textheight}），
+该选项不写入配方，并给出警告。
+\end{cmddef}
+
+\begin{keydef}{recipe}{\meta{file}}{无初始值}
+在该键所在位置应用一个配方：先声明其中的调色板、样式与图纸纹样，再依次设置其选项，因此写在该键之后的选项会覆盖配方。
+若配方由其他版本的 \lrc{} 写出，会给出警告，因为各版本之间默认值可能不同（例如 3.4 版改变了固结点）；
+若配方需要的扩展库未在文档中加载，会报错并指出库名。\cs{lisetup} 也接受此键。
+\end{keydef}
+
+\begin{codeexample}[wide]
+\librocade[seed=8, palette=jade, width=7cm, height=5.6cm, fringe=none,
+  figure-sequence={frog, turtle}, fit-width=0.45\linewidth]
+\lirecipe[title={Jade frogs}]{librocade-doc-zh-recipe}\hfill
+\librocade[recipe=librocade-doc-zh-recipe.json, palette=hainan-neon]
+\end{codeexample}
+
+上例写出的配方如下（其中 \keyv{lattice}{pinzi} 来自本手册的 \cs{lisetup}）：
+
+\lstinputlisting[basicstyle=\ttfamily\footnotesize, frame=none,
+  columns=fullflexible]{librocade-doc-zh-recipe.json}
+
+\paragraph{格式。} \val{format} 为 \val{"librocade-recipe"}，\val{format\_version} 为 \val{1}；
+\val{librocade} 是写出配方的版本，\val{libraries} 是所需的扩展库。\val{palettes} 把名称对应到
+\val{ground} 与 \val{threads}（颜色写作 \val{RRGGBB}）；\val{styles} 把名称对应到其选项；
+\val{charts} 把名称对应到 \val{lattice}、\val{category}、\val{creator} 与 \val{rows}，与
+\cs{DeclareLiChartFigure} 相同。\val{options} 把每个选项对应到一个字符串、数字、\val{true} 或 \val{false}、
+列表（用于 \key{figure-sequence}、\key{colours} 等），或 \val{null}（不带值的键，例如样式）。
+任何选项中的颜色也可写作 \val{"\#RRGGBB"}。
+
+\paragraph{安全。} 配方是为分享而设计的，因此配方只能设置选项：其文本不得含有 \texttt{\%} 或
+\texttt{\#}（颜色 \val{"\#RRGGBB"} 除外），花括号必须配对，可出现的命令只有上文列出的长度。
+因此来自他处的配方无法运行 \TeX{} 代码。
 
 \section{幻灯片、行内符号与性能}\label{sec:beamer}
 

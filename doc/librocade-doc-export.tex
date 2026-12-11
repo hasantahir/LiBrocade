@@ -24,7 +24,8 @@ Command & Format & Best use \\
 \cs{lipng} & \val{.png} (Raster) & Ready-to-share PNG via Lua\TeX's built-in \texttt{zlib} (no \texttt{pdftoppm}) \\
 \cs{lichart} & \val{.txt} / \val{.csv} & Printable ASCII stitch charts with rod numbers; CSV matrices for Python/MATLAB/Excel \\
 \cs{lijson} & \val{.json} & Structured textile record (palette, RLE rows, rods, ground direction, screening) for apps \& archives \\
-\cs{liexportall} & All 7 files & One-line bundle writing \val{.wif}, \val{.svg}, \val{-chart.svg}, \val{.png}, \val{.txt}, \val{.csv}, and \val{.json} \\
+\cs{lirecipe} & \val{.json} (recipe) & The choices behind a panel, to weave it again or to edit it elsewhere (Section~\ref{sec:export-recipe}) \\
+\cs{liexportall} & All 8 files & One-line bundle writing \val{.wif}, \val{.svg}, \val{-chart.svg}, \val{.png}, \val{.txt}, \val{.csv}, \val{.json}, and \val{-recipe.json} \\
 \bottomrule
 \end{tabularx}
 \caption{Native export commands of \lrc{} v3.2 (\LuaLaTeX{}).}\label{tab:exports}
@@ -100,8 +101,9 @@ Writes a structured JSON file holding dimensions (\val{w}, \val{h}),
 \end{cmddef}
 
 \begin{cmddef}{liexportall}{\oarg{title}\marg{prefix}}
-Writes all seven files at once: \file{\meta{prefix}.wif}, \val{.svg},
-\val{-chart.svg}, \val{.png}, \val{.txt}, \val{.csv}, and \val{.json}.
+Writes all eight files at once: \file{\meta{prefix}.wif}, \val{.svg},
+\val{-chart.svg}, \val{.png}, \val{.txt}, \val{.csv}, \val{.json}, and the
+recipe \val{-recipe.json} (Section~\ref{sec:export-recipe}).
 \end{cmddef}
 
 \begin{codeonly}
@@ -115,6 +117,66 @@ for all seven export formats, and \file{examples/librocade-v31-matte.tex}
 for the yarn finishes (\key{yarn-finish}), side fringes
 (\keyv{fringe}{sides}), the twined cord (\keyv{border}{twined},
 \key{twined-cord}), \keyv{selvedge}{hainan} and the Hainan palettes.
+
+\section{Recipes}\label{sec:export-recipe}
+
+A recipe records what was chosen for a cloth, not the cloth itself: the
+options of a panel, and the palettes, styles and charts that the document
+declared and the panel uses. It is a small JSON file that a person can read
+and that another program can write, and \LuaLaTeX{} weaves it back into
+the same cloth, stitch for stitch, with the same version of \lrc{}.
+\cs{lijson}, by contrast, records the woven result.
+
+\begin{cmddef}{lirecipe}{\oarg{options}\marg{file}}
+Writes the recipe of the last panel woven by \cs{librocade} or the
+\envref{brocade} environment, appending \val{.json} if omitted: its options in
+the order given, with those of \cs{lisetup} before them; the palettes,
+styles and charts that the document declared and the panel names or
+weaves; and the libraries that provide the other names it uses. Option:
+\val{title}. An option whose value contains a command other than a length
+(\cs{linewidth}, \cs{textwidth}, \cs{columnwidth}, \cs{paperwidth},
+\cs{paperheight}, \cs{textheight}) is left out, with a warning.
+\end{cmddef}
+
+\begin{keydef}{recipe}{\meta{file}}{no initial value}
+Applies a recipe at the place of the key: its palettes, styles and charts
+are declared, then its options are set in order, so that options after the
+key override it. A recipe written by another version of \lrc{} gives a
+warning, because defaults may have changed between versions (version~3.4
+changed the binding points, for example); a library that the recipe needs
+but the document has not loaded is an error that names it. The key is also
+accepted by \cs{lisetup}.
+\end{keydef}
+
+\begin{codeexample}[wide]
+\librocade[seed=8, palette=jade, width=7cm, height=5.6cm, fringe=none,
+  figure-sequence={frog, turtle}, fit-width=0.45\linewidth]
+\lirecipe[title={Jade frogs}]{librocade-doc-recipe}\hfill
+\librocade[recipe=librocade-doc-recipe.json, palette=hainan-neon]
+\end{codeexample}
+
+The recipe written above (the setting \keyv{lattice}{pinzi} comes from the
+\cs{lisetup} of this manual):
+
+\lstinputlisting[basicstyle=\ttfamily\footnotesize, frame=none,
+  columns=fullflexible]{librocade-doc-recipe.json}
+
+\paragraph{The format.} \val{format} is \val{"librocade-recipe"} and
+\val{format\_version} is \val{1}; \val{librocade} is the version that wrote
+it and \val{libraries} those it needs. \val{palettes} maps a name to its
+\val{ground} and \val{threads} (colours as \val{RRGGBB}); \val{styles} maps
+a name to its options; \val{charts} maps a name to its \val{lattice},
+\val{category}, \val{creator} and \val{rows}, as for
+\cs{DeclareLiChartFigure}. \val{options} maps each option to a string, a
+number, \val{true} or \val{false}, a list (for \key{figure-sequence},
+\key{colours} and the like), or \val{null} for a key without a value, such as
+a style. A colour may also be written \val{"\#RRGGBB"} in any option.
+
+\paragraph{Safety.} Recipes are meant to be shared, so a recipe can only
+set options. Its text may not contain \texttt{\%} or \texttt{\#} (except in a
+colour \val{"\#RRGGBB"}), its braces must balance, and the only commands it
+may name are the lengths listed above. A recipe from elsewhere therefore
+cannot run \TeX{} code.
 
 \section{Slides, inline symbols and performance}\label{sec:beamer}
 

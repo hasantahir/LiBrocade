@@ -44,6 +44,9 @@ cloth; pdfLaTeX and XeLaTeX draw flat vector shapes.
 - **For the loom:** WIF drafts, SVG, PNG, counted charts and JSON
   (`\liexportall`), the weaver's draft (`\lidraft`) and a weavability
   screening.
+- **Recipes:** `\lirecipe` writes the choices behind a panel as a small
+  JSON file; `\librocade[recipe=design.json]` weaves it again, so other
+  programs can write designs that LaTeX weaves.
 - **Bilingual:** `language=english|chinese`; the manual exists in both.
 
 The model is visually plausible, not a mechanical or ethnographic
