@@ -107,6 +107,7 @@
   \pgfmathsetmacro\li@sepreach{max(0,(\li@panerows/2-7)*\li@stc)}%
   % (only a panel has a central pane: bands, figure tiles and the
   % catalogue lay out the same rows without one, and are not warned about)
+  \ifnum\li@layoutmode=1 \li@haspanefalse \fi
   \ifli@haspane\ifnum\li@panerows<24
     \PackageWarning{librocade}{The central pane has only \li@panerows\space
       stitch rows. Use a finer grid, a taller panel or density=sparse}%
@@ -643,6 +644,27 @@
     \pgfqkeys{/li brocade/@sequence entry}{#1}%
     \edef\li@nsequence{\the\li@n}},
   figure scale/.store in    = \li@figurescale,
+  % the layout of a cloth: a panel, or a belt woven lengthwise with its
+  % figures stacked along it (version 3.4); the belt gets a size and the
+  % 品字格 of the belt photographed on the loom unless given after it
+  layout/.is choice,
+  layout/panel/.code        = {\def\li@layoutmode{0}},
+  layout/belt/.code         = {\def\li@layoutmode{1}%
+    \pgfqkeys{/li brocade}{width=4cm, height=24cm, lattice=pinzi}},
+  % which way the figures of a belt face, seen from the weaver: upright,
+  % turned to the left or to the right (a quarter turn), or upside down
+  figure orientation/.is choice,
+  figure orientation/upright/.code = {\def\li@figrot{0}},
+  figure orientation/left/.code    = {\def\li@figrot{90}},
+  figure orientation/right/.code   = {\def\li@figrot{-90}},
+  figure orientation/down/.code    = {\def\li@figrot{180}},
+  % the rows between the figures of a belt
+  belt separator/.is choice,
+  belt separator/triple/.code  = {\def\li@beltsep{0}},
+  belt separator/dashes/.code  = {\def\li@beltsep{1}},
+  belt separator/zigzag/.code  = {\def\li@beltsep{2}},
+  belt separator/dots/.code    = {\def\li@beltsep{3}},
+  belt separator/none/.code    = {\def\li@beltsep{4}},
   fills/.is if              = li@fills,
   fills/.default            = true,
   % the language of the text that the package itself typesets (the
@@ -1885,8 +1907,12 @@
   draft guides/.store in = \li@draftguides,
   draft numbers/.is if = li@draftnumbers,
   draft colour/.is if = li@draftcolour, draft color/.forward to = /li brocade/draft colour,
+  % the draft turned by 0, 90 (a quarter turn to the left), 180 or 270
+  % degrees, as the weaver wants to read it (version 3.4)
+  draft rotate/.store in = \li@draftrotate,
   draft from=0, draft to=-1, draft start=0, draft columns=0, draft cell=1.6mm,
-  draft width={}, draft guides=10, draft numbers=true, draft colour=true}
+  draft width={}, draft guides=10, draft numbers=true, draft colour=true,
+  draft rotate=0}
 \newcommand\lidraft[1][]{%
   \begingroup
     \pgfqkeys{/li brocade}{#1}%
@@ -1896,7 +1922,8 @@
       \directlua{librocade.draft(\li@draftfrom, \li@draftto, \li@draftcols,
         "\luaescapestring{\li@draftcell}", \ifli@draftcolour true\else false\fi,
         \li@draftstart, "\li@language", \li@draftguides,
-        "\luaescapestring{\li@draftwidthpt}", \ifli@draftnumbers true\else false\fi)}%
+        "\luaescapestring{\li@draftwidthpt}", \ifli@draftnumbers true\else false\fi,
+        \li@draftrotate)}%
     \else \li@t{nodraft}\fi
   \endgroup}
 
@@ -1978,8 +2005,9 @@
   color/.forward to = /li chartsvg/colour,
   rods/.is if = li@csvgrods,
   ties/.is if = li@csvgties,
+  rotate/.store in = \li@csvgrotate,
   scale=10, guides=10, title={Li Brocade Weaver Drafting Chart},
-  colour=true, rods=true, ties=true}
+  colour=true, rods=true, ties=true, rotate=0}
 \newcommand\lichartsvg[2][]{%
   \begingroup
     \pgfqkeys{/li chartsvg}{#1}%
@@ -1991,7 +2019,7 @@
          title = "\luaescapestring{\li@csvgtitle}",
          colour = \ifli@csvgcolour true\else false\fi,
          rods = \ifli@csvgrods true\else false\fi,
-         ties = \ifli@csvgties true\else false\fi})}%
+         ties = \ifli@csvgties true\else false\fi, rotate = \li@csvgrotate})}%
     \else
       \PackageWarning{librocade}{\string\lichartsvg\space needs LuaLaTeX; \li@csvgfile\space was not written}%
     \fi
@@ -2025,7 +2053,8 @@
   format/csv/.code = {\def\li@chartfmt{csv}},
   header/.is if = li@chartheader,
   rods/.is if = li@chartrods,
-  format=txt, header=true, rods=true}
+  rotate/.store in = \li@chartrotate,
+  format=txt, header=true, rods=true, rotate=0}
 \newcommand\lichart[2][]{%
   \begingroup
     \pgfqkeys{/li chart}{#1}%
@@ -2034,7 +2063,7 @@
     \ifli@loomavailable
       \directlua{librocade.chart("\luaescapestring{\li@chartfile}",
         {format = "\li@chartfmt", header = \ifli@chartheader true\else false\fi,
-         rods = \ifli@chartrods true\else false\fi})}%
+         rods = \ifli@chartrods true\else false\fi, rotate = \li@chartrotate})}%
     \else
       \PackageWarning{librocade}{\string\lichart\space needs LuaLaTeX; \li@chartfile\space was not written}%
     \fi
@@ -3219,7 +3248,7 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
   fit width={}, fit height={},
   warp aspect=1, loom strict=off, pick colours=4, pick passes=24, name=brocade,
   slip probability=0.22, loom model=physical, lattice=square, tie symmetry=mirror,
-  tie speck=0.12,
+  tie speck=0.12, layout=panel, figure orientation=upright, belt separator=triple,
   brick aspect=2, look=woven,
   ground direction=parallel,
   yarn detail=auto, yarn finish=matte, twist=S, weft colour=auto,
@@ -3603,6 +3632,8 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
   \fi\fi\fi\fi}
 \newcommand\li@panel{\li@picture{\li@panel@draw}}
 \newcommand\li@panel@draw{%
+  \ifnum\li@layoutmode=1 \li@belt@draw \else \li@panel@drawpanel \fi}
+\newcommand\li@panel@drawpanel{%
   \ifli@loom\else\ifx\li@side\li@backword
     \PackageWarning{librocade}{side=back needs woven rendering (LuaLaTeX,
       loom=true); the face is drawn}%
@@ -3739,6 +3770,156 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
       \fi
     \end{scope}
   \end{scope}}
+
+%% ---------------------------------------------------------------------
+%% Belts (layout=belt, version 3.4)
+%% ---------------------------------------------------------------------
+%% A narrow band woven lengthwise from the bottom up, as on the backstrap
+%% loom: the figures are stacked along it, each nearly as wide as the band
+%% between the selvedges, turned as figure orientation says, with
+%% separating rows between them (belt separator) and a chain row at each
+%% end (with chain rows). The figures follow figure sequence, repeated
+%% along the belt, or are chosen from the pool.
+\newcommand\li@belt@draw{%
+  \begin{scope}[x=1cm, y=1cm, xscale=\li@aspect, line cap=butt, line join=miter]
+    \gdef\li@ncells{0}%
+    \def\li@loom@extra{}\gdef\li@shpanes{}%
+    % the belt is one ground: figures that cut holes in the pane ground
+    % cut them in this one
+    \colorlet{LiCentre}{LiGround}%
+    \ifli@loom \ifnum\li@fringemode=0 \else \li@fringes \fi
+    \else \li@fringes \fi
+    \begin{scope}
+      \def\li@loom@sym{}%
+      \ifli@loom
+        \li@stream[\li@seed@weave]{10}%
+        \pgfmathtruncatemacro\li@loom@seed{random(1,999999)}%
+        \li@loom@begin{0}{\li@bottom}{\li@width}{\li@top}%
+        \ifnum\li@fringemode=0 \li@fringes \fi
+      \else\ifli@paneseeds\ifli@loomavailable
+        \li@shadow@begin{0}{\li@bottom}{\li@width}{\li@top}%
+      \fi\fi\fi
+      \fill[LiGround] (0,\li@bottom) rectangle (\li@width,\li@top);
+      \clip (0,\li@bottom) rectangle (\li@width,\li@top);
+      \begin{scope}
+        \li@stream[\li@seed@pane]{9}\li@beltcolumn
+      \end{scope}
+      \ifnum\li@chainrows>0
+        \begin{scope}
+          \li@stream[\li@seed@chain]{11}\li@chainrow{\li@bottom+3.5*\li@stc}
+        \end{scope}
+        \begin{scope}
+          \li@stream[\li@seed@chain]{11}%
+          \li@reflectabout{\li@top-3.5*\li@stc}{\li@chainrow{\li@top-3.5*\li@stc}}%
+        \end{scope}
+      \fi
+      \ifnum\li@selvedge>0
+        \begin{scope}
+          \li@stream[\li@seed@border]{16}\li@selvedgestripes
+        \end{scope}
+      \fi
+      \ifli@twinedcord
+        \LiPickColour\li@tcA{0}\LiPickColour\li@tcB{1}%
+        \li@twinedcord{\li@bottom+1.5*\li@stc}{0}{\li@width}{h}{\li@tcA}{\li@tcB}%
+        \li@twinedcord{\li@top-1.5*\li@stc}{0}{\li@width}{h}{\li@tcA}{\li@tcB}%
+      \fi
+      \ifli@loom
+        \li@loom@end
+      \else
+        \ifli@shadow \li@shadow@end \fi
+        \ifli@threads
+          \begin{scope} \li@stream[\li@seed@weave]{10}\li@weave \end{scope}
+        \fi
+      \fi
+    \end{scope}
+  \end{scope}}
+
+%% \li@beltcolumn: the figures of a belt and the rows between them. A
+%% figure is about 15.4 units across and along; the unit makes it as wide
+%% as the band between the selvedges, less a stitch at each side (times
+%% figure scale), in whole stitches; on a 品字格 the figure is drawn
+%% narrower in stitches by the brick aspect, as in a pane.
+\newcommand\li@beltcolumn{%
+  \li@figurecolours
+  \def\LiSlope{1}\def\flip{1}%
+  \pgfmathsetmacro\li@bw{\li@width-2*\li@xs}%
+  \pgfmathsetmacro\unit{max(1,round(\li@figurescale*(\li@bw-2*\li@stc)*\li@figx/15.4/\li@stc))*\li@stc}%
+  \pgfmathsetmacro\li@su{\li@stc/\unit}%
+  % the rows of a separator, and the room at each end (chain rows)
+  \ifcase\li@beltsep\relax \def\li@bsrows{9}\or \def\li@bsrows{3}\or \def\li@bsrows{5}%
+  \or \def\li@bsrows{3}\or \def\li@bsrows{0}\fi
+  \ifnum\li@chainrows>0 \def\li@bend{8}\else \def\li@bend{2}\fi
+  \pgfmathsetmacro\li@blo{\li@bottom+\li@bend*\li@stc}%
+  \pgfmathsetmacro\li@bhi{\li@top-\li@bend*\li@stc}%
+  % as many figures as fit, a figure and its separator to each slot
+  \pgfmathsetmacro\li@bslot{15.4*\unit+(\li@bsrows+2)*\li@stc}%
+  \pgfmathtruncatemacro\nFigures{max(1,floor((\li@bhi-\li@blo+(\li@bsrows+2)*\li@stc)/\li@bslot))}%
+  \pgfmathsetmacro\li@bpitch{(\li@bhi-\li@blo)/\nFigures}%
+  \pgfmathtruncatemacro\lastFigure{\nFigures-1}%
+  \pgfmathsetmacro\li@bcx{\li@width/2}%
+  \pgfmathtruncatemacro\offset{random(0,9)}%
+  \foreach \i in {0,...,\lastFigure} {
+    \pgfmathtruncatemacro\pick{random(0,\li@npool-1)}%
+    \expandafter\xdef\csname li@chosen@\i\endcsname
+      {\csname li@pool@\pick\endcsname}%
+  }
+  \foreach \i in {0,...,\lastFigure} {
+    \ifnum\li@nsequence>0
+      \pgfmathtruncatemacro\li@k{mod(\i,\li@nsequence)}%
+      \edef\figureName{\csname li@seq@\li@k\endcsname}%
+    \else
+      \edef\figureName{\csname li@chosen@\i\endcsname}%
+    \fi
+    \LiPickFigureColour\fA{\offset+2*\i}%
+    \LiPickFigureColour\fB{\offset+2*\i+1}%
+    \edef\li@fCindex{\offset+2*\i+2}%
+    \pgfmathsetmacro\li@bcy{\li@blo+(\i+0.5)*\li@bpitch}%
+    \edef\li@loom@centre{\li@bcx,\li@bcy}%
+    \li@figureinfo{\figureName}%
+    \li@figshadecontext{\li@bcx}{\li@bcy}{\unit}{1}%
+    \begin{scope}[shift={(\li@bcx,\li@bcy)}, x=\unit cm, y=\unit cm,
+                  xscale=1/\li@figx, rotate=\li@figrot]
+      \csname li@fig@\figureName\endcsname
+    \end{scope}
+  }
+  \LiPickFigureColour\sepColour{\offset+3}%
+  \LiPickFigureColour\sepColourB{\offset+4}%
+  \ifnum\lastFigure>0 \ifnum\li@beltsep<4
+    \foreach \i in {1,...,\lastFigure} {
+      \pgfmathsetmacro\li@by{\li@blo+\i*\li@bpitch}%
+      \li@beltseparator{\li@by}%
+    }%
+  \fi\fi}
+
+%% \li@beltseparator{<y>}: the rows between two figures of a belt, centred
+%% on <y>, between the selvedges: a row of dashes, a zigzag, a row of
+%% dashes (triple, after the belt photographed on the loom), or one of
+%% them, or three dots.
+\newcommand\li@beltseparator[1]{%
+  \begin{scope}
+    \clip (\li@xs+\li@stc,{#1-6*\li@stc}) rectangle (\li@width-\li@xs-\li@stc,{#1+6*\li@stc});
+    \ifcase\li@beltsep\relax
+      \li@stitchrow{#1-3*\li@stc}{\sepColour}{1}{1}{0}%
+      \li@beltzigzag{#1}{\sepColourB}%
+      \li@stitchrow{#1+3*\li@stc}{\sepColour}{1}{1}{0}%
+    \or
+      \li@stitchrow{#1}{\sepColour}{1}{1}{0}%
+    \or
+      \li@beltzigzag{#1}{\sepColourB}%
+    \or
+      \foreach \dx in {-1,0,1}
+        {\li@onestitch{\li@width/2+\dx*3*\li@stc}{#1}{\sepColour}}%
+    \fi
+  \end{scope}}
+%% \li@beltzigzag{<y>}{<colour>}: a zigzag one stitch thick across the
+%% belt, two stitches high, at 45 degrees on the page (on a 品字格, half a
+%% brick per row).
+\newcommand\li@beltzigzag[2]{%
+  \pgfmathsetmacro\li@zdx{2*\li@stc/\li@figx}%
+  \pgfmathtruncatemacro\li@zn{ceil(\li@width/\li@zdx)}%
+  \draw[color=#2, line width=\li@stc cm, line join=miter]
+    (0,{#1-\li@stc})
+    \foreach \j in {1,...,\li@zn} { -- ({\j*\li@zdx},{#1+(2*mod(\j,2)-1)*\li@stc}) };}
 
 %% \li@paneofpanel: the central pane. In smooth rendering, a pane that
 %% top-bottom symmetry reflects (every pane with top-bottom=literal; a

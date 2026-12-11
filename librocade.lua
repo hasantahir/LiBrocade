@@ -3598,8 +3598,23 @@ end
 -- appear, from the lowest pick; a shed is the pattern of floats, binding
 -- points and tie-downs of a pick across the whole width of the cloth, as
 -- in the weavability screening.
-function M.draft(r0, r1, ncols, cell, colour, c0, lang, guides, widthdim, show_nums)
+-- a turn of a chart in whole quarter turns: 0, 90 (to the left), 180, 270
+local function quarterturn(x)
+  local d = tonumber(x) or 0
+  d = (math.floor(d / 90 + 0.5) * 90) % 360
+  if d < 0 then d = d + 360 end
+  return d
+end
+M.quarterturn = quarterturn
+
+function M.draft(r0, r1, ncols, cell, colour, c0, lang, guides, widthdim, show_nums, rot)
   local Lc = M.last
+  rot = quarterturn(rot)
+  -- where the numbers sit when the draft is turned: below the columns,
+  -- left of the picks and right of the rods at 0 degrees; the text stays
+  -- upright
+  local anc = ({[0] = {"north", "east", "west"}, [90] = {"west", "north", "south"},
+                [180] = {"south", "west", "east"}, [270] = {"east", "south", "north"}})[rot]
   if not Lc or not Lc.shedkey then tex.sprint(text(lang).nocloth) return end
   local grid, colours, isground, nc, nr = Lc.grid, Lc.colours, Lc.isground, Lc.nc, Lc.nr
   local faceties, backties = Lc.faceties or {}, Lc.backties or {}
@@ -3628,10 +3643,10 @@ function M.draft(r0, r1, ncols, cell, colour, c0, lang, guides, widthdim, show_n
   if pinzi then
     -- brick paper: each brick as long as the brick aspect of the cloth
     local ys = 1 / max(1, min(3, Lc.aspect or 2))
-    out = {"\\begin{tikzpicture}[x=" .. cell .. ", y=" .. cell .. ", yscale="
+    out = {"\\begin{tikzpicture}[x=" .. cell .. ", y=" .. cell .. ", rotate=" .. rot .. ", yscale="
       .. string.format("%.4f", ys) .. "]"}
   else
-    out = {"\\begin{tikzpicture}[x=" .. cell .. ", y=" .. cell .. "]"}
+    out = {"\\begin{tikzpicture}[x=" .. cell .. ", y=" .. cell .. ", rotate=" .. rot .. "]"}
   end
   local dots = {}
   if pinzi then
@@ -3719,26 +3734,27 @@ function M.draft(r0, r1, ncols, cell, colour, c0, lang, guides, widthdim, show_n
     local step_n = guides
     for x = 0, ncols, step_n do
       local lbl = (x == 0) and (c0 + 1) or (c0 + x)
-      out[#out + 1] = string.format("\\node[anchor=north, inner sep=1.5pt, font=\\tiny, black!70] at (%d,0) {%d};",
-                                    x, lbl)
+      out[#out + 1] = string.format("\\node[anchor=%s, inner sep=1.5pt, font=\\tiny, black!70] at (%d,0) {%d};",
+                                    anc[1], x, lbl)
     end
     for y = 0, nrows, step_n do
       local lbl = (y == 0) and (r0 + 1) or (r0 + y)
-      out[#out + 1] = string.format("\\node[anchor=east, inner sep=1.5pt, font=\\tiny, black!70] at (0,%d) {%d};",
-                                    y, lbl)
+      out[#out + 1] = string.format("\\node[anchor=%s, inner sep=1.5pt, font=\\tiny, black!70] at (0,%d) {%d};",
+                                    anc[2], y, lbl)
     end
   end
-  local rod_step = (nrows > 80) and 5 or 1
+  -- (turned a quarter turn, the picks are side by side: every fifth rod)
+  local rod_step = ((nrows > 80) or rot == 90 or rot == 270) and 5 or 1
   for r = r0, r1 do
     if rodof[r] and ((r - r0) % rod_step == 0 or r == r1) then
-      out[#out + 1] = string.format("\\node[anchor=west, inner sep=1pt, font=\\tiny] at (%d.3,%d.5) {%d};",
-                                    ncols, r - r0, rodof[r])
+      out[#out + 1] = string.format("\\node[anchor=%s, inner sep=1pt, font=\\tiny] at (%d.3,%d.5) {%d};",
+                                    anc[3], ncols, r - r0, rodof[r])
     end
   end
   out[#out + 1] = string.format("\\draw[thin] (0,0) rectangle (%d,%d);", ncols, nrows)
   out[#out + 1] = "\\end{tikzpicture}"
   tex.sprint(table.concat(out, " "))
-  M.lastdraft = {rods = nrods, cols = ncols, rows = nrows}
+  M.lastdraft = {rods = nrods, cols = ncols, rows = nrows, rotate = rot}
 end
 
 -- one number of the weavability screening, for use in text
@@ -4502,6 +4518,21 @@ function M.chartsvg(path, o)
   local gridW, gridH = nc * cell, nr * cy_h
   local svgW = floor(padL + gridW + padR + 0.5)
   local svgH = floor(padT + gridH + padB + 0.5)
+  -- a turned chart (rotate, version 3.4): the grid and its numbers are
+  -- drawn as at 0 degrees in a group turned about the centre of the grid,
+  -- the numbers turned back upright; the title and the legend stay level
+  local rot = quarterturn(o.rotate)
+  local marg = max(padL, padR)
+  local dispW, dispH = gridW, gridH
+  if rot == 90 or rot == 270 then dispW, dispH = gridH, gridW end
+  local legY = padT + gridH + 34
+  local titleX = padL
+  if rot ~= 0 then
+    svgW = floor(2 * marg + dispW + 0.5)
+    svgH = floor(44 + 2 * marg + dispH + 72 + 0.5)
+    legY = 44 + 2 * marg + dispH + 10
+    titleX = marg
+  end
 
   -- Count stitches per yarn for the weaver's legend
   local counts = {}
@@ -4529,9 +4560,22 @@ function M.chartsvg(path, o)
   w("  <title>" .. xml_esc(title) .. "</title>")
   w(string.format('  <rect width="%d" height="%d" fill="#FFFFFF"/>', svgW, svgH))
   w(string.format('  <text x="%d" y="22" font-family="sans-serif" font-size="14" font-weight="bold" fill="#111111">%s</text>',
-    padL, xml_esc(title)))
-  w(string.format('  <text x="%d" y="38" font-family="sans-serif" font-size="10" fill="#444444">%d cols x %d rows | lattice: %s | %s | rods: %d</text>',
-    padL, nc, nr, lat_lbl, weave_lbl, nrods))
+    titleX, xml_esc(title)))
+  w(string.format('  <text x="%d" y="38" font-family="sans-serif" font-size="10" fill="#444444">%d cols x %d rows | lattice: %s | %s | rods: %d%s</text>',
+    titleX, nc, nr, lat_lbl, weave_lbl, nrods, (rot ~= 0) and string.format(" | turned %d deg", rot) or ""))
+  -- the text of the numbers around the grid: upright, and centred on its
+  -- point when the chart is turned
+  local function label(x, y, txt)
+    if rot == 0 then
+      return string.format('    <text x="%.2f" y="%.2f">%s</text>', x, y, txt)
+    end
+    return string.format('    <text x="%.2f" y="%.2f" text-anchor="middle" dominant-baseline="central" transform="rotate(%d %.2f %.2f)">%s</text>',
+      x, y, rot, x, y, txt)
+  end
+  if rot ~= 0 then
+    w(string.format('  <g transform="translate(%.2f %.2f) rotate(%d) translate(%.2f %.2f)">',
+      marg + dispW / 2, 44 + marg + dispH / 2, -rot, -(padL + gridW / 2), -(padT + gridH / 2)))
+  end
 
   -- Clip grid area and draw stitch cells (row 0 at bottom, matching weaver's bottom-up counting)
   w(string.format('  <defs><clipPath id="draft-clip"><rect x="%d" y="%d" width="%.2f" height="%.2f"/></clipPath></defs>',
@@ -4645,15 +4689,23 @@ function M.chartsvg(path, o)
     for c = 0, nc, guides do
       local lbl = (c == 0) and 1 or c
       local x = padL + c * cell
-      w(string.format('    <text x="%.2f" y="%.2f">%d</text>', x, padT + gridH + 13, lbl))
-      w(string.format('    <text x="%.2f" y="%.2f">%d</text>', x, padT - 4, lbl))
+      if rot == 0 then
+        w(label(x, padT + gridH + 13, lbl))
+        w(label(x, padT - 4, lbl))
+      else
+        w(label(x, padT + gridH + 11, lbl))
+        w(label(x, padT - 11, lbl))
+      end
     end
     w('  </g>')
     w('  <g font-family="sans-serif" font-size="9" fill="#333333" text-anchor="end">')
     for r = 0, nr, guides do
       local lbl = (r == 0) and 1 or r
-      local y = padT + (nr - r) * cy_h + 3
-      w(string.format('    <text x="%d" y="%.2f">%d</text>', padL - 6, y, lbl))
+      if rot == 0 then
+        w(label(padL - 6, padT + (nr - r) * cy_h + 3, lbl))
+      else
+        w(label(padL - 14, padT + (nr - r) * cy_h, lbl))
+      end
     end
     w('  </g>')
   end
@@ -4662,8 +4714,11 @@ function M.chartsvg(path, o)
     w('  <g font-family="sans-serif" font-size="8" fill="#555555" text-anchor="start">')
     for r = 0, nr - 1 do
       if rodof[r] and (r % rod_step == 0 or r == nr - 1) then
-        local y = padT + (nr - 1 - r + 0.72) * cy_h
-        w(string.format('    <text x="%.2f" y="%.2f">R%d</text>', padL + gridW + 6, y, rodof[r]))
+        if rot == 0 then
+          w(label(padL + gridW + 6, padT + (nr - 1 - r + 0.72) * cy_h, "R" .. rodof[r]))
+        else
+          w(label(padL + gridW + 16, padT + (nr - 1 - r + 0.5) * cy_h, "R" .. rodof[r]))
+        end
       end
     end
     w('  </g>')
@@ -4675,17 +4730,24 @@ function M.chartsvg(path, o)
     for r = 0, nr - 1 do
       local mth = last_pick_threads(Lc, r)
       if mth > 1 then
-        w(string.format('    <text x="%.2f" y="%.2f">x%d</text>', xt, padT + (nr - 1 - r + 0.72) * cy_h, mth))
+        if rot == 0 then
+          w(label(xt, padT + (nr - 1 - r + 0.72) * cy_h, "x" .. mth))
+        else
+          w(label(xt + 8, padT + (nr - 1 - r + 0.5) * cy_h, "x" .. mth))
+        end
       end
     end
     w('  </g>')
+  end
+  if rot ~= 0 then w('  </g>') end
+  if thr_col then
     w(string.format('  <text x="%d" y="%.2f" font-family="sans-serif" font-size="9" fill="#8A2B0E">x2, x3: lay 2 or 3 pattern threads together in the shed of that row</text>',
-      padL, padT + gridH + 60))
+      titleX, legY + 26))
   end
 
   -- Yarn colour swatch legend at bottom
-  local ly_leg = padT + gridH + 34
-  local lx_leg = padL
+  local ly_leg = legY
+  local lx_leg = titleX
   local ghex = rgbhex(colours[1] or {0, 0, 0})
   w(string.format('  <rect x="%d" y="%.2f" width="12" height="12" fill="%s" stroke="#333333" stroke-width="0.6"/>',
     lx_leg, ly_leg, ghex))
@@ -4709,7 +4771,7 @@ function M.chartsvg(path, o)
   end
   f:write(table.concat(out, "\n"), "\n")
   f:close()
-  M.lastchartsvg = {width = svgW, height = svgH, cols = nc, rows = nr, file = path}
+  M.lastchartsvg = {width = svgW, height = svgH, cols = nc, rows = nr, file = path, rotate = rot}
   texio.write_nl("log", string.format("librocade: wrote %s (%dx%d grid drafting chart SVG)", path, nc, nr))
 end
 
@@ -4990,29 +5052,76 @@ function M.chart(path, o)
   local fmt = o.format or "txt"
   local header = (o.header ~= false)
   local show_rods = (o.rods ~= false)
+  local rot = quarterturn(o.rotate)
   local nc, nr = Lc.nc, Lc.nr
   local grid, isground, yarn, reps, colours = Lc.grid, Lc.isground, Lc.yarn or {}, Lc.reps or {}, Lc.colours
   local rodof, nrods = compute_rods(Lc)
   local syms = "123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+  local threads = last_has_threads(Lc)
+
+  -- the lines of the chart, top to bottom, as (column, row) of the cloth:
+  -- at 0 degrees a line is a pick (the top pick first); turned a quarter
+  -- turn (90 to the left, 270 to the right) a line is a column of the cloth
+  local function cells()
+    local L = {}
+    if rot == 0 then
+      for r = nr - 1, 0, -1 do
+        local t = {}
+        for c = 0, nc - 1 do t[#t + 1] = {c, r} end
+        L[#L + 1] = {cells = t, pick = r}
+      end
+    elseif rot == 180 then
+      for r = 0, nr - 1 do
+        local t = {}
+        for c = nc - 1, 0, -1 do t[#t + 1] = {c, r} end
+        L[#L + 1] = {cells = t, pick = r}
+      end
+    elseif rot == 90 then
+      for c = nc - 1, 0, -1 do
+        local t = {}
+        for r = nr - 1, 0, -1 do t[#t + 1] = {c, r} end
+        L[#L + 1] = {cells = t}
+      end
+    else
+      for c = 0, nc - 1 do
+        local t = {}
+        for r = 0, nr - 1 do t[#t + 1] = {c, r} end
+        L[#L + 1] = {cells = t}
+      end
+    end
+    return L
+  end
+  local function yarnat(c, r)
+    local ci = grid[c * nr + r]
+    return (ci and not isground[ci]) and (yarn[ci] or 1) or 0
+  end
+  local quarter = (rot == 90 or rot == 270)
+  local turned_note = {
+    [90] = "# Turned a quarter turn to the left: each line is a column of the cloth; pick 1 (the weaver's end) is the right-hand column.",
+    [180] = "# Turned upside down: pick 1 (the weaver's end) is the top line.",
+    [270] = "# Turned a quarter turn to the right: each line is a column of the cloth; pick 1 (the weaver's end) is the left-hand column.",
+  }
+  local function rodline()
+    local t = {}
+    for r = 0, nr - 1 do t[#t + 1] = rodof[r] and tostring(rodof[r]) or "-" end
+    return "# rod of each pick, from pick 1: " .. table.concat(t, ",")
+  end
 
   local lines = {}
   if fmt == "csv" then
     if header then
-      lines[#lines + 1] = string.format("# librocade %s,%dx%d,lattice=%s,rods=%d",
-        M.version, nc, nr, Lc.lattice or "square", nrods)
-      if last_has_threads(Lc) then
+      lines[#lines + 1] = string.format("# librocade %s,%dx%d,lattice=%s,rods=%d%s",
+        M.version, nc, nr, Lc.lattice or "square", nrods, (rot ~= 0) and (",rotate=" .. rot) or "")
+      if rot ~= 0 then lines[#lines + 1] = turned_note[rot] end
+      if threads then
         local t = {}
         for r = nr - 1, 0, -1 do t[#t + 1] = tostring(last_pick_threads(Lc, r)) end
         lines[#lines + 1] = "# threads per row (grid-threads), top to bottom: " .. table.concat(t, ",")
       end
     end
-    for r = nr - 1, 0, -1 do
+    for _, line in ipairs(cells()) do
       local row = {}
-      for c = 0, nc - 1 do
-        local ci = grid[c * nr + r]
-        local y = (ci and not isground[ci]) and (yarn[ci] or 1) or 0
-        row[#row + 1] = tostring(y)
-      end
+      for _, cr in ipairs(line.cells) do row[#row + 1] = tostring(yarnat(cr[1], cr[2])) end
       lines[#lines + 1] = table.concat(row, ",")
     end
   else
@@ -5026,18 +5135,21 @@ function M.chart(path, o)
         lines[#lines + 1] = string.format("# %s = yarn %d (%s)", ch, y, rgbhex(colours[ci] or {1, 1, 1}))
       end
       if Lc.lattice == "pinzi" then
-        lines[#lines + 1] = "# Pinzi lattice: odd rows (counted from bottom row 0) shift right by 0.5 stitch."
+        lines[#lines + 1] = quarter
+          and "# Pinzi lattice: every other pick (counted from pick 0) is shifted by 0.5 stitch along the pick."
+          or "# Pinzi lattice: odd rows (counted from bottom row 0) shift right by 0.5 stitch."
       end
-      if last_has_threads(Lc) then
+      if rot ~= 0 then lines[#lines + 1] = turned_note[rot] end
+      if threads then
         lines[#lines + 1] = "# x2, x3: lay 2 or 3 pattern threads together in the shed of that row (grid-threads)."
       end
+      if quarter and show_rods then lines[#lines + 1] = rodline() end
     end
-    for r = nr - 1, 0, -1 do
+    for _, line in ipairs(cells()) do
       local chars = {}
-      for c = 0, nc - 1 do
-        local ci = grid[c * nr + r]
-        if ci and not isground[ci] then
-          local y = yarn[ci] or 1
+      for _, cr in ipairs(line.cells) do
+        local y = yarnat(cr[1], cr[2])
+        if y > 0 then
           local ch = syms:sub(y, y)
           chars[#chars + 1] = (ch ~= "") and ch or "*"
         else
@@ -5045,12 +5157,15 @@ function M.chart(path, o)
         end
       end
       local s = table.concat(chars)
-      if last_has_threads(Lc) then
-        local mth = last_pick_threads(Lc, r)
-        if mth > 1 then s = s .. "  x" .. mth end
-      end
-      if show_rods and rodof[r] then
-        s = s .. "  # rod " .. tostring(rodof[r])
+      local r = line.pick
+      if r then
+        if threads then
+          local mth = last_pick_threads(Lc, r)
+          if mth > 1 then s = s .. "  x" .. mth end
+        end
+        if show_rods and rodof[r] then
+          s = s .. "  # rod " .. tostring(rodof[r])
+        end
       end
       lines[#lines + 1] = s
     end
@@ -5063,7 +5178,7 @@ function M.chart(path, o)
   end
   f:write(table.concat(lines, "\n"), "\n")
   f:close()
-  M.lastchart = {cols = nc, rows = nr, format = fmt, file = path}
+  M.lastchart = {cols = nc, rows = nr, format = fmt, file = path, rotate = rot}
   texio.write_nl("log", string.format("librocade: wrote %s (%dx%d %s chart)", path, nc, nr, fmt))
 end
 
