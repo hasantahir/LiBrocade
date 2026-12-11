@@ -17,7 +17,9 @@ the formulas behind the motifs of the package, starting with those that
 follow directly from the traditional techniques. The jacquard
 (supplementary weft) brocade gives a free colouring of the lattice,
 constrained only by counting; the dyeing of the warp before weaving gives
-functions of the column alone, displaced along the warp.
+functions of the column alone, displaced along the warp. A colouring says
+what the face shows; how the threads cross and hold together is a
+question of topology (Section~\ref{sec:math-link}).
 
 The analyses of the traditional bands (their frieze groups, the running
 key, warp ikat) describe heritage material; the motifs built from
@@ -191,6 +193,118 @@ different colours, and the result has the full symmetry of the square,
 nearest corner $c\in28\mathbb{Z}^2$, turns $p-c$ back into the first
 quadrant by quarter turns, and draws a spiral there; four spirals turn
 about every corner, a pinwheel of group \textsf{p4}.
+
+%% --------------------------------------------------------------------
+\section{The cloth as a doubly periodic link}\label{sec:math-link}
+
+Symmetry describes how a pattern repeats; topology describes how its
+threads hold together. Write $W(g,p)=1$ when warp end $g$ is raised over
+pick $p$ and $W(g,p)=0$ when the weft passes over the end. This is the
+lift plan of the WIF export (Section~\ref{sec:export-wif}) and the
+drawdown of a draft: every entry is a crossing of two threads, and $W$
+says which of them lies on top. A weave that repeats every $m$ ends and
+$n$ picks is doubly periodic. Joining the opposite edges of one repeat
+closes its threads into circles on a torus, and the weave becomes a link
+in the thickened torus $T^2\times I$, with $mn$ crossings, $m$ warp
+components and $n$ weft components; knot invariants of such links have
+been used to classify textile structures~\cite{grishanov,morton-grishanov}.
+The ground of \lrc{}, with $W(g,p)=1$ exactly when $g+p$ is even, repeats
+on $2\times2$ stitches (Figure~\ref{fig:math-hang}a): a link of four
+crossings in which every thread passes over and under in turn, an
+alternating diagram. Twills, satins and brocade are not alternating: a
+supplementary weft floats over several ends before it is bound.
+
+\begin{figure}[htbp]
+\centering
+\def\drawdown#1#2#3{% #1: size, #2: rows from the top, 1 = warp over; #3: more
+  \begin{tikzpicture}[x=0.5cm, y=0.5cm]
+    \foreach \row [count=\r] in {#2} {
+      \foreach \c [count=\g] in \row {
+        \ifnum\c=1 \fill[black!78] (\g-1, #1-\r) rectangle ++(1, 1);
+        \else \fill[black!8] (\g-1, #1-\r) rectangle ++(1, 1); \fi
+      }
+    }
+    \draw[black!45, line width=0.3pt] (0, 0) grid (#1, #1);
+    #3
+  \end{tikzpicture}}
+\begin{tabular}{@{}c@{\hspace{1.4cm}}c@{\hspace{1.4cm}}c@{}}
+\begin{tikzpicture}[x=0.5cm, y=0.5cm]
+  \fill[black!78] (0, 0) rectangle (1, 1); \fill[black!78] (1, 1) rectangle (2, 2);
+  \fill[black!8] (0, 1) rectangle (1, 2); \fill[black!8] (1, 0) rectangle (2, 1);
+  \draw[black!45, line width=0.3pt] (0, 0) grid (2, 2);
+  \draw[-{Latex[length=1.6mm]}, thick] (0, -0.35) -- (2, -0.35);
+  \draw[-{Latex[length=1.6mm]}, thick] (0, 2.35) -- (2, 2.35);
+  \draw[-{Latex[length=1.6mm] Latex[length=1.6mm]}, thick] (-0.35, 0) -- (-0.35, 2);
+  \draw[-{Latex[length=1.6mm] Latex[length=1.6mm]}, thick] (2.35, 0) -- (2.35, 2);
+\end{tikzpicture}
+&
+\drawdown{4}{{1,1,0,0},{0,1,1,0},{0,0,1,1},{1,0,0,1}}{}
+&
+\drawdown{4}{{1,0,0,0},{0,1,0,0},{1,1,1,0},{1,1,0,1}}%
+  {\draw[red!70!black, line width=1.1pt] (0, 2) rectangle (2, 4);}
+\\[1ex]
+\small (a) & \small (b) & \small (c)
+\end{tabular}
+\caption{Crossings of warp (columns) and weft (rows): dark where the warp
+passes over. (a) The plain weave on its $2\times2$ repeat; edges marked
+alike are joined, which closes the repeat into a torus. (b) A 2/2 twill.
+(c) A $4\times4$ cloth in which every thread passes over and under, yet
+the two ends and two picks of the framed block lie over every other
+thread they cross and lift off: it does not hang together.}\label{fig:math-hang}
+\end{figure}
+
+\paragraph{Does the cloth hang together?} A cloth falls apart when some
+set of its threads can be lifted off the rest, that is, when every thread
+of the set passes over every thread outside it that it
+crosses~\cite{grunbaum-shephard}. Draw an arrow from each thread to every
+thread it passes over. A set can be lifted exactly when no arrow enters it
+from outside, and such a set exists exactly when this digraph is not
+strongly connected~\cite{clapham-1980}. The cloth therefore hangs together
+when every thread can be reached from every other along the arrows; two
+searches over $W$, one along the arrows and one against them, decide this
+in a time proportional to the number of crossings~\cite{enns}. That every
+thread passes both over and under is not enough
+(Figure~\ref{fig:math-hang}c). Clapham~\cite{clapham-1994} showed that an
+$n\times n$ cloth in which every thread passes over and under at least
+$k$ others hangs together when $n<4k$, and need not when $n=4k$; for $k=1$
+the cloth of the figure is such a $4\times4$ cloth.
+
+\paragraph{How the threads interlace.} The interlacing of a cloth is the
+share of neighbouring crossings along a thread at which the thread
+changes sides: $1$ for the plain weave, $\tfrac12$ for a 2/2 twill and
+$\tfrac25$ for a five-end satin. Where it falls, floats lengthen. Whether
+a float catches depends on its length in millimetres, on the yarn and on
+the tension, which topology does not see; \lrc{} limits floats in
+stitches (\key{max-float}) and binds them at tie-downs. The motifs
+themselves are fields of colour laid in floats, not interlaced bands,
+and are not read here as knots.
+
+\begin{cmddef}{litopology}{}
+Reads the lift plan of the last woven cloth and decides whether the cloth
+hangs together, warning if it does not, and how its threads interlace
+(version~3.4). \cs{litopologyvalue}\marg{key} reports on it:
+\val{ends}, \val{picks}, \val{crossings}, \val{hangs} (\val{yes} or
+\val{no}), \val{lifted} (the threads that would lift off, \val{0} if
+none), \val{interlacing} (in per cent) and \val{weftfloat},
+\val{warpfloat} (the longest floats on the face, in crossings). Floats on
+the back are left out: there a broken pattern weft is carried in the lift
+plan as if it were whole.
+
+\begin{codeexample}[]
+\librocade[seed=3, width=6cm,
+  height=6cm, fit-width=\linewidth]
+\litopology
+\par\small Hangs together:
+\litopologyvalue{hangs}.
+\litopologyvalue{ends} ends,
+\litopologyvalue{picks} picks,
+interlacing
+\litopologyvalue{interlacing}\,\%,
+longest floats on the face
+\litopologyvalue{weftfloat} (weft)
+and \litopologyvalue{warpfloat} (warp).
+\end{codeexample}
+\end{cmddef}
 
 %% --------------------------------------------------------------------
 \section{Warp ikat: a displacement along the warp}\label{sec:math-ikat}

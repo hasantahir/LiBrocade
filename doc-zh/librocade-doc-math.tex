@@ -11,7 +11,7 @@
 求一次颜色的方式；因此 I.~Quilez 关于用公式作图的文章~\cite{iq-sdf,iq-palettes,iq-pt}
 是织机纹样的天然来源。本章汇集宏包各纹样背后的公式，从直接源于传统技艺的公式开始。
 提花（附加纬）织锦给出点阵的自由着色，只受计数的约束；织造前对经纱的染色则给出只依赖于列、
-并沿经向错位的函数。
+并沿经向错位的函数。着色说明正面呈现什么；纱线如何交叉并连成一体，则是拓扑的问题（第~\ref{sec:math-link}~节）。
 
 对传统边带的分析（其饰带群、回纹、经纱扎染）描述的是传统素材；为公式本身而构造、标有
 \experimentalbadge 的纹样是作者的创作。本章的每块色样都由所述公式以 \cs{lishader} 织出。
@@ -157,6 +157,89 @@ $16\mathbb{Z}^2\cup\bigl(16\mathbb{Z}^2+(8,8)\bigr)$ 的各点上放置嵌套菱
 $L^1$ 度量下的 Voronoi 单元；两个子点阵取不同颜色，结果具有正方形的全部对称性，即 \textsf{p4m}。
 满地纹 \shader{field:frets} 把每一针对应到其最近的角点 $c\in28\mathbb{Z}^2$，通过四分之一周的转动
 把 $p-c$ 转回第一象限，并在那里画一条螺线；四条螺线绕每个角点转动，形成群 \textsf{p4} 的风车形。
+
+%% --------------------------------------------------------------------
+\section{作为双周期链环的织物}\label{sec:math-link}
+
+对称性描述纹样如何重复，拓扑则描述纱线如何连成一体。经线 $g$ 在纬线 $p$ 之上（经线被提起）时记 $W(g,p)=1$，
+纬线在经线之上时记 $W(g,p)=0$。这就是 WIF 导出中的提综图（第~\ref{ch:export}~章），也是织谱的组织图：
+每个元素都是两根纱线的一个交叉点，$W$ 说明哪一根在上。每 $m$ 根经线、$n$ 根纬线重复一次的组织是双周期的。
+把一个循环的对边粘合，其纱线便闭合为环面上的圆周，组织即成为加厚环面 $T^2\times I$ 中的一个链环，
+有 $mn$ 个交叉点、$m$ 个经线分支与 $n$ 个纬线分支；这类链环的纽结不变量已被用于纺织结构的分类~\cite{grishanov,morton-grishanov}。
+\lrc{} 的地组织在 $g+p$ 为偶数时恰有 $W(g,p)=1$，以 $2\times2$ 针为循环（图~\ref{fig:math-hang}a）：
+这是一个有四个交叉点的链环，每根纱线依次上下交替，即交错图。斜纹、缎纹与织锦都不是交错的：
+一根附加纬线要越过几根经线才被压住。
+
+\begin{figure}[htbp]
+\centering
+\def\drawdown#1#2#3{% #1: size, #2: rows from the top, 1 = warp over; #3: more
+  \begin{tikzpicture}[x=0.5cm, y=0.5cm]
+    \foreach \row [count=\r] in {#2} {
+      \foreach \c [count=\g] in \row {
+        \ifnum\c=1 \fill[black!78] (\g-1, #1-\r) rectangle ++(1, 1);
+        \else \fill[black!8] (\g-1, #1-\r) rectangle ++(1, 1); \fi
+      }
+    }
+    \draw[black!45, line width=0.3pt] (0, 0) grid (#1, #1);
+    #3
+  \end{tikzpicture}}
+\begin{tabular}{@{}c@{\hspace{1.4cm}}c@{\hspace{1.4cm}}c@{}}
+\begin{tikzpicture}[x=0.5cm, y=0.5cm]
+  \fill[black!78] (0, 0) rectangle (1, 1); \fill[black!78] (1, 1) rectangle (2, 2);
+  \fill[black!8] (0, 1) rectangle (1, 2); \fill[black!8] (1, 0) rectangle (2, 1);
+  \draw[black!45, line width=0.3pt] (0, 0) grid (2, 2);
+  \draw[-{Latex[length=1.6mm]}, thick] (0, -0.35) -- (2, -0.35);
+  \draw[-{Latex[length=1.6mm]}, thick] (0, 2.35) -- (2, 2.35);
+  \draw[-{Latex[length=1.6mm] Latex[length=1.6mm]}, thick] (-0.35, 0) -- (-0.35, 2);
+  \draw[-{Latex[length=1.6mm] Latex[length=1.6mm]}, thick] (2.35, 0) -- (2.35, 2);
+\end{tikzpicture}
+&
+\drawdown{4}{{1,1,0,0},{0,1,1,0},{0,0,1,1},{1,0,0,1}}{}
+&
+\drawdown{4}{{1,0,0,0},{0,1,0,0},{1,1,1,0},{1,1,0,1}}%
+  {\draw[red!70!black, line width=1.1pt] (0, 2) rectangle (2, 4);}
+\\[1ex]
+\small (a) & \small (b) & \small (c)
+\end{tabular}
+\caption{经线（列）与纬线（行）的交叉：深色处经线在上。(a) 平纹的 $2\times2$ 循环；标记相同的边相互粘合，
+循环即闭合为环面。(b) 2/2 斜纹。(c) 一块 $4\times4$ 的织物：每根纱线都有上有下，但框内两根经线与两根纬线
+在其所交叉的所有其他纱线之上，可整体揭起：这块织物不能“连成一体”。}\label{fig:math-hang}
+\end{figure}
+
+\paragraph{织物能否连成一体？} 若织物中有一组纱线可以从其余纱线上整体揭起，也就是这组中的每根纱线
+都在其所交叉的组外纱线之上，织物便会散开~\cite{grunbaum-shephard}。从每根纱线向其上方越过的每根纱线画一个箭头。
+一组纱线可以揭起，当且仅当没有箭头从组外指向组内；而这样的组存在，当且仅当这个有向图不是强连通的~\cite{clapham-1980}。
+因此，织物连成一体，当且仅当沿箭头可从任一根纱线到达任何其他纱线；在 $W$ 上顺着箭头与逆着箭头各搜索一次，
+所需时间与交叉点的数目成正比~\cite{enns}。每根纱线都有上有下并不足够（图~\ref{fig:math-hang}c）。
+Clapham~\cite{clapham-1994} 证明：若 $n\times n$ 织物的每根纱线都至少在 $k$ 根纱线之上、$k$ 根纱线之下，
+则当 $n<4k$ 时织物连成一体，而 $n=4k$ 时未必；$k=1$ 时，图中的织物正是这样一块 $4\times4$ 的织物。
+
+\paragraph{纱线如何交织。} 织物的交织率是沿一根纱线相邻交叉点中纱线换面的比例：平纹为 $1$，2/2 斜纹为 $\tfrac12$，
+五枚缎纹为 $\tfrac25$。交织率越低，浮线越长。浮线是否勾挂，取决于它以毫米计的长度、纱线与张力，而这些拓扑看不到；
+\lrc{} 以针数限制浮线（\key{max-float}），并在压点处把它压住。纹样本身是由浮线铺成的色块，而非相互交织的带子，
+这里不把它们当作纽结来解读。
+
+\begin{cmddef}{litopology}{}
+读取最近一块织物的提综图，判断织物是否连成一体（否则给出警告）以及纱线如何交织（3.4 版）。
+\cs{litopologyvalue}\marg{key} 报告其结果：\val{ends}、\val{picks}、\val{crossings}、\val{hangs}（\val{yes} 或 \val{no}）、
+\val{lifted}（可被揭起的纱线数，若无则为 \val{0}）、\val{interlacing}（百分比）以及 \val{weftfloat}、\val{warpfloat}
+（正面最长的浮线，以交叉点计）。背面的浮线不计在内：断开的花纬在提综图中按完整的纬线记录。
+
+\begin{codeexample}[]
+\librocade[seed=3, width=6cm,
+  height=6cm, fit-width=\linewidth]
+\litopology
+\par\small Hangs together:
+\litopologyvalue{hangs}.
+\litopologyvalue{ends} ends,
+\litopologyvalue{picks} picks,
+interlacing
+\litopologyvalue{interlacing}\,\%,
+longest floats on the face
+\litopologyvalue{weftfloat} (weft)
+and \litopologyvalue{warpfloat} (warp).
+\end{codeexample}
+\end{cmddef}
 
 %% --------------------------------------------------------------------
 \section{经纱扎染：沿经向的错位}\label{sec:math-ikat}

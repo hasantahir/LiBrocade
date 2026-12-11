@@ -3790,7 +3790,10 @@ end
 
 function M.wif(path, o)
   o = o or {}
+  -- o.liftsonly (version 3.4): return the lift plan instead of writing a
+  -- file (o.quiet: without the warnings about the file)
   local function warn(msg)
+    if o.quiet then return end
     texio.write_nl("term and log", "Package librocade Warning: " .. msg)
   end
   local Lc = M.last
@@ -3943,6 +3946,11 @@ function M.wif(path, o)
     end
   end
   local Q = #picks
+  if o.liftsonly then
+    local lift = {}
+    for p = 1, Q do lift[p] = picks[p].lift end
+    return lift, ends, npattern
+  end
 
   -- the threading
   local shaftof, nsh = {}, 0
@@ -4133,6 +4141,151 @@ function M.wif(path, o)
   texio.write_nl("log", string.format("librocade: wrote %s: %d ends, %d picks "
     .. "(%d pattern picks), %d shafts%s, %d colours", path, ends, Q, npattern, nsh,
     treadles and (", " .. ntread .. " treadles") or "", #pal))
+end
+
+-- Topology of a woven cloth (version 3.4). Closed up on a torus, the
+-- repeat of a weave is a link whose crossings are given by its lift plan:
+-- lift[p] is a string with "1" where end g is raised over pick p (the warp
+-- passes over the weft) and "0" where the weft passes over the warp.
+--
+-- M.hangs(lift): does the cloth hang together, that is, can no set of its
+-- threads be lifted off the rest (Grünbaum and Shephard 1980)? A set can be
+-- lifted when it passes over every other thread it crosses. Such a set
+-- exists exactly when the digraph "passes over" on the threads is not
+-- strongly connected (Clapham 1980): when the threads reached from end 1
+-- along the arrows (F) are not all, the others lie on top of F; when the
+-- threads from which end 1 is reached (B) are not all, B lies on top of
+-- the others. Each search reads the lift plan once. Returns true, or false
+-- and the smaller set on top: {ends = {...}, picks = {...}}.
+local function liftbytes(lift)
+  local bytes = {}
+  for p = 1, #lift do bytes[p] = {lift[p]:byte(1, -1)} end
+  return bytes
+end
+function M.hangs(lift)
+  local Q = #lift
+  if Q == 0 then return true end
+  local E = #lift[1]
+  local bytes = liftbytes(lift)
+  local function reach(dir)
+    -- dir 1: along the arrows; -1: against them
+    local endover = (dir == 1) and 49 or 48   -- end g -> pick p
+    local pickover = (dir == 1) and 48 or 49  -- pick p -> end g
+    local seenE, seenP, n = {[1] = true}, {}, 1
+    local stackE, stackP = {1}, {}
+    while #stackE > 0 or #stackP > 0 do
+      local g = table.remove(stackE)
+      if g then
+        for p = 1, Q do
+          if not seenP[p] and bytes[p][g] == endover then
+            seenP[p] = true; n = n + 1; stackP[#stackP + 1] = p
+          end
+        end
+      else
+        local row = bytes[table.remove(stackP)]
+        for h = 1, E do
+          if not seenE[h] and row[h] == pickover then
+            seenE[h] = true; n = n + 1; stackE[#stackE + 1] = h
+          end
+        end
+      end
+    end
+    return seenE, seenP, n
+  end
+  local total = E + Q
+  local sets = {}
+  local fE, fP, nf = reach(1)
+  if nf < total then
+    local top = {ends = {}, picks = {}}
+    for g = 1, E do if not fE[g] then top.ends[#top.ends + 1] = g end end
+    for p = 1, Q do if not fP[p] then top.picks[#top.picks + 1] = p end end
+    sets[#sets + 1] = top
+  end
+  local bE, bP, nb = reach(-1)
+  if nb < total then
+    local top = {ends = {}, picks = {}}
+    for g = 1, E do if bE[g] then top.ends[#top.ends + 1] = g end end
+    for p = 1, Q do if bP[p] then top.picks[#top.picks + 1] = p end end
+    sets[#sets + 1] = top
+  end
+  if #sets == 0 then return true end
+  table.sort(sets, function(a, b) return #a.ends + #a.picks < #b.ends + #b.picks end)
+  return false, sets[1]
+end
+
+-- M.interlacing(lift): the share of neighbouring crossings along a thread
+-- at which it changes sides (1 for plain weave, the alternating weave;
+-- 1/2 for a 2/2 twill), and the longest floats on the face, of the weft
+-- (a run of "0" along a pick) and of the warp (a run of "1" along an
+-- end), in crossings. Floats on the back are left out: there a broken
+-- pattern weft is carried in the lift plan as if it were whole.
+function M.interlacing(lift)
+  local Q = #lift
+  if Q == 0 then return 0, 0, 0 end
+  local E = #lift[1]
+  local bytes = liftbytes(lift)
+  local changes, pairs_, weftfloat, warpfloat = 0, 0, 0, 0
+  for p = 1, Q do
+    local row, run = bytes[p], 0
+    for g = 1, E do
+      if g > 1 and row[g] ~= row[g - 1] then changes = changes + 1 end
+      if row[g] == 48 then
+        run = run + 1
+        if run > weftfloat then weftfloat = run end
+      else run = 0 end
+    end
+    pairs_ = pairs_ + E - 1
+  end
+  for g = 1, E do
+    local run = 0
+    for p = 1, Q do
+      local c = bytes[p][g]
+      if p > 1 and c ~= bytes[p - 1][g] then changes = changes + 1 end
+      if c == 49 then
+        run = run + 1
+        if run > warpfloat then warpfloat = run end
+      else run = 0 end
+    end
+    pairs_ = pairs_ + Q - 1
+  end
+  return pairs_ > 0 and changes / pairs_ or 0, weftfloat, warpfloat
+end
+
+-- M.topology(): both for the last woven cloth, from the lift plan of its
+-- WIF; \litopologyvalue reports on it
+function M.topology(o)
+  o = o or {}
+  local Lc = M.last
+  if not Lc or not Lc.endcolour then
+    texio.write_nl("term and log", "Package librocade Warning: \\litopology: there is no "
+      .. "woven cloth yet (woven rendering needs LuaLaTeX and loom=true)")
+    M.lasttopology = nil
+    return
+  end
+  local lift, ends, npattern = M.wif(nil, {liftsonly = true, quiet = true,
+    maxfloat = o.maxfloat})
+  local ok, top = M.hangs(lift)
+  local share, weftfloat, warpfloat = M.interlacing(lift)
+  local T = {ends = ends, picks = #lift, patternpicks = npattern,
+    crossings = ends * #lift, hangs = ok and "yes" or "no",
+    lifted = ok and 0 or (#top.ends + #top.picks),
+    interlacing = string.format("%.1f", 100 * share),
+    weftfloat = weftfloat, warpfloat = warpfloat}
+  M.lasttopology = T
+  if not ok then
+    texio.write_nl("term and log", string.format("Package librocade Warning: "
+      .. "\\litopology: the cloth does not hang together: %d ends and %d picks "
+      .. "lie over every other thread they cross (first end %s, first pick %s)",
+      #top.ends, #top.picks, tostring(top.ends[1] or "-"), tostring(top.picks[1] or "-")))
+  end
+  texio.write_nl("log", string.format("librocade: topology: %d ends, %d picks, "
+    .. "%d crossings; hangs together: %s; interlacing %s%%; longest face floats: weft %d, "
+    .. "warp %d", T.ends, T.picks, T.crossings, T.hangs, T.interlacing, weftfloat, warpfloat))
+end
+
+function M.topologyvalue(key)
+  local T = M.lasttopology
+  tex.sprint(T and tostring(T[key] or 0) or "?")
 end
 
 function M.wifvalue(key)
@@ -5549,14 +5702,17 @@ local function recipe_load(path)
 end
 
 local recipe_depth = 0
-function M.recipe(path)
+-- mode "declare" (\liimport): the palettes, styles and charts only
+function M.recipe(path, mode)
   local ok, err = pcall(function()
     if recipe_depth > 8 then error("recipes read each other in a circle", 0) end
     local R = recipe_load(path)
-    local rv = type(R.librocade) == "string" and R.librocade or "?"
-    local a1, b1 = rv:match("^(%d+)%.(%d+)")
+    -- the version the recipe was written for; a design from another
+    -- program may leave it out
+    local rv = type(R.librocade) == "string" and R.librocade or nil
+    local a1, b1 = (rv or ""):match("^(%d+)%.(%d+)")
     local a2, b2 = M.version:match("^(%d+)%.(%d+)")
-    if a1 ~= a2 or b1 ~= b2 then
+    if rv and (a1 ~= a2 or b1 ~= b2) then
       texio.write_nl("term and log", string.format(
         "Package librocade Warning: The recipe %s was written by librocade %s; this is %s, so the cloth may differ.",
         path, rv, M.version))
@@ -5606,11 +5762,36 @@ function M.recipe(path)
         end
         local info = {}
         if C.lattice ~= nil then info[#info + 1] = "lattice=" .. recipe_value(C.lattice, "chart " .. name, X) end
+        if C.colours ~= nil then
+          -- the colour of each symbol: a thread of the palette (1, 2, ...)
+          -- or a colour "#RRGGBB"
+          if not objkeys[C.colours] then error("chart " .. name .. ": colours must be an object", 0) end
+          local map = {}
+          for _, sym in ipairs(objkeys[C.colours]) do
+            if not sym:match("^[abcdABCD]$") then
+              error("chart " .. name .. ": colours: " .. sym .. " is not a symbol a, b, c or d", 0)
+            end
+            local v = C.colours[sym]
+            if type(v) == "number" and v >= 1 and v == math.floor(v) then
+              map[#map + 1] = sym .. "=" .. string.format("%d", v)
+            elseif type(v) == "string" and v:match("^#?%x%x%x%x%x%x$") then
+              map[#map + 1] = sym .. "=" .. v:gsub("^#", ""):upper()
+            else
+              error("chart " .. name .. ": colours: " .. sym .. " needs a thread number or a colour #RRGGBB", 0)
+            end
+          end
+          info[#info + 1] = "colours={" .. table.concat(map, ", ") .. "}"
+        end
         if C.category ~= nil then info[#info + 1] = "category={" .. recipe_value(C.category, "chart " .. name, X) .. "}" end
         if C.creator ~= nil then info[#info + 1] = "creator={" .. recipe_value(C.creator, "chart " .. name, X) .. "}" end
         code[#code + 1] = "\\DeclareLiChartFigure[" .. table.concat(info, ", ") .. "]{" .. name .. "}{"
           .. table.concat(rows, ", ") .. "}"
       end
+    end
+    if mode == "declare" then
+      tex.sprint(table.concat(code))
+      texio.write_nl("log", "librocade: imported the palettes, styles and charts of " .. path)
+      return
     end
     local keys = R.options ~= nil and recipe_keys(R.options, "options", X) or ""
     for _, c in ipairs(X.colours) do code[#code + 1] = c end
@@ -5786,6 +5967,16 @@ function M.recipewrite(path, raw, o)
       if cls ~= "" then jset(C, "category", cls .. (cat ~= "" and ("/" .. cat) or "")) end
       local cr = macro("li@figcreator@" .. k)
       if cr ~= "" then jset(C, "creator", cr) end
+      local cm = macro("li@figcolmap@" .. k)
+      if cm ~= "" then
+        local map = jobject()
+        for sym, v in cm:gmatch("([abcdABCD])%s*=%s*([%w#]+)") do
+          local n = tonumber(v)
+          if n and #v < 6 then jset(map, sym, math.tointeger(n) or n)
+          else jset(map, sym, "#" .. v:gsub("^#", ""):upper()) end
+        end
+        jset(C, "colours", map)
+      end
       local rows = {}
       for row in macro("li@chartrows@" .. k):gmatch("[^,%s]+") do rows[#rows + 1] = row end
       jset(C, "rows", rows)

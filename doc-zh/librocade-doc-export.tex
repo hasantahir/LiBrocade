@@ -11,6 +11,7 @@
 \cs{lipng}（内置 \texttt{zlib} 压缩 PNG）、\cs{lichart}（ASCII \val{.txt} 或数值 \val{.csv} 计数织稿）、
 \cs{lijson}（结构化 JSON，含调色板、地纹方向、RLE 针格、挑花杆与筛查指标）、
 \cs{lirecipe}（配方，见第~\ref{sec:export-recipe}~节）以及一键导出全部八个文件（含配方 \val{-recipe.json}）的 \cs{liexportall}。
+\cs{liimport} 则读入在小程序中绘制的设计：其纹样、颜色与尺寸（第~\ref{sec:export-import}~节）。
 \cs{lichartsvg} 与 \cs{lichart} 的选项 \val{rotate}（\val{0}、\val{90}、\val{180} 或 \val{270} 度，\val{90} 为向左转；3.4 版）
 转动图稿：SVG 中网格转动，数字、标题与图例保持直立；文本图稿转过四分之一圈时，每行是织物的一列，表头注明第~1~纬的位置。
 
@@ -60,7 +61,7 @@
 \paragraph{格式。} \val{format} 为 \val{"librocade-recipe"}，\val{format\_version} 为 \val{1}；
 \val{librocade} 是写出配方的版本，\val{libraries} 是所需的扩展库。\val{palettes} 把名称对应到
 \val{ground} 与 \val{threads}（颜色写作 \val{RRGGBB}）；\val{styles} 把名称对应到其选项；
-\val{charts} 把名称对应到 \val{lattice}、\val{category}、\val{creator} 与 \val{rows}，与
+\val{charts} 把名称对应到 \val{lattice}、\val{colours}、\val{category}、\val{creator} 与 \val{rows}，与
 \cs{DeclareLiChartFigure} 相同。\val{options} 把每个选项对应到一个字符串、数字、\val{true} 或 \val{false}、
 列表（用于 \key{figure-sequence}、\key{colours} 等），或 \val{null}（不带值的键，例如样式）。
 任何选项中的颜色也可写作 \val{"\#RRGGBB"}。
@@ -68,6 +69,56 @@
 \paragraph{安全。} 配方是为分享而设计的，因此配方只能设置选项：其文本不得含有 \texttt{\%} 或
 \texttt{\#}（颜色 \val{"\#RRGGBB"} 除外），花括号必须配对，可出现的命令只有上文列出的长度。
 因此来自他处的配方无法运行 \TeX{} 代码。
+
+\section{来自小程序的设计}\label{sec:export-import}
+
+在小程序“织锦小工坊”中，用户可以在屏幕上逐针或逐块砖绘制纹样，选择其颜色与织物的大小，并把织锦设计导出为 JSON 文件。
+该文件即是一份配方（第~\ref{sec:export-recipe}~节），因此 \lrc{} 可以两种方式读取：键 \key{recipe} 按导出时的样子织出该设计；
+\cs{liimport} 只声明其中的调色板与纹样，以便在任何织物、图案、边带或腰带中按名称使用。
+
+\begin{cmddef}{liimport}{\marg{file}}
+声明配方或设计中的调色板、样式与图稿，但不应用其选项；文件名若无扩展名则补上 \val{.json}（3.4 版）。
+纹样成为图案（\cs{DeclareLiChartFigure}），并带有其格、颜色、分类与创作者。配方的检查同样适用
+（第~\ref{sec:export-recipe}~节中的“安全”）。
+\end{cmddef}
+
+\paragraph{设计包含的内容。} 一份设计以配方的字段记录其几何、配色与尺寸：
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{1.6cm} >{\raggedright}p{4.4cm} X@{}}
+\toprule
+部分 & 字段 & 内容 \\
+\midrule
+几何 & \val{charts.}\meta{name}\val{.lattice} & \val{"pinzi"}（品字格）或 \val{"square"}（田字格） \\
+ & \val{charts.}\meta{name}\val{.rows} & 从上到下的各行，每个字符一针（品字格上为一块砖）：\texttt{a}、\texttt{b}、
+  \texttt{c}、\texttt{d} 表示至多四种颜色，\texttt{.} 表示空针；在品字格上，最下一行不错开，其上一行向右错开半块砖，与 \cs{LiChart} 相同 \\
+配色 & \val{palettes.}\meta{name}\val{.ground}、\newline\val{.threads} & 底色与各色纱线，写作 \val{"\#RRGGBB"} \\
+ & \val{charts.}\meta{name}\val{.colours} & 各符号的颜色：纱线序号（\val{1} 为调色板的第一根纱线）或 \val{"\#RRGGBB"} \\
+尺寸 & \val{options.width}、\newline\val{options.height} & 织物的宽与高，例如 \val{"15cm"} \\
+ & \val{options.stitch-size} & 一针的大小，或一块砖的高度，例如 \val{"0.12cm"}（或 \val{stitches-per-cm}）；
+  纹样逐针织出，因此其高度为行数乘以针的大小 \\
+布局 & \val{options.figure-sequence} & 按织物上的顺序排列的纹样 \\
+ & \val{options.palette}、\newline\val{.lattice}、\newline\val{.layout} & 织物的调色板与格；\val{"panel"}（锦面）或 \val{"belt"}（腰带） \\
+署名 & \val{charts.}\meta{name}\val{.creator}、\newline\val{.category} & 绘制纹样的人；新设计取 \val{"original"} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\val{format} 为 \val{"librocade-recipe"}，\val{format\_version} 为 \val{1}；\val{librocade}（可选）说明设计所针对的版本。
+调色板与纹样的名称最好只用字母、数字与连字符。锦面的任何选项都可加入 \val{options}（例如 \keyv{bands}{none}、\key{fringe}
+或 \key{seed}）；\lrc{} 不认识的字段一律忽略，因此小程序可以记录自己的信息，例如其名称与版本。下例即
+\file{examples/librocade-design.json}，在 \file{examples/librocade-design.tex} 中织出：
+
+\lstinputlisting[basicstyle=\ttfamily\footnotesize, frame=none,
+  columns=fullflexible]{examples/librocade-design.json}
+
+\begin{codeexample}[wide]
+\liimport{examples/librocade-design}
+\librocade[recipe=examples/librocade-design.json,
+  fit-width=0.62\linewidth]\hfill
+\lifigure[palette=design-dusk, lattice=pinzi, seed=7,
+  stitch-size=0.12cm, tile-size=4cm, fit-height=3.4cm]{seed-sprouts}
+\end{codeexample}
 
 \section{幻灯片、行内符号与性能}\label{sec:beamer}
 

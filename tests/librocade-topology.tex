@@ -1,0 +1,27 @@
+% Checks that woven cloths hang together: no set of their threads can be
+% lifted off the rest (\litopology, read from the lift plan of the WIF), on
+% both lattices, for panels, bands, belts and figures, with and without
+% symmetric binding.
+%   lualatex tests/librocade-topology.tex   (from the root of the repository)
+\documentclass{article}
+\usepackage[margin=1cm]{geometry}
+\usepackage{librocade}
+\directlua{dofile(kpse.find_file("librocade-topology-check.lua", "lua") or "tests/librocade-topology-check.lua")}
+\newcommand\topocheck[1]{\litopology\directlua{topo.check("\luaescapestring{#1}")}}
+\begin{document}
+\librocade[seed=3, width=6cm, height=5cm]
+\topocheck{panel, square lattice}
+\librocade[seed=3, width=6cm, height=5cm, lattice=pinzi]
+\topocheck{panel, pinzi lattice}
+\librocade[seed=5, width=6cm, height=5cm, tie-symmetry=none]
+\topocheck{panel, binding as in 3.3}
+\librocade[seed=8, layout=belt, height=12cm]
+\topocheck{belt}
+\lifigure[seed=2, lattice=pinzi, tile-size=3cm]{brickdiamond}
+\topocheck{figure on bricks}
+\liband[seed=4, width=8cm]{wave}
+\topocheck{band}
+\librocade[seed=6, width=6cm, height=5cm, technique=warp patterning]
+\topocheck{warp patterning}
+\directlua{topo.report()}
+\end{document}

@@ -25,6 +25,7 @@ Command & Format & Best use \\
 \cs{lichart} & \val{.txt} / \val{.csv} & Printable ASCII stitch charts with rod numbers; CSV matrices for Python/MATLAB/Excel \\
 \cs{lijson} & \val{.json} & Structured textile record (palette, RLE rows, rods, ground direction, screening) for apps \& archives \\
 \cs{lirecipe} & \val{.json} (recipe) & The choices behind a panel, to weave it again or to edit it elsewhere (Section~\ref{sec:export-recipe}) \\
+\cs{liimport} & \val{.json} (design, read) & A design drawn in the mini program: its motifs, colours and size (Section~\ref{sec:export-import}) \\
 \cs{liexportall} & All 8 files & One-line bundle writing \val{.wif}, \val{.svg}, \val{-chart.svg}, \val{.png}, \val{.txt}, \val{.csv}, \val{.json}, and \val{-recipe.json} \\
 \bottomrule
 \end{tabularx}
@@ -170,7 +171,7 @@ The recipe written above (the setting \keyv{lattice}{pinzi} comes from the
 it and \val{libraries} those it needs. \val{palettes} maps a name to its
 \val{ground} and \val{threads} (colours as \val{RRGGBB}); \val{styles} maps
 a name to its options; \val{charts} maps a name to its \val{lattice},
-\val{category}, \val{creator} and \val{rows}, as for
+\val{colours}, \val{category}, \val{creator} and \val{rows}, as for
 \cs{DeclareLiChartFigure}. \val{options} maps each option to a string, a
 number, \val{true} or \val{false}, a list (for \key{figure-sequence},
 \key{colours} and the like), or \val{null} for a key without a value, such as
@@ -181,6 +182,80 @@ set options. Its text may not contain \texttt{\%} or \texttt{\#} (except in a
 colour \val{"\#RRGGBB"}), its braces must balance, and the only commands it
 may name are the lengths listed above. A recipe from elsewhere therefore
 cannot run \TeX{} code.
+
+\section{Designs from the mini program}\label{sec:export-import}
+
+The mini program \licjk{织锦小工坊} lets a person draw a motif on the screen,
+stitch by stitch or brick by brick, choose its colours and the size of the
+cloth, and export the brocade design as a JSON file. The file is a recipe
+(Section~\ref{sec:export-recipe}), so \lrc{} reads it in two ways: the key
+\key{recipe} weaves the design as it was exported, and \cs{liimport}
+declares its palettes and motifs only, so that they can be used by name in
+any cloth, figure, band or belt.
+
+\begin{cmddef}{liimport}{\marg{file}}
+Declares the palettes, styles and charts of a recipe or of a design,
+appending \val{.json} if omitted, without applying its options
+(version~3.4). The motifs become figures (\cs{DeclareLiChartFigure}) with
+their lattice, colours, category and creator. The checks of a recipe
+apply (\emph{Safety} in Section~\ref{sec:export-recipe}).
+\end{cmddef}
+
+\paragraph{What a design contains.} A design carries its geometry, its
+colour scheme and its size, in the fields of a recipe:
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{2.2cm} >{\raggedright}p{4.2cm} X@{}}
+\toprule
+Part & Field & Content \\
+\midrule
+Geometry & \val{charts.}\meta{name}\val{.lattice} & \val{"pinzi"} (brick
+  paper, \licjk{品字格}) or \val{"square"} (\licjk{田字格}) \\
+ & \val{charts.}\meta{name}\val{.rows} & the rows from top to bottom, one
+  character per stitch (a brick on pinzi): \texttt{a}, \texttt{b},
+  \texttt{c}, \texttt{d} for up to four colours, \texttt{.} for an empty
+  stitch; on pinzi the bottom row is not offset and the row above it is
+  offset half a brick to the right, as for \cs{LiChart} \\
+Colour scheme & \val{palettes.}\meta{name}\val{.ground}, \val{.threads}
+  & the ground and the threads, as \val{"\#RRGGBB"} \\
+ & \val{charts.}\meta{name}\val{.colours} & the colour of each symbol: a
+  thread number (\val{1} is the first thread of the palette) or
+  \val{"\#RRGGBB"} \\
+Size & \val{options.width}, \val{options.height} & the cloth, for example
+  \val{"15cm"} \\
+ & \val{options.stitch-size} & one stitch, or the height of a brick, for
+  example \val{"0.12cm"} (or \val{stitches-per-cm}); a motif is woven
+  stitch for stitch, so it measures its rows times the stitch size \\
+Placement & \val{options.figure-sequence} & the motifs in the order of the
+  cloth \\
+ & \val{options.palette}, \val{.lattice}, \val{.layout} & the palette and
+  lattice of the cloth; \val{"panel"} or \val{"belt"} \\
+Credit & \val{charts.}\meta{name}\val{.creator}, \val{.category} & the
+  person who drew the motif; \val{"original"} for a new design \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\val{format} is \val{"librocade-recipe"} and \val{format\_version} is
+\val{1}; \val{librocade} (optional) names the version the design is made
+for. Names of palettes and motifs are best made of letters, digits and
+hyphens. Any option of a panel may be added to \val{options} (for example
+\keyv{bands}{none}, \key{fringe} or \key{seed}), and fields that \lrc{}
+does not know are ignored, so the mini program may record its own, such
+as its name and version. The example below is
+\file{examples/librocade-design.json}, woven in
+\file{examples/librocade-design.tex}:
+
+\lstinputlisting[basicstyle=\ttfamily\footnotesize, frame=none,
+  columns=fullflexible]{examples/librocade-design.json}
+
+\begin{codeexample}[wide]
+\liimport{examples/librocade-design}
+\librocade[recipe=examples/librocade-design.json,
+  fit-width=0.62\linewidth]\hfill
+\lifigure[palette=design-dusk, lattice=pinzi, seed=7,
+  stitch-size=0.12cm, tile-size=4cm, fit-height=3.4cm]{seed-sprouts}
+\end{codeexample}
 
 \section{Slides, inline symbols and performance}\label{sec:beamer}
 

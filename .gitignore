@@ -45,6 +45,8 @@
 *.json
 !doc/images/**
 !requirements*.txt
+# a design as the mini program exports it: a source, read by the manual
+!examples/librocade-design.json
 
 # ---- Python -------------------------------------------------------------
 .venv/

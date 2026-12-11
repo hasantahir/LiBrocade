@@ -7,10 +7,17 @@
 这些纹样是在针格上的诠释。它们既不声称再现某件特定的织物，也不声称对纹样在其织者心中的含义具有权威；
 这些含义可能专属于某个家庭、村落或方言群体，本附录不加记录。
 
-组件与其来源的关系有三种：
+\paragraph{取其意，不复制。}设计属于创作它的人。因此，宏包不从来源复制任何设计：无论在宏包、示例还是本手册中，
+都不逐针、逐砖或逐线地再现任何图稿、手绘或照片中的织物。宏包从来源中取用的，是纹样的几何构思（菱中套菱、
+由同心轮廓构成的八角星、每行错开半块砖的笔画）及其配色（从照片取样的调色板颜色）。宏包据此制作自己的设计：
+或用 \cs{LiGeometry} 按规则生成（第~\ref{sec:extending}~节），或由作者重新绘制。某人在小程序等处制作并分享的设计
+（第~\ref{sec:export-import}~节）连同创作者的姓名一起导入，仍归其本人所有。
+
+组件与其来源的关系有四种：
 \begin{description}[font=\normalfont\itshape, itemsep=0.2ex]
   \item[转录] 从来源测得并原样使用的属性（仅限从照片取样的调色板颜色）；
   \item[抽象] 在来源中看到的纹样类型，在针格上以较少的针、简化的比例和宏包自己的着色重新绘制；
+  \item[几何规则] 在来源中看到的几何构思，由宏包的规则（\cs{LiGeometry}）以其自己的尺寸、间距与颜色生成；
   \item[新构图] 作者以来源的语汇创作的设计，并非取自其中任何一个来源。
 \end{description}
 
@@ -61,6 +68,19 @@
 \srcfield{用途}{键 \key{structure} 与 \key{dialect}，以及本手册中对各项技艺的描述。}
 \end{sourcecard}
 
+\begin{sourcecard}{织娘的图稿与照片}
+\srcfield{来源}{为作者提供指导的黎族织娘，经作者转发的消息。}
+\srcfield{来源类型}{品字格与田字格图稿（手绘、印刷与数字图稿）；织物、一块经线提花织物与腰机上一条腰带的照片；
+  关于织造的说明。}
+\srcfield{日期}{2026 年 12 月 9 日至 11 日。}
+\srcfield{许可}{为宏包的开发与作者分享。这些图稿与照片均未转载，也未从中复制任何设计。}
+\srcfield{观察内容}{两种图稿格子及其读法（砖长为高的两倍，各行错开半块砖，每十格一条计数线）；
+  织物上两个纱线单元之间没有线；腰带自下而上织造，图案按织者的需要转向；几何构思（菱中套菱、由同心轮廓构成的八角星）；
+  纱线的颜色。}
+\srcfield{用途}{品字格、\cs{LiChart} 与 \keyv{look}{chart}；无间隙的织物外观（\key{tie-speck}）；腰带与可转向的图稿；
+  \cs{LiGeometry} 的形状与图案 \fig{brickdiamond}；调色板 \pal{hainan-neon} 与示例调色板 \val{loom-belt} 的颜色。}
+\end{sourcecard}
+
 \section{逐项说明}
 
 \begin{center}\small
@@ -103,6 +123,24 @@
 \end{tabularx}
 \end{center}
 
+3.4 版取自织娘图稿与照片的组件如下：
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{3.6cm} >{\raggedright}X
+  >{\raggedright\arraybackslash}p{2.3cm}@{}}
+\toprule
+组件 & 来源及观察内容 & 关系 \\
+\midrule
+品字格、\cs{LiChart}、\keyv{look}{chart}、\key{tie-speck}、\keyv{layout}{belt}、\key{draft-rotate}
+  & 织娘的图稿、照片与说明：图稿的读法，织物单元之间无线，腰带自下而上织造 & 仅为结构的抽象 \\
+图案 \fig{brickdiamond}；\file{examples/librocade-pinzi-star.tex} 中的星
+  & 织娘图稿中的菱中套菱与同心轮廓八角星，作为几何构思 & 几何规则 \\
+调色板 \pal{hainan-neon}；示例调色板 \val{loom-belt}
+  & 荧光纱线经线提花织物与织机上一条腰带的照片：纱线颜色 & 转录 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
 %% ====================================================================
 \chapter{版本历史}\label{app:history}
 
@@ -111,13 +149,17 @@
     （\key{tie-symmetry}），因此对称的图案被对称地固结。pinzi 格定名为品字格：其针为长是高两倍的砖
     （\key{brick-aspect}），每块砖是一段在两端固结的浮线；图案在其上保持形状；\keyv{technique}{single-face}
     选用品字格，\keyv{technique}{warp patterning} 选用方形格（田字格）。\cs{LiChart} 与 \cs{DeclareLiChartFigure}
-    逐针（在品字格上逐块砖）给出纹样，并新增图案 \fig{brickdiamond}。\keyv{look}{chart} 把织物绘为平面图稿。
+    逐针（在品字格上逐块砖）给出纹样，并可指定各符号的颜色；\cs{LiGeometry} 由几何构思按规则生成纹样，例如图案
+    \fig{brickdiamond}，从而不复制任何图稿（附录~\ref{app:provenance}）。\keyv{look}{chart} 把织物绘为平面图稿。
     图案带有两级分类与创作者，由 \cs{licatalogue} 显示、\cs{lijson} 导出。新增流苏一节；\key{fit-width}
     与 \key{fit-height} 为流苏的最长股留出空间；细密流苏保持 PAM-4 编码。新增荧光纱线的调色板 \pal{hainan-neon}。织物外观不再有间隙：浮线彼此相接，固结点显露为经纱的一小点（\key{tie-speck}）。
 依据织机上的一条腰带，新增腰带（\keyv{layout}{belt}、\key{figure-orientation}、\key{belt-separator}）
 与可转向的图稿（\key{draft-rotate}，\cs{lichartsvg} 与 \cs{lichart} 的 \val{rotate}）。新增配方：\cs{lirecipe} 把一块锦面背后的选择写成 JSON，
-键 \key{recipe} 再将其应用（第~\ref{sec:export-recipe}~节）；\cs{liexportall} 也一并写出配方。取 \keyv{tie-symmetry}{none}
-    与方形格时，图形与导出文件与 3.3.0 版相同，只有带流苏的缩放织物的大小、图录的分组、JSON 导出中新增的图案列表与导出文件中记录的版本号不同。
+键 \key{recipe} 再将其应用（第~\ref{sec:export-recipe}~节）；\cs{liexportall} 也一并写出配方；
+\cs{liimport} 读入在小程序中绘制的设计：其纹样、颜色与尺寸（第~\ref{sec:export-import}~节）；
+\cs{litopology} 把织物视为双周期链环，判断其是否连成一体以及纱线如何交织（第~\ref{sec:math-link}~节）。取 \keyv{tie-symmetry}{none}
+    与方形格时，导出的织造文件与 3.3.0 版相同，只有 JSON 导出中新增的图案列表与导出文件中记录的版本号不同；
+    织出的图形则因浮线彼此相接而不同，带流苏的缩放织物的大小与图录的分组也不同。
   \item[3.3.0 (2026-12-08)] 纱线的物理。\key{grid-threads} 在一行的梭口中并排铺入一至三根花纬纱线，
     每行一个根数，并将根数记录在 WIF、文本、CSV、JSON 与图纸导出以及 \cs{lisvg} 与 \cs{lipng} 中；
     \key{fibres} 在 PDF 图中绘制纱线的纺纱结构，浮线两端折入固结经纱之下；
@@ -260,6 +302,23 @@
 \bibitem{washburn} D.~K. Washburn and D.~W. Crowe, \emph{Symmetries of
   Culture: Theory and Practice of Plane Pattern Analysis}, University of
   Washington Press, 1988.
+\bibitem{grunbaum-shephard} B.~Gr\"unbaum and G.~C. Shephard, Satins and
+  twills: an introduction to the geometry of fabrics, \emph{Mathematics
+  Magazine} 53 (1980) 139--161.
+\bibitem{clapham-1980} C.~R.~J. Clapham, When a fabric hangs together,
+  \emph{Bulletin of the London Mathematical Society} 12 (1980) 161--164.
+\bibitem{clapham-1994} C.~R.~J. Clapham, The strength of a fabric,
+  \emph{Bulletin of the London Mathematical Society} 26 (1994) 127,
+  doi:10.1112/blms/26.2.127.
+\bibitem{enns} T.~C. Enns, An efficient algorithm determining when a
+  fabric hangs together, \emph{Geometriae Dedicata} 15 (1984) 259--260.
+\bibitem{grishanov} S.~Grishanov, V.~Meshkov and A.~Omelchenko, A
+  topological study of textile structures. Part~I: An introduction to
+  topological methods, \emph{Textile Research Journal} 79 (2009) 702,
+  doi:10.1177/0040517508095600.
+\bibitem{morton-grishanov} H.~R. Morton and S.~Grishanov, Doubly periodic
+  textile structures, \emph{Journal of Knot Theory and Its Ramifications}
+  18 (2009) 1597--1622.
 \bibitem{vogel} H.~Vogel, A better way to construct the sunflower head,
   \emph{Mathematical Biosciences} 44 (1979) 179--189.
 \bibitem{cornell} Herbert F. Johnson Museum of Art, Cornell University,

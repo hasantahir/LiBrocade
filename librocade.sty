@@ -1967,6 +1967,25 @@
 \newcommand\liwifvalue[1]{%
   \ifli@loomavailable \directlua{librocade.wifvalue("\luaescapestring{#1}")}\else ?\fi}
 
+%% \litopology: the topology of the last woven cloth, read from the lift
+%% plan of its WIF (version 3.4): whether it hangs together (no set of
+%% threads can be lifted off the rest) and how its threads interlace.
+%% \litopologyvalue{<key>}: ends, picks, patternpicks, crossings, hangs
+%% (yes or no), lifted (threads that would lift off, 0 if none),
+%% interlacing (the share of neighbouring crossings at which a thread
+%% changes sides, in per cent), weftfloat, warpfloat (the longest floats
+%% on the face, in crossings). A cloth that does not hang together is
+%% warned about.
+\newcommand\litopology{%
+  \ifli@loomavailable
+    \directlua{librocade.topology()}%
+  \else
+    \PackageWarning{librocade}{\string\litopology\space needs LuaLaTeX and
+      woven rendering}%
+  \fi}
+\newcommand\litopologyvalue[1]{%
+  \ifli@loomavailable \directlua{librocade.topologyvalue("\luaescapestring{#1}")}\else ?\fi}
+
 %% \lisvg[<options>]{<file>}: standalone vector SVG of the last woven cloth (or drafting chart with mode=chart).
 \newif\ifli@svgthreads
 \pgfqkeys{/li svg}{
@@ -2102,6 +2121,19 @@
       \PackageWarning{librocade}{\string\lirecipe\space needs LuaLaTeX; \li@recipefile\space was not written}%
     \fi
   \endgroup}
+
+%% \liimport{<file>}: declares the palettes, styles and charts of a recipe
+%% or of a design exported by another program (the mini program, for
+%% example) without applying its options, so that its motifs and colours
+%% can be used by name. The extension .json is appended if omitted.
+\newcommand\liimport[1]{%
+  \filename@parse{#1}%
+  \ifx\filename@ext\relax \edef\li@importfile{#1.json}\else \edef\li@importfile{#1}\fi
+  \ifli@loomavailable
+    \directlua{librocade.recipe("\luaescapestring{\li@importfile}", "declare")}%
+  \else
+    \PackageError{librocade}{\string\liimport\space needs LuaLaTeX}{}%
+  \fi}
 
 %% \liexportall[<title>]{<prefix>}: writes .wif, .svg, -chart.svg, .png,
 %% .txt, .csv, .json and, after a panel, -recipe.json at once.
@@ -2407,6 +2439,12 @@
   category/.code = {\li@setfigcat{#1}},
   creator/.code  = {\expandafter\gdef\csname li@figcreator@\li@finame\endcsname{#1}},
   lattice/.code  = {\gdef\li@filattice{#1}},
+  % the colour of each symbol of a chart (version 3.4): a thread of the
+  % palette by its number (1 is the first) or a colour RRGGBB, for
+  % example colours={a=1, b=E8C547}; symbols left out keep the colours
+  % that the seed chooses
+  colours/.code  = {\expandafter\gdef\csname li@figcolmap@\li@finame\endcsname{#1}},
+  colors/.forward to = /li figure info/colours,
 }
 \def\li@filattice{}
 \def\li@traditionalcats{animal,plant,figures,tools,auspicious,symbols}
@@ -2532,6 +2570,10 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
 %%   <info> as for \DeclareLiFigure, and lattice=<lattice> for \LiChart.
 \newcommand\LiChart[2][]{%
   \LiUseThirdColour
+  \ifx\li@chartmap\@empty\else
+    \edef\li@tmp{\noexpand\pgfqkeys{/li chart colours}{\li@chartmap}}\li@tmp
+    \def\li@chartmap{}%
+  \fi
   \ifli@loomopen
     \li@rgbof{\fA}\li@chA \li@rgbof{\fB}\li@chB
     \li@rgbof{\fC}\li@chC \li@rgbof{\fD}\li@chD
@@ -2543,11 +2585,40 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
   \else
     \li@chartsmooth{#1}{#2}%
   \fi}
+%% The colours of the symbols of a chart figure (its info colours=...):
+%% \li@chartmap holds them while the figure is drawn.
+\def\li@chartmap{}
+\newcommand\li@chartmapof[1]{%
+  \ifcsname li@figcolmap@#1\endcsname
+    \edef\li@chartmap{\csname li@figcolmap@#1\endcsname}%
+  \else \def\li@chartmap{}\fi}
+\pgfqkeys{/li chart colours}{
+  a/.code = {\li@setchartcolour\fA{a}{#1}}, A/.code = {\li@setchartcolour\fA{a}{#1}},
+  b/.code = {\li@setchartcolour\fB{b}{#1}}, B/.code = {\li@setchartcolour\fB{b}{#1}},
+  c/.code = {\li@setchartcolour\fC{c}{#1}}, C/.code = {\li@setchartcolour\fC{c}{#1}},
+  d/.code = {\li@setchartcolour\fD{d}{#1}}, D/.code = {\li@setchartcolour\fD{d}{#1}},
+}
+\ExplSyntaxOn
+\cs_new_protected:Npn \li@setchartcolour #1 #2 #3
+  {
+    \int_compare:nNnTF { \str_count:n {#3} } = { 6 }
+      {
+        \definecolor { LiChart #2 } { HTML } {#3}
+        \def #1 { LiChart #2 }
+      }
+      {
+        \int_compare:nNnTF { \li@ncolours } > { 0 }
+          { \edef #1 { LiPal \int_eval:n { \int_mod:nn { #3 - 1 } { \li@ncolours } } } }
+          { }
+      }
+  }
+\ExplSyntaxOff
 \newcommand\DeclareLiChartFigure[3][]{%
   \gdef\li@filattice{}%
+  \expandafter\gdef\csname li@figcolmap@#2\endcsname{}%
   \DeclareLiFigure[#1]{#2}{}%
   \expandafter\xdef\csname li@fig@#2\endcsname
-    {\noexpand\LiChart[\li@filattice]{\unexpanded{#3}}}%
+    {\noexpand\li@chartmapof{#2}\noexpand\LiChart[\li@filattice]{\unexpanded{#3}}}%
   % kept for \lirecipe
   \ifli@builtin\else \expandafter\gdef\csname li@docchart@#2\endcsname{}\fi
   \expandafter\gdef\csname li@chartrows@#2\endcsname{#3}%
@@ -2616,18 +2687,247 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
 %% \LiIfPinzi{<true>}{<false>}: inside a figure, <true> on a pinzi lattice.
 \newcommand\LiIfPinzi[2]{\ifx\li@lattice\li@pinziword #1\else #2\fi}
 
-% Brick diamond: concentric diamonds as charted by Li weavers on brick
-% paper, given brick by brick (a chart for each lattice)
-\DeclareLiFigure{brickdiamond}{\LiIfPinzi
-  {\LiChart[pinzi]{......a......, .....aa......, .....a.a....., ....a..a.....,
-    ....a.b.a...., ...a.bb.a...., ...a.b.b.a..., ..a.b..b.a..., ..a.b.b.b.a..,
-    ..a.b..b.a..., ...a.b.b.a..., ...a.bb.a...., ....a.b.a...., ....a..a.....,
-    .....a.a....., .....aa......, ......a......}}
-  {\LiChart[square]{........a........, .......a.a......., ......a...a......,
-    .....a.....a....., ....a...b...a...., ...a...b.b...a..., ..a...b...b...a..,
-    .a...b.....b...a., a...b...b...b...a, .a...b.....b...a., ..a...b...b...a..,
-    ...a...b.b...a..., ....a...b...a...., .....a.....a....., ......a...a......,
-    .......a.a......., ........a........}}}
+%% \LiGeometry[<options>]{<shape>}: inside a figure, a chart generated
+%% from a geometric idea rather than copied from a drawing (version 3.4):
+%% concentric outlines of a diamond, a square or an eight-pointed star,
+%% rasterised for the lattice of the cloth. On a pinzi lattice a brick is
+%% taken when the outline touches it, so that 45-degree lines step by half
+%% a brick and vertical lines are bricks 1-2-1, as on brick paper; on a
+%% square lattice a stitch is taken when the outline crosses its inside.
+%% Options: size (rows from the centre to the outer tip, initially 8),
+%% spacing (rows between outlines, initially 2), rings (how many, 0 = as
+%% many as fit), symbols (of the outlines from the outside in, cycled;
+%% . leaves an outline out; initially ab). On a pinzi lattice the size and
+%% spacing of diamonds and stars are made even, so that their diagonals
+%% run through the centres of bricks. Several calls in one figure share
+%% its centre and are woven one over the other.
+\ExplSyntaxOn
+\int_new:N \l__librocade_geo_size_int
+\int_new:N \l__librocade_geo_spacing_int
+\int_new:N \l__librocade_geo_rings_int
+\tl_new:N \l__librocade_geo_symbols_tl
+\tl_new:N \l__librocade_geo_shape_tl
+\tl_new:N \l__librocade_geo_row_tl
+\tl_new:N \l__librocade_geo_rows_tl
+\tl_new:N \g__librocade_geo_rows_tl
+\tl_new:N \g__librocade_geo_lattice_tl
+\int_new:N \l__librocade_geo_n_int
+\int_new:N \l__librocade_geo_h_int
+\int_new:N \l__librocade_geo_rc_int
+\int_new:N \l__librocade_geo_u_int
+\int_new:N \l__librocade_geo_v_int
+\int_new:N \l__librocade_geo_hx_int
+\int_new:N \l__librocade_geo_hy_int
+\int_new:N \l__librocade_geo_nx_int
+\int_new:N \l__librocade_geo_ny_int
+\int_new:N \l__librocade_geo_fx_int
+\int_new:N \l__librocade_geo_fy_int
+\int_new:N \l__librocade_geo_count_int
+\bool_new:N \l__librocade_geo_pinzi_bool
+\bool_new:N \l__librocade_geo_hit_bool
+\seq_new:N \l__librocade_geo_sizes_seq
+\tl_new:N \l__librocade_geo_sym_tl
+\keys_define:nn { librocade / geometry }
+  {
+    size    .int_set:N = \l__librocade_geo_size_int ,
+    spacing .int_set:N = \l__librocade_geo_spacing_int ,
+    rings   .int_set:N = \l__librocade_geo_rings_int ,
+    symbols .tl_set:N  = \l__librocade_geo_symbols_tl ,
+    colours .tl_set:N  = \l__librocade_geo_symbols_tl ,
+  }
+% is the point (#1, #2) (doubled units, first quadrant) inside the outline
+% of half-size #3 rows? #4: <= (inside or on it) or < (strictly inside)
+\cs_new:Npn \__librocade_geo_in:nnnN #1 #2 #3 #4
+  {
+    \str_case:VnF \l__librocade_geo_shape_tl
+      {
+        { diamond } { \int_compare_p:nNn { #1 + #2 } #4 { 2 * (#3) } }
+        { square }  { \int_compare_p:nNn { \int_max:nn {#1} {#2} } #4 { 2 * (#3) } }
+        { star }
+          {
+            \bool_lazy_or_p:nn
+              { \int_compare_p:nNn { #1 + #2 } #4 { 2 * (#3) } }
+              {
+                \int_compare_p:nNn { \int_max:nn {#1} {#2} } #4
+                  { 2 * \int_div_round:nn { (#3) * 7071 } { 10000 } }
+              }
+          }
+      }
+      { \c_false_bool }
+  }
+\cs_generate_variant:Nn \str_case:nnF { V }
+\cs_new_protected:Npn \li@geometry #1 #2
+  {
+    \group_begin:
+    \int_set:Nn \l__librocade_geo_size_int { 8 }
+    \int_set:Nn \l__librocade_geo_spacing_int { 2 }
+    \int_zero:N \l__librocade_geo_rings_int
+    \tl_set:Nn \l__librocade_geo_symbols_tl { ab }
+    \keys_set:nn { librocade / geometry } {#1}
+    \tl_set:Ne \l__librocade_geo_shape_tl { \tl_trim_spaces:n {#2} }
+    \str_case:VnF \l__librocade_geo_shape_tl
+      { { diamond } { } { square } { } { star } { } }
+      {
+        \PackageError { librocade } { \token_to_str:N \LiGeometry :~ unknown~shape~
+          `\l__librocade_geo_shape_tl' } { The~shapes~are~diamond,~square~and~star. }
+        \tl_set:Nn \l__librocade_geo_shape_tl { diamond }
+      }
+    \tl_if_eq:NNTF \li@lattice \li@pinziword
+      { \bool_set_true:N \l__librocade_geo_pinzi_bool }
+      { \bool_set_false:N \l__librocade_geo_pinzi_bool }
+    \int_compare:nNnT { \l__librocade_geo_size_int } < { 0 }
+      { \int_zero:N \l__librocade_geo_size_int }
+    \int_compare:nNnT { \l__librocade_geo_spacing_int } < { 1 }
+      { \int_set:Nn \l__librocade_geo_spacing_int { 1 } }
+    % on bricks, diagonals run through the centres of bricks only at even
+    % sizes, and the centre row must lie on an even row of the cloth
+    \bool_if:NT \l__librocade_geo_pinzi_bool
+      {
+        \int_if_odd:nT { \l__librocade_geo_size_int }
+          { \int_incr:N \l__librocade_geo_size_int }
+        \str_if_eq:VnF \l__librocade_geo_shape_tl { square }
+          {
+            \int_if_odd:nT { \l__librocade_geo_spacing_int }
+              { \int_incr:N \l__librocade_geo_spacing_int }
+          }
+      }
+    % the outlines, from the outside in
+    \seq_clear:N \l__librocade_geo_sizes_seq
+    \int_step_inline:nnnn { \l__librocade_geo_size_int }
+      { - \l__librocade_geo_spacing_int } { 0 }
+      {
+        \bool_lazy_or:nnT
+          { \int_compare_p:nNn { \l__librocade_geo_rings_int } < { 1 } }
+          {
+            \int_compare_p:nNn { \seq_count:N \l__librocade_geo_sizes_seq }
+              < { \l__librocade_geo_rings_int }
+          }
+          { \seq_put_right:Nn \l__librocade_geo_sizes_seq {##1} }
+      }
+    % the chart: H rows about centre row rc (counted from the bottom), W =
+    % 2n + 1 columns about column n; a brick spans 2 by 1 in doubled units
+    \int_set_eq:NN \l__librocade_geo_rc_int \l__librocade_geo_size_int
+    \int_set:Nn \l__librocade_geo_h_int { 2 * \l__librocade_geo_size_int + 1 }
+    \bool_if:NTF \l__librocade_geo_pinzi_bool
+      {
+        \int_set:Nn \l__librocade_geo_n_int { \l__librocade_geo_size_int / 2 + 1 }
+        \int_set:Nn \l__librocade_geo_hx_int { 2 }
+        \int_set:Nn \l__librocade_geo_hy_int { 1 }
+      }
+      {
+        \int_set_eq:NN \l__librocade_geo_n_int \l__librocade_geo_size_int
+        \int_set:Nn \l__librocade_geo_hx_int { 1 }
+        \int_set:Nn \l__librocade_geo_hy_int { 1 }
+      }
+    \tl_clear:N \l__librocade_geo_rows_tl
+    \int_step_inline:nnnn { \l__librocade_geo_h_int - 1 } { -1 } { 0 }
+      {
+        \int_set:Nn \l__librocade_geo_v_int
+          { \int_abs:n { ##1 - \l__librocade_geo_rc_int } }
+        \tl_clear:N \l__librocade_geo_row_tl
+        \int_step_inline:nnn { 0 } { 2 * \l__librocade_geo_n_int }
+          {
+            \bool_if:NTF \l__librocade_geo_pinzi_bool
+              {
+                \int_set:Nn \l__librocade_geo_u_int
+                  { \int_abs:n { 2 * (####1 - \l__librocade_geo_n_int)
+                      + \int_mod:nn { ##1 } { 2 } } }
+              }
+              {
+                \int_set:Nn \l__librocade_geo_u_int
+                  { \int_abs:n { ####1 - \l__librocade_geo_n_int } }
+              }
+            % the nearest and the farthest corner of the cell
+            \int_set:Nn \l__librocade_geo_nx_int
+              { \int_max:nn { 0 } { 2 * \l__librocade_geo_u_int - \l__librocade_geo_hx_int } }
+            \int_set:Nn \l__librocade_geo_ny_int
+              { \int_max:nn { 0 } { 2 * \l__librocade_geo_v_int - \l__librocade_geo_hy_int } }
+            \int_set:Nn \l__librocade_geo_fx_int
+              { 2 * \l__librocade_geo_u_int + \l__librocade_geo_hx_int }
+            \int_set:Nn \l__librocade_geo_fy_int
+              { 2 * \l__librocade_geo_v_int + \l__librocade_geo_hy_int }
+            \tl_set:Nn \l__librocade_geo_sym_tl { . }
+            \int_zero:N \l__librocade_geo_count_int
+            \seq_map_inline:Nn \l__librocade_geo_sizes_seq
+              {
+                \int_incr:N \l__librocade_geo_count_int
+                \bool_if:NTF \l__librocade_geo_pinzi_bool
+                  {
+                    % on bricks: the outline touches the brick
+                    \bool_set:Nn \l__librocade_geo_hit_bool
+                      {
+                        \__librocade_geo_in:nnnN { \l__librocade_geo_nx_int }
+                          { \l__librocade_geo_ny_int } { ########1 } <
+                        || \__librocade_geo_in:nnnN { \l__librocade_geo_nx_int }
+                          { \l__librocade_geo_ny_int } { ########1 } =
+                      }
+                    \bool_if:NT \l__librocade_geo_hit_bool
+                      {
+                        \bool_set:Nn \l__librocade_geo_hit_bool
+                          {
+                            ! \__librocade_geo_in:nnnN { \l__librocade_geo_fx_int }
+                              { \l__librocade_geo_fy_int } { ########1 } <
+                          }
+                      }
+                  }
+                  {
+                    % on squares: the outline crosses the inside of the stitch
+                    \bool_set:Nn \l__librocade_geo_hit_bool
+                      {
+                        \__librocade_geo_in:nnnN { \l__librocade_geo_nx_int }
+                          { \l__librocade_geo_ny_int } { ########1 } <
+                        && ! ( \__librocade_geo_in:nnnN { \l__librocade_geo_fx_int }
+                          { \l__librocade_geo_fy_int } { ########1 } <
+                          || \__librocade_geo_in:nnnN { \l__librocade_geo_fx_int }
+                          { \l__librocade_geo_fy_int } { ########1 } = )
+                      }
+                    % an outline of size 0 is the centre stitch
+                    \bool_lazy_and:nnT
+                      { \int_compare_p:nNn { ########1 } = { 0 } }
+                      {
+                        \int_compare_p:nNn
+                          { \l__librocade_geo_u_int + \l__librocade_geo_v_int } = { 0 }
+                      }
+                      { \bool_set_true:N \l__librocade_geo_hit_bool }
+                  }
+                \bool_if:NT \l__librocade_geo_hit_bool
+                  {
+                    \tl_set:Ne \l__librocade_geo_sym_tl
+                      {
+                        \tl_item:Nn \l__librocade_geo_symbols_tl
+                          {
+                            \int_mod:nn { \l__librocade_geo_count_int - 1 }
+                              { \tl_count:N \l__librocade_geo_symbols_tl } + 1
+                          }
+                      }
+                    \seq_map_break:
+                  }
+              }
+            \tl_put_right:NV \l__librocade_geo_row_tl \l__librocade_geo_sym_tl
+          }
+        \tl_if_empty:NF \l__librocade_geo_rows_tl
+          { \tl_put_right:Nn \l__librocade_geo_rows_tl { , } }
+        \tl_put_right:NV \l__librocade_geo_rows_tl \l__librocade_geo_row_tl
+      }
+    \tl_gset_eq:NN \g__librocade_geo_rows_tl \l__librocade_geo_rows_tl
+    \tl_gset:Ne \g__librocade_geo_lattice_tl
+      { \bool_if:NTF \l__librocade_geo_pinzi_bool { pinzi } { square } }
+    \group_end:
+    \use:e
+      {
+        \exp_not:N \LiChart [ \g__librocade_geo_lattice_tl ]
+          { \exp_not:V \g__librocade_geo_rows_tl }
+      }
+  }
+\cs_new:Npn \li@geometryrows { \g__librocade_geo_rows_tl }
+\ExplSyntaxOff
+\newcommand\LiGeometry[2][]{\li@geometry{#1}{#2}}
+
+% Brick diamond: nested diamonds, a geometric idea of Li brocade,
+% generated for the lattice of the cloth (version 3.4: no longer a copy
+% of a chart)
+\DeclareLiFigure{brickdiamond}{\LiGeometry[size=10, spacing=2,
+  symbols=ab]{diamond}}
 
 % Human: diamond head, raised arms, bent legs
 \DeclareLiFigure{human}{%

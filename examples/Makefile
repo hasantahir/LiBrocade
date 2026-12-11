@@ -38,5 +38,7 @@ librocade-kids-belt.png librocade-kids-belt-candy.png: PNGSIZE := 4000
 clean:
 	rm -f *.aux *.log *.out *.nav *.snm *.toc *.vrb *.fls *.fdb_latexmk
 
+# librocade-design.json is a source (a design from the mini program) and stays
 distclean: clean
-	rm -f *.pdf *.png *.svg *.wif *.txt *.csv *.json
+	rm -f *.pdf *.png *.svg *.wif *.txt *.csv
+	rm -f $(filter-out librocade-design.json,$(wildcard *.json))

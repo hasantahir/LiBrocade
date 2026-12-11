@@ -1,0 +1,28 @@
+% librocade-design.tex: a design drawn in the mini program and exported as
+% JSON (version 3.4), woven here. librocade-design.json holds the three
+% parts of a design: its geometry (the motif seed-sprouts, a chart on the
+% pinzi lattice, rows from top to bottom), its colour scheme (the palette
+% design-dusk and the colour of each symbol of the motif) and its size
+% (width, height and stitch size of the cloth). The motif is an example
+% drawn for this file and credited to its creator, as the mini program
+% credits the person who draws a motif.
+%
+% The first cloth weaves the design as exported (key recipe). \liimport
+% declares the palette and the motif only, so that they can be used by
+% name: the tile, the belt and the band of figures below use them.
+%
+%   lualatex librocade-design.tex
+\documentclass[border=4mm]{standalone}
+\usepackage{librocade}
+\liimport{librocade-design}
+\begin{document}
+\begin{tabular}{@{}c@{\hspace{6mm}}c@{\hspace{6mm}}c@{}}
+\librocade[recipe=librocade-design.json]
+&
+\lifigure[palette=design-dusk, lattice=pinzi, stitch-size=0.12cm,
+  tile-size=4cm, seed=7]{seed-sprouts}
+&
+\librocade[layout=belt, palette=design-dusk, seed=7, width=3.6cm,
+  height=16cm, figure-sequence={seed-sprouts}, fringe=both]
+\end{tabular}
+\end{document}

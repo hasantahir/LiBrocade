@@ -69,8 +69,8 @@
 
 \paragraph{砖上的图案。} 图案在页面上保持其形状：在品字格上，它在针数上绘得窄 \key{brick-aspect} 倍，
 因此其 45 度笔画每行错开半块砖，与图纸相同；轴线上的竖直笔画按一块、两块交替（$1$--$2$--$1$），
-成为竖直站立、不会倾斜的一叠“品”字。纹样也可以像织者绘图那样逐块砖给出，使用 \cs{LiChart}
-（第~\ref{sec:extending}~节）：图案 \fig{brickdiamond} 即织娘砖格纸上的菱中套菱，为每种格各绘一份。
+成为竖直站立、不会倾斜的一叠“品”字。纹样也可以像织者绘图那样逐块砖给出（\cs{LiChart}），或由几何构思按规则生成（\cs{LiGeometry}，
+第~\ref{sec:extending}~节）：图案 \fig{brickdiamond}（菱中套菱）即按这一构思为每种格生成，而非复制某张图稿。
 
 \begin{codeexample}[wide]
 \lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.1cm,

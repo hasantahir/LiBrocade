@@ -489,7 +489,9 @@ $[x_0,x_1]\times[y_0,y_1]$（图案单位）之内并满足 \texttt{pgfmath} 条
 \end{cmddef}
 \begin{cmddef}{DeclareLiChartFigure}{\oarg{info}\marg{name}\marg{rows}}
 作为图稿的图案：即使用 \cs{LiChart} 的 \cs{DeclareLiFigure}。\meta{info} 与 \cs{DeclareLiFigure} 相同，
-另以 \texttt{lattice=}\meta{lattice} 指定图稿的格。
+另以 \texttt{lattice=}\meta{lattice} 指定图稿的格，以 \texttt{colours=}\{\meta{symbol}\texttt{=}\meta{colour}, \dots\}
+指定各符号的颜色：调色板中的纱线序号（\val{1} 为第一根）或颜色 \val{RRGGBB}，例如 \texttt{colours=\{a=1, b=E8C547\}}。
+未给出的符号取随机种子所选的图案颜色。从小程序导入的设计即以此方式保留其颜色（第~\ref{sec:export-import}~节）。
 
 \begin{codeexample}[]
 \DeclareLiChartFigure[lattice=pinzi,
@@ -500,7 +502,32 @@ $[x_0,x_1]\times[y_0,y_1]$（图案单位）之内并满足 \texttt{pgfmath} 条
 \end{codeexample}
 \end{cmddef}
 \begin{cmddef}{LiIfPinzi}{\marg{true}\marg{false}}
-在图案中，品字格上取 \meta{true}，否则取 \meta{false}，用于为每种格各绘一份图稿的图案，如 \fig{brickdiamond}。
+在图案中，品字格上取 \meta{true}，否则取 \meta{false}，用于为每种格各绘一份图稿的图案。
+\end{cmddef}
+
+\paragraph{几何构思。} 照着别人的手绘复制图稿，就是复制其设计。\cs{LiGeometry} 则由几何构思按规则为织物的格生成图稿，
+从而只用其构思，不用其图稿（附录~\ref{app:provenance}）。
+
+\begin{cmddef}{LiGeometry}{\oarg{options}\marg{shape}}
+在图案中，由外向内生成菱形（\val{diamond}）、方形（\val{square}）或八角星（\val{star}，即方形与菱形的叠合）的同心轮廓，
+作为当前格的图稿（3.4 版）。选项：\texttt{size=}\meta{rows}，自中心至外尖的行数（初始为 \val{8}）；
+\texttt{spacing=}\meta{rows}，相邻两道轮廓之间的行数（初始为 \val{2}）；\texttt{rings=}\meta{number}，轮廓的道数
+（初始为 \val{0}，即放得下多少就画多少）；\texttt{symbols=}\meta{symbols}，由外向内每道轮廓一个符号，依次循环使用
+（初始为 \val{ab}；\texttt{.} 表示略去该道轮廓）。在品字格上，轮廓触及的砖即被选取，因此 45 度的线每行错开半块砖，
+竖线按 $1$--$2$--$1$ 织出；尺寸以及菱形与八角星的间距取偶数，使斜线穿过砖的中心。在方形格上，轮廓穿过的针即被选取。
+同一图案中的多次调用共用其中心，依次叠织，后者在上。图案 \fig{brickdiamond} 即
+\texttt{\string\LiGeometry[size=10, spacing=2]\{diamond\}}。
+
+\begin{codeexample}[]
+\DeclareLiFigure{nested}{%
+  \LiGeometry[size=12, spacing=4,
+    symbols=abd]{star}%
+  \LiGeometry[size=0, symbols=c]{diamond}}
+\lifigure[seed=6, lattice=pinzi,
+  stitch-size=0.08cm, tile-size=2.6cm]{nested}
+\lifigure[seed=6, lattice=square,
+  stitch-size=0.1cm, tile-size=2.6cm]{nested}
+\end{codeexample}
 \end{cmddef}
 
 \paragraph{分类与创作者。} 黎族织者把纹样分为两级：传统纹样（动物、植物、人物组合、农具、吉祥纹样、特殊符号如雷纹）

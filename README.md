@@ -50,6 +50,14 @@ cloth; pdfLaTeX and XeLaTeX draw flat vector shapes.
 - **Recipes:** `\lirecipe` writes the choices behind a panel as a small
   JSON file; `\librocade[recipe=design.json]` weaves it again, so other
   programs can write designs that LaTeX weaves.
+- **Designs from the mini program:** a motif drawn on the phone in
+  织锦小工坊 and exported as JSON (its geometry, colour scheme and size)
+  is woven with `recipe=` or declared for use by name with `\liimport`
+  (see `examples/librocade-design.json`).
+- **Ideas, not copies:** no design is copied from a source; motifs are
+  generated from geometric ideas (`\LiGeometry`) or drawn anew, and only
+  colour schemes are sampled from photographs (see the provenance
+  appendix of the manual).
 - **Bilingual:** `language=english|chinese`; the manual exists in both.
 
 The model is visually plausible, not a mechanical or ethnographic
@@ -71,6 +79,8 @@ example has three yarn settings: `yarn light` opens anywhere,
 | `librocade-yarn` | the yarn options of 3.3 |
 | `librocade-pinzi`, `-loom`, `-weaver-180` | lattices, drafts and the 180-column weaver's chart |
 | `librocade-export`, `-v31-matte`, `-cover` | the export formats, yarn finishes, beamer covers |
+| `librocade-belt` | belts woven lengthwise, a turned draft |
+| `librocade-design` | a design from the mini program (JSON), woven three ways |
 
 ## Documentation
 
@@ -78,12 +88,15 @@ example has three yarn settings: `yarn light` opens anywhere,
   (Chinese) with LuaLaTeX, three times.
 - Changes: [CHANGELOG.md](CHANGELOG.md) from version 2.9; the manual's
   appendix has the history of every version.
-- Checks: `texlua tests/librocade-physics.lua`.
+- Checks (from the root of the repository): `texlua tests/librocade-physics.lua`,
+  `texlua tests/librocade-symmetry.lua`, `texlua tests/librocade-recipe.lua`,
+  `texlua tests/librocade-topology.lua`, `lualatex tests/librocade-geometry.tex`,
+  `lualatex tests/librocade-topology.tex` and `python3 tests/librocade-joints.py`.
 
 ## Authors
 
-Hasan T Abbas, 符桂英 (Guiying (Sarah) Fu), 王芳 (Wang Fang) and
-杨美娇 (Yang Meijiao).
+Hasan T Abbas, 符桂英 (Guiying (Sarah) Fu), 王芳 (Wang Fang),
+杨美娇 (Yang Meijiao) and 唐劭岩 (Tang Shaoyan).
 
 ## Licence
 

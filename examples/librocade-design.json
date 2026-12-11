@@ -1,0 +1,43 @@
+{
+  "format": "librocade-recipe",
+  "format_version": 1,
+  "librocade": "3.4",
+  "title": "Seed with four sprouts",
+  "palettes": {
+    "design-dusk": {"ground": "#20263F",
+      "threads": ["#E3B23C", "#E9E4D8", "#C8553D", "#5BA37F"]}
+  },
+  "charts": {
+    "seed-sprouts": {
+      "lattice": "pinzi",
+      "category": "original",
+      "creator": "A. Weaver",
+      "colours": {"a": 1, "b": 2, "c": "#C8553D", "d": 4},
+      "rows": [
+        ".....ddddd.....",
+        "....d.dd.d.....",
+        ".....d.a.d.....",
+        "......aa.......",
+        "......a.a......",
+        ".....a..a......",
+        "..dd.a.b.a.dd..",
+        ".d..a.bb.a..d..",
+        "..dda.bcb.add..",
+        ".d..a.bb.a..d..",
+        "..dd.a.b.a.dd..",
+        ".....a..a......",
+        "......a.a......",
+        "......aa.......",
+        ".....d.a.d.....",
+        "....d.dd.d.....",
+        ".....ddddd....."
+      ]
+    }
+  },
+  "options": {
+    "palette": "design-dusk", "lattice": "pinzi",
+    "width": "15cm", "height": "8.5cm", "stitch-size": "0.12cm",
+    "figure-sequence": ["seed-sprouts", "seed-sprouts", "seed-sprouts"],
+    "bands": "none", "fringe": "none", "seed": 7
+  }
+}

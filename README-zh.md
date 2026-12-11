@@ -36,6 +36,10 @@ LuaLaTeX 织出织物；pdfLaTeX 与 XeLaTeX 则绘制平面矢量图形。
   及可织性筛查。
 - **腰带**：`layout=belt` 纵向织一条窄带，图案沿带子依次排列；织谱与图稿可以转向（`draft-rotate`、`rotate`），以便织造。
 - **配方**：`\lirecipe` 把一块锦面背后的选择写成小型 JSON 文件；`\librocade[recipe=design.json]` 再次织出它。
+- **来自小程序的设计**：在“织锦小工坊”中于手机上绘制、导出为 JSON 的纹样（含几何、配色与尺寸），可用 `recipe=` 织出，
+  或用 `\liimport` 声明后按名称使用（见 `examples/librocade-design.json`）。
+- **取其意，不复制**：不从任何来源复制设计；纹样由几何构思按规则生成（`\LiGeometry`）或重新绘制，
+  只有配色取样自照片（见手册中的来源附录）。
 - **双语**：`language=english|chinese`；手册有中英两版。
 
 本模型在视觉上合理，但不是机械或民族志意义上的模拟器。
@@ -54,16 +58,20 @@ LuaLaTeX 织出织物；pdfLaTeX 与 XeLaTeX 则绘制平面矢量图形。
 | `librocade-yarn` | 3.3 版的纱线选项 |
 | `librocade-pinzi`、`-loom`、`-weaver-180` | 格子、织谱与 180 格织锦图纸 |
 | `librocade-export`、`-v31-matte`、`-cover` | 导出格式、纱线质感与 beamer 封面 |
+| `librocade-belt` | 纵向织造的腰带与转向的织谱 |
+| `librocade-design` | 来自小程序的设计（JSON），以三种方式织出 |
 
 ## 文档
 
 - 手册：用 LuaLaTeX 编译 `librocade-doc-zh.tex`（中文）或 `librocade-doc.tex`（英文）三次。
 - 更新记录：[CHANGELOG.md](CHANGELOG.md)（自 2.9 版起）；手册附录载有每个版本的历史。
-- 检验：`texlua tests/librocade-physics.lua`。
+- 检验（在仓库根目录下运行）：`texlua tests/librocade-physics.lua`、`texlua tests/librocade-symmetry.lua`、
+  `texlua tests/librocade-recipe.lua`、`texlua tests/librocade-topology.lua`、`lualatex tests/librocade-geometry.tex`、
+  `lualatex tests/librocade-topology.tex` 与 `python3 tests/librocade-joints.py`。
 
 ## 作者
 
-Hasan T Abbas、符桂英（Guiying (Sarah) Fu）、王芳（Wang Fang）、杨美娇（Yang Meijiao）。
+Hasan T Abbas、符桂英（Guiying (Sarah) Fu）、王芳（Wang Fang）、杨美娇（Yang Meijiao）、唐劭岩（Tang Shaoyan）。
 
 ## 许可
 

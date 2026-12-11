@@ -111,6 +111,36 @@ check(not bad and #warnings == 1 and warnings[1]:find("3.3.1", 1, true) ~= nil, 
 bad, out = try(head .. '"options": {"scale": 0.5, "n": -3, "on": false, "x": null}}')
 check(out:find("scale={0.5}, n={-3}, on={false}, x}", 1, true) ~= nil, "numbers, booleans and null")
 
+-- 5. designs from the mini program: the colour of each symbol, \liimport
+bad, out = try(head .. '"charts": {"m": {"lattice": "pinzi", "colours": {"a": 1, "b": "#c8553d"}, "rows": ["ab"]}}, '
+  .. '"options": {"seed": 2}}')
+check(not bad and out:find("\\DeclareLiChartFigure[lattice=pinzi, colours={a=1, b=C8553D}]{m}{ab}", 1, true) ~= nil,
+  "the colours of a chart: a thread number or a colour", out)
+bad, out, msg = try(head .. '"charts": {"m": {"colours": {"e": 1}, "rows": ["a"]}}}')
+check(bad and msg:find("not a symbol") ~= nil, "a colour for a symbol other than a to d is refused", msg)
+bad, out, msg = try(head .. '"charts": {"m": {"colours": {"a": "red"}, "rows": ["a"]}}}')
+check(bad and msg:find("thread number or a colour") ~= nil, "a colour by name is refused", msg)
+writefile(tmp, head .. '"palettes": {"p": {"ground": "#000000", "threads": ["#FFFFFF"]}}, '
+  .. '"charts": {"m": {"rows": ["a"]}}, "options": {"seed": 5}}')
+reset()
+M.recipe(tmp, "declare")
+out = table.concat(sprinted)
+check(#errors == 0 and out:find("\\DeclareLiPalette{p}", 1, true) ~= nil
+  and out:find("\\DeclareLiChartFigure", 1, true) ~= nil and out:find("pgfqkeys", 1, true) == nil
+  and out:find("recipedone", 1, true) == nil, "\\liimport declares, and applies no option")
+bad, out = try('{"format": "librocade-recipe", "app": {"name": "mini program"}, "options": {"seed": 2}}')
+check(not bad and #warnings == 0, "a design without a version and with fields of its own is read quietly")
+macros = {
+  ["li@docchart@m"] = "", ["li@chartrows@m"] = "ab", ["li@chartlat@m"] = "square",
+  ["li@figcolmap@m"] = "a=1, b=C8553D",
+}
+M.last = {figures = {{name = "m"}}}
+reset()
+M.recipewrite(tmp, "figure-sequence={m}", {title = "Design"})
+W = readfile(tmp)
+check(W:find('"colours": {', 1, true) ~= nil and W:find('"a": 1', 1, true) ~= nil
+  and W:find('"b": "#C8553D"', 1, true) ~= nil, "the colours of a chart are written back")
+
 os.remove(tmp)
 if failed > 0 then print(failed .. " checks failed"); os.exit(1) end
 print("all checks passed")

@@ -557,7 +557,13 @@ chart was drawn for; a warning is given if the cloth has the other one.
 \end{cmddef}
 \begin{cmddef}{DeclareLiChartFigure}{\oarg{info}\marg{name}\marg{rows}}
 Declares a figure given as a chart (\cs{LiChart}). The \meta{info} is that
-of \cs{DeclareLiFigure}, with \texttt{lattice=}\meta{lattice} for the chart.
+of \cs{DeclareLiFigure}, with \texttt{lattice=}\meta{lattice} for the chart
+and \texttt{colours=}\{\meta{symbol}\texttt{=}\meta{colour}, \dots\} for the
+colours of its symbols: a thread of the palette by its number (\val{1} is
+the first) or a colour \val{RRGGBB}, for example
+\texttt{colours=\{a=1, b=E8C547\}}. A symbol left out takes the figure
+colour that the seed chooses. A design imported from the mini program
+keeps its colours in this way (Section~\ref{sec:export-import}).
 
 \begin{codeexample}[]
 \DeclareLiChartFigure[lattice=pinzi,
@@ -569,7 +575,43 @@ of \cs{DeclareLiFigure}, with \texttt{lattice=}\meta{lattice} for the chart.
 \end{cmddef}
 \begin{cmddef}{LiIfPinzi}{\marg{true}\marg{false}}
 Inside a figure, \meta{true} on a pinzi lattice and \meta{false} otherwise,
-for a figure charted once for each lattice, as \fig{brickdiamond} is.
+for a figure charted once for each lattice.
+\end{cmddef}
+
+\paragraph{Geometric ideas.} A chart copied from someone's drawing copies
+their design. \cs{LiGeometry} instead generates a chart from a geometric
+idea, by rule, for the lattice of the cloth, so that the idea can be
+used without the drawing (Appendix~\ref{app:provenance}).
+
+\begin{cmddef}{LiGeometry}{\oarg{options}\marg{shape}}
+Inside a figure, the concentric outlines of a \val{diamond}, a
+\val{square} or an eight-pointed \val{star} (a square and a diamond
+together), from the outside in, as a chart for the current lattice
+(version~3.4). Options: \texttt{size=}\meta{rows} from the centre to the
+outer tip (initially \val{8}); \texttt{spacing=}\meta{rows} between two
+outlines (initially \val{2}); \texttt{rings=}\meta{number} of outlines
+(initially \val{0}, as many as fit); \texttt{symbols=}\meta{symbols}, one
+for each outline from the outside in and used in turn (initially
+\val{ab}; \texttt{.} leaves an outline out). On a pinzi lattice a brick
+is taken where the outline touches it, so that a 45-degree line steps
+half a brick per row and a vertical line is woven $1$--$2$--$1$; the size,
+and the spacing of diamonds and stars, are made even, so that the
+diagonals run through the centres of bricks. On a square lattice a
+stitch is taken where the outline crosses it. Several calls in one
+figure share its centre and are woven one over the other, the later on
+top. The figure \fig{brickdiamond} is \texttt{\string\LiGeometry[size=10,
+spacing=2]\{diamond\}}.
+
+\begin{codeexample}[]
+\DeclareLiFigure{nested}{%
+  \LiGeometry[size=12, spacing=4,
+    symbols=abd]{star}%
+  \LiGeometry[size=0, symbols=c]{diamond}}
+\lifigure[seed=6, lattice=pinzi,
+  stitch-size=0.08cm, tile-size=2.6cm]{nested}
+\lifigure[seed=6, lattice=square,
+  stitch-size=0.1cm, tile-size=2.6cm]{nested}
+\end{codeexample}
 \end{cmddef}
 
 \paragraph{Categories and creators.} Li weavers sort their motifs in two
