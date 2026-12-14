@@ -98,9 +98,10 @@ lattice with the floats along the warp.
 unit of the pattern. Every brick is therefore woven as a float of its
 own, bound at its two ends, even where it touches a brick of the same
 colour: two yellow bricks side by side stay two bricks and never merge
-into one bar. Between them the warp end that ties them down shows as a
-narrow speck of its own colour (\key{tie-speck}), as in the belt of
-Section~\ref{sec:belt}; in the woven look nothing else separates them.
+into one bar. In the woven look each brick is a rounded grain, and the
+warp end that ties two bricks down shows between them, as in the belt of
+Section~\ref{sec:belt} and in the photographs of
+Section~\ref{sec:floats}.
 The outlines of the bricks belong to the chart: \keyv{look}{chart},
 \cs{lidraft} and \cs{lichartsvg} draw them, as the brick paper does.
 \key{max-float} does not
@@ -305,20 +306,37 @@ $L$ stitches long, whatever the pattern. A binding point is the end of its colum
 weave raises at that pick (end $g$ at pick $q$ when $g+q$ is even), drawn
 on that end and one end wide.
 
-\paragraph{How the floats are drawn.} The face of a cloth is covered by
-yarn (version~3.4): the floats of neighbouring picks touch, and so do two
-floats that meet in a pick. Under each float lies its cell in the yarn's
-own shadow colour, so that a cleft between threads shows yarn, never the
-ground. Where a float is tied down, and where it meets another float in
-its line, the warp end that ties it shows as a narrow speck of its own
-colour (\key{tie-speck}) in a shallow dent of the yarn. The initial width,
-0.12 of a stitch, follows the belt of Section~\ref{sec:belt}, where the
-speck is a sixth of a brick or less and partly hidden by the plump weft.
-Earlier versions drew a gap of 4 to 16 per cent of a stitch between
-floats and between picks, and the binding end a whole warp end wide with
-a dark shadow; weavers pointed out that cloth shows neither.
-\texttt{tests/librocade-joints.py} checks that inside a solid block on a
-dark ground nothing but the specks is dark.
+\paragraph{How the floats are drawn.} In the woven look each float of
+pattern yarn between two binding points is a grain (version~3.4,
+\keyv{grain-shape}{pill}): a rounded length of plied yarn lying on a fine
+ground. Photographs of single-face Li brocade, measured for this purpose,
+show grains about 1.5 times as long as tall on the skirt cloths, with
+rounded ends where the yarn dives under the warp, each covering about
+four fifths of its cell. Between two grains in a row the warp end that
+binds them shows, and between rows a thin line of the ground; at the
+corners the rounding lets the ground through. These gaps are of the
+ground's own colour, never dark lines. A grain is lit as a cylinder of
+yarn: darker at its edges and ends, with a lit band towards the light,
+faint slanted lines of its twist at full detail, a soft shadow on the
+ground, and small differences of tone from grain to grain, as in
+hand-spun yarn. The ground is drawn as a warp-faced plain weave whose ends
+lie as far apart on the page as the threads of the warp (about four ends
+under a brick of the initial size), each end with a tone of its own. The
+keys \key{grain-roundness}, \key{grain-cover} and \key{ground-ends} set
+the rounding, the share of the cell a grain covers and the density of the
+ground; \texttt{tests/librocade-grains.py} checks the proportions of the
+grains in a rendered cloth against those measured on the photographs.
+
+With \keyv{grain-shape}{brick} the floats are drawn as cells, as before:
+the face is then covered by yarn, the floats of neighbouring picks touch,
+and where a float is tied down, or meets another float in its line, the
+warp end shows as a narrow speck of its own colour (\key{tie-speck}) in a
+shallow dent of the yarn. This drawing suits warp-patterned cloths, which
+are packed densely; \texttt{tests/librocade-joints.py} checks that inside
+a solid block on a dark ground nothing but the specks is dark. The yarn
+finishes \val{glossy} and \val{classic}, \keyv{fibres}{true} and
+double-face embroidery keep this drawing; with two or three threads per
+cell (\key{grid-threads}) the grains lie side by side.
 
 \paragraph{Symmetric binding points.} Li weavers compose motifs
 symmetrically, and a symmetric motif should be bound symmetrically: a

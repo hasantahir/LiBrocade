@@ -91,7 +91,8 @@ example has three yarn settings: `yarn light` opens anywhere,
 - Checks (from the root of the repository): `texlua tests/librocade-physics.lua`,
   `texlua tests/librocade-symmetry.lua`, `texlua tests/librocade-recipe.lua`,
   `texlua tests/librocade-topology.lua`, `lualatex tests/librocade-geometry.tex`,
-  `lualatex tests/librocade-topology.tex` and `python3 tests/librocade-joints.py`.
+  `lualatex tests/librocade-topology.tex`, `python3 tests/librocade-joints.py` and
+  `python3 tests/librocade-grains.py`.
 
 ## Authors
 

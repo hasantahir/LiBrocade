@@ -51,9 +51,14 @@ The relation of a component to its source is one of four kinds:
   Section~\ref{sec:validation}; the others are not reproduced.}
 \srcfield{Observed}{Ground and yarn colours; figure types and their
   arrangement in facing pairs; band types; lattice and striped fields; the
-  twined heading cord and fringe.}
+  twined heading cord and fringe; in December 2026, measured on them, the
+  shape, size and spacing of the grains of pattern yarn (about 1.15\,mm
+  apart along a row, about 1.5 times as long as tall on skirt cloths) and
+  the fine warp-faced ground.}
 \srcfield{Used for}{The twelve palettes from \pal{olive} to
-  \pal{terracotta}, the library \lib{heritage} and \keyv{border}{braid}.}
+  \pal{terracotta}, the library \lib{heritage}, \keyv{border}{braid}, and
+  the rounded grains of the woven look (\key{grain-shape}) with their
+  proportions.}
 \end{sourcecard}
 
 \begin{sourcecard}{Artisan guidance on composition}
@@ -199,6 +204,10 @@ Figure \fig{brickdiamond}; the star of
   \file{examples/librocade-pinzi-star.tex}
   & nested diamonds and eight-pointed stars of concentric outlines in the
   artisans' charts, as a geometric idea & geometric rule \\
+Rounded grains of the woven look (\key{grain-shape}, \key{grain-cover},
+  \key{grain-roundness}, \key{ground-ends})
+  & photographs of cloths woven today: shape, size and spacing of the
+  grains, the fine ground & abstraction of structure only \\
 Palette \pal{hainan-neon}; example palette \val{loom-belt}
   & photographs of a warp-patterned cloth in fluorescent yarns and of a
   belt on the loom: yarn colours & transcription \\
@@ -233,6 +242,10 @@ Palette \pal{hainan-neon}; example palette \val{loom-belt}
     applies them (Section~\ref{sec:export-recipe}); \cs{liexportall} writes
     them too, and \cs{liimport} reads designs drawn in the mini program:
     their motifs, colours and size (Section~\ref{sec:export-import}).
+    In the woven look each float is a rounded grain of yarn on a fine
+    warp-faced ground (\key{grain-shape}, \key{grain-roundness},
+    \key{grain-cover}, \key{ground-ends}), in proportions measured on
+    photographs; \keyv{grain-shape}{brick} keeps the earlier drawing.
     \cs{litopology} decides whether a woven cloth hangs together and how
     its threads interlace, with the cloth read as a doubly periodic link
     (Section~\ref{sec:math-link}). The

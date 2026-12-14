@@ -17,8 +17,8 @@ synonyms of the two values.
 
 \begin{keydef}{look}{\choices{woven|chart}}{initially \val{woven}}
 How a woven cloth is shown (version~3.4). \val{woven} draws the yarns as
-they lie on the face, lit in relief: the floats touch, and a tie-down shows
-as a narrow speck of the warp (\key{tie-speck}, Section~\ref{sec:floats}).
+they lie on the face, lit in relief: rounded grains of pattern yarn on a
+fine ground (\key{grain-shape}, Section~\ref{sec:floats}).
 \val{chart} draws the cloth as a weaver's chart: flat and
 unlit, every stitch a cell in its colour (the pattern yarn, or the ground,
 warp stripe or dye of the stitch) with a dark line between neighbouring
@@ -375,16 +375,56 @@ bound at its two ends, which is symmetric whatever this key.
 \end{valuegrid}
 \end{keydef}
 
+\begin{keydef}{grain-shape}{\choices{pill|brick}}{initially \val{pill}}
+How the woven look draws a float (version~3.4). \val{pill}: a rounded
+grain of yarn that covers part of its cell, on a fine warp-faced ground
+(Section~\ref{sec:floats}). \val{brick}: the float fills its cell and
+the tie-downs show as specks (\key{tie-speck}), as in earlier releases.
+
+\begin{valuegrid}{2}{grain-shape}{pill,brick}
+\lifigure[seed=8, lattice=pinzi, grain-shape=\V, stitch-size=0.1cm,
+  tile-size=3.4cm, fit-height=3cm]{crab}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{grain-roundness}{\meta{fraction}}{initially \val{0.45}}
+The radius of the corners of a grain as a fraction of its height, from
+\val{0} (square corners) to \val{0.5} (round ends, as the beads of a
+belt). Grains of skirt cloths are cushions of about \val{0.4}.
+
+\begin{valuegrid}{3}{grain-roundness}{0,0.3,0.5}
+\lifigure[seed=8, lattice=pinzi, grain-roundness=\V, stitch-size=0.1cm,
+  tile-size=3.4cm, fit-height=3cm]{crab}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{grain-cover}{\val{auto}\textbar\meta{along}\textbar\{\meta{along},\meta{across}\}}{initially \val{auto}}
+The share of its cell a grain covers, along the float and across it. The
+rest shows the ground: the binding end between two grains and a line of
+ground between rows. \val{auto}: \val{0.84} and \val{0.86} on bricks, as
+measured on single-face cloth; \val{0.86} and \val{0.88} on the square
+lattice; \val{0.92} for floats along the warp, which are packed densely.
+\end{keydef}
+
+\begin{keydef}{ground-ends}{\val{auto}\textbar\meta{number}}{initially \val{auto}}
+The warp ends drawn across one cell of the ground under rounded grains.
+\val{auto}: as many as the warp has at its spacing on the page, the
+stitch (\key{stitch}) times the warp or brick aspect, four under a brick
+of the initial size. The weaving files count \key{stitch} ends per
+stitch.
+\end{keydef}
+
 \begin{keydef}{tie-speck}{\meta{fraction}}{initially \val{0.12}}
-The width of a tie-down as the woven look shows it, as a fraction of a
-stitch (version~3.4): the warp end that ties a float down, or that ties
-two floats meeting in a line, shows as a narrow speck of its own colour.
-\val{0} hides the specks; the floats touch whatever the value
-(Section~\ref{sec:floats}).
+With \keyv{grain-shape}{brick}, the width of a tie-down as the woven look
+shows it, as a fraction of a stitch (version~3.4): the warp end that ties
+a float down, or that ties two floats meeting in a line, shows as a
+narrow speck of its own colour. \val{0} hides the specks; the floats
+touch whatever the value (Section~\ref{sec:floats}). Rounded grains show
+the binding end as the gap between them.
 
 \begin{valuegrid}{3}{tie-speck}{0,0.12,0.25}
-\lifigure[seed=8, lattice=pinzi, tie-speck=\V, stitch-size=0.1cm,
-  tile-size=3.4cm, fit-height=3cm]{crab}
+\lifigure[seed=8, lattice=pinzi, grain-shape=brick, tie-speck=\V,
+  stitch-size=0.1cm, tile-size=3.4cm, fit-height=3cm]{crab}
 \end{valuegrid}
 \end{keydef}
 

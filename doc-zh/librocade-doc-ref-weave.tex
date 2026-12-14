@@ -11,8 +11,8 @@
 \end{keydef}
 
 \begin{keydef}{look}{\choices{woven|chart}}{初始值 \val{woven}}
-织成的织物如何显示（3.4 版）。\val{woven} 按纱线在正面的样子绘制，受浮雕光照：浮线彼此相接，
-固结点显露为经纱的一小点（\key{tie-speck}，第~\ref{sec:floats}~节）。\val{chart} 把织物绘为织者的图稿：
+织成的织物如何显示（3.4 版）。\val{woven} 按纱线在正面的样子绘制，受浮雕光照：花纬是细密地组织上
+圆润的纱粒（\key{grain-shape}，第~\ref{sec:floats}~节）。\val{chart} 把织物绘为织者的图稿：
 平面、无光照，每一针是其颜色（花纬纱线，或该针的地色、经向条纹或扎染色）的一格，相邻格之间有暗线，
 因此同色的两针仍是两格，与织娘的图稿相同。在品字格上，格子是砖。流苏绘为平面的股，双色绞绳绘为两色交替的格。
 图稿背后的织造不变：筛查与导出都与织成的织物相同。图稿编译快、文件小，适合预览与检查设计。
@@ -292,13 +292,45 @@ JSON 文件列出 \texttt{row\_threads}，\cs{lisvg} 与 \cs{lipng} 绘出各根
 \end{valuegrid}
 \end{keydef}
 
+\begin{keydef}{grain-shape}{\choices{pill|brick}}{初始值 \val{pill}}
+织物外观如何绘制一段浮线（3.4 版）。\val{pill}：一粒圆润的纱粒，只覆盖其格子的一部分，躺在细密的经面地组织上
+（第~\ref{sec:floats}~节）。\val{brick}：浮线填满其格子，固结点显露为小点（\key{tie-speck}），与早期版本相同。
+
+\begin{valuegrid}{2}{grain-shape}{pill,brick}
+\lifigure[seed=8, lattice=pinzi, grain-shape=\V, stitch-size=0.1cm,
+  tile-size=3.4cm, fit-height=3cm]{crab}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{grain-roundness}{\meta{fraction}}{初始值 \val{0.45}}
+纱粒角的半径，以其高度的分数表示，从 \val{0}（直角）到 \val{0.5}（两端全圆，如腰带上的珠粒）。
+筒裙织物的纱粒是约 \val{0.4} 的“垫子”形。
+
+\begin{valuegrid}{3}{grain-roundness}{0,0.3,0.5}
+\lifigure[seed=8, lattice=pinzi, grain-roundness=\V, stitch-size=0.1cm,
+  tile-size=3.4cm, fit-height=3cm]{crab}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{grain-cover}{\val{auto}\textbar\meta{along}\textbar\{\meta{along},\meta{across}\}}{初始值 \val{auto}}
+纱粒沿浮线方向与横向所占其格子的比例；其余部分露出地组织：两粒之间的固结经纱，以及行与行之间的一道地组织。
+\val{auto}：在品字格上为 \val{0.84} 与 \val{0.86}（单面织织物的测量值）；在方形格上为 \val{0.86} 与 \val{0.88}；
+沿经向的浮线排列紧密，为 \val{0.92}。
+\end{keydef}
+
+\begin{keydef}{ground-ends}{\val{auto}\textbar\meta{number}}{初始值 \val{auto}}
+圆润纱粒之下，地组织每个格子横向绘出的经纱根数。\val{auto}：按经纱在页面上的间距能容纳的根数，
+即 \key{stitch} 乘以经纱比例或砖的长高比，初始大小的一块砖下为四根。织造文件按每针 \key{stitch} 根经纱计数。
+\end{keydef}
+
 \begin{keydef}{tie-speck}{\meta{fraction}}{初始值 \val{0.12}}
-织物外观中固结点显露的宽度，以一针的分数表示（3.4 版）：压住一段浮线的经纱，或压住同一行中相遇的两段浮线的经纱，
-显露为一小点其自身颜色。\val{0} 隐去这些小点；无论取何值，浮线都彼此相接（第~\ref{sec:floats}~节）。
+取 \keyv{grain-shape}{brick} 时，织物外观中固结点显露的宽度，以一针的分数表示（3.4 版）：压住一段浮线的经纱，
+或压住同一行中相遇的两段浮线的经纱，显露为一小点其自身颜色。\val{0} 隐去这些小点；无论取何值，浮线都彼此相接
+（第~\ref{sec:floats}~节）。圆润的纱粒则以其间的空隙显示固结经纱。
 
 \begin{valuegrid}{3}{tie-speck}{0,0.12,0.25}
-\lifigure[seed=8, lattice=pinzi, tie-speck=\V, stitch-size=0.1cm,
-  tile-size=3.4cm, fit-height=3cm]{crab}
+\lifigure[seed=8, lattice=pinzi, grain-shape=brick, tie-speck=\V,
+  stitch-size=0.1cm, tile-size=3.4cm, fit-height=3cm]{crab}
 \end{valuegrid}
 \end{keydef}
 

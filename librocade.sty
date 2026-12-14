@@ -822,6 +822,14 @@
   % the visible width of a tie-down, between two floats or across one,
   % as a fraction of a stitch (0 hides it)
   tie speck/.store in       = \li@tiespeck,
+  % the grains of the woven look (version 3.4): pill (rounded grains on a
+  % fine warp-faced ground) or brick (floats drawn as cells, as before)
+  grain shape/.is choice,
+  grain shape/pill/.code    = {\def\li@grainshape{pill}},
+  grain shape/brick/.code   = {\def\li@grainshape{brick}},
+  grain roundness/.store in = \li@grainround,
+  grain cover/.store in     = \li@graincover,
+  ground ends/.store in     = \li@groundends,
   tie symmetry/.is choice,
   tie symmetry/mirror/.code = {\def\li@tiesym{mirror}},
   tie symmetry/none/.code   = {\def\li@tiesym{none}},
@@ -1150,6 +1158,8 @@
       samples = \li@reliefsamples}\else nil\fi,
     {maxfloat = \li@maxfloat, tie = "\li@tiepattern", tiesym = "\li@tiesym", look = "\li@look",
      tiespeck = \li@tiespeck,
+     grainshape = "\li@grainshape", grainround = \li@grainround,
+     graincover = "\li@graincover", groundends = "\li@groundends",
      strict = "\li@loomstrict", pickcolours = \li@pickcolours,
      pickpasses = \li@pickpasses, side = "\li@side",
      technique = "\li@technique", backfloat = \li@backcarry,
@@ -3548,7 +3558,8 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
   fit width={}, fit height={},
   warp aspect=1, loom strict=off, pick colours=4, pick passes=24, name=brocade,
   slip probability=0.22, loom model=physical, lattice=square, tie symmetry=mirror,
-  tie speck=0.12, layout=panel, figure orientation=upright, belt separator=triple,
+  tie speck=0.12, grain shape=pill, grain roundness=0.45, grain cover=auto,
+  ground ends=auto, layout=panel, figure orientation=upright, belt separator=triple,
   brick aspect=2, look=woven,
   ground direction=parallel,
   yarn detail=auto, yarn finish=matte, twist=S, weft colour=auto,

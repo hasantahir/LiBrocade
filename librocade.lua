@@ -1742,7 +1742,10 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
                  "flockdk_3", "flocklt_3", "flockhi_3",
                  "ybase", "pinch", "bindsh", "bind", "bindhi", "bindtw", "bindfl", "tiespk",
                  "cordsh", "corddk", "cordlt", "cordtw", "cordhi",
-                 "sfill", "shade", "lit", "seamst", "fibre"}
+                 "sfill", "shade", "lit", "seamst", "fibre",
+                 "gwb", "gw0", "gw1", "gwhi0", "gwhi1", "gsh", "gbd", "gm1", "gmd", "glt", "gtw",
+                 "gsh_2", "gbd_2", "gm1_2", "gmd_2", "glt_2", "gtw_2",
+                 "gsh_3", "gbd_3", "gm1_3", "gmd_3", "glt_3", "gtw_3"}
   local layers, order = {}, {}
   for _, l in ipairs(names) do layers[l] = {}; order[l] = {} end
   local function add(layer, colour, s)
@@ -1833,6 +1836,42 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
   -- brightness of the ground from the relief, in steps of 1/12
   local light = {}
   local chartlook = (opts.look == "chart")
+  -- Grains (version 3.4): in the matte woven look each float of pattern
+  -- yarn is drawn as a rounded grain that covers part of its cell, so that
+  -- the ground shows between grains and between rows, as on single-face
+  -- Li brocade; the ground is drawn as a fine warp-faced plain weave, its
+  -- ends as far apart on the page as the threads of the warp. Measured on
+  -- photographs: grains about 1.5 times as long as tall, covering about
+  -- 80 to 85 per cent of their cell, with rounded ends. grain shape=brick
+  -- keeps the drawing of the floats as cells (as before).
+  local grainmode = (tostring(opts.grainshape or "pill") ~= "brick") and matte and merged
+    and threads and not S.fibres
+    and technique ~= "embroidery" and not chartlook
+  local grainround = max(0, min(0.5, tonumber(opts.grainround) or 0.45))
+  local gcov_al, gcov_ac
+  do
+    local s0 = tostring(opts.graincover or "auto")
+    local u, v = s0:match("^%s*([%d%.]+)%s*[,/]%s*([%d%.]+)%s*$")
+    if not u then u = s0:match("^%s*([%d%.]+)%s*$"); v = u end
+    if u then
+      gcov_al, gcov_ac = tonumber(u), tonumber(v)
+    elseif axis == "v" then
+      gcov_al, gcov_ac = 0.92, 0.92      -- warp patterning: dense
+    elseif pinzi then
+      gcov_al, gcov_ac = 0.84, 0.86      -- single-face on bricks
+    else
+      gcov_al, gcov_ac = 0.86, 0.88
+    end
+    gcov_al = max(0.4, min(1, gcov_al)); gcov_ac = max(0.4, min(1, gcov_ac))
+  end
+  -- the warp ends drawn across one cell of the ground: as many as fit at
+  -- the spacing of the warp on the page (a cell is <aspect> stitches wide)
+  local gends = tonumber(opts.groundends)
+  if not gends then gends = max(1, floor(a * b + 0.5)) end
+  gends = max(1, min(12, floor(gends)))
+  M.last.grainmode, M.last.grainround = grainmode, grainround
+  M.last.graincover = {gcov_al, gcov_ac}
+  M.last.groundends = gends
   local depth = (relief and not chartlook) and (relief.depth or 0.5) or 0
   if depth > 0 then
     for idx, v in pairs(relieflight(rgrid, isground, nc, nr, relief, rand, height, a, pinzi)) do
@@ -2263,17 +2302,24 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
     local r = 0
     while r < nr do
       local gi = groundcolour(c * nr + r)
-      local lf = light[c * nr + r] or 1
+      local lf = grainmode and 1 or (light[c * nr + r] or 1)
       local r1 = r + 1
       while r1 < nr and groundcolour(c * nr + r1) == gi
-            and (light[c * nr + r1] or 1) == lf do
+            and (grainmode or (light[c * nr + r1] or 1) == lf) do
         r1 = r1 + 1
       end
       if gi then
         local g0 = colours[gi]
         local base = {g0[1] * tone * lf, g0[2] * tone * lf, g0[3] * tone * lf}
         local fill = base
-        if yarns then
+        if grainmode then
+          -- the ground lies flat: the grains cast its only shadows
+          base = {g0[1] * tone, g0[2] * tone, g0[3] * tone}
+          -- between the ends: the weft, where it is given, half hidden
+          fill = S.weft and {0.5 * (S.weft[1] + base[1]), 0.5 * (S.weft[2] + base[2]),
+                             0.5 * (S.weft[3] + base[3])}
+            or mix(base, 0, 0.20 * contrast)
+        elseif yarns then
           -- the interstices between the ground ribs/beads, where the crossing yarn shows
           local gapAmt = show_fibres and 0.48 or (matte and ((gaxis == "h") and 0.28 or 0.18) or 0.50)
           fill = S.weft and {S.weft[1] * lf, S.weft[2] * lf, S.weft[3] * lf}
@@ -2292,8 +2338,31 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
       while r1 < nr and groundcolour(c * nr + r1) == gi and stripeat(c, r1) == st do
         r1 = r1 + 1
       end
+      if gi and grainmode and (yarns or st) and (gdir ~= "horizontal" or st) then
+        -- the fine warp: gends ends across the cell, each its own tone
+        -- (plant-dyed, hand-spun), up over every other pick
+        local g0 = colours[gi]
+        local y, h = Y0 + r * P, (r1 - r) * P
+        local tg = P / gends
+        for jj = 0, gends - 1 do
+          local xt = x + (jj + 0.5) * tg
+          local j = floor(jj * b / gends)
+          local tc = st and st.th[j]
+          local e = c * gends + jj
+          local et = 1 + (floor(hash01(e, 3, S.warpseed) * 5) - 2) * 0.022
+          local src = tc or g0
+          local col = {clamp(src[1] * tone * et), clamp(src[2] * tone * et), clamp(src[3] * tone * et)}
+          local up = (r * b + e + flip) % 2 == 0
+          add("gwb", mix(col, 0, 0.10 * contrast), seg(xt, y, xt, y + h))
+          add(up and "gw0" or "gw1", col, seg(xt, y, xt, y + h))
+          if yarns then
+            local xh = xt + 0.18 * tg * lx
+            add(up and "gwhi0" or "gwhi1", mix(col, 1, (0.05 + 0.04 * lum(col)) * contrast),
+                seg(xh, y, xh, y + h))
+          end
+        end
       -- Vertical ground beads when gaxis == "v", or on explicit vertical warp-stripe columns
-      if gi and (gaxis == "v" or st) then
+      elseif gi and not grainmode and (gaxis == "v" or st) then
         local g0 = colours[gi]
         local base = {g0[1] * tone, g0[2] * tone, g0[3] * tone}
         local y, h = Y0 + r * P, (r1 - r) * P
@@ -2362,7 +2431,7 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
   end
 
   -- Horizontal ground ribs parallel to horizontal brocade floats (authentic Hainan waist-loom ground!)
-  if gaxis == "h" then
+  if gaxis == "h" and (not grainmode or gdir == "horizontal") then
     for r = 0, nr - 1 do
       local tone = rowtone[r]
       local y = Y0 + r * Py
@@ -2604,7 +2673,129 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
     end
   end
 
-  if merged and yarns and matte then
+  if grainmode then
+    -- Grains (version 3.4): every float between two binding points is a
+    -- rounded grain of yarn (two or three side by side with grid threads).
+    -- Lengths are kept in page proportion (x times the aspect), so that the
+    -- rounding is round on the page; a grain is the rectangle inset by its
+    -- corner radius, filled and stroked with round joins. Light: a soft
+    -- shadow on the ground, the yarn darker at its edges and ends, a lit
+    -- band, and at full detail the twist.
+    local ac = (axis == "h") and a or 1        -- page factor along x
+    local Hc = gcov_ac * P * ((axis == "h") and 1 or a)   -- across, on the page
+    local gap = (1 - gcov_al) * P              -- along, in design units
+    local sdx, sdy = -lx, -ly                  -- the shadow falls away from the light
+    local twk = twistZ and 0.55 or -0.55
+    local function rr(x, y, w, h, r)
+      local iw, ih = max(0, w - 2 * r), max(0, h - 2 * r)
+      return rect(x + 0.5 * (w - iw), y + 0.5 * (h - ih), iw, ih)
+    end
+    -- one grain: along0..along1 in design units along the float, across0
+    -- and hc its edge and size across, on the page; suf the layer suffix
+    local function grain(along0, along1, across0, hc, base, wc, suf)
+      local L = along1 - along0
+      if L <= 0 then return end
+      local X, Y, Wp, Hp
+      if axis == "h" then
+        X, Y, Wp, Hp = along0 * ac, across0, L * ac, hc
+      else
+        X, Y, Wp, Hp = across0, along0, hc, L
+      end
+      local r0 = grainround * hc
+      local sd = 0.10 * hc
+      add("gsh" .. suf, mix(wc, 0, 0.42 * contrast), rr(X + sdx * sd, Y + sdy * sd, Wp, Hp, r0))
+      add("gbd" .. suf, mix(base, 0, 0.20 * contrast), rr(X, Y, Wp, Hp, r0))
+      -- the body of the yarn in two steps, inset more at the ends, where
+      -- the yarn dives under the warp, than at its sides
+      for step = 1, 2 do
+        local ea, ec = 0.07 * step * hc, 0.075 * step * hc
+        local col = (step == 1) and mix(base, 0, 0.09 * contrast) or base
+        local lay = ((step == 1) and "gm1" or "gmd") .. suf
+        if axis == "h" then
+          add(lay, col, rr(X + ea, Y + ec, Wp - 2 * ea, Hp - 2 * ec, grainround * (Hp - 2 * ec)))
+        else
+          add(lay, col, rr(X + ec, Y + ea, Wp - 2 * ec, Hp - 2 * ea, grainround * (Wp - 2 * ec)))
+        end
+      end
+      if yarns then
+        -- the lit band, towards the light
+        local lt = mix(base, 1, (0.08 + 0.10 * (1 - lum(base))) * contrast)
+        local bw = 0.30 * hc
+        if axis == "h" then
+          local yc = Y + 0.5 * Hp + 0.14 * hc * (ly >= 0 and 1 or -1)
+          add("glt" .. suf, lt, rr(X + 0.22 * hc, yc - 0.5 * bw, Wp - 0.44 * hc, bw, 0.5 * bw))
+        else
+          local xc = X + 0.5 * Wp + 0.14 * hc * (lx >= 0 and 1 or -1)
+          add("glt" .. suf, lt, rr(xc - 0.5 * bw, Y + 0.22 * hc, bw, Hp - 0.44 * hc, 0.5 * bw))
+        end
+        -- the twist of the plied yarn: faint slanted strokes
+        if detail >= 3 then
+          local tw = mix(base, 0, 0.085 * contrast)
+          local len = (axis == "h") and Wp or Hp
+          local st0 = 0.24 * hc
+          local n = floor((len - 2 * r0 - 0.2 * hc) / st0)
+          for k2 = 0, n - 1 do
+            local u = r0 + 0.1 * hc + (k2 + 0.5) * st0
+            if axis == "h" then
+              local xk, yc = X + u, Y + 0.5 * Hp
+              add("gtw" .. suf, tw, seg(xk - twk * 0.30 * hc, yc - 0.32 * hc, xk + twk * 0.30 * hc, yc + 0.32 * hc))
+            else
+              local yk, xc = Y + u, X + 0.5 * Wp
+              add("gtw" .. suf, tw, seg(xc - 0.32 * hc, yk + twk * 0.30 * hc, xc + 0.32 * hc, yk - twk * 0.30 * hc))
+            end
+          end
+        end
+      end
+    end
+    for _, run in ipairs(runs) do
+      local c0 = colours[run.ci]
+      local tone = (axis == "h") and rowtone[run.fixed] or coltone[run.fixed]
+      -- where the float is bound: its pins, in design units along the line
+      local off = (axis == "h") and rowoff(run.fixed) or 0
+      local origin = (axis == "h") and X0 or Y0
+      local pinsat = {origin + (run.a + off) * P}
+      for _, t in ipairs(run.ties) do
+        local c, r = t, run.fixed
+        if axis == "v" then c, r = run.fixed, t end
+        local q = r * b + floor(b / 2)
+        local shift = (pinzi and axis == "h") and ((r % 2) * floor(b / 2)) or 0
+        local g0 = c * b + shift
+        local j = (b == 1) and 0 or ((q + g0 + flip) % 2)
+        if axis == "h" then
+          pinsat[#pinsat + 1] = X0 + (min(nc * b - 1, g0 + j) + 0.5) * T
+        else
+          pinsat[#pinsat + 1] = Y0 + r * P + (j + 0.5) * T
+        end
+      end
+      pinsat[#pinsat + 1] = origin + (run.b + 1 + off) * P
+      -- across: the edge of the grains on the page
+      local across0 = (axis == "h") and (Y0 + run.fixed * P + 0.5 * (P - Hc))
+        or ((X0 + run.fixed * P) * a + 0.5 * (P * a - Hc))
+      local fc, fr = run.a, run.fixed
+      if axis == "v" then fc, fr = run.fixed, run.a end
+      local wc0 = warpcolour(fc, fr)
+      local wc = {wc0[1] * coltone[fc], wc0[2] * coltone[fc], wc0[3] * coltone[fc]}
+      -- grid threads: two or three thinner threads side by side
+      local m = (gt_mode == "1") and 1 or subthread_count(run)
+      local suf = lyrsuf(m)
+      local hm = Hc / m
+      for g = 1, #pinsat - 1 do
+        local g0 = pinsat[g] + 0.5 * gap
+        local g1 = pinsat[g + 1] - 0.5 * gap
+        if g1 - g0 < 0.25 * P then
+          local mid = 0.5 * (pinsat[g] + pinsat[g + 1])
+          g0, g1 = mid - 0.125 * P, mid + 0.125 * P
+        end
+        for si = 1, m do
+          -- each grain its own small differences of tone, as hand-spun yarn
+          local jt = 1 + (floor(hash01(run.a * 7 + g, run.fixed * 3 + si, S.warpseed + 29) * 5) - 2) * 0.02
+          local base = {clamp(c0[1] * tone * jt), clamp(c0[2] * tone * jt), clamp(c0[3] * tone * jt)}
+          local inset = (m > 1) and 0.04 * hm or 0
+          grain(g0, g1, across0 + (si - 1) * hm + inset, hm - 2 * inset, base, wc, suf)
+        end
+      end
+    end
+  elseif merged and yarns and matte then
     -- Matte spun-cotton backstrap brocade (v3.1+):
     -- supports 1 to 3 parallel threads per grid cell (grid threads=1|2|3|1-3)
     -- and optional internal spun ply texture (fibres=true).
@@ -3245,6 +3436,20 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
     out[#out + 1] = "0 J"
   end
   fills("gfill")
+  if #order["gw0"] + #order["gw1"] > 0 then
+    -- the fine warp of the grains' ground: beads every other pick
+    local tg = P / gends
+    local on = 0.9 * T
+    if #order["gwb"] > 0 then
+      out[#out + 1] = "0 J " .. f3(0.92 * tg) .. " w"
+      strokes("gwb")
+    end
+    dashed("gw0", 0.74 * tg, on, 2 * T - on, on / 2 - 0.5 * T + 4 * T, 1)
+    dashed("gw1", 0.74 * tg, on, 2 * T - on, on / 2 - 1.5 * T + 4 * T, 1)
+    local onh = 0.5 * T
+    dashed("gwhi0", 0.22 * tg, onh, 2 * T - onh, onh / 2 - 0.5 * T + 4 * T, 1)
+    dashed("gwhi1", 0.22 * tg, onh, 2 * T - onh, onh / 2 - 1.5 * T + 4 * T, 1)
+  end
   if yarns then
     if #order["grib"] > 0 then
       out[#out + 1] = "0 J " .. f3((matte and 0.78 or 0.74) * T) .. " w"
@@ -3358,6 +3563,38 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
     out[#out + 1] = "q " .. rect(X0, Y0, nc * Px, nr * Py) .. " W n"
   end
   fills("ybase")
+  if grainmode then
+    -- the grains, in page proportion: the aspect is taken out of x
+    local ia = 1 / a
+    local Hc = gcov_ac * P * ((axis == "h") and 1 or a)
+    local function bfill(l, r)
+      if #order[l] == 0 then return end
+      out[#out + 1] = f3(2 * r) .. " w"
+      for _, k in ipairs(order[l]) do
+        out[#out + 1] = k .. " rg " .. k .. " RG " .. table.concat(layers[l][k], " ") .. " B"
+      end
+    end
+    out[#out + 1] = "q " .. f3(ia) .. " 0 0 1 0 0 cm 1 j 0 J"
+    -- the shadows of all grains first, so that none falls on a grain
+    for m = 1, 3 do
+      local suf = (m == 1) and "" or ("_" .. m)
+      local hm = (m == 1) and Hc or (Hc / m * 0.92)
+      bfill("gsh" .. suf, grainround * hm)
+    end
+    for m = 1, 3 do
+      local suf = (m == 1) and "" or ("_" .. m)
+      local hm = (m == 1) and Hc or (Hc / m * 0.92)
+      bfill("gbd" .. suf, grainround * hm)
+      bfill("gm1" .. suf, grainround * 0.85 * hm)
+      bfill("gmd" .. suf, grainround * 0.70 * hm)
+      bfill("glt" .. suf, 0.15 * hm)
+      if #order["gtw" .. suf] > 0 then
+        out[#out + 1] = "1 J " .. f3(0.045 * hm) .. " w"
+        strokes("gtw" .. suf)
+      end
+    end
+    out[#out + 1] = "Q 0 j 0 J"
+  end
   if yarns and matte then
     local hh0 = P
     local k = twistZ and 0.52 or -0.52

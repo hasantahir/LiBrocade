@@ -67,7 +67,7 @@ LuaLaTeX 织出织物；pdfLaTeX 与 XeLaTeX 则绘制平面矢量图形。
 - 更新记录：[CHANGELOG.md](CHANGELOG.md)（自 2.9 版起）；手册附录载有每个版本的历史。
 - 检验（在仓库根目录下运行）：`texlua tests/librocade-physics.lua`、`texlua tests/librocade-symmetry.lua`、
   `texlua tests/librocade-recipe.lua`、`texlua tests/librocade-topology.lua`、`lualatex tests/librocade-geometry.tex`、
-  `lualatex tests/librocade-topology.tex` 与 `python3 tests/librocade-joints.py`。
+  `lualatex tests/librocade-topology.tex`、`python3 tests/librocade-joints.py` 与 `python3 tests/librocade-grains.py`。
 
 ## 作者
 

@@ -30,9 +30,10 @@
 \srcfield{许可}{已授权作者在宏包与本手册中使用。其中一张照片在第~\ref{sec:validation}~节中注明出处转载；
   其余照片未转载。}
 \srcfield{观察内容}{底色与纱线颜色；图案类型及其相向成对的排列；边带类型；格纹与条纹满地纹；
-  绞编头绳与流苏。}
-\srcfield{用途}{从 \pal{olive} 到 \pal{terracotta} 的十二个调色板、库 \lib{heritage} 以及
-  \keyv{border}{braid}。}
+  绞编头绳与流苏；2026 年 12 月据其测量的花纬纱粒的形状、大小与间距（同一行中相距约 1.15\,mm，
+  筒裙织物上长约为高的 1.5 倍）以及细密的经面地组织。}
+\srcfield{用途}{从 \pal{olive} 到 \pal{terracotta} 的十二个调色板、库 \lib{heritage}、
+  \keyv{border}{braid}，以及织物外观中的圆润纱粒（\key{grain-shape}）及其比例。}
 \end{sourcecard}
 
 \begin{sourcecard}{工艺传承人关于构图的指导}
@@ -135,6 +136,8 @@
   & 织娘的图稿、照片与说明：图稿的读法，织物单元之间无线，腰带自下而上织造 & 仅为结构的抽象 \\
 图案 \fig{brickdiamond}；\file{examples/librocade-pinzi-star.tex} 中的星
   & 织娘图稿中的菱中套菱与同心轮廓八角星，作为几何构思 & 几何规则 \\
+织物外观中的圆润纱粒（\key{grain-shape}、\key{grain-cover}、\key{grain-roundness}、\key{ground-ends}）
+  & 当今织造的黎锦照片：纱粒的形状、大小与间距，细密的地组织 & 仅为结构的抽象 \\
 调色板 \pal{hainan-neon}；示例调色板 \val{loom-belt}
   & 荧光纱线经线提花织物与织机上一条腰带的照片：纱线颜色 & 转录 \\
 \bottomrule
@@ -157,6 +160,8 @@
 与可转向的图稿（\key{draft-rotate}，\cs{lichartsvg} 与 \cs{lichart} 的 \val{rotate}）。新增配方：\cs{lirecipe} 把一块锦面背后的选择写成 JSON，
 键 \key{recipe} 再将其应用（第~\ref{sec:export-recipe}~节）；\cs{liexportall} 也一并写出配方；
 \cs{liimport} 读入在小程序中绘制的设计：其纹样、颜色与尺寸（第~\ref{sec:export-import}~节）；
+织物外观中每段浮线是细密经面地组织上一粒圆润的纱粒（\key{grain-shape}、\key{grain-roundness}、
+\key{grain-cover}、\key{ground-ends}），其比例取自照片的测量；\keyv{grain-shape}{brick} 保留以前的画法。
 \cs{litopology} 把织物视为双周期链环，判断其是否连成一体以及纱线如何交织（第~\ref{sec:math-link}~节）。取 \keyv{tie-symmetry}{none}
     与方形格时，导出的织造文件与 3.3.0 版相同，只有 JSON 导出中新增的图案列表与导出文件中记录的版本号不同；
     织出的图形则因浮线彼此相接而不同，带流苏的缩放织物的大小与图录的分组也不同。

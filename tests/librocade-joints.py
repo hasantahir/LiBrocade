@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""The woven look has no gaps (version 3.4): inside a solid block of one
-colour on a dark ground, the only dark marks are the specks of the
-tie-down warp ends, and none at all with tie speck=0.
+"""Floats drawn as cells have no gaps (version 3.4, grain-shape=brick):
+inside a solid block of one colour on a dark ground, the only dark marks
+are the specks of the tie-down warp ends, and none at all with tie
+speck=0.
 
     python3 tests/librocade-joints.py        (from the root of the repository)
 
@@ -14,16 +15,18 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GOLD, GROUND = np.array([242, 194, 48.0]), np.array([38, 38, 38.0])
 
 # name, lattice, figure, options, largest share of dark pixels (t < 0.4)
+# (the drawing of floats as cells, grain-shape=brick; rounded grains, which
+# let the ground show between them, are checked by tests/librocade-grains.py)
 CASES = [
-    ("square-matte", "square", "blocks", "yarn-finish=matte", 0.05),
+    ("square-matte", "square", "blocks", "yarn-finish=matte, grain-shape=brick", 0.05),
     ("square-fibres", "square", "blocks", "yarn-detail=fibre, fibres=true", 0.05),
     ("square-glossy", "square", "blocks", "yarn-finish=glossy", 0.05),
-    ("square-plain", "square", "blocks", "yarn-detail=low", 0.05),
-    ("pinzi-matte", "pinzi", "blockp", "yarn-finish=matte", 0.10),
+    ("square-plain", "square", "blocks", "yarn-detail=low, grain-shape=brick", 0.05),
+    ("pinzi-matte", "pinzi", "blockp", "yarn-finish=matte, grain-shape=brick", 0.10),
     ("pinzi-fibres", "pinzi", "blockp", "yarn-detail=fibre, fibres=true", 0.10),
     ("pinzi-glossy", "pinzi", "blockp", "yarn-finish=glossy", 0.10),
-    ("pinzi-nospeck", "pinzi", "blockp", "tie-speck=0", 0.01),
-    ("square-nospeck", "square", "blocks", "tie-speck=0", 0.01),
+    ("pinzi-nospeck", "pinzi", "blockp", "tie-speck=0, grain-shape=brick", 0.01),
+    ("square-nospeck", "square", "blocks", "tie-speck=0, grain-shape=brick", 0.01),
 ]
 
 def dark_share(png):
