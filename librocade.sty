@@ -25,10 +25,11 @@
 %% Woven rendering needs LuaLaTeX and librocade.lua; with any other
 %% engine the same designs are drawn as smooth vector shapes.
 \NeedsTeXFormat{LaTeX2e}[2020/10/01]
-\ProvidesPackage{librocade}[2026/12/09 v3.4.0 Procedural Li brocade patterns]
+\ProvidesPackage{librocade}[2026/12/14 v3.4.1 Procedural Li brocade patterns]
 \RequirePackage{tikz}
 \RequirePackage{pgfopts}
 \RequirePackage{graphicx}
+\RequirePackage{pdflscape}  % landscape pages of design paper (\lipaper)
 
 %% ---------------------------------------------------------------------
 %% 1. Panel geometry: a counted layout on the stitch grid
@@ -496,6 +497,8 @@
 \li@deftext{catAnote}{Each label is the option value that selects the component.}
   {每个标签即选用该组件的选项值。}
 \li@deftext{palettes}{Palettes}{调色板}
+\li@deftext{bkground}{g}{地}
+\li@deftext{bkrow}{Row}{行}
 \li@deftext{bands}{Side bands}{边带}
 \li@deftext{borders}{Borders and dividers}{边框与分隔行}
 \li@deftext{selvedge}{selvedge=stripes|none (shown at both ends), with the dotted dividers}
@@ -824,6 +827,32 @@
   tie speck/.store in       = \li@tiespeck,
   % the grains of the woven look (version 3.4): pill (rounded grains on a
   % fine warp-faced ground) or brick (floats drawn as cells, as before)
+  % loom-side tools (version 3.4): design paper, booklet, symmetry
+  paper columns/.store in   = \li@papercols,
+  paper rows/.store in      = \li@paperrows,
+  paper cell/.store in      = \li@papercell,
+  paper counting/.store in  = \li@papercount,
+  paper min cell/.store in  = \li@papermincell,
+  paper orientation/.is choice,
+  paper orientation/auto/.code      = {\def\li@paperorient{auto}},
+  paper orientation/portrait/.code  = {\def\li@paperorient{portrait}},
+  paper orientation/landscape/.code = {\def\li@paperorient{landscape}},
+  booklet cell/.store in    = \li@bookletcell,
+  booklet print/.is choice,
+  booklet print/colour/.code = {\def\li@bookletprint{colour}},
+  booklet print/color/.code  = {\def\li@bookletprint{colour}},
+  booklet print/mono/.code   = {\def\li@bookletprint{mono}},
+  booklet count from/.is choice,
+  booklet count from/left/.code  = {\def\li@bookletfrom{left}},
+  booklet count from/right/.code = {\def\li@bookletfrom{right}},
+  booklet counts/.is choice,
+  booklet counts/cells/.code = {\def\li@bookletcounts{cells}},
+  booklet counts/ends/.code  = {\def\li@bookletcounts{ends}},
+  symmetry cell/.store in   = \li@symcell,
+  symmetry by/.is choice,
+  symmetry by/colour/.code  = {\def\li@symby{colour}},
+  symmetry by/color/.code   = {\def\li@symby{colour}},
+  symmetry by/shape/.code   = {\def\li@symby{shape}},
   grain shape/.is choice,
   grain shape/pill/.code    = {\def\li@grainshape{pill}},
   grain shape/brick/.code   = {\def\li@grainshape{brick}},
@@ -1976,6 +2005,100 @@
   \endgroup}
 \newcommand\liwifvalue[1]{%
   \ifli@loomavailable \directlua{librocade.wifvalue("\luaescapestring{#1}")}\else ?\fi}
+
+%% Loom-side tools (version 3.4.1).
+%% \lipaper[<options>]: blank design paper (brick paper on the pinzi
+%% lattice, squared paper on the square one) with counting lines every
+%% ten, sized to the last woven cloth unless paper columns and paper rows
+%% are given; cells shrink (down to paper min cell) to fit one page, the
+%% page is turned to landscape when that suits the paper better (only on
+%% pages of its own, not inside a box), and paper that still does not fit
+%% is split over pages; rows are counted from the weaver's end.
+\newcommand\lipaper[1][]{%
+  \par\begingroup
+    \pgfqkeys{/li brocade}{#1}%
+    \ifli@loomavailable
+      \directlua{librocade.paper{lattice = "\li@lattice",
+        cols = "\li@papercols", rows = "\li@paperrows",
+        cell = "\the\dimexpr\li@papercell\relax", aspect = "\li@brickaspect",
+        count = "\li@papercount", lang = "\li@language",
+        mincell = "\the\dimexpr\li@papermincell\relax",
+        orientation = "\li@paperorient",
+        canturn = "\ifvmode\ifinner false\else true\fi\else false\fi",
+        width = "\the\linewidth", height = "\the\textheight",
+        textwidth = "\the\textwidth"}}%
+    \else
+      \PackageError{librocade}{\string\lipaper\space needs LuaLaTeX}{}%
+    \fi
+  \endgroup\par}
+%% \libooklet[<options>]: the weaving booklet of the last woven cloth: its
+%% chart in pages from the weaver's end, and for every row the counted
+%% instruction, its notes (offset, threads together, rod) and a box to tick
+\newcommand\li@bkground{\fbox{\rule{0pt}{1.2ex}\tiny\li@t{bkground}}}
+\newcommand\li@bkmono[1]{\fbox{\rule{0pt}{1.2ex}\tiny\bfseries #1}}
+\newcommand\li@bkcolour[1]{{\setlength\fboxsep{1pt}\fcolorbox{black}{LiBk#1}%
+  {\rule{0pt}{1.2ex}\tiny\bfseries\li@bkink{LiBk#1}#1}}}
+% the number in a dark or a light ink, whichever reads on the yarn
+\newcommand\li@bkink[1]{\extractcolorspecs{#1}{\li@bkmodel}{\li@bkspec}%
+  \convertcolorspec{\li@bkmodel}{\li@bkspec}{gray}\li@bkgray
+  \ifdim\li@bkgray pt<0.5pt \color{white}\else\color{black}\fi}
+\newenvironment{li@bkrows}{\par\begingroup\small
+  \setlength\parindent{0pt}\setlength\parskip{1pt}}{\par\endgroup\medskip}
+\newcommand\li@bkrowlabel[1]{%
+  \def\li@tmp{zh}\ifx\li@language\li@tmp 第~#1~\li@t{bkrow}\else\li@t{bkrow}~#1\fi}
+\newcommand\li@bkrow[3]{\par\hangindent=5.9em\hangafter=1
+  \makebox[1.1em][l]{\fbox{\rule{0pt}{0.9ex}\rule{0.9ex}{0pt}}}%
+  \sbox\z@{\li@bkrowlabel{#1}}%
+  \ifdim\wd\z@<4.3em \makebox[4.6em][l]{\usebox\z@}\else\usebox\z@\enspace\fi
+  #3%
+  \if\relax\detokenize{#2}\relax\else\hskip 0.6em{\footnotesize\itshape(#2)}\fi\par}
+\newcommand\libooklet[1][]{%
+  \par\begingroup
+    \pgfqkeys{/li brocade}{#1}%
+    \ifli@loomavailable
+      \directlua{librocade.booklet{cell = "\the\dimexpr\li@bookletcell\relax",
+        print = "\li@bookletprint", from = "\li@bookletfrom",
+        counts = "\li@bookletcounts", lang = "\li@language",
+        width = "\the\linewidth", height = "\the\textheight"}}%
+    \else
+      \PackageError{librocade}{\string\libooklet\space needs LuaLaTeX}{}%
+    \fi
+  \endgroup\par}
+%% \lisymmetry[<options>]{<chart figure>}: whether a chart is the same in a
+%% mirror (left and right), a flip (top and bottom) and a half turn on its
+%% lattice, the axis that comes closest, and the cells that differ; with
+%% an empty argument, the last woven cloth. \lisymmetryvalue{<key>}:
+%% mirror, flip, point (yes or no), differ (cells), axis (cells from the
+%% left edge).
+\newcommand\lisymmetry[2][]{%
+  \par\begingroup
+    \pgfqkeys{/li brocade}{#1}%
+    \ifli@loomavailable
+      \if\relax\detokenize{#2}\relax
+        \directlua{librocade.symmetryreport{cell = "\the\dimexpr\li@symcell\relax",
+          aspect = "\li@brickaspect", lang = "\li@language", by = "\li@symby",
+          width = "\the\linewidth", height = "\the\textheight"}}%
+      \else
+        \ifcsname li@chartrows@#2\endcsname
+          \edef\li@symlat{\csname li@chartlat@#2\endcsname}%
+          \ifx\li@symlat\@empty \let\li@symlat\li@lattice \fi
+          \directlua{librocade.symmetryreport{name = "\luaescapestring{#2}",
+            rows = "\luaescapestring{\csname li@chartrows@#2\endcsname}",
+            lattice = "\li@symlat", cell = "\the\dimexpr\li@symcell\relax",
+            aspect = "\li@brickaspect", lang = "\li@language", by = "\li@symby",
+            width = "\the\linewidth", height = "\the\textheight"}}%
+        \else
+          \PackageError{librocade}{\string\lisymmetry: `#2' is not a chart
+            figure}{Give a figure declared with \string\DeclareLiChartFigure,
+            or leave the argument empty for the last woven cloth.}%
+        \fi
+      \fi
+    \else
+      \PackageError{librocade}{\string\lisymmetry\space needs LuaLaTeX}{}%
+    \fi
+  \endgroup\par}
+\newcommand\lisymmetryvalue[1]{%
+  \ifli@loomavailable \directlua{librocade.symmetryvalue("\luaescapestring{#1}")}\else ?\fi}
 
 %% \litopology: the topology of the last woven cloth, read from the lift
 %% plan of its WIF (version 3.4): whether it hangs together (no set of
@@ -3559,7 +3682,10 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
   warp aspect=1, loom strict=off, pick colours=4, pick passes=24, name=brocade,
   slip probability=0.22, loom model=physical, lattice=square, tie symmetry=mirror,
   tie speck=0.12, grain shape=pill, grain roundness=0.45, grain cover=auto,
-  ground ends=auto, layout=panel, figure orientation=upright, belt separator=triple,
+  ground ends=auto, paper columns=auto, paper rows=auto, paper cell=6mm,
+  paper counting=10, paper min cell=4mm, paper orientation=auto, booklet cell=4mm, booklet print=colour,
+  booklet count from=left, booklet counts=cells, symmetry cell=4mm, symmetry by=colour,
+  layout=panel, figure orientation=upright, belt separator=triple,
   brick aspect=2, look=woven,
   ground direction=parallel,
   yarn detail=auto, yarn finish=matte, twist=S, weft colour=auto,

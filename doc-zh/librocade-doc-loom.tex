@@ -450,6 +450,47 @@ $24\times12$\,cm & & 0.41\,MB，6.1\,s & 0.73\,MB，9.6\,s\\
 至于在实践中是否更容易织造，则应由织者判断（第~\ref{sec:model-limits}~节）。
 
 %% --------------------------------------------------------------------
+\section{织机用纸}\label{sec:loom-paper}
+
+一个设计从图稿到挑花图，再从挑花图到织机；在织机上，它从织者一端起一行一行地织出。
+有三个命令把每一阶段印在纸上（第~\ref{sec:ref-loompaper}~节）。
+\cs{lipaper} 印出空白的品字格纸或田字格纸，每十格有一条计数线，可在其上手绘纹样。
+图稿随后录入为图稿图案（\cs{DeclareLiChartFigure}），或在小程序中绘制后导入
+（第~\ref{sec:export-import}~节）。\cs{lisymmetry} 检查图稿；织物织成后，
+\cs{libooklet} 把它印成织造手册，供在织机旁对照：彩色或黑白的挑花图，
+以及每一行的地色与各色纱线的计数、该行的错位、其梭口所用的挑花杆和一个打勾的方框。
+
+品字格上的对称需要留意。从底部数起，每隔一行向右错开半块砖，因此镜像把一行映到错位相同的行上；
+错开的行关于不错开的行的中点左侧半块砖处对称。所以，作为文本对称的菱形在织物上是歪的，
+而在织物上对称的菱形作为文本看起来是歪的。改动一个格子会显示为两个不同的格子：该格子与其像。
+从小程序导入的图稿若几乎对称，\cs{liimport} 会在警告中列出不同的格子，因为它们往往是手指的误触。
+
+\begin{codeexample}[wide]
+\DeclareLiChartFigure[lattice=pinzi]{astext}{
+  ....a....,
+  ...aaa...,
+  ..aaaaa..,
+  ...aaa...,
+  ....a....}
+\DeclareLiChartFigure[lattice=pinzi]{oncloth}{
+  ....a....,
+  ...aa....,
+  ...aaa...,
+  ...aa....,
+  ....a....}
+\begin{minipage}[t]{0.48\linewidth}
+\lisymmetry{astext}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\linewidth}
+\lisymmetry{oncloth}
+\end{minipage}
+\end{codeexample}
+
+整块织物很少逐格对称，因为条带的纹样以轮换的颜色重复，图案又位于版式所安排的位置；
+\keyv{symmetry-by}{shape} 只比较轮廓。报告只是一种检查，而非规则：许多黎锦设计有意不对称，
+一处不同是误触还是选择，应由设计者与织者决定。
+
+%% --------------------------------------------------------------------
 \section{可织性筛查}\label{sec:loom-screening}
 
 织机在结束时估计其织成的织物对手工织者会有何要求。对每一纬，它统计花纬颜色与梭子往返

@@ -568,6 +568,114 @@ sheds.
 \end{keydef}
 
 %% --------------------------------------------------------------------
+\section{织机用纸}\label{sec:ref-loompaper}
+
+3.4.1 版的三个命令把设计印在纸上供织机使用：可在其上手绘纹样的空白设计纸、
+织者逐行对照的织造手册，以及设计的对称性报告。第~\ref{sec:loom-paper}~节说明它们如何配合。
+织物的手册与报告需要 \LuaLaTeX；其文字随 \key{language} 而定。
+
+\begin{cmddef}{lipaper}{\oarg{options}}
+排出空白设计纸：\keyv{lattice}{pinzi} 时为品字格纸，否则为田字格纸。
+品字格纸从底部数起每隔一行向右错开半块砖，与织物上相同（第~\ref{sec:pinzi-loom}~节），
+砖的宽是高的 \key{brick-aspect} 倍。每 \key{paper-counting} 格画一条蓝色计数线，
+计数线沿底边与左边编号，行从织者一端数起。除非给出 \key{paper-columns} 与 \key{paper-rows}，
+纸的大小与最后一块织成的织物相同。格子会从 \key{paper-cell} 缩小到最小 \key{paper-min-cell}，使整张纸排在一页之内；
+单独成页的纸若横排更合适，则转为横向页面（\key{paper-orientation}）。即使这样仍排不下的纸，按 \key{paper-cell}
+的格子大小在计数线处（若页面因此空出太多，则在两条计数线的中间）分到多页上，使各页能在桌上拼接；
+每页注明其所含的列与行。
+
+\begin{codeexample}[wide]
+\lipaper[lattice=pinzi, paper-columns=36, paper-rows=12, paper-cell=4.4mm]
+\end{codeexample}
+\end{cmddef}
+
+\begin{keydef}{paper-columns}{\meta{number}}{初始值 \val{auto}}
+横向的格数：\val{auto} 取最后一块织成的织物的针数宽度；尚未织布时为 40。
+\end{keydef}
+\begin{keydef}{paper-rows}{\meta{number}}{初始值 \val{auto}}
+行数：\val{auto} 取最后一块织成的织物的行数，否则为 60。
+\end{keydef}
+\begin{keydef}{paper-cell}{\meta{length}}{初始值 \val{6mm}}
+一格的宽度，即所画的最大宽度。在品字格纸上，其高度为宽度除以 \key{brick-aspect}。
+\end{keydef}
+\begin{keydef}{paper-min-cell}{\meta{length}}{初始值 \val{4mm}}
+为把整张纸排在一页之内，格子所能缩小到的最小宽度。
+\end{keydef}
+\begin{keydef}{paper-orientation}{\choices{auto|portrait|landscape}}{初始值 \val{auto}}
+\val{auto} 在横排所需页数更少、或页数相同而格子更大时，把纸转为横向页面；\val{landscape} 总是横排，
+\val{portrait} 从不横排。只有单独成页（不在盒子之内）的纸才会转向；PDF 阅读器以横向显示转过的页面
+（借助 \lrc{} 所载入的宏包 \pkg{pdflscape}）。
+\end{keydef}
+\begin{keydef}{paper-counting}{\meta{number}}{初始值 \val{10}}
+两条计数线之间的格数。
+\end{keydef}
+
+\begin{cmddef}{libooklet}{\oarg{options}}
+把最后一块织成的织物排成织造手册。图例列出各色纱线及其颜色。随后是挑花图：
+以纱线的颜色画出，或在 \keyv{booklet-print}{mono} 时以黑白画出、每色纱线一个符号，
+便于用任何打印机打印。其格子会缩小（最小 1.6\,毫米），直到织物的全宽能排在一页之内；
+较长的织物在计数线处分页，从织者一端读起。每一组行之后是这些行的计数说明，每行一句，
+附一个织完时打勾的方框：从所选的边数起，地色与各色纱线的连续段及其计数。
+只织地的连续多行合为一个范围；与前面某行相同的行注明“同第几行”；斜体的注释给出该行的其他要求：
+品字格纸上错开半块砖、几根线并织的纬（\key{grid-threads}），以及其梭口所用的挑花杆，
+编号与 \cs{lidraft} 相同。
+
+\begin{codeonly}
+\librocade[lattice=pinzi, seed=3, width=8cm, height=10cm]
+\libooklet
+\libooklet[booklet-print=mono, booklet-count-from=right,
+  booklet-counts=ends]
+\end{codeonly}
+\end{cmddef}
+
+\begin{keydef}{booklet-cell}{\meta{length}}{初始值 \val{4mm}}
+挑花图一格的宽度，在为适应页面而缩小之前。
+\end{keydef}
+\begin{keydef}[booklet-print=color]{booklet-print}{\choices{colour|mono}}{初始值 \val{colour}}
+以纱线的颜色或以黑白画出挑花图；黑白时每色纱线一个符号，依次为实心方块、叉、圆点、斜线、
+三角、加号、菱形与空心方块。
+\end{keydef}
+\begin{keydef}{booklet-count-from}{\choices{left|right}}{初始值 \val{left}}
+每行的连续段从哪一边数起。
+\end{keydef}
+\begin{keydef}{booklet-counts}{\choices{cells|ends}}{初始值 \val{cells}}
+以格（针，品字格纸上为块砖）或以经纱根数计数；一格跨 \key{stitch} 根经纱。
+\end{keydef}
+
+\begin{cmddef}{lisymmetry}{\oarg{options}\marg{name}}
+报告图稿图案 \meta{name}（\cs{DeclareLiChartFigure}，或以 \cs{liimport} 导入的图稿）的对称性；
+参数为空时报告最后一块织成的织物。它检验三种对称：左右对称（镜像）、上下对称与中心对称（转半圈）。
+对每一种，它给出最接近的对称轴与和其像不同的格子数，并按行与列列出这些格子。
+挑花图以灰色画出，不同的格子以红框标出，镜像对称轴以绿色虚线画出。
+在品字格纸上，镜像把一行映到错位相同的行上，因此错开的行关于不错开的行的中点左侧半块砖处对称
+（第~\ref{sec:loom-paper}~节）。
+
+\begin{codeexample}[wide]
+\DeclareLiChartFigure[lattice=pinzi]{hookdiamond}{
+  ....a....,
+  ...aa....,
+  ...aaa...,
+  ..aaba...,
+  ...aaa...,
+  ...aa....,
+  ....a....}
+\lisymmetry[symmetry-cell=5mm]{hookdiamond}
+\end{codeexample}
+\end{cmddef}
+
+\begin{keydef}{symmetry-cell}{\meta{length}}{初始值 \val{4mm}}
+报告中挑花图一格的宽度；整块织物的挑花图会画得小一些，以适应页面。
+\end{keydef}
+\begin{keydef}[symmetry-by=color]{symmetry-by}{\choices{colour|shape}}{初始值 \val{colour}}
+按纱线或只按形状比较格子与其像；只按形状时，在对称轮廓上自由配色的设计也算对称。
+\end{keydef}
+
+\begin{cmddef}{lisymmetryvalue}{\marg{key}}
+最近一次 \cs{lisymmetry} 的结果：\val{mirror}、\val{flip} 与 \val{point} 为 \val{yes} 或 \val{no}；
+\val{differ} 为与其镜像不同的格子数；\val{axis} 为镜像对称轴到左边的距离，以格计。
+\end{cmddef}
+
+%% --------------------------------------------------------------------
 \section{织出织物：WIF 文件}\label{sec:ref-wif}
 
 \modebadge{\studybadge}

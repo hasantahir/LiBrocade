@@ -198,7 +198,11 @@ Declares the palettes, styles and charts of a recipe or of a design,
 appending \val{.json} if omitted, without applying its options
 (version~3.4). The motifs become figures (\cs{DeclareLiChartFigure}) with
 their lattice, colours, category and creator. The checks of a recipe
-apply (\emph{Safety} in Section~\ref{sec:export-recipe}).
+apply (\emph{Safety} in Section~\ref{sec:export-recipe}). A motif that is
+nearly mirror-symmetric on its lattice, with two cells or at most one in
+twenty-five differing from their image, is named in a warning that lists
+those cells, since they are often a slip of the finger; \cs{lisymmetry}
+draws them (Section~\ref{sec:loom-paper}).
 \end{cmddef}
 
 \paragraph{What a design contains.} A design carries its geometry, its

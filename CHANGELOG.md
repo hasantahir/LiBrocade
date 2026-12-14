@@ -5,6 +5,19 @@ Licensed under `AGPL-3.0-or-later OR LicenseRef-Commercial`.
 
 ---
 
+## [3.4.1] - 2026-12-14: Paper for the loom
+
+Three loom-side tools, after the artisans' brick paper with counting lines every ten bricks and their wish for symmetric motifs to stay symmetric. Cloths and exported weaving files are unchanged from 3.4.0 apart from the version recorded in them.
+
+### Added
+- **Paper for the loom (`\lipaper`, `\libooklet`, `\lisymmetry`, `\lisymmetryvalue`):** `\lipaper` prints blank design paper, brick paper (品字格纸, rows offset as on the cloth) or squared paper (田字格纸), the size of the last cloth or `paper-columns` by `paper-rows`, with a blue counting line every `paper-counting` cells, numbers along the bottom and the left and rows counted from the weaver's end; cells shrink from `paper-cell` (6 mm) down to `paper-min-cell` (4 mm) to bring the paper onto one page, paper on pages of its own is turned to a landscape page when that needs fewer pages or allows larger cells (`paper-orientation=auto|portrait|landscape`; landscape pages with `pdflscape`, now loaded by the package), and paper that still does not fit is cut at counting lines (or halfway between two, where that saves much of a page) so the sheets join up. `\libooklet` prints the last cloth as a weaving booklet: a legend of yarns, the chart in colour or in black and white with a symbol per yarn (`booklet-print=colour|mono`), shrunk to fit the width of a page and cut into pages from the weaver's end, then for every row a box to tick and the counted runs of ground and yarn from the left or right edge (`booklet-count-from`), in cells or warp ends (`booklet-counts`), with rows of ground only given as a range, repeated rows referred back and notes for the half-brick shift, bundled threads and the pattern rod. `\lisymmetry{<chart>}` (or `{}` for the last cloth) reports mirror, top-bottom and half-turn symmetry on the lattice of the chart, with the closest axes, the number and list of differing cells, and the chart with those cells outlined; `symmetry-by=shape` compares outlines only; `\lisymmetryvalue{mirror|flip|point|differ|axis}`. On 品字格 a mirror maps rows onto rows of the same shift, so symmetry is that of the cloth, not of the text of the chart. `\liimport` warns when an imported chart is nearly mirror-symmetric (two cells, or at most one in twenty-five, differ) and lists the cells. All texts in English and Chinese (`language`). New `tests/librocade-loomside.lua` (29 checks: symmetry on both lattices, agreement with a search over every axis on random charts, the import warning, counted runs, pages, the size and orientation of design paper).
+
+### Changed
+- **Documentation (English and Chinese):** a section "Paper for the loom" in the chapter on the weave and the loom (the workflow from drawing to booklet, and symmetry on 品字格 with a lattice-symmetric and a text-symmetric diamond side by side) and reference entries for the new commands and keys; `\liimport` documents the symmetry warning.
+- **Dependency:** the package loads `pdflscape` (for landscape pages of design paper).
+
+---
+
 ## [3.4.0] - 2026-12-09: Artisan Revisions: Symmetric Binding, 品字格 Bricks, Charts and Categories
 
 Revisions from the artisans who advise the authors. With `tie-symmetry=none` and a square lattice, every weaving file (WIF, charts, JSON) is that of 3.3.0, apart from the list of figures added to the JSON export and the version recorded in exported files; the woven pictures differ, because the floats now touch (see Changed), and so does the size of fitted cloths with a fringe (see Fixed) and the grouping of `\licatalogue`.

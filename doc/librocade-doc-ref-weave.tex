@@ -721,6 +721,148 @@ are still counted from the weaver's end.
 \end{keydef}
 
 %% --------------------------------------------------------------------
+\section{Paper for the loom}\label{sec:ref-loompaper}
+
+Three commands of version~3.4.1 put a design on paper for the loom: blank
+design paper on which a motif is drawn by hand, a weaving booklet that a
+weaver follows row by row, and a report of the symmetry of a design.
+Section~\ref{sec:loom-paper} shows how they fit together. The booklet and
+the report of a woven cloth need \LuaLaTeX; their texts follow
+\key{language}.
+
+\begin{cmddef}{lipaper}{\oarg{options}}
+Typesets blank design paper: brick paper of the pinzi lattice
+(\licjk{品字格纸}) with \keyv{lattice}{pinzi}, squared paper
+(\licjk{田字格纸}) otherwise. Every second row of brick paper, counted
+from the bottom, is shifted half a brick to the right, as on the cloth
+(Section~\ref{sec:pinzi-loom}), and a brick is \key{brick-aspect} times
+as wide as it is tall. A blue counting line is drawn every
+\key{paper-counting} cells, and the counting lines are numbered along the
+bottom and the left edge, the rows from the weaver's end. The paper has
+the size of the last woven cloth unless \key{paper-columns} and
+\key{paper-rows} are given. Its cells shrink from \key{paper-cell} down
+to \key{paper-min-cell} to bring the whole paper onto one page, and paper
+that stands on pages of its own is turned to a landscape page when that
+suits it better (\key{paper-orientation}). Paper that does not fit even
+so is cut over several pages at \key{paper-cell}, at counting lines or
+halfway between two where that leaves much less of a page empty, so that
+the sheets join up on a table; each page says which columns and rows it
+holds.
+
+\begin{codeexample}[wide]
+\lipaper[lattice=pinzi, paper-columns=36, paper-rows=12, paper-cell=4.4mm]
+\end{codeexample}
+\end{cmddef}
+
+\begin{keydef}{paper-columns}{\meta{number}}{initially \val{auto}}
+The number of cells across: \val{auto} takes the width of the last woven
+cloth in stitches, or 40 if no cloth has been woven.
+\end{keydef}
+\begin{keydef}{paper-rows}{\meta{number}}{initially \val{auto}}
+The number of rows: \val{auto} takes the rows of the last woven cloth, or
+60.
+\end{keydef}
+\begin{keydef}{paper-cell}{\meta{length}}{initially \val{6mm}}
+The width of a cell, the largest it is drawn. On brick paper its height is
+the width divided by \key{brick-aspect}.
+\end{keydef}
+\begin{keydef}{paper-min-cell}{\meta{length}}{initially \val{4mm}}
+The smallest width to which cells shrink to bring the paper onto one page.
+\end{keydef}
+\begin{keydef}{paper-orientation}{\choices{auto|portrait|landscape}}{initially \val{auto}}
+\val{auto} turns the paper to a landscape page when that needs fewer
+pages, or as many pages with larger cells; \val{landscape} always turns
+it, \val{portrait} never. The paper is turned only when it stands on pages
+of its own, not inside a box; a turned page is shown in landscape by PDF
+viewers (with the package \pkg{pdflscape}, which \lrc{} loads).
+\end{keydef}
+\begin{keydef}{paper-counting}{\meta{number}}{initially \val{10}}
+The cells between two counting lines.
+\end{keydef}
+
+\begin{cmddef}{libooklet}{\oarg{options}}
+Typesets the last woven cloth as a weaving booklet (\licjk{织造手册}). A
+legend lists the yarns with their colours. The chart follows, in the
+colours of the yarns or, with \keyv{booklet-print}{mono}, in black and
+white with a symbol for each yarn, for printing on any printer. Its cells
+shrink, down to 1.6\,mm, until the whole width of the cloth fits across a
+page; a longer cloth is cut into pages at counting lines, read from the
+weaver's end. After each block of rows come the counted instructions of
+those rows, one line per row with a box to tick when the row is woven: the
+runs of ground and of each yarn from the chosen edge, with their counts.
+Rows of ground only are given as one range, a row that repeats an earlier
+one says so, and a note in italics gives what else the row asks: a shift
+of half a brick on brick paper, a pick of several threads together
+(\key{grid-threads}) and the pattern rod of its shed, numbered as in
+\cs{lidraft}.
+
+\begin{codeonly}
+\librocade[lattice=pinzi, seed=3, width=8cm, height=10cm]
+\libooklet
+\libooklet[booklet-print=mono, booklet-count-from=right,
+  booklet-counts=ends]
+\end{codeonly}
+\end{cmddef}
+
+\begin{keydef}{booklet-cell}{\meta{length}}{initially \val{4mm}}
+The width of a cell of the chart, before it shrinks to fit the page.
+\end{keydef}
+\begin{keydef}[booklet-print=color]{booklet-print}{\choices{colour|mono}}{initially \val{colour}}
+Draws the chart in the colours of the yarns or in black and white, with a
+symbol for each yarn: a filled square, a cross, a dot, a slash, a
+triangle, a plus, a diamond and an open square, in this order.
+\end{keydef}
+\begin{keydef}{booklet-count-from}{\choices{left|right}}{initially \val{left}}
+The edge from which the runs of each row are counted.
+\end{keydef}
+\begin{keydef}{booklet-counts}{\choices{cells|ends}}{initially \val{cells}}
+Counts the runs in cells (stitches, or bricks on brick paper) or in warp
+ends, a cell spanning \key{stitch} ends.
+\end{keydef}
+
+\begin{cmddef}{lisymmetry}{\oarg{options}\marg{name}}
+Reports the symmetry of the chart figure \meta{name}
+(\cs{DeclareLiChartFigure}, or a chart imported with \cs{liimport}) or,
+with an empty argument, of the last woven cloth. It tests three
+symmetries: the mirror (left and right), top and bottom, and the half
+turn. For each it gives the axis that comes closest and the number of
+cells that differ from their image, and it lists the differing cells by
+row and column. The chart is drawn in greys with the differing cells
+outlined in red and the mirror axis dashed in green. On brick paper a
+mirror maps rows onto rows of the same shift, so a shifted row is
+symmetric about a point half a brick to the left of the middle of the
+rows that are not shifted (Section~\ref{sec:loom-paper}).
+
+\begin{codeexample}[wide]
+\DeclareLiChartFigure[lattice=pinzi]{hookdiamond}{
+  ....a....,
+  ...aa....,
+  ...aaa...,
+  ..aaba...,
+  ...aaa...,
+  ...aa....,
+  ....a....}
+\lisymmetry[symmetry-cell=5mm]{hookdiamond}
+\end{codeexample}
+\end{cmddef}
+
+\begin{keydef}{symmetry-cell}{\meta{length}}{initially \val{4mm}}
+The width of a cell of the chart in the report; the chart of a whole
+cloth is drawn smaller, to fit the page.
+\end{keydef}
+\begin{keydef}[symmetry-by=color]{symmetry-by}{\choices{colour|shape}}{initially \val{colour}}
+Compares the cells with their images by yarn, or by shape alone, so that
+a design whose colours are placed freely on a symmetric outline passes.
+\end{keydef}
+
+\begin{cmddef}{lisymmetryvalue}{\marg{key}}
+A result of the last \cs{lisymmetry}: \val{mirror}, \val{flip} and
+\val{point} are \val{yes} or \val{no}; \val{differ} is the number of
+cells that differ from their mirror image; \val{axis} is the distance of
+the mirror axis from the left edge, in cells.
+\end{cmddef}
+
+%% --------------------------------------------------------------------
 \section{Weaving the cloth: WIF files}\label{sec:ref-wif}
 
 \modebadge{\studybadge}

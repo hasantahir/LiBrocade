@@ -4019,7 +4019,7 @@ end
 -- shaft; "straight": a shaft per end), plan ("liftplan" for a dobby or
 -- Jacquard loom; "treadles": a tie-up and a treadling, one treadle per
 -- distinct shed), title, author, maxfloat (0: that of the cloth).
-M.version = "3.4.0"
+M.version = "3.4.1"
 local function key255(c)
   return string.format("%d,%d,%d", floor(clamp(c[1]) * 255 + 0.5),
     floor(clamp(c[2]) * 255 + 0.5), floor(clamp(c[3]) * 255 + 0.5))
@@ -5431,6 +5431,670 @@ function M.png(path, o)
   texio.write_nl("log", string.format("librocade: wrote %s (%dx%d px native PNG, %d bytes)", path, W, H, #png))
 end
 
+------------------------------------------------------------------------
+-- Loom-side tools (version 3.4.1): printable design paper, the weaving
+-- booklet and the symmetry report. Their pictures are literals drawn at
+-- the origin of a LaTeX picture whose unit is 1bp; TeX sets the labels.
+------------------------------------------------------------------------
+M._lits = {}
+-- what these tools typeset is read with @ as a letter, so that the
+-- package's own macros can be used
+local function sprint(str)
+  local ct = luatexbase and luatexbase.registernumber and luatexbase.registernumber("catcodetable@atletter")
+  if ct then tex.sprint(ct, str) else tex.sprint(str) end
+end
+local function hexlabel(c) return "\\#" .. rgbhex(c):gsub("^#", "") end
+local function bp(s)
+  -- a length as TeX gives it ("12.0pt") in big points
+  local v, u = tostring(s):match("^%s*([%-%d%.]+)%s*(%a*)")
+  v = tonumber(v) or 0
+  if u == "pt" or u == "" then return v * 72 / 72.27 end
+  if u == "bp" then return v end
+  if u == "mm" then return v * 72 / 25.4 end
+  if u == "cm" then return v * 72 / 2.54 end
+  if u == "in" then return v * 72 end
+  return v
+end
+local function n2(x) return string.format("%.2f", x) end
+function M.lit(id)
+  local n = node.new("whatsit", "pdf_literal")
+  n.mode = 0
+  n.data = M._lits[id] or ""
+  M._lits[id] = nil
+  node.write(n)
+end
+local function picture(w, h, lit, labels)
+  M._lits[#M._lits + 1] = "q " .. lit .. " Q"
+  local id = #M._lits
+  local t = {"\\begingroup\\setlength\\unitlength{1bp}\\begin{picture}(", n2(w), ",", n2(h), ")",
+             "\\put(0,0){\\directlua{librocade.lit(", id, ")}}"}
+  for _, l in ipairs(labels or {}) do t[#t + 1] = l end
+  t[#t + 1] = "\\end{picture}\\endgroup"
+  return table.concat(t)
+end
+local function label(x, y, s, pos)
+  return "\\put(" .. n2(x) .. "," .. n2(y) .. "){\\makebox(0,0)[" .. (pos or "c")
+    .. "]{\\fontsize{5.5}{6}\\selectfont " .. s .. "}}"
+end
+
+local LS = {
+  en = {pinzi = "Brick paper (pinzi lattice)", square = "Squared paper (square lattice)",
+        cloth = "%d by %d %s", bricks = "bricks", stitches = "stitches",
+        cellsize = "cell %s by %s mm", page = "page %d of %d: columns %d to %d, rows %d to %d",
+        fromend = "rows counted from the weaver's end (row 1 at the bottom)",
+        row = "Row", ground = "ground", offset = "shifted half a brick",
+        threads = "%d threads together", plain = "ground only",
+        same = "as row %d", rod = "rod %d", legend = "Yarns",
+        groundyarn = "Ground", fromleft = "counted from the left edge",
+        fromright = "counted from the right edge", inends = "counts in warp ends",
+        incells = "counts in %s", booklet = "Weaving booklet",
+        size = "%d %s across, %d rows", ticks = "tick each row when it is woven",
+        mirror = "mirror (left and right)", flip = "top and bottom", point = "half turn",
+        holds = "holds", fails = "does not hold", axis = "axis %s",
+        through = "through the middle of column %d", between = "between columns %d and %d",
+        rowaxis = "through row %d", rowsbetween = "between rows %d and %d",
+        differ = "%d cells differ from their image", cells = "cells that differ",
+        symtitle = "Symmetry of %s", lastcloth = "the last woven cloth",
+        sep = "; ", stop = ".", colon = ": ", lp = " (", rp = ")", column = "column",
+        byshape = "shapes only; colours are not compared"},
+  zh = {pinzi = "品字格纸", square = "田字格纸", cloth = "%d × %d %s", bricks = "块砖", stitches = "格",
+        cellsize = "每格 %s × %s 毫米", page = "第 %d 页，共 %d 页：第 %d–%d 列，第 %d–%d 行",
+        fromend = "行从织者一端数起（第 1 行在最下面）",
+        row = "行", ground = "地", offset = "错开半块砖", threads = "%d 根线并织",
+        plain = "只织地", same = "同第 %d 行", rod = "第 %d 杆", legend = "纱线",
+        groundyarn = "地色", fromleft = "从左边数起", fromright = "从右边数起",
+        inends = "以经纱根数计", incells = "以%s计", booklet = "织造手册",
+        size = "宽 %d %s，共 %d 行", ticks = "每织完一行，在方框内打勾",
+        mirror = "左右对称", flip = "上下对称", point = "中心对称（转半圈）",
+        holds = "成立", fails = "不成立", axis = "对称轴%s",
+        through = "穿过第 %d 列的中间", between = "在第 %d 列与第 %d 列之间",
+        rowaxis = "穿过第 %d 行", rowsbetween = "在第 %d 行与第 %d 行之间",
+        differ = "%d 个格子与其对称像不同", cells = "不同的格子",
+        symtitle = "%s 的对称性", lastcloth = "最近织成的织物",
+        sep = "；", stop = "。", colon = "：", lp = "（", rp = "）", column = "列",
+        byshape = "只比较形状，不比较颜色"},
+}
+local function ls(lang) return LS[lang] or LS.en end
+
+-- the outline of cell (i, r) of a chart with row 0 at the bottom: x0, x1
+-- in cells along the row, from the left edge (offset rows of bricks start
+-- half a cell to the right)
+local function cellx(i, r, pinzi) local o = (pinzi and r % 2 == 1) and 0.5 or 0; return i + o, i + o + 1 end
+
+-- the grid lines of a block of cells, with counting lines every ten
+local function gridlines(cols0, ncols, rows0, nrows, pinzi, cw, ch, ox, oy, count)
+  local thin, blue = {}, {}
+  local W = (ncols + (pinzi and 0.5 or 0)) * cw
+  for k = 0, nrows do
+    local y = oy + k * ch
+    local t = ((rows0 + k) % count == 0) and blue or thin
+    t[#t + 1] = n2(ox) .. " " .. n2(y) .. " m " .. n2(ox + W) .. " " .. n2(y) .. " l"
+  end
+  for k = 0, nrows - 1 do
+    local r = rows0 + k
+    local o = (pinzi and r % 2 == 1) and 0.5 or 0
+    local y0, y1 = oy + k * ch, oy + (k + 1) * ch
+    for j = 0, ncols do
+      local c = cols0 + j
+      local x = ox + (j + o) * cw
+      if not (o > 0 and j == ncols + 1) then
+        thin[#thin + 1] = n2(x) .. " " .. n2(y0) .. " m " .. n2(x) .. " " .. n2(y1) .. " l"
+      end
+    end
+  end
+  -- counting lines across the rows, straight, at the edges of the bricks
+  -- of the even rows
+  for j = 0, ncols do
+    if (cols0 + j) % count == 0 then
+      local x = ox + j * cw
+      blue[#blue + 1] = n2(x) .. " " .. n2(oy) .. " m " .. n2(x) .. " " .. n2(oy + nrows * ch) .. " l"
+    end
+  end
+  return "q 0.25 w 0.62 G " .. table.concat(thin, " ") .. " S Q q 0.7 w 0.15 0.35 0.85 RG "
+    .. table.concat(blue, " ") .. " S Q"
+end
+
+-- the numbers along the bottom and the left edge, every ten
+local function gridlabels(cols0, ncols, rows0, nrows, cw, ch, ox, oy, count)
+  local L = {}
+  for j = 1, ncols do
+    local c = cols0 + j
+    if c % count == 0 or c == 1 then L[#L + 1] = label(ox + (j - 0.5) * cw, oy - 5, tostring(c)) end
+  end
+  for k = 1, nrows do
+    local r = rows0 + k
+    if r % count == 0 or r == 1 then L[#L + 1] = label(ox - 3, oy + (k - 0.5) * ch, tostring(r), "r") end
+  end
+  return L
+end
+
+-- blocks of a grid of cols by rows cells that fit a page of w by h bp,
+-- rows from the weaver's end first
+local function pageblocks(cols, rows, cw, ch, pinzi, w, h, mx, my, count)
+  local pc = max(1, floor((w - mx - (pinzi and 0.5 or 0) * cw - 2) / cw))
+  local pr = max(1, floor((h - my - 2) / ch))
+  -- pages are cut at a counting line, so that they join up on the table,
+  -- or halfway between two if that would leave too much of a page empty
+  count = count or 10
+  local function cut(n, total)
+    if n >= total or n < count then return n end
+    local m = n - n % count
+    if m < 0.8 * n and count % 2 == 0 then m = n - n % (count // 2) end
+    return m
+  end
+  pc, pr = cut(pc, cols), cut(pr, rows)
+  local B = {}
+  for r0 = 0, rows - 1, pr do
+    for c0 = 0, cols - 1, pc do
+      B[#B + 1] = {c0 = c0, nc = min(pc, cols - c0), r0 = r0, nr = min(pr, rows - r0)}
+    end
+  end
+  return B
+end
+
+-- the runs of a row, counted from the left (or the right) edge: a list of
+-- {y = yarn (0 for the ground), n = cells}, and a key for comparing rows
+local function rowruns(nc, at, fromright)
+  local runs, key = {}, {}
+  local c0, c1, step = 0, nc - 1, 1
+  if fromright then c0, c1, step = nc - 1, 0, -1 end
+  for c = c0, c1, step do
+    local y = at(c)
+    key[#key + 1] = y
+    local last = runs[#runs]
+    if last and last.y == y then last.n = last.n + 1 else runs[#runs + 1] = {y = y, n = 1} end
+  end
+  return runs, table.concat(key, ",")
+end
+M.testing.rowruns = rowruns
+M.testing.pageblocks = pageblocks
+
+-- \lipaper: blank design paper
+-- The layout of design paper: the size of a cell, the pages, and whether
+-- the paper is turned to landscape. Cells shrink from <cell> down to
+-- <mincell> to bring the whole paper onto one page; paper that does not fit
+-- even then is cut over pages at <cell>. With <canturn> (a page of its own
+-- is possible) and orientation auto, the paper is turned when that needs
+-- fewer pages, or as many pages with larger cells.
+local function paperplan(o, cols, rows, pinzi, aspect, count)
+  local cw0 = bp(o.cell)
+  local cwmin = min(cw0, bp(o.mincell or "4mm"))
+  local mx, my, head = 16, 10, 30
+  local function plan(W, H)
+    H = H - head
+    local fit = min((W - mx - 2) / (cols + (pinzi and 0.5 or 0)), aspect * (H - my - 2) / rows)
+    local cw = cw0
+    if fit < cw0 and fit >= cwmin then cw = 0.9999 * fit end
+    return {cw = cw, W = W, H = H, B = pageblocks(cols, rows, cw, cw / aspect, pinzi, W, H, mx, my, count)}
+  end
+  local P = plan(bp(o.width), bp(o.height))
+  local orient = o.orientation or "auto"
+  if o.canturn == "true" and orient ~= "portrait" then
+    local L = plan(bp(o.height), bp(o.textwidth or o.width))
+    if orient == "landscape" or #L.B < #P.B or (#L.B == #P.B and L.cw > P.cw * 1.0001) then
+      L.landscape = true
+      P = L
+    end
+  end
+  return P
+end
+M.testing.paperplan = paperplan
+
+-- \lipaper: blank design paper
+function M.paper(o)
+  local lang = o.lang or M.lang
+  local T = ls(lang)
+  local pinzi = (o.lattice == "pinzi")
+  local Lc = M.last
+  local cols = tonumber(o.cols) or ((Lc and Lc.nc) or 40)
+  local rows = tonumber(o.rows) or ((Lc and Lc.nr) or 60)
+  local aspect = pinzi and (tonumber(o.aspect) or 2) or 1
+  local count = max(1, tonumber(o.count) or 10)
+  local P = paperplan(o, cols, rows, pinzi, aspect, count)
+  if o.orientation == "landscape" and not P.landscape then
+    texio.write_nl("term and log", "Package librocade Warning: \\lipaper: paper orientation=landscape "
+      .. "needs the paper on pages of its own, outside a box; the paper is drawn upright")
+  end
+  local cw = P.cw
+  local ch = cw / aspect
+  local B = P.B
+  local mx, my = 16, 10
+  local unit = pinzi and T.bricks or T.stitches
+  local mm = function(x) return string.format("%.1f", x * 25.4 / 72) end
+  if P.landscape then sprint("\\begin{landscape}") end
+  for k, b in ipairs(B) do
+    if k > 1 then sprint("\\clearpage") end
+    sprint("\\noindent{\\small\\textbf{" .. (pinzi and T.pinzi or T.square) .. "}\\quad "
+      .. string.format(T.cloth, cols, rows, unit) .. "\\quad "
+      .. string.format(T.cellsize, mm(cw), mm(ch)) .. "\\par\\noindent "
+      .. string.format(T.page, k, #B, b.c0 + 1, b.c0 + b.nc, b.r0 + 1, b.r0 + b.nr)
+      .. "\\quad " .. T.fromend .. "}\\par\\nointerlineskip\\vspace{4pt}\\noindent ")
+    local lit = gridlines(b.c0, b.nc, b.r0, b.nr, pinzi, cw, ch, mx, my, count)
+    local w = mx + (b.nc + (pinzi and 0.5 or 0)) * cw + 2
+    local hgt = my + b.nr * ch + 2
+    sprint(picture(w, hgt, lit, gridlabels(b.c0, b.nc, b.r0, b.nr, cw, ch, mx, my, count)))
+    sprint("\\par")
+  end
+  if P.landscape then sprint("\\end{landscape}") end
+end
+
+-- the symbols of yarns in black and white charts: drawn in a cell of w by
+-- h bp at (x, y)
+local function yarnsymbol(k, x, y, w, h)
+  local cx, cy = x + w / 2, y + h / 2
+  local s = 0.36 * min(w, h)
+  local m = (k - 1) % 8 + 1
+  if m == 1 then  -- filled square
+    return "0 g " .. n2(x + 0.18 * w) .. " " .. n2(y + 0.18 * h) .. " " .. n2(0.64 * w) .. " " .. n2(0.64 * h) .. " re f"
+  elseif m == 2 then  -- cross
+    return "0 G " .. n2(cx - s) .. " " .. n2(cy - s) .. " m " .. n2(cx + s) .. " " .. n2(cy + s) .. " l "
+      .. n2(cx - s) .. " " .. n2(cy + s) .. " m " .. n2(cx + s) .. " " .. n2(cy - s) .. " l S"
+  elseif m == 3 then  -- dot
+    local r = 0.8 * s
+    local kk = 0.5523 * r
+    return "0 g " .. n2(cx + r) .. " " .. n2(cy) .. " m "
+      .. n2(cx + r) .. " " .. n2(cy + kk) .. " " .. n2(cx + kk) .. " " .. n2(cy + r) .. " " .. n2(cx) .. " " .. n2(cy + r) .. " c "
+      .. n2(cx - kk) .. " " .. n2(cy + r) .. " " .. n2(cx - r) .. " " .. n2(cy + kk) .. " " .. n2(cx - r) .. " " .. n2(cy) .. " c "
+      .. n2(cx - r) .. " " .. n2(cy - kk) .. " " .. n2(cx - kk) .. " " .. n2(cy - r) .. " " .. n2(cx) .. " " .. n2(cy - r) .. " c "
+      .. n2(cx + kk) .. " " .. n2(cy - r) .. " " .. n2(cx + r) .. " " .. n2(cy - kk) .. " " .. n2(cx + r) .. " " .. n2(cy) .. " c f"
+  elseif m == 4 then  -- slash
+    return "0 G " .. n2(cx - s) .. " " .. n2(cy - s) .. " m " .. n2(cx + s) .. " " .. n2(cy + s) .. " l S"
+  elseif m == 5 then  -- triangle
+    return "0 g " .. n2(cx - s) .. " " .. n2(cy - 0.8 * s) .. " m " .. n2(cx + s) .. " " .. n2(cy - 0.8 * s)
+      .. " l " .. n2(cx) .. " " .. n2(cy + 0.9 * s) .. " l h f"
+  elseif m == 6 then  -- plus
+    return "0 G " .. n2(cx - s) .. " " .. n2(cy) .. " m " .. n2(cx + s) .. " " .. n2(cy) .. " l "
+      .. n2(cx) .. " " .. n2(cy - s) .. " m " .. n2(cx) .. " " .. n2(cy + s) .. " l S"
+  elseif m == 7 then  -- diamond
+    return "0 g " .. n2(cx) .. " " .. n2(cy - s) .. " m " .. n2(cx + s) .. " " .. n2(cy) .. " l "
+      .. n2(cx) .. " " .. n2(cy + s) .. " l " .. n2(cx - s) .. " " .. n2(cy) .. " l h f"
+  else  -- open square
+    return "0 G " .. n2(cx - s) .. " " .. n2(cy - s) .. " " .. n2(2 * s) .. " " .. n2(2 * s) .. " re S"
+  end
+end
+M.yarnsymbol = yarnsymbol
+
+-- \libooklet: the weaving booklet of the last woven cloth
+function M.booklet(o)
+  local Lc = M.last
+  if not Lc or not Lc.grid then
+    texio.write_nl("term and log", "Package librocade Warning: \\libooklet: no woven cloth yet")
+    sprint("\\textit{(no woven cloth yet)}")
+    return
+  end
+  local lang = o.lang or M.lang
+  local T = ls(lang)
+  local pinzi = (Lc.lattice == "pinzi")
+  local nc, nr = Lc.nc, Lc.nr
+  local grid, isground, yarn, reps, colours = Lc.grid, Lc.isground, Lc.yarn or {}, Lc.reps or {}, Lc.colours
+  local mono = (o.print == "mono")
+  local fromright = (o.from == "right")
+  local inends = (o.counts == "ends")
+  local b = Lc.b or 2
+  local aspect = pinzi and (Lc.aspect or 2) or 1
+  local W, H = bp(o.width), bp(o.height) - 40
+  local mx, my = 16, 10
+  local cw = bp(o.cell)
+  -- the whole width on one page if the cells stay at least 1.6 mm long
+  local fit = (W - mx - (pinzi and 0.5 or 0) * cw - 4) / (nc + (pinzi and 0.5 or 0))
+  if fit < cw then cw = max(fit, 1.6 * 72 / 25.4) end
+  local ch = cw / aspect
+  local count = 10
+  local function yarnat(c, r)
+    local ci = grid[c * nr + r]
+    return (ci and not isground[ci]) and (yarn[ci] or 1) or 0
+  end
+  local rodof = compute_rods(Lc)
+  -- colours for TeX: one per yarn and the ground
+  local defs = {"\\definecolor{LiBkGround}{HTML}{" .. rgbhex(colours[1] or {1, 1, 1}):gsub("#", "") .. "}"}
+  for y, ci in ipairs(reps) do
+    defs[#defs + 1] = "\\definecolor{LiBk" .. y .. "}{HTML}{" .. rgbhex(colours[ci] or {0, 0, 0}):gsub("#", "") .. "}"
+  end
+  sprint(table.concat(defs))
+  local function token(y)
+    if y == 0 then return "\\li@bkground" end
+    return mono and ("\\li@bkmono{" .. y .. "}") or ("\\li@bkcolour{" .. y .. "}")
+  end
+  -- the legend
+  local unit = pinzi and T.bricks or T.stitches
+  local leg = {"\\noindent{\\large\\textbf{" .. T.booklet .. "}}\\par\\smallskip\\noindent ",
+    string.format(T.size, nc, unit, nr), T.sep, pinzi and T.pinzi or T.square, T.sep,
+    T.fromend, T.sep, fromright and T.fromright or T.fromleft, T.sep,
+    inends and T.inends or string.format(T.incells, unit), T.sep, T.ticks, T.stop, "\\par\\smallskip\\noindent ",
+    "\\textbf{", T.legend, ":}\\quad ", token(0), "~", T.groundyarn, " (", hexlabel(colours[1] or {1, 1, 1}), ")"}
+  for y, ci in ipairs(reps) do
+    leg[#leg + 1] = "\\quad " .. token(y) .. "~" .. hexlabel(colours[ci] or {0, 0, 0})
+  end
+  if mono then
+    -- the symbol of each yarn in the chart
+    for y = 1, #reps do
+      local lit = "q 0.4 w " .. yarnsymbol(y, 0, 0, 7, 7) .. " Q"
+      leg[#leg + 1] = "\\quad " .. y .. "\\,=\\," .. picture(7, 7, "q 0.3 w 0.6 G 0 0 7 7 re S Q " .. lit, {})
+    end
+  end
+  leg[#leg + 1] = "\\par\\medskip"
+  sprint(table.concat(leg))
+  -- the instructions of a row: counted runs from the chosen edge
+  local seen = {}
+  local function instruction(r)
+    local runs, k = rowruns(nc, function(c) return yarnat(c, r) end, fromright)
+    local notes = {}
+    if pinzi and r % 2 == 1 then notes[#notes + 1] = T.offset end
+    local mth = last_pick_threads(Lc, r)
+    if mth > 1 then notes[#notes + 1] = string.format(T.threads, mth) end
+    if rodof[r] then notes[#notes + 1] = string.format(T.rod, rodof[r]) end
+    local body
+    if #runs == 1 and runs[1].y == 0 then
+      body = "\\textit{" .. T.plain .. "}"
+    elseif seen[k] then
+      body = "\\textit{" .. string.format(T.same, seen[k]) .. "}"
+    else
+      local t = {}
+      for _, run in ipairs(runs) do
+        t[#t + 1] = token(run.y) .. "\\," .. (inends and (run.n * b) or run.n)
+      end
+      body = table.concat(t, "\\hskip 0.5em plus 0.3em\\relax ")
+      seen[k] = r + 1
+    end
+    return "\\li@bkrow{" .. (r + 1) .. "}{" .. table.concat(notes, T.sep) .. "}{" .. body .. "}"
+  end
+  local B = pageblocks(nc, nr, cw, ch, pinzi, W, H, mx, my, count)
+  for k, blk in ipairs(B) do
+    sprint("\\par\\noindent{\\small " .. string.format(T.page, k, #B, blk.c0 + 1, blk.c0 + blk.nc,
+      blk.r0 + 1, blk.r0 + blk.nr) .. "}\\par\\nointerlineskip\\vspace{4pt}\\noindent ")
+    local f = {}
+    for kk = 0, blk.nr - 1 do
+      local r = blk.r0 + kk
+      local y0 = my + kk * ch
+      for j = 0, blk.nc - 1 do
+        local c = blk.c0 + j
+        local y = yarnat(c, r)
+        local x0 = mx + (j + ((pinzi and r % 2 == 1) and 0.5 or 0)) * cw
+        if y > 0 then
+          if mono then
+            f[#f + 1] = "q 0.35 w " .. yarnsymbol(y, x0, y0, cw, ch) .. " Q"
+          else
+            local col = colours[reps[y]] or {0, 0, 0}
+            f[#f + 1] = string.format("%.3f %.3f %.3f rg %s %s %s %s re f", col[1], col[2], col[3],
+              n2(x0), n2(y0), n2(cw), n2(ch))
+          end
+        end
+      end
+    end
+    local lit = table.concat(f, " ") .. " " .. gridlines(blk.c0, blk.nc, blk.r0, blk.nr, pinzi, cw, ch, mx, my, count)
+    local w = mx + (blk.nc + (pinzi and 0.5 or 0)) * cw + 2
+    local hgt = my + blk.nr * ch + 2
+    sprint(picture(w, hgt, lit, gridlabels(blk.c0, blk.nc, blk.r0, blk.nr, cw, ch, mx, my, count)))
+    sprint("\\par\\medskip")
+    -- the instructions for these rows, once per block of rows, in weaving order
+    if blk.c0 + blk.nc >= nc then
+      local t = {"\\begin{li@bkrows}"}
+      local r = blk.r0
+      while r <= blk.r0 + blk.nr - 1 do
+        -- rows with ground only, one after another, are given once
+        local r1 = r
+        local function plain(q)
+          for c = 0, nc - 1 do if yarnat(c, q) ~= 0 then return false end end
+          return true
+        end
+        if plain(r) then
+          while r1 + 1 <= blk.r0 + blk.nr - 1 and plain(r1 + 1) do r1 = r1 + 1 end
+        end
+        if r1 > r then
+          t[#t + 1] = "\\li@bkrow{" .. (r + 1) .. "--" .. (r1 + 1) .. "}{}{\\textit{" .. T.plain .. "}}"
+          r = r1 + 1
+        else
+          t[#t + 1] = instruction(r)
+          r = r + 1
+        end
+      end
+      t[#t + 1] = "\\end{li@bkrows}"
+      sprint(table.concat(t))
+    end
+    if k < #B then sprint("\\clearpage") end
+  end
+end
+
+-- Symmetry of a chart (version 3.4.1). Cells are compared with their images
+-- in a mirror (left and right), in a flip (top and bottom) and in a half
+-- turn. Positions are counted in half cells along the row, so that on
+-- bricks an offset row lies half a cell to the right: a cell of row r and
+-- column i is at u = 2i + (r mod 2) on bricks, u = 2i on squares. A mirror
+-- at a sends u to 2a - u in the same row; a flip at k sends row r to k - r
+-- (on bricks k is even, so that a row keeps its offset); a half turn does
+-- both. For each the axis with the fewest differing cells is found.
+function M.symmetry(get, W, Hh, pinzi)
+  local function u(i, r) return 2 * i + ((pinzi and r % 2 == 1) and 1 or 0) end
+  local function cellat(uu, r)
+    if r < 0 or r >= Hh then return nil end
+    local o = (pinzi and r % 2 == 1) and 1 or 0
+    if (uu - o) % 2 ~= 0 then return nil end
+    local i = (uu - o) // 2
+    if i < 0 or i >= W then return nil end
+    return i
+  end
+  local filled, umin, umax, rmin, rmax = 0, math.huge, -math.huge, math.huge, -math.huge
+  for r = 0, Hh - 1 do
+    for i = 0, W - 1 do
+      if get(i, r) ~= 0 then
+        filled = filled + 1
+        local uu = u(i, r)
+        umin, umax = min(umin, uu), max(umax, uu)
+        rmin, rmax = min(rmin, r), max(rmax, r)
+      end
+    end
+  end
+  local R = {filled = filled}
+  if filled == 0 then return R end
+  local function test(map)
+    local bad = {}
+    for r = 0, Hh - 1 do
+      for i = 0, W - 1 do
+        local s = get(i, r)
+        local uu, rr = map(u(i, r), r)
+        local j = cellat(uu, rr)
+        local t = j and get(j, rr) or 0
+        if s ~= t and (s ~= 0 or t ~= 0) then bad[#bad + 1] = {i, r} end
+      end
+    end
+    return bad
+  end
+  local function best(cands, mk)
+    local B
+    for _, a in ipairs(cands) do
+      local bad = test(mk(a))
+      if not B or #bad < #B.bad then B = {a = a, bad = bad} end
+    end
+    return B
+  end
+  -- candidate axes near the middle of the filled cells, the middle first
+  local function around(lo, hi, step)
+    local mid = (lo + hi) / 2
+    local t = {}
+    for a = lo, hi do if (a - lo) % step == 0 then t[#t + 1] = a end end
+    table.sort(t, function(x, y) return math.abs(x - mid) < math.abs(y - mid) end)
+    return t
+  end
+  local ku = around(umin, umax, 1)
+  local kr = {}
+  for _, k in ipairs(around(2 * rmin, 2 * rmax, 1)) do
+    if not pinzi or k % 2 == 0 then kr[#kr + 1] = k end
+  end
+  R.mirror = best(ku, function(a) return function(uu, r) return 2 * a - uu, r end end)
+  R.flip = best(kr, function(k) return function(uu, r) return uu, k - r end end)
+  local pb
+  for _, a in ipairs(ku) do
+    for _, k in ipairs(kr) do
+      local bad = test(function(uu, r) return 2 * a - uu, k - r end)
+      if not pb or #bad < #pb.bad then pb = {a = a, k = k, bad = bad} end
+      if #bad == 0 then break end
+    end
+    if pb and #pb.bad == 0 then break end
+  end
+  R.point = pb
+  return R
+end
+
+-- the chart of a chart figure: rows from the top, symbols a to d
+local function chartgrid(rowsstr)
+  local rows = {}
+  for s in tostring(rowsstr):gmatch("[^,%s]+") do rows[#rows + 1] = s end
+  local Hh = #rows
+  local W = 0
+  for _, s in ipairs(rows) do W = max(W, #s) end
+  local function get(i, r)
+    local s = rows[Hh - r]
+    local ch = s and s:sub(i + 1, i + 1) or "."
+    local v = ("abcdABCD"):find(ch, 1, true)
+    return v and ((v - 1) % 4 + 1) or 0
+  end
+  return get, W, Hh
+end
+M.chartgrid = chartgrid
+
+local function axisname(T, a)
+  -- a mirror at u = a: a/2 + 0.5 cells from the left edge
+  local x = a / 2 + 0.5
+  if math.abs(x - floor(x) - 0.5) < 1e-9 then
+    return string.format(T.through, floor(x) + 1)
+  end
+  return string.format(T.between, floor(x), floor(x) + 1)
+end
+local function rowaxisname(T, k)
+  if k % 2 == 0 then return string.format(T.rowaxis, k // 2 + 1) end
+  return string.format(T.rowsbetween, (k - 1) // 2 + 1, (k + 1) // 2 + 1)
+end
+
+-- \lisymmetry: the report, with the chart and the cells that differ
+function M.symmetryreport(o)
+  local lang = o.lang or M.lang
+  local T = ls(lang)
+  local get, W, Hh, pinzi, title, colourof
+  if o.rows and o.rows ~= "" then
+    get, W, Hh = chartgrid(o.rows)
+    pinzi = (o.lattice == "pinzi")
+    title = "\\texttt{" .. (o.name or "") .. "}"
+  else
+    local Lc = M.last
+    if not Lc or not Lc.grid then
+      sprint("\\textit{(no woven cloth yet)}")
+      return
+    end
+    local grid, isground, yarn = Lc.grid, Lc.isground, Lc.yarn or {}
+    W, Hh, pinzi = Lc.nc, Lc.nr, (Lc.lattice == "pinzi")
+    get = function(i, r)
+      local ci = grid[i * Hh + r]
+      return (ci and not isground[ci]) and (yarn[ci] or 1) or 0
+    end
+    title = T.lastcloth
+  end
+  local byshape = (o.by == "shape")
+  if byshape then
+    local g0 = get
+    get = function(i, r) return (g0(i, r) ~= 0) and 1 or 0 end
+  end
+  local R = M.symmetry(get, W, Hh, pinzi)
+  M.lastsymmetry = {
+    mirror = (R.mirror and #R.mirror.bad == 0) and "yes" or "no",
+    flip = (R.flip and #R.flip.bad == 0) and "yes" or "no",
+    point = (R.point and #R.point.bad == 0) and "yes" or "no",
+    differ = R.mirror and #R.mirror.bad or 0,
+    axis = R.mirror and (R.mirror.a / 2 + 0.5) or 0,
+  }
+  -- the chart, the mirror axis and the differing cells
+  local cw = bp(o.cell or "4mm")
+  local aspect = pinzi and (tonumber(o.aspect) or 2) or 1
+  local mx, my = 16, 10
+  -- a large chart (a whole cloth) is drawn smaller, to fit the page
+  local Wav, Hav = bp(o.width or "400bp"), 0.62 * bp(o.height or "600bp")
+  cw = min(cw, (Wav - mx - 6) / (W + (pinzi and 0.5 or 0)), aspect * (Hav - my - 6) / Hh)
+  local ch = cw / aspect
+  local f = {}
+  local bad = {}
+  for _, cr in ipairs(R.mirror and R.mirror.bad or {}) do bad[cr[1] * Hh + cr[2]] = true end
+  for r = 0, Hh - 1 do
+    for i = 0, W - 1 do
+      local s = get(i, r)
+      local x0 = mx + (i + ((pinzi and r % 2 == 1) and 0.5 or 0)) * cw
+      local y0 = my + r * ch
+      if s ~= 0 then
+        local g = 0.15 + 0.17 * ((s - 1) % 4)
+        f[#f + 1] = string.format("%.2f g %s %s %s %s re f", g, n2(x0), n2(y0), n2(cw), n2(ch))
+      end
+    end
+  end
+  f[#f + 1] = gridlines(0, W, 0, Hh, pinzi, cw, ch, mx, my, 10)
+  local marks = {}
+  for r = 0, Hh - 1 do
+    for i = 0, W - 1 do
+      if bad[i * Hh + r] then
+        local x0 = mx + (i + ((pinzi and r % 2 == 1) and 0.5 or 0)) * cw
+        marks[#marks + 1] = string.format("%s %s %s %s re", n2(x0 + 0.6), n2(my + r * ch + 0.6), n2(cw - 1.2), n2(ch - 1.2))
+      end
+    end
+  end
+  if #marks > 0 then f[#f + 1] = "q 1.1 w 0.85 0.1 0.1 RG " .. table.concat(marks, " ") .. " S Q" end
+  if R.mirror then
+    local x = mx + (R.mirror.a / 2 + 0.5) * cw
+    f[#f + 1] = string.format("q 0.8 w [3 2] 0 d 0.1 0.55 0.2 RG %s %s m %s %s l S Q", n2(x), n2(my - 3), n2(x), n2(my + Hh * ch + 3))
+  end
+  local w = mx + (W + (pinzi and 0.5 or 0)) * cw + 4
+  local h = my + Hh * ch + 4
+  local t = {"\\par\\noindent\\textbf{", string.format(T.symtitle, title), "}",
+    byshape and ("\\quad{\\small " .. T.byshape .. "}") or "", "\\par\\smallskip\\noindent "}
+  local function line(name, B, axis)
+    t[#t + 1] = name .. T.colon .. ((B and #B.bad == 0) and T.holds or T.fails)
+    if B then
+      local parts = {}
+      if axis ~= "" then parts[#parts + 1] = axis end
+      if #B.bad > 0 then parts[#parts + 1] = string.format(T.differ, #B.bad) end
+      if #parts > 0 then t[#t + 1] = T.lp .. table.concat(parts, T.sep) .. T.rp end
+    end
+    t[#t + 1] = T.stop .. "\\par\\noindent "
+  end
+  line(T.mirror, R.mirror, R.mirror and string.format(T.axis, axisname(T, R.mirror.a)) or "")
+  line(T.flip, R.flip, R.flip and string.format(T.axis, rowaxisname(T, R.flip.a)) or "")
+  line(T.point, R.point, "")
+  if R.mirror and #R.mirror.bad > 0 then
+    local L = {}
+    for k, cr in ipairs(R.mirror.bad) do
+      if k > 12 then break end
+      L[#L + 1] = string.format("%d/%d", cr[2] + 1, cr[1] + 1)
+    end
+    local more = #R.mirror.bad > 12
+    t[#t + 1] = T.cells .. T.lp .. T.row .. "/" .. T.column .. T.rp .. T.colon
+      .. table.concat(L, (lang == "zh") and "、" or ", ")
+      .. (more and ((lang == "zh") and "等" or ", \\dots") or T.stop) .. "\\par\\noindent "
+  end
+  t[#t + 1] = "\\smallskip\\noindent "
+  t[#t + 1] = picture(w, h, table.concat(f, " "), gridlabels(0, W, 0, Hh, cw, ch, mx, my, 10))
+  t[#t + 1] = "\\par"
+  sprint(table.concat(t))
+end
+function M.symmetryvalue(key)
+  local S0 = M.lastsymmetry
+  sprint(S0 and tostring(S0[key] or "") or "?")
+end
+
+-- on import: a design that is nearly, but not quite, mirror-symmetric
+function M.checkdesignsymmetry(name, rowsstr, lattice)
+  local get, W, Hh = chartgrid(rowsstr)
+  local R = M.symmetry(get, W, Hh, lattice == "pinzi")
+  if R.mirror and R.filled > 0 then
+    local n = #R.mirror.bad
+    if n > 0 and n <= max(2, floor(0.04 * R.filled)) then
+      local L = {}
+      for k, cr in ipairs(R.mirror.bad) do
+        if k > 6 then L[#L + 1] = "..."; break end
+        L[#L + 1] = string.format("row %d column %d", cr[2] + 1, cr[1] + 1)
+      end
+      texio.write_nl("term and log", string.format("Package librocade Warning: design %s is almost "
+        .. "mirror-symmetric: %d cells differ from their mirror image (%s); \\lisymmetry{%s} shows them",
+        name, n, table.concat(L, ", "), name))
+    end
+  end
+end
+
 -- 3. Counted Stitch Chart exporter (\lichart): .txt (ASCII + legend + rods) or .csv
 function M.chart(path, o)
   o = o or {}
@@ -6023,6 +6687,9 @@ function M.recipe(path, mode)
         if C.creator ~= nil then info[#info + 1] = "creator={" .. recipe_value(C.creator, "chart " .. name, X) .. "}" end
         code[#code + 1] = "\\DeclareLiChartFigure[" .. table.concat(info, ", ") .. "]{" .. name .. "}{"
           .. table.concat(rows, ", ") .. "}"
+        -- a design drawn by hand (in the mini program, say) that is nearly
+        -- mirror-symmetric: a warning names the cells that differ
+        M.checkdesignsymmetry(name, table.concat(rows, ","), tostring(C.lattice or ""))
       end
     end
     if mode == "declare" then

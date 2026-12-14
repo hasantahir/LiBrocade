@@ -1,7 +1,7 @@
 # librocade
 
 适用于 LaTeX 的程序化黎锦。`librocade` 以海南黎族织锦的风格织出锦面、边带与纹样：
-每个纹样都逐针计数，并在 LuaLaTeX 中由一个小型织机模型织出。当前版本 3.4.0。English: [README.md](README.md)。
+每个纹样都逐针计数，并在 LuaLaTeX 中由一个小型织机模型织出。当前版本 3.4.1。English: [README.md](README.md)。
 
 ![librocade 织出的三块织物：哈方言筒裙面、纳米光子学纹样织物与儿童纹样织物](doc/images/readme-cloths.jpg)
 
@@ -34,6 +34,8 @@ LuaLaTeX 织出织物；pdfLaTeX 与 XeLaTeX 则绘制平面矢量图形。
 - **库**：`heritage`、`kids`、`nano`、`comms`、`computing`、`shaders`（以公式写成的纹样）与 `courses`。
 - **供织机使用**：WIF 织谱、SVG、PNG、计数图谱与 JSON（`\liexportall`），织者的织谱（`\lidraft`）
   及可织性筛查。
+- **织机用纸**：带计数线的空白品字格纸或田字格纸（`\lipaper`），每行附计数说明与打勾方框的织造手册
+  （`\libooklet`，彩色或黑白），以及图稿或织物的对称性报告（`\lisymmetry`）。
 - **腰带**：`layout=belt` 纵向织一条窄带，图案沿带子依次排列；织谱与图稿可以转向（`draft-rotate`、`rotate`），以便织造。
 - **配方**：`\lirecipe` 把一块锦面背后的选择写成小型 JSON 文件；`\librocade[recipe=design.json]` 再次织出它。
 - **来自小程序的设计**：在“织锦小工坊”中于手机上绘制、导出为 JSON 的纹样（含几何、配色与尺寸），可用 `recipe=` 织出，
@@ -66,7 +68,8 @@ LuaLaTeX 织出织物；pdfLaTeX 与 XeLaTeX 则绘制平面矢量图形。
 - 手册：用 LuaLaTeX 编译 `librocade-doc-zh.tex`（中文）或 `librocade-doc.tex`（英文）三次。
 - 更新记录：[CHANGELOG.md](CHANGELOG.md)（自 2.9 版起）；手册附录载有每个版本的历史。
 - 检验（在仓库根目录下运行）：`texlua tests/librocade-physics.lua`、`texlua tests/librocade-symmetry.lua`、
-  `texlua tests/librocade-recipe.lua`、`texlua tests/librocade-topology.lua`、`lualatex tests/librocade-geometry.tex`、
+  `texlua tests/librocade-recipe.lua`、`texlua tests/librocade-topology.lua`、`texlua tests/librocade-loomside.lua`、
+  `lualatex tests/librocade-geometry.tex`、
   `lualatex tests/librocade-topology.tex`、`python3 tests/librocade-joints.py` 与 `python3 tests/librocade-grains.py`。
 
 ## 作者

@@ -3,7 +3,7 @@
 Procedural Li brocade for LaTeX. `librocade` weaves panels, bands and
 figures in the idiom of Li brocade, the textile of the Li people of
 Hainan: every motif is counted stitch by stitch and woven by a small
-model of the loom in LuaLaTeX. Version 3.4.0. Chinese: [README-zh.md](README-zh.md).
+model of the loom in LuaLaTeX. Version 3.4.1. Chinese: [README-zh.md](README-zh.md).
 
 ![Three cloths woven by librocade: a Ha skirt panel, a nanophotonics cloth and a cloth for children](doc/images/readme-cloths.jpg)
 
@@ -44,6 +44,11 @@ cloth; pdfLaTeX and XeLaTeX draw flat vector shapes.
 - **For the loom:** WIF drafts, SVG, PNG, counted charts and JSON
   (`\liexportall`), the weaver's draft (`\lidraft`) and a weavability
   screening.
+- **Paper for the loom:** blank brick or squared design paper with
+  counting lines (`\lipaper`), a weaving booklet with counted
+  instructions and a box to tick for every row (`\libooklet`, in colour
+  or black and white) and a symmetry report for a chart or a cloth
+  (`\lisymmetry`).
 - **Belts:** `layout=belt` weaves a narrow band lengthwise with its
   figures stacked along it; drafts and charts can be turned
   (`draft-rotate`, `rotate`) to suit the weaver.
@@ -90,7 +95,8 @@ example has three yarn settings: `yarn light` opens anywhere,
   appendix has the history of every version.
 - Checks (from the root of the repository): `texlua tests/librocade-physics.lua`,
   `texlua tests/librocade-symmetry.lua`, `texlua tests/librocade-recipe.lua`,
-  `texlua tests/librocade-topology.lua`, `lualatex tests/librocade-geometry.tex`,
+  `texlua tests/librocade-topology.lua`, `texlua tests/librocade-loomside.lua`,
+  `lualatex tests/librocade-geometry.tex`,
   `lualatex tests/librocade-topology.tex`, `python3 tests/librocade-joints.py` and
   `python3 tests/librocade-grains.py`.
 
