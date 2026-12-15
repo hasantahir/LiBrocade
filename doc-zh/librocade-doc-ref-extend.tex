@@ -554,11 +554,20 @@ original & innovative & 原创 \\
 （或 \meta{class}\texttt{/}\meta{category}；大类由分类推出）与 \texttt{creator=}\marg{name}。
 未给出分类的图案为创新原创。核心与 \texttt{heritage} 库中的传统图案带有其分类；其他库中的图案是本宏包的原创设计，不注明创作者。
 
+自 3.5 版起，\meta{info} 还记录图案的来源，随图案进入图案目录、织造手册、JSON 文件与配方：
+\texttt{relation=}\meta{relation}，取 \val{transcription}（转录）、\val{abstraction}（抽象）、\val{geometric rule}（几何规则）
+与 \val{new composition}（新构图）之一（附录~\ref{app:provenance}）；\texttt{source=}\marg{source}，取已记录的来源
+\val{museum}、\val{photographs}、\val{artisans}、\val{weavers} 与 \val{authors} 之一（按文档的语言印出），或自己写的文字；
+\texttt{guidance=}\marg{指导者}；以及 \texttt{li name=}\marg{name}，即工艺传承人给出的该纹样的黎语名称，
+在列出图案的地方跟在图案自身名称之后。本宏包的图案带有附录中记录的来源；没有记录的创新图案视为其创作者的新构图，
+没有创作者时视为作者的新构图。图案目录以平实的词标出每个图案（有据可查、规则生成、新设计、转录）；织造手册说明每个纹样是什么、
+依据什么、由谁绘制、受谁指导，未记录的字段写明“未记录”；JSON 文件与配方带有同样的字段，并有 \texttt{kind} 与 \texttt{by}。
+
 \begin{cmddef}{LiSetFigureInfo}{\marg{name}\marg{info}}
-设定已声明图案的分类或创作者。
+设定已声明图案的分类、创作者或来源。
 \end{cmddef}
-\begin{cmddef}{lifigureinfo}{\marg{name}\marg{\choices{class|category|creator}}}
-图案的大类、分类或创作者，作为文本。
+\begin{cmddef}{lifigureinfo}{\marg{name}\marg{\choices{class|category|creator|relation|source|guidance|liname}}}
+图案的大类、分类、创作者或来源，作为文本。
 
 \begin{codeexample}[]
 \DeclareLiFigure[category=tools,
@@ -571,7 +580,8 @@ original & innovative & 原创 \\
 \lifigureinfo{hoe}{category},
 \lifigureinfo{hoe}{creator};
 \lifigureinfo{frog}{class}/%
-\lifigureinfo{frog}{category}
+\lifigureinfo{frog}{category},
+\lifigureinfo{frog}{relation}
 \end{codeexample}
 \end{cmddef}
 

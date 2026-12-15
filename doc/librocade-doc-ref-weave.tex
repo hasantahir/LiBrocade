@@ -414,6 +414,70 @@ of the initial size. The weaving files count \key{stitch} ends per
 stitch.
 \end{keydef}
 
+\begin{keydef}{hand}{\val{auto}\textbar\meta{0 to 1}}{initially \val{auto}}
+How far the drawing of a hand-woven cloth departs from its chart
+(version~3.5). Each end of a grain lies a little longer or shorter, each
+grain is a little plumper or thinner, and the rows wander off their line
+in the slow waves of the beat; grains pack a little closer where pattern
+lies above and below; the beat is a little harder or softer over runs of
+eight to fifteen picks (batten bands, about 2 per cent in the height of
+the rows); and each selvedge swells out by up to half a millimetre,
+slowly, the weft turns following it. \val{0} draws every grain exactly on
+its cell and the edges straight.
+\val{1} is the spread measured on the photographs (Section~\ref{sec:calibration}):
+the lengths of floats of one design length vary by about 6 per cent.
+\val{auto} takes the value of the \key{material}. Only the drawing
+changes: the stitches, the chart, the booklet and the weaving files are
+the same whatever the value (the test
+\file{tests/librocade-invariance.py} checks this).
+
+\begin{valuegrid}{3}{hand}{0,1}
+\lifigure[seed=8, lattice=pinzi, hand=\V, stitch-size=0.1cm,
+  tile-size=3.4cm, fit-height=3cm]{crab}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{material}{\choices{cotton|plain}}{initially \val{cotton}}
+The material of the yarns, as a preset of measured departures from the
+chart (version~3.5). Only measured presets are offered
+(Section~\ref{sec:calibration}). \val{cotton}: the hand-woven variation of
+\keyv{hand}{1}; the two plies of a yarn a little different in tone (the
+turns of the ply modulate the tone along a float by about 5 per cent on
+the photographed belt); and the tone of a yarn drifting from one dye lot
+(bobbin) to the next, which with the tone of each grain makes floats of
+one yarn differ by about 3.6 per cent, as measured; and the dye mottle of
+the ground. The faint light that a bright yarn throws on a dark ground is
+not measured, so it is off. \val{plain}: none of these, every grain exact
+(for figures in a document and for tests). A preset frozen from an
+artisans' review is applied with \key{preset} (Section~\ref{sec:review}).
+\end{keydef}
+
+\begin{keydef}{warp-layers}{\choices{true|false}}{initially \val{true}}
+In warp patterning (\keyv{technique}{warp patterning}) the ground shows
+the two layers of the warp side by side: every second end is tinted with
+the colour that the column carries above the ground, as the fine stripes
+of the ground of such cloths mix the two layers (version~3.5).
+\val{false} draws the ground in one colour.
+\end{keydef}
+
+\begin{keydef}{drape}{\meta{folds}}{initially \val{0}}
+Lays the light and shade of soft vertical folds over the woven picture, as
+of a cloth hanging from its upper edge (version~3.5): \meta{folds} folds
+across the width, of the depth set by \key{drape-depth} (initially
+\val{0.22}, the strongest shade). The design and its threads are
+unchanged; \cs{lisvg} and \cs{lipng} draw the flat cloth. \val{0} draws
+no folds.
+\end{keydef}
+
+\begin{keydef}{scale-bar}{\choices{true|false}}{default \val{true}, initially \val{true}}
+Draws a bar of one centimetre of the cloth, in millimetres, below the
+cloth and its fringe, on every panel and belt (version~3.5;
+\keyv{scale-bar}{false} leaves it out). The bar is scaled with the cloth by
+\key{fit-width} and \key{fit-height}, so that a picture at any size can be
+read at the size of the cloth. For a view at the size the cloth is woven
+see \cs{liactualsize} (Section~\ref{sec:actualsize}).
+\end{keydef}
+
 \begin{keydef}{tie-speck}{\meta{fraction}}{initially \val{0.12}}
 With \keyv{grain-shape}{brick}, the width of a tie-down as the woven look
 shows it, as a fraction of a stitch (version~3.4): the warp end that ties
@@ -459,7 +523,9 @@ narrower. The width of a panel is kept.
 How the cloth is made. A plain weave cannot change its ground in the
 middle of the cloth, so when the pane ground differs from the ground the
 cloth is made of three strips, woven separately and sewn together, and a
-seam of slanting whip stitches is drawn where they meet. \val{auto} sews
+seam is drawn where they meet: since version~3.5 a row of twined
+stitches, one in every column, nested like the turns of a cord, between
+the selvedges, which run on unbroken. \val{auto} sews
 when the grounds differ; \val{single} weaves one cloth with one ground
 (the pane takes the ground of the bands); \val{sewn} always sews; and
 \val{free} draws the pane, the stripes and the selvedges as they are
@@ -845,9 +911,48 @@ ends, a cell spanning \key{stitch} ends.
 Begins the booklet with a page on how to read it (\cs{libookletguide}).
 \end{keydef}
 \begin{keydef}{booklet-threads}{\choices{true|false}}{default \val{true}, initially \val{true}}
-Adds the page ``Before you weave'', with the threads to prepare. The
-lengths count the yarn on the face only, as the page says.
+Adds the page ``Before you weave'': the size of the cloth; the warp, its
+ends, their spacing and colours; the size on the loom and the warp to wind;
+the ground weft; the pattern yarns with their lengths on the face and to
+prepare; the picks of ground and of pattern, the most bobbin passes in a
+pick, the pattern rods and the longest float, with what to check before
+weaving; and where the motifs come from (version~3.5). The allowances
+are the four keys below; they are starting values, to be agreed with the
+weaver after a test piece.
 \end{keydef}
+\begin{keydef}{booklet-swatch}{\choices{true|false}}{default \val{true}, initially \val{true}}
+After ``Before you weave'', a page with the cloth at the size it is woven
+(\cs{liactualsize}, Section~\ref{sec:actualsize}), made again from the
+options of the last panel, to print at 100 per cent and lay beside the
+yarn.
+\end{keydef}
+\begin{keydef}{take-up}{\meta{per cent}}{initially \val{10}}
+How much longer the warp is on the loom than the finished cloth, for the
+crimp of the warp round the weft and the shrinking of the cloth when it
+comes off the loom.
+\end{keydef}
+\begin{keydef}{draw-in}{\meta{per cent}}{initially \val{8}}
+How much wider the warp is spread on the loom than the finished cloth,
+for the weft pulling the edges in.
+\end{keydef}
+\begin{keydef}{loom-waste}{\meta{length}}{initially \val{30cm}}
+The length of each warp end that cannot be woven: the ends held by the
+loom bars and left for the fringe. The warp to wind is the length on the
+loom plus this.
+\end{keydef}
+\begin{keydef}{yarn-allowance}{\meta{factor}}{initially \val{1.5}}
+The pattern yarn to prepare, as a multiple of its length on the face of
+the cloth, for the yarn carried on the back, the turns at the edges of
+the motifs and the ends.
+\end{keydef}
+
+The checks on the page compare the screening of the cloth
+(Section~\ref{sec:ref-screening}) with three limits: floats longer than
+10\,mm, which snag in use; more than 30 pattern rods; and more than six
+bobbin passes in one pick. The limits are rules of thumb of hand weaving,
+not measured on Li looms, and are given in the Lua table
+\texttt{librocade.bookletlimits}, which a document can change before
+\cs{libooklet}.
 
 \begin{cmddef}{libookletguide}{\oarg{options}}
 Typesets, on its own, the page with which a booklet begins: how to read
@@ -911,6 +1016,132 @@ A result of the last \cs{lisymmetry}: \val{mirror}, \val{flip} and
 cells that differ from their mirror image; \val{axis} is the distance of
 the mirror axis from the left edge, in cells.
 \end{cmddef}
+
+%% --------------------------------------------------------------------
+\section{Actual size and close-ups}\label{sec:actualsize}
+
+\modebadge{\studybadge}
+A picture of a whole cloth is usually much smaller than the cloth, and the
+grains of yarn, about a millimetre long, cannot be judged in it. Two
+views help (version~3.5): a window of the cloth at the size it is woven,
+to print and lay beside real yarn, and a close-up, enlarged, to look at
+the drawing of the yarn on a screen. Both need \LuaLaTeX.
+
+\begin{cmddef}{liactualsize}{\oarg{options}}
+Draws a square window from the middle of the cloth made with
+\meta{options}, at the size it is woven: a stitch of \key{stitch-size} is
+that size on the page. Rulers in millimetres run along two sides, and a
+square of one centimetre beside the window shows whether the page was
+printed at 100 per cent. The cloth is drawn as \cs{librocade} draws it,
+without fitting (\key{fit-width}) and without its fringe.
+\end{cmddef}
+\begin{keydef}{actual-size-window}{\meta{length}}{initially \val{5cm}}
+The side of the window.
+\end{keydef}
+\begin{keydef}{close-up}{\meta{factor}}{initially \val{1}}
+Enlarges the window by \meta{factor}: the window then shows a smaller
+part of the cloth, and the rulers stay in centimetres of the cloth. With
+a factor above 1 the check square is left out.
+\end{keydef}
+\begin{keydef}{actual-size-at}{\choices{centre|pattern}}{initially \val{centre}}
+Where the window is taken: from the middle of the cloth, or where the
+cloth holds the most pattern stitches.
+\end{keydef}
+\begin{keydef}{actual-size-notes}{\choices{true|false}}{initially \val{true}}
+The notes and the check square beside the window.
+\end{keydef}
+
+\begin{cmddef}{liviews}{\oarg{options}}
+One cloth shown three ways, under the same light and seen square on: the
+whole panel with its scale bar; a close-up enlarged four times, where the
+cloth holds the most pattern, with rulers in centimetres of the cloth;
+and the panel hanging in gentle folds (\key{drape}).
+\end{cmddef}
+
+\begin{codeonly}
+\liactualsize[seed=3, lattice=pinzi, palette=hainan-neon]
+\liactualsize[seed=3, lattice=pinzi, palette=hainan-neon, close-up=3]
+\end{codeonly}
+
+%% --------------------------------------------------------------------
+\section{The artisans' review of a render}\label{sec:review}
+
+\modebadge{\studybadge}
+The woven look is calibrated on photographs (Section~\ref{sec:calibration});
+the weavers who make the cloth are the ones who can say where it still
+falls short. A review sheet puts a render at its actual size beside an
+empty frame of the same size for a woven swatch, or for a photograph of
+one printed at the same scale, and asks a few concrete questions, one box
+to tick on each line: the bricks too narrow or too wide, too little or
+too much ground between the grains, grains too square or too round, the
+pattern too flat or too raised, the yarn too smooth or too hairy, the
+weave too regular or too uneven, the colours too dull or too bright, the
+fringe too sparse or too dense, and whether it looks like a Li cloth. The
+sheet records the settings of the render and the options that make it, so
+that a correction can be traced to what produced it. Each answer that a
+setting can meet is turned into a change of that setting.
+
+\begin{cmddef}{lireferencerequest}{\oarg{options}}
+Typesets the request to the artisans for reference photographs, in the
+\key{language} of the document: two or three typical cloths and a woven
+test swatch of about 5 by 5\,cm, photographed front and back, straight on,
+in soft light, with a ruler and a grey card, one more in raking light and
+close-ups of the pattern and the fringe; the yarn, the loom and the
+density to write down; a table to record each photograph; and a line for
+permission (for measurement only, naming as the source, or not to be
+reproduced).
+\end{cmddef}
+\begin{cmddef}{lireviewsheet}{\oarg{options}}
+Typesets the review sheet for the cloth made with \meta{options}, in the
+\key{language} of the document.
+\end{cmddef}
+\begin{cmddef}{lireview}{\oarg{options}\marg{file}}
+Writes the review of the last cloth as a JSON file to fill in (format
+\texttt{librocade-review}, version 1): the settings, the options, the
+questions with their answers (\texttt{null} until answered:
+\texttt{"lo"}, \texttt{"ok"} or \texttt{"hi"}), the setting that each
+question changes and by how much, the notes, and the reviewer, cloth,
+loom and yarn compared. The \meta{options} are those of \cs{liactualsize}
+that the settings depend on (\key{relief-depth}, \key{fibre-density},
+\key{brick-aspect}). With an empty \meta{file} the review is kept beside
+the last recipe written by \cs{lirecipe}, as \meta{recipe}\texttt{-review.json},
+and names that recipe.
+\end{cmddef}
+\begin{cmddef}{lireviewaccept}{\marg{review}\marg{preset}}
+Freezes an accepted review as a preset, \meta{preset}\texttt{.json}
+(format \texttt{librocade-preset}, version 1): the settings of the drawing
+(\key{material}, \key{hand}, \key{grain-cover}, \key{grain-roundness},
+\key{relief-depth}, \key{fibre-density}) after the changes the review
+asks for, the version of \lrc{}, the date, the review and its reviewer,
+and a checksum of the settings. A change of \key{brick-aspect} changes the
+chart, so it is recorded in the preset but not applied by it.
+\end{cmddef}
+\begin{keydef}{preset}{\meta{file}}{}
+Applies a frozen preset. If the settings in the file were changed after
+it was frozen, a warning says so.
+\end{keydef}
+\begin{cmddef}{lireviewsuggest}{\oarg{options}\marg{file}}
+Reads a filled review and typesets the settings it asks for, with the
+old values in parentheses, and what is left to do by hand (the palette,
+the fringe). The settings are kept as the style \texttt{review
+suggestions}, so that the next render is
+\cs{librocade}\texttt{[\dots, review suggestions]}. The changes are small steps:
+\key{brick-aspect} by 0.15, \key{grain-cover} by 0.04,
+\key{grain-roundness} by 0.1, \key{hand} by 0.15, \key{relief-depth} and
+\key{fibre-density} by a quarter and a half; a review is meant to be
+repeated until every answer is ``about right''.
+\end{cmddef}
+
+\begin{codeonly}
+\lireviewsheet[seed=3, lattice=pinzi, palette=hainan-neon, language=chinese]
+\lireview{review-neon}
+% after the review: fill in the answers of review-neon.json, then
+\lireviewsuggest{review-neon.json}
+\librocade[seed=3, lattice=pinzi, palette=hainan-neon, review suggestions]
+% when the artisans accept the result
+\lireviewaccept{review-neon.json}{neon-cotton}
+\librocade[seed=3, lattice=pinzi, palette=hainan-neon, preset=neon-cotton.json]
+\end{codeonly}
 
 %% --------------------------------------------------------------------
 \section{Weaving the cloth: WIF files}\label{sec:ref-wif}

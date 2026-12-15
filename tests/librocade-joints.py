@@ -19,11 +19,11 @@ GOLD, GROUND = np.array([242, 194, 48.0]), np.array([38, 38, 38.0])
 # let the ground show between them, are checked by tests/librocade-grains.py)
 CASES = [
     ("square-matte", "square", "blocks", "yarn-finish=matte, grain-shape=brick", 0.05),
-    ("square-fibres", "square", "blocks", "yarn-detail=fibre, fibres=true", 0.05),
+    ("square-fibres", "square", "blocks", "yarn-detail=fibre, fibres=true, grain-shape=brick", 0.05),
     ("square-glossy", "square", "blocks", "yarn-finish=glossy", 0.05),
     ("square-plain", "square", "blocks", "yarn-detail=low, grain-shape=brick", 0.05),
     ("pinzi-matte", "pinzi", "blockp", "yarn-finish=matte, grain-shape=brick", 0.10),
-    ("pinzi-fibres", "pinzi", "blockp", "yarn-detail=fibre, fibres=true", 0.10),
+    ("pinzi-fibres", "pinzi", "blockp", "yarn-detail=fibre, fibres=true, grain-shape=brick", 0.10),
     ("pinzi-glossy", "pinzi", "blockp", "yarn-finish=glossy", 0.10),
     ("pinzi-nospeck", "pinzi", "blockp", "tie-speck=0, grain-shape=brick", 0.01),
     ("square-nospeck", "square", "blocks", "tie-speck=0, grain-shape=brick", 0.01),

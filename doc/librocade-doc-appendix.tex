@@ -215,10 +215,132 @@ Palette \pal{hainan-neon}; example palette \val{loom-belt}
 \end{tabularx}
 \end{center}
 
+The components that version~3.5 adds to the woven look:
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{3.6cm} >{\raggedright}X
+  >{\raggedright\arraybackslash}p{2.3cm}@{}}
+\toprule
+Component & Source and what was observed & Relation \\
+\midrule
+\key{hand}, \keyv{material}{cotton}
+  & photographs: the spread of the lengths of floats of one design length,
+  and the mottle of a plain ground (Section~\ref{sec:calibration})
+  & abstraction of structure only \\
+\keyv{fringe-style}{classic} and \val{knotted}
+  & photographs of cloths woven today: two-ply cords about 2\,mm thick,
+  ends gathered and knotted at the hem & abstraction of structure only \\
+\key{warp-layers}
+  & the artisans' photographs of warp patterning: the two layers of the
+  warp as fine stripes in the ground & abstraction of structure only \\
+\key{twined-cord} (countered twining), the seam of sewn strips
+  & photographs of cloths woven today: a heading of small two-coloured
+  chevrons above the fringe & abstraction of structure only \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Calibration of the woven look}\label{sec:calibration}
+
+The woven look is set from measurements on the photographs of the source
+cards above, and on a close-up photograph of a belt (dark warp-faced
+ground, floats of red and cyan pattern yarn along the warp) shared with
+the authors in December 2026 and not reproduced. A setting that has no
+measurement says so in the reference and here; it is a starting value,
+to be replaced when the artisans' review (Section~\ref{sec:review}) or a
+measured swatch gives a better one.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}X >{\raggedright}p{3.4cm}
+  >{\raggedright\arraybackslash}p{3.6cm}@{}}
+\toprule
+Measured (photograph) & Value & Setting \\
+\midrule
+Pitch of the grains along a row (a cloth with birds, with a tape measure)
+  & 1.13 to 1.18\,mm & \key{stitch-size} \val{0.057cm}: bricks of
+  1.14 by 0.57\,mm \\
+Grains of a skirt panel: length over height, fill of their outline, share
+  of the cell they cover & 1.5; about 0.80; 0.80 to 0.85
+  & \key{grain-roundness} \val{0.45}; \key{grain-cover} \val{auto} \\
+Bricks: row pitch over pitch along the row & 0.65 on skirt cloths (an
+  aspect of 1.55); 0.5 on belts and on the artisans' brick paper
+  & \key{brick-aspect} \val{2}, as the paper; \val{1.55} for skirt cloths \\
+Floats of one design length on the belt (segmented, about 250 floats):
+  spread of their lengths & 8.1\,\% (179 floats) and 5.0\,\% (37), of which
+  2 to 3\,\% is the error of measurement: 5 to 7.5\,\%
+  & \keyv{hand}{1}: each end of a grain moves by 4.2\,\% of its length,
+  the length by 5.9\,\% \\
+Plain ground of the belt: tone of blocks about six grains across
+  & 1.4\,\% (standard deviation) & a mottle of \textpm3\,\% over blocks of
+  seven stitches (standard deviation about 1.4\,\%), with the dye lots of
+  the \key{material} \\
+Floats of one yarn on the belt: spread of their tone & 3.6\,\% (171
+  floats) & \keyv{material}{cotton}: the tone of each grain and dye lots
+  (\textpm3\,\% over 24 rows) \\
+Along a float on the belt: modulation of the tone at the scale of the
+  ply's turns & about 5.5\,\% & the two plies in two tones \\
+Slant of the floats on the belt & median 2.9\textdegree, quartiles
+  4.4\textdegree{} apart & not drawn (grains lie along the row) \\
+Fringes (an orange cloth, a blue scarf): cords, their twist and their
+  grouping & cords of two plies twisted, close together or in bundles,
+  knotted in nets & \keyv{fringe-style}{classic}: pairs of cords;
+  \val{knotted} \\
+Grain size on whole panels (a red and yellow panel) & grains 6 by 4
+  pixels: too small to measure a spread of a few per cent & not used \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\noindent Not measured, and so off or given as starting values: the glow
+of bright yarn on a dark ground (off); the tint of the warp layers
+(\key{warp-layers}, chosen by eye against the artisans' photograph); the
+swelling of the selvedges and the batten bands of \key{hand} (their sizes
+follow the range given by the reviewer of the render, half a millimetre
+and 2 per cent); the allowances of the booklet (\key{take-up},
+\key{draw-in}, \key{loom-waste}, \key{yarn-allowance}) and its limits
+(Section~\ref{sec:ref-loompaper}). No preset is offered for a material
+that has not been measured; presets frozen from the artisans' reviews
+(Section~\ref{sec:review}) are the way to add more. The request for
+reference photographs (\cs{lireferencerequest}) says what to photograph
+so that such measurements can be made.
+
 %% ====================================================================
 \chapter{Version History}\label{app:history}
 
 \begin{description}[font=\normalfont\itshape, before=\raggedright]
+  \item[3.5.0 (2026-12-15)] The woven look, calibrated on photographs,
+    with the design kept exact. Grains woven in rather than laid on: a
+    soft contact shade under their middle, the ends running under the
+    binding warp, spun striations and a few loose hairs with \key{fibres},
+    ply tones and dye lots. \key{hand} draws the variation of a hand-woven
+    cloth (grain length, plumpness, row position, batten bands, the
+    selvedges swelling), and \key{material} offers only measured presets
+    (Section~\ref{sec:calibration}); the stitches, the chart, the booklet
+    and the weaving files do not change with them
+    (\file{tests/librocade-invariance.py}). Warp stripes, selvedges and
+    separators are drawn end by end at the density of the warp, with the
+    texture of the ground, also on \licjk{品字格}; warp patterning shows its two warp
+    layers (\key{warp-layers}). Seams of sewn strips stop at the selvedges
+    and are rows of twined stitches; the twined cord is a heading of
+    countered twining. The classic fringe is pairs of two-ply cords, and
+    \keyv{fringe-style}{knotted} ties the ends into tassels. \cs{lisvg} and
+    \cs{lipng} draw the same rounded grains. Views at several scales: a
+    \key{scale-bar} on every panel, \key{drape}, \cs{liactualsize} with
+    \key{close-up}, and \cs{liviews} (Section~\ref{sec:actualsize}). The
+    page ``Before you weave'' gives the size on the loom, the warp to wind,
+    the ground weft, the yarn to prepare, the picks, the pattern rods and
+    what to check, and where the motifs come from; a page with the cloth
+    at actual size follows it (\key{booklet-swatch}). The provenance of each
+    figure (\texttt{relation}, \texttt{source}, \texttt{guidance}, and
+    \texttt{li name} for the Li name) travels into the catalogue, the
+    booklet, the JSON file and the recipe. For the artisans: the request
+    for reference photographs (\cs{lireferencerequest}), the review sheet
+    (\cs{lireviewsheet}), reviews kept beside the recipe (\cs{lireview}),
+    the settings they ask for (\cs{lireviewsuggest}) and accepted settings
+    frozen as presets (\cs{lireviewaccept}, \key{preset};
+    Section~\ref{sec:review}). Fixed: fibres drifting sideways on glossy
+    yarn; bands in the ground at the period of the stitch; warnings of
+    LuaTeX about the direction of the relief shadows.
   \item[3.4.1 (2026-12-14)] Paper for the loom
     (Section~\ref{sec:loom-paper}): \cs{lipaper} prints blank brick or
     squared paper with counting lines, on one page where the cells can

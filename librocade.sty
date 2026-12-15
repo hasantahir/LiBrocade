@@ -25,7 +25,7 @@
 %% Woven rendering needs LuaLaTeX and librocade.lua; with any other
 %% engine the same designs are drawn as smooth vector shapes.
 \NeedsTeXFormat{LaTeX2e}[2020/10/01]
-\ProvidesPackage{librocade}[2026/12/14 v3.4.1 Procedural Li brocade patterns]
+\ProvidesPackage{librocade}[2026/12/15 v3.5.0 Procedural Li brocade patterns]
 \RequirePackage{tikz}
 \RequirePackage{pgfopts}
 \RequirePackage{graphicx}
@@ -289,6 +289,7 @@
 \def\li@cyclemark{@cycle list}
 \def\li@cmrange#1:#2\@nil{\edef\li@cmlo{#1}\edef\li@cmhi{#2}}
 \newif\ifli@withground
+\newif\ifli@scalebar
 \pgfqkeys{/li brocade}{
   colormap/.code            = {\def\li@palettename{@colormap}\edef\li@cmname{#1}%
                                \def\li@colourlist{}\def\li@groundcolour{}},
@@ -497,6 +498,119 @@
 \li@deftext{catAnote}{Each label is the option value that selects the component.}
   {每个标签即选用该组件的选项值。}
 \li@deftext{palettes}{Palettes}{调色板}
+\li@deftext{actualcheck}{This square measures 1\,cm\\when printed at 100\,\%.}
+  {按100\,\%打印时，\\此方格边长为1\,厘米。}
+\li@deftext{actualsize}{Actual size: the cloth as it is woven, from the centre of the design.}
+  {原大样：按织造尺寸显示图案中部的布面。}
+\li@deftext{stitchespercm}{Stitches per cm: }{每厘米针数：}
+\li@deftext{prov-transcription}{transcribed: measured from a source (transcription)}{转录：从来源测得}
+\li@deftext{prov-short-transcription}{transcribed}{转录}
+\li@deftext{prov-short-abstraction}{documented}{有据可查}
+\li@deftext{prov-short-geometric rule}{generated}{规则生成}
+\li@deftext{prov-short-new composition}{new design}{新设计}
+\li@deftext{prov-by-authors}{the authors of librocade}{librocade 的作者}
+\li@deftext{rv-title}{Review of a render}{渲染效果评审}
+\li@deftext{rq-title}{A request for reference photographs}{参考照片的请求}
+\li@deftext{vw-panel}{The whole panel}{整块锦面}
+\li@deftext{vw-closeup}{Close-up, four times enlarged}{局部，放大四倍}
+\li@deftext{vw-drape}{Hanging in folds}{悬垂的褶皱}
+\li@deftext{rq-intro}{To make the computer's drawing of Li brocade closer to real cloth, we would be
+  grateful for a few reference photographs. We measure on them the size and shape of the grains of
+  yarn, how much ground shows, how even the weaving is, and the colours, and set the drawing from
+  these measurements.}
+  {为了让电脑画出的黎锦更接近真实的织物，想请各位帮忙拍几张参考照片。我们会在照片上测量纱粒的大小与形状、
+  地色露出的多少、织得是否匀整以及颜色，并据此设定电脑的画法。}
+\li@deftext{rq-1}{Choose two or three typical cloths (a single-face cloth, a warp-patterned cloth
+  and a belt, if possible), and weave a small test swatch of about 5 by 5 cm.}
+  {选两三块有代表性的织物（单面织、经线提花、腰带各一块最好），再织一小块约 5 × 5 厘米的试样。}
+\li@deftext{rq-2}{Photograph each cloth front and back, straight on, in soft light (a window on a
+  cloudy day, or a light box), with a ruler and a grey card (or a sheet of white paper) in the picture.}
+  {每块正面、背面各拍一张：正对着拍，光线柔和（阴天窗边或灯箱），画面里放一把尺子和一张灰卡（或一张白纸）。}
+\li@deftext{rq-3}{Take one more photograph lit from the side, so that the raised pattern shows.}
+  {再从侧面打光拍一张，看得出花纹的凸起。}
+\li@deftext{rq-4}{Take a close-up of a part of the pattern and of the fringe, with the ruler in the picture.}
+  {再拍一张花纹局部和流苏的近照，画面里放尺子。}
+\li@deftext{rq-5}{Write down the yarn (cotton, silk or other; how many plies; how thick), the loom,
+  and about how many warp ends and picks there are in a centimetre.}
+  {写下所用的线（棉、丝或其他；几股；粗细）、织机，以及每厘米大约多少根经纱、多少纬。}
+\li@deftext{rq-table}{The photographs}{照片记录}
+\li@deftext{rq-no}{No.}{编号}
+\li@deftext{rq-cloth}{Cloth or swatch}{织物或试样}
+\li@deftext{rq-side}{Front / back}{正面 / 背面}
+\li@deftext{rq-light}{Soft / side light}{柔光 / 侧光}
+\li@deftext{rq-ruler}{Ruler}{尺子}
+\li@deftext{rq-card}{Grey card}{灰卡}
+\li@deftext{rq-about}{About the cloths}{关于这些织物}
+\li@deftext{rq-weaver}{Weaver:}{织者：}
+\li@deftext{rq-place}{Place and dialect group:}{产地与方言区：}
+\li@deftext{rq-permission}{Permission}{许可}
+\li@deftext{rq-permtext}{The photographs are used only to measure the cloth for the drawing. They
+  are not reproduced, and no design is copied from them, unless you allow it below.}
+  {这些照片只用于测量织物、设定画法。除非您在下面同意，照片不会被转载，也不会从中复制任何图案。}
+\li@deftext{rq-yes}{May be used for measurement}{可用于测量}
+\li@deftext{rq-credit}{May be named as the source}{可署名为来源}
+\li@deftext{rq-no-reproduce}{Do not reproduce}{请勿转载}
+\li@deftext{rq-sign}{Name and date:}{姓名与日期：}
+\li@deftext{rv-intro}{Lay a woven swatch, or a photograph of it printed at the same size (check
+  with the rulers), in the empty frame beside the render, and tick what should change: one box on
+  each line, or none if unsure. The settings at the bottom of the sheet record how the render was made.}
+  {请把一小块织好的试样，或按同样大小打印的试样照片（用标尺核对），放在渲染图旁边的空框里，
+  然后勾选需要修改的地方：每行勾一个方框，不确定就不勾。页面下方的设置记录了这张渲染图的生成方式。}
+\li@deftext{rv-frame}{the woven swatch or its photograph, at the same size}{织好的试样或其照片，同样大小}
+\li@deftext{rv-questions}{Compared with the swatch}{与试样相比}
+\li@deftext{rv-ok}{about right}{合适}
+\li@deftext{rv-bricks}{Bricks}{砖}
+\li@deftext{rv-bricks-lo}{too narrow}{太窄}
+\li@deftext{rv-bricks-hi}{too wide}{太宽}
+\li@deftext{rv-ground}{Ground showing between the grains}{纱粒之间露出的地色}
+\li@deftext{rv-ground-lo}{too little}{太少}
+\li@deftext{rv-ground-hi}{too much}{太多}
+\li@deftext{rv-grains}{Grains of yarn}{纱粒}
+\li@deftext{rv-grains-lo}{too square}{太方}
+\li@deftext{rv-grains-hi}{too round}{太圆}
+\li@deftext{rv-relief}{Raised look of the pattern}{花纹的凸起}
+\li@deftext{rv-relief-lo}{too flat}{太平}
+\li@deftext{rv-relief-hi}{too raised}{太高}
+\li@deftext{rv-surface}{Surface of the yarn}{纱线表面}
+\li@deftext{rv-surface-lo}{too smooth}{太光滑}
+\li@deftext{rv-surface-hi}{too hairy}{毛羽太多}
+\li@deftext{rv-variation}{Hand-woven unevenness}{手织的不匀}
+\li@deftext{rv-variation-lo}{too regular}{太整齐}
+\li@deftext{rv-variation-hi}{too uneven}{太乱}
+\li@deftext{rv-colours}{Colours}{颜色}
+\li@deftext{rv-colours-lo}{too dull}{太暗淡}
+\li@deftext{rv-colours-hi}{too bright}{太鲜艳}
+\li@deftext{rv-fringe}{Fringe}{流苏}
+\li@deftext{rv-fringe-lo}{too sparse}{太稀}
+\li@deftext{rv-fringe-hi}{too dense}{太密}
+\li@deftext{rv-overall}{Does it look like a Li cloth?}{看起来像黎锦吗？}
+\li@deftext{rv-overall-lo}{no}{不像}
+\li@deftext{rv-overall-mid}{partly}{部分像}
+\li@deftext{rv-overall-hi}{yes}{像}
+\li@deftext{rv-notes}{Other remarks}{其他意见}
+\li@deftext{rv-about}{The swatch compared}{所比较的试样}
+\li@deftext{rv-reviewer}{Reviewer:}{评审人：}
+\li@deftext{rv-date}{Date:}{日期：}
+\li@deftext{rv-cloth}{Cloth or swatch, place:}{织物或试样，产地：}
+\li@deftext{rv-loom}{Loom:}{织机：}
+\li@deftext{rv-yarn}{Yarn (fibre, ply, thickness):}{纱线（纤维、股数、粗细）：}
+\li@deftext{rv-density}{Ends and picks per cm:}{每厘米经纱与纬纱数：}
+\li@deftext{rv-settings}{Settings of this render}{本渲染图的设置}
+\li@deftext{rv-options}{Options: }{选项：}
+\li@deftext{prov-abstraction}{a documented motif, redrawn on the stitch grid (abstraction)}{有据可查的纹样，在针格上重新绘制（抽象）}
+\li@deftext{prov-geometric rule}{generated by a geometric rule (geometric rule)}{由几何规则生成（几何规则）}
+\li@deftext{prov-new composition}{newly designed (new composition)}{新设计（新构图）}
+\li@deftext{prov-museum}{Li skirts in museum records and published descriptions}
+  {博物馆藏品记录与已发表描述中的黎族筒裙}
+\li@deftext{prov-photographs}{photographs of Li cloths woven today, shared with permission}
+  {经许可提供的当今织造的黎锦照片}
+\li@deftext{prov-artisans}{the charts and photographs of Li artisans who advise the authors}
+  {为作者提供指导的黎族工艺传承人的挑花图与照片}
+\li@deftext{prov-weavers}{the freer forms that weavers add, as a general idea}
+  {织者自由添加的图形，仅取其大意}
+\li@deftext{prov-authors}{none: a design of the authors}{无：作者自己的设计}
+\li@deftext{closeup}{Close-up, enlarged $\times$}{局部放大 $\times$}
+\li@deftext{closeupruler}{The ruler is in centimetres of the cloth.}{标尺单位为布面上的厘米。}
 \li@deftext{bkground}{g}{地}
 \li@deftext{bkrow}{Row}{行}
 \li@deftext{bkcolumn}{Column}{列}
@@ -762,6 +876,8 @@
   fringe style/.is choice,
   fringe style/classic/.code = {\def\li@fringestyle{classic}},
   fringe style/dense/.code   = {\def\li@fringestyle{dense}},
+  fringe style/knotted/.code = {\def\li@fringestyle{knotted}},
+  fringe style/tassel/.code  = {\def\li@fringestyle{knotted}},
   % the bending length of the yarn of a dense fringe (illustrative default)
   fringe bending length/.code = {\pgfmathsetmacro\li@fringebend{(#1)/28.45274}},
   message/.store in         = \li@message,
@@ -839,6 +955,10 @@
   paper orientation/portrait/.code  = {\def\li@paperorient{portrait}},
   paper orientation/landscape/.code = {\def\li@paperorient{landscape}},
   booklet cell/.store in    = \li@bookletcell,
+  take up/.store in         = \li@takeup,
+  draw in/.store in         = \li@drawin,
+  loom waste/.code          = {\li@tocm\li@loomwaste{#1}},
+  yarn allowance/.store in  = \li@yarnallow,
   booklet print/.is choice,
   booklet print/colour/.code = {\def\li@bookletprint{colour}},
   booklet print/color/.code  = {\def\li@bookletprint{colour}},
@@ -859,6 +979,10 @@
   booklet threads/true/.code  = {\def\li@bookletthreads{true}},
   booklet threads/false/.code = {\def\li@bookletthreads{false}},
   booklet threads/.default    = true,
+  booklet swatch/.is choice,
+  booklet swatch/true/.code   = {\def\li@bookletswatchopt{true}},
+  booklet swatch/false/.code  = {\def\li@bookletswatchopt{false}},
+  booklet swatch/.default     = true,
   booklet counts/.is choice,
   booklet counts/cells/.code = {\def\li@bookletcounts{cells}},
   booklet counts/ends/.code  = {\def\li@bookletcounts{ends}},
@@ -873,6 +997,30 @@
   grain roundness/.store in = \li@grainround,
   grain cover/.store in     = \li@graincover,
   ground ends/.store in     = \li@groundends,
+  hand/.store in            = \li@hand,
+  preset/.code              = {\li@usepreset{#1}},
+  scale bar/.is choice,
+  scale bar/true/.code      = {\li@scalebartrue},
+  scale bar/false/.code     = {\li@scalebarfalse},
+  scale bar/.default        = true,
+  actual size window/.code  = {\li@tocm\li@aswindow{#1}},
+  close up/.store in        = \li@closeup,
+  actual size notes/.is choice,
+  actual size notes/true/.code  = {\def\li@asnotes{true}},
+  actual size notes/false/.code = {\def\li@asnotes{false}},
+  actual size notes/.default    = true,
+  actual size at/.is choice,
+  actual size at/centre/.code   = {\def\li@asat{centre}},
+  actual size at/center/.code   = {\def\li@asat{centre}},
+  actual size at/pattern/.code  = {\def\li@asat{pattern}},
+  drape/.store in           = \li@drapefolds,
+  drape depth/.store in     = \li@drapedepth,
+  warp layers/.is choice,
+  warp layers/true/.code    = {\def\li@warplayers{true}},
+  warp layers/false/.code   = {\def\li@warplayers{false}},
+  material/.is choice,
+  material/cotton/.code     = {\def\li@material{cotton}},
+  material/plain/.code      = {\def\li@material{plain}},
   tie symmetry/.is choice,
   tie symmetry/mirror/.code = {\def\li@tiesym{mirror}},
   tie symmetry/none/.code   = {\def\li@tiesym{none}},
@@ -1203,6 +1351,7 @@
      tiespeck = \li@tiespeck,
      grainshape = "\li@grainshape", grainround = \li@grainround,
      graincover = "\li@graincover", groundends = "\li@groundends",
+     hand = "\li@hand", material = "\li@material", warplayers = "\li@warplayers",
      strict = "\li@loomstrict", pickcolours = \li@pickcolours,
      pickpasses = \li@pickpasses, side = "\li@side",
      technique = "\li@technique", backfloat = \li@backcarry,
@@ -2073,6 +2222,18 @@
   \ifdim\wd\z@<4.3em \makebox[4.6em][l]{\usebox\z@}\else\usebox\z@\enspace\fi
   #3%
   \if\relax\detokenize{#2}\relax\else\hskip 0.6em{\footnotesize\itshape(#2)}\fi\par}
+%% \li@bookletswatch (version 3.5): after "Before you weave", the cloth at
+%% the size it is woven, made again from the options of the last panel,
+%% to lay beside the yarn; the options kept for \lirecipe are restored
+\newcommand\li@bookletswatch{%
+  \clearpage
+  \begingroup
+    \let\li@bswsaved\li@recipe@opts
+    \edef\li@tmp{\noexpand\liactualsize[\unexpanded\expandafter{\li@recipe@opts}, language=\li@language]}%
+    \noindent\li@tmp\par
+    \global\let\li@recipe@opts\li@bswsaved
+  \endgroup
+  \clearpage}
 \newcommand\libooklet[1][]{%
   \par\begingroup
     \pgfqkeys{/li brocade}{#1}%
@@ -2081,7 +2242,9 @@
         print = "\li@bookletprint", from = "\li@bookletfrom",
         counts = "\li@bookletcounts", lang = "\li@language",
         guide = "\li@bookletguide", direction = "\li@bookletdir",
-        threads = "\li@bookletthreads",
+        threads = "\li@bookletthreads", swatch = "\li@bookletswatchopt",
+        takeup = "\li@takeup", drawin = "\li@drawin", waste = "\li@loomwaste",
+        allowance = "\li@yarnallow",
         width = "\the\linewidth", height = "\the\textheight"}}%
     \else
       \PackageError{librocade}{\string\libooklet\space needs LuaLaTeX}{}%
@@ -2609,6 +2772,16 @@
 \pgfqkeys{/li figure info}{
   category/.code = {\li@setfigcat{#1}},
   creator/.code  = {\expandafter\gdef\csname li@figcreator@\li@finame\endcsname{#1}},
+  % provenance (version 3.5): how the figure relates to its source
+  % (transcription, abstraction, geometric rule or new composition), the
+  % source (museum, photographs, artisans, weavers, authors or a text of
+  % one's own) and whose guidance informed it
+  relation/.code = {\expandafter\gdef\csname li@figrelation@\li@finame\endcsname{#1}},
+  source/.code   = {\expandafter\gdef\csname li@figsource@\li@finame\endcsname{#1}},
+  guidance/.code = {\expandafter\gdef\csname li@figguidance@\li@finame\endcsname{#1}},
+  % the name of the motif in the Li language, as the artisans give it
+  % (the naming convention; version 3.5 carries the field)
+  li name/.code  = {\expandafter\gdef\csname li@figliname@\li@finame\endcsname{#1}},
   lattice/.code  = {\gdef\li@filattice{#1}},
   % the colour of each symbol of a chart (version 3.4): a thread of the
   % palette by its number (1 is the first) or a colour RRGGBB, for
@@ -2665,10 +2838,56 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
     \directlua{librocade.figureinfo("\luaescapestring{#1}",
       "\luaescapestring{\lifigureinfo{#1}{class}}",
       "\luaescapestring{\lifigureinfo{#1}{category}}",
-      "\luaescapestring{\lifigureinfo{#1}{creator}}")}%
+      "\luaescapestring{\lifigureinfo{#1}{creator}}",
+      "\luaescapestring{\lifigureinfo{#1}{relation}}",
+      "\luaescapestring{\lifigureinfo{#1}{source}}",
+      "\luaescapestring{\lifigureinfo{#1}{guidance}}",
+      "\luaescapestring{\lifigureinfo{#1}{liname}}")}%
   \fi}
 \newcommand\lifigureinfo[2]{%
-  \ifcsname li@fig#2@#1\endcsname\csname li@fig#2@#1\endcsname\fi}
+  \ifcsname li@fig#2@#1\endcsname\csname li@fig#2@#1\endcsname
+  \else\ifcsname li@prov#2@#1\endcsname\csname li@prov#2@#1\endcsname
+  \else\li@provdefault{#1}{#2}\fi\fi}
+%% The provenance of the figures of the package (version 3.5), as in the
+%% appendix of the manual: \li@setprov{<figures>}{<relation>}{<source>}
+%% {<guidance>}. A figure set with relation, source or guidance in its
+%% info keeps its own; an innovative figure without a record is a new
+%% composition of its creator (or of the authors).
+\newcommand\li@setprov[4]{%
+  \@for\li@pf:=#1\do{%
+    \expandafter\gdef\csname li@provrelation@\li@pf\endcsname{#2}%
+    \expandafter\gdef\csname li@provsource@\li@pf\endcsname{#3}%
+    \expandafter\gdef\csname li@provguidance@\li@pf\endcsname{#4}}}
+\ExplSyntaxOn
+\cs_new:Npn \li@provdefault #1 #2
+  {
+    % only the provenance has a default, and only for a declared figure
+    \cs_if_exist:cT { li@figclass@ #1 }
+      {
+        \str_if_eq:eeT { \use:c { li@figclass@ #1 } } { innovative }
+          {
+            \str_if_eq:nnTF {#2} { relation } { new~composition }
+              {
+                \str_if_eq:nnT {#2} { source }
+                  { \str_if_eq:eeT { \cs_if_exist_use:c { li@figcreator@ #1 } } { } { authors } }
+              }
+          }
+      }
+  }
+\ExplSyntaxOff
+\li@setprov{human,crab,frog,fish,turtle,deer,bird,ox,banyan,ancestors,lizard,butterfly}
+  {abstraction}{museum}{}
+\li@setprov{pine,spiralfrog,twindiamond,sun,moon,roads}{new composition}{weavers}{}
+\li@setprov{goat,hill,elk,peacock,duck,kingfisher,sapling,star,saltire}
+  {abstraction}{photographs}{}
+\li@setprov{coconut}{new composition}{authors}{}
+\li@setprov{brickdiamond}{geometric rule}{artisans}{artisans}
+%% \li@provtext{<relation or source>}: the words for a recorded value, in
+%% the language of the document; another value is given as it is
+\newcommand\li@provtext[1]{%
+  \ifcsname li@t@\li@language @prov-#1\endcsname \li@t{prov-#1}\else #1\fi}
+\newcommand\li@provshort[1]{%
+  \ifcsname li@t@\li@language @prov-short-#1\endcsname \li@t{prov-short-#1}\else #1\fi}
 
 \tikzset{
   li thread/.style        = {draw=\fA, line width=\li@linewidth},
@@ -3720,7 +3939,10 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
   warp aspect=1, loom strict=off, pick colours=4, pick passes=24, name=brocade,
   slip probability=0.22, loom model=physical, lattice=square, tie symmetry=mirror,
   tie speck=0.12, grain shape=pill, grain roundness=0.45, grain cover=auto,
-  ground ends=auto, paper columns=auto, paper rows=auto, paper cell=6mm,
+  ground ends=auto, hand=auto, material=cotton, warp layers=true, scale bar=true,
+  booklet swatch=true,
+  actual size window=5cm, actual size notes=true, actual size at=centre, close up=1, take up=10, draw in=8, loom waste=30cm,
+  yarn allowance=1.5, drape=0, drape depth=0.22, paper columns=auto, paper rows=auto, paper cell=6mm,
   paper counting=10, paper min cell=4mm, paper orientation=auto, booklet cell=4mm, booklet print=colour,
   booklet count from=left, booklet guide=true, booklet direction=columns,
   booklet threads=true, booklet counts=cells, symmetry cell=4mm, symmetry by=colour,
@@ -4087,6 +4309,279 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
     \li@panel
   \li@endgroupkeeprandom}
 
+%% \li@drape (version 3.5): drape=<folds> lays the light and shade of a
+%% cloth hanging in soft vertical folds over the woven picture: the
+%% design and the threads are unchanged (the exports draw the flat cloth)
+\newcommand\li@drape{%
+  \pgfmathtruncatemacro\li@tmpdf{\li@drapefolds}%
+  \ifnum\li@tmpdf>0
+    \begingroup
+      \pgfmathsetmacro\li@dw{\li@width*\li@aspect/120}%
+      \foreach \li@k in {0,...,119} {%
+        \pgfmathsetmacro\li@du{(\li@k+0.5)/120}%
+        \pgfmathsetmacro\li@dv{cos(360*\li@tmpdf*\li@du+40*sin(360*0.63*\li@tmpdf*\li@du+57))}%
+        \pgfmathsetmacro\li@dk{round(100*\li@drapedepth*max(0,-\li@dv)^1.4)/100}%
+        \pgfmathsetmacro\li@dl{round(100*0.35*\li@drapedepth*max(0,\li@dv)^3)/100}%
+        \ifdim\li@dk pt>0pt
+          \fill[black, opacity=\li@dk] ({\li@k*\li@dw},\li@bottom) rectangle ({(\li@k+1)*\li@dw+0.002},\li@top);
+        \fi
+        \ifdim\li@dl pt>0pt
+          \fill[white, opacity=\li@dl] ({\li@k*\li@dw},\li@bottom) rectangle ({(\li@k+1)*\li@dw+0.002},\li@top);
+        \fi}%
+    \endgroup
+  \fi}
+
+%% \liactualsize[<options>] (version 3.5): a window of the cloth at the size
+%% it is woven, with a ruler in millimetres and a square of 1 cm to check
+%% that the page was printed at 100%. The window (actual size window,
+%% 5 cm by default) is taken from the centre of the cloth; the cloth is
+%% drawn as \librocade draws it, without fitting and without its fringe.
+\newsavebox\li@asbox
+\newcommand\liactualsize[1][]{%
+  \begingroup
+    \begingroup
+      \pgfqkeys{/li brocade}{every panel, #1}%
+      \xdef\li@tmpw{\li@aswindow}%
+      \xdef\li@tmpss{\li@stitchsize}%
+      \xdef\li@tmplang{\li@language}%
+      \xdef\li@tmpcu{\li@closeup}%
+      \xdef\li@tmpnotes{\li@asnotes}%
+      \xdef\li@tmpat{\li@asat}%
+    \endgroup
+    \let\li@language\li@tmplang
+    \sbox\li@asbox{\librocade[#1, fit width={}, fit height={}, fringe=none,
+      scale bar=false]}%
+    \pgfmathsetmacro\li@tmpspc{1/\li@tmpss}%
+    \pgfmathsetmacro\li@tmpcu{max(1,\li@tmpcu)}%
+    % the window: the middle of the cloth, or the part richest in pattern
+    \def\li@asdx{0}\def\li@asdy{0}%
+    \def\li@tmp{pattern}%
+    \ifx\li@tmpat\li@tmp \ifli@loomavailable
+      \directlua{librocade.richwindow(\li@tmpw/\li@tmpcu)}%
+    \fi\fi
+    \ifdim\li@tmpcu pt=1pt\else
+      \sbox\li@asbox{\scalebox{\li@tmpcu}{\usebox\li@asbox}}%
+    \fi
+    \begin{tikzpicture}[x=1cm, y=1cm, line cap=butt]
+      \begin{scope}
+        \clip (0,0) rectangle (\li@tmpw,\li@tmpw);
+        \node[inner sep=0pt, outer sep=0pt, anchor=center]
+          at ({\li@tmpw/2-\li@tmpcu*\li@asdx},{\li@tmpw/2-\li@tmpcu*\li@asdy}) {\usebox\li@asbox};
+      \end{scope}
+      \draw[line width=0.4pt, black!80] (0,0) rectangle (\li@tmpw,\li@tmpw);
+      % rulers in millimetres below and to the left of the window
+      \pgfmathtruncatemacro\li@tmpn{floor(\li@tmpw*10/\li@tmpcu+0.001)}%
+      \foreach \li@k in {0,...,\li@tmpn} {%
+        \pgfmathsetmacro\li@tl{mod(\li@k,10)==0 ? 0.28 : (mod(\li@k,5)==0 ? 0.19 : 0.12)}%
+        \pgfmathsetmacro\li@tx{\li@k*\li@tmpcu/10}%
+        \draw[line width=0.25pt, black!80] (\li@tx,-0.08) -- (\li@tx,{-0.08-\li@tl})
+          (-0.08,\li@tx) -- ({-0.08-\li@tl},\li@tx);
+        \pgfmathtruncatemacro\li@tq{mod(\li@k,10)}%
+        \ifnum\li@tq=0
+          \pgfmathtruncatemacro\li@tc{\li@k/10}%
+          \node[font=\scriptsize, text=black!80, inner sep=1pt, anchor=north]
+            at (\li@tx,-0.38) {\li@tc};
+          \node[font=\scriptsize, text=black!80, inner sep=1pt, anchor=east]
+            at (-0.38,\li@tx) {\li@tc};
+        \fi}
+      \node[font=\scriptsize, text=black!80, inner sep=1pt, anchor=north east]
+        at (\li@tmpw,-0.62) {cm};
+      \def\li@tmp{true}%
+      \ifx\li@tmpnotes\li@tmp
+      \ifdim\li@tmpcu pt=1pt
+        % the check square: it measures 1 cm when the page is printed at 100%
+        \draw[line width=0.4pt, black!80] ({\li@tmpw+0.5},0) rectangle ++(1,1);
+        \node[font=\scriptsize, text=black!80, align=left, anchor=south west, inner sep=0pt]
+          at ({\li@tmpw+0.5},1.15) {\li@t{actualcheck}};
+        \node[font=\scriptsize, text=black!80, align=left, anchor=south west, inner sep=0pt,
+          text width=3.6cm] at ({\li@tmpw+0.5},2.2)
+          {\li@t{actualsize}\\[2pt]\li@t{stitchespercm}\pgfmathprintnumber[fixed, precision=1]{\li@tmpspc}};
+      \else
+        \node[font=\scriptsize, text=black!80, align=left, anchor=south west, inner sep=0pt,
+          text width=3.6cm] at ({\li@tmpw+0.5},0)
+          {\li@t{closeup}~\pgfmathprintnumber[fixed, precision=1]{\li@tmpcu}\\[2pt]%
+           \li@t{closeupruler}\\[2pt]\li@t{stitchespercm}\pgfmathprintnumber[fixed, precision=1]{\li@tmpspc}};
+      \fi\fi
+    \end{tikzpicture}%
+  \endgroup}
+
+%% \liviews[<options>] (version 3.5): one cloth shown three ways, under the
+%% same light and seen square on: the whole panel with its scale bar, a
+%% close-up enlarged four times with rulers in centimetres of the cloth,
+%% and the panel hanging in gentle folds (drape)
+\newcommand\liviews[1][]{%
+  \par\noindent
+  \begin{minipage}[b]{0.31\linewidth}\centering
+    \librocade[#1, fit width=\linewidth]\par\smallskip{\small\li@t{vw-panel}}
+  \end{minipage}\hfill
+  \begin{minipage}[b]{0.31\linewidth}\centering
+    \liactualsize[#1, close up=4, actual size notes=false, actual size at=pattern,
+      actual size window={\linewidth-0.7cm}]\par\smallskip{\small\li@t{vw-closeup}}
+  \end{minipage}\hfill
+  \begin{minipage}[b]{0.31\linewidth}\centering
+    \librocade[#1, drape=6, fringe=none, scale bar=false, fit width=\linewidth]\par\smallskip
+    {\small\li@t{vw-drape}}
+  \end{minipage}\par}
+
+%% \lireferencerequest[<options>] (version 3.5): the request to the
+%% artisans for reference photographs and a woven test swatch, in the
+%% language of the document, with a table to record each photograph and
+%% a line for permission; the photographs calibrate the woven look
+%% (manual, "Calibration of the woven look").
+\newcommand\li@rqline[1]{\noindent #1\enspace\hrulefill\par\smallskip}
+\newcommand\lireferencerequest[1][]{%
+  \par\begingroup
+    \pgfqkeys{/li brocade}{#1}%
+    \noindent{\large\bfseries\li@t{rq-title}}\par\smallskip
+    \noindent\li@t{rq-intro}\par\medskip
+    \begin{enumerate}\setlength\itemsep{2pt}
+      \item \li@t{rq-1}
+      \item \li@t{rq-2}
+      \item \li@t{rq-3}
+      \item \li@t{rq-4}
+      \item \li@t{rq-5}
+    \end{enumerate}
+    \medskip
+    \noindent{\bfseries\li@t{rq-table}}\par\smallskip
+    \noindent\renewcommand\arraystretch{1.6}%
+    \begin{tabular}{|p{0.05\linewidth}|p{0.27\linewidth}|p{0.12\linewidth}|p{0.14\linewidth}|p{0.11\linewidth}|p{0.11\linewidth}|}
+      \hline
+      \li@t{rq-no} & \li@t{rq-cloth} & \li@t{rq-side} & \li@t{rq-light} & \li@t{rq-ruler} & \li@t{rq-card}\\ \hline
+      1 &&&&&\\ \hline 2 &&&&&\\ \hline 3 &&&&&\\ \hline 4 &&&&&\\ \hline
+      5 &&&&&\\ \hline 6 &&&&&\\ \hline 7 &&&&&\\ \hline 8 &&&&&\\ \hline
+    \end{tabular}\par\medskip
+    \noindent{\bfseries\li@t{rq-about}}\par\smallskip
+    \li@rqline{\li@t{rq-weaver}}\li@rqline{\li@t{rv-yarn}}\li@rqline{\li@t{rv-loom}}%
+    \li@rqline{\li@t{rv-density}}\li@rqline{\li@t{rq-place}}%
+    \medskip
+    \noindent{\bfseries\li@t{rq-permission}}\par\smallskip
+    \noindent\li@t{rq-permtext}\par\medskip
+    \noindent\li@reviewbox~\li@t{rq-yes}\qquad\li@reviewbox~\li@t{rq-credit}\qquad\li@reviewbox~\li@t{rq-no-reproduce}\par\medskip
+    \li@rqline{\li@t{rq-sign}}%
+  \endgroup\par}
+
+%% The artisans' review of a render (version 3.5).
+%% \lireviewsheet[<options>]: a sheet for comparing the cloth made with
+%% <options> with a woven swatch: the cloth at actual size with its
+%% ruler, an empty frame of the same size for the swatch or its
+%% photograph, questions to tick, room for notes and the settings of
+%% the render. \lireview[<options>]{<file>}: the same review as a JSON
+%% file to fill in. \lireviewsuggest{<file>}: the settings that a filled
+%% review asks for, kept as the style review suggestions.
+\newcommand\li@reviewoptkeys{%
+  aspect = "\li@brickaspect", relief = "\li@reliefdepth",
+  fibre = "\li@fibredensity", lang = "\li@language"}
+\newcommand\li@reviewbox{\tikz[baseline=-0.1ex]\draw[line width=0.4pt] (0,0) rectangle (0.32,0.32);}
+\newcommand\li@reviewrow[1]{%
+  \li@t{rv-#1} & \li@reviewbox~\li@t{rv-#1-lo} & \li@reviewbox~\li@t{rv-ok}
+    & \li@reviewbox~\li@t{rv-#1-hi}\\[3pt]}
+\newcommand\li@reviewline[1]{\noindent #1\enspace\hrulefill\par\smallskip}
+\newcommand\lireviewsheet[1][]{%
+  \par\begingroup
+    \begingroup
+      \pgfqkeys{/li brocade}{every panel, #1}%
+      \xdef\li@tmplang{\li@language}\xdef\li@tmpw{\li@aswindow}%
+      \xdef\li@tmplat{\li@lattice}%
+    \endgroup
+    \let\li@language\li@tmplang
+    \def\li@tmp{pinzi}%
+    \ifx\li@tmplat\li@tmp \def\li@rvbricks{\li@reviewrow{bricks}}\else \def\li@rvbricks{}\fi
+    \noindent{\large\bfseries\li@t{rv-title}}\par\smallskip
+    \noindent{\small\li@t{rv-intro}}\par\medskip
+    \noindent\liactualsize[#1]\hfill
+    \begin{tikzpicture}[x=1cm, y=1cm]
+      \draw[line width=0.4pt, black!80, dash pattern=on 3pt off 2pt] (0,0) rectangle (\li@tmpw,\li@tmpw);
+      \node[font=\scriptsize, text=black!60, align=center, text width={(\li@tmpw-0.6)*1cm}]
+        at ({\li@tmpw/2},{\li@tmpw/2}) {\li@t{rv-frame}};
+      \pgfmathtruncatemacro\li@tmpn{floor(\li@tmpw*10+0.001)}%
+      \foreach \li@k in {0,...,\li@tmpn} {%
+        \pgfmathsetmacro\li@tl{mod(\li@k,10)==0 ? 0.28 : (mod(\li@k,5)==0 ? 0.19 : 0.12)}%
+        \draw[line width=0.25pt, black!80] ({\li@k/10},-0.08) -- ({\li@k/10},{-0.08-\li@tl});}
+    \end{tikzpicture}\par
+    \li@recipe@keep{#1}%
+    \medskip
+    \noindent{\bfseries\li@t{rv-questions}}\par\smallskip
+    \noindent{\small
+    \begin{tabular}{@{}l@{\qquad}l@{\qquad}l@{\qquad}l@{}}
+      \li@rvbricks
+      \li@reviewrow{ground}\li@reviewrow{grains}\li@reviewrow{relief}%
+      \li@reviewrow{surface}\li@reviewrow{variation}\li@reviewrow{colours}%
+      \li@reviewrow{fringe}%
+      \li@t{rv-overall} & \li@reviewbox~\li@t{rv-overall-lo} & \li@reviewbox~\li@t{rv-overall-mid}
+        & \li@reviewbox~\li@t{rv-overall-hi}\\
+    \end{tabular}}\par\medskip
+    \noindent{\bfseries\li@t{rv-notes}}\par\medskip
+    \li@reviewline{}\li@reviewline{}\li@reviewline{}%
+    \medskip
+    \noindent\begin{minipage}[t]{0.48\linewidth}\small
+      \noindent{\bfseries\li@t{rv-about}}\par\smallskip
+      \li@reviewline{\li@t{rv-reviewer}}\li@reviewline{\li@t{rv-date}}%
+      \li@reviewline{\li@t{rv-cloth}}\li@reviewline{\li@t{rv-loom}}%
+      \li@reviewline{\li@t{rv-yarn}}\li@reviewline{\li@t{rv-density}}%
+    \end{minipage}\hfill
+    \begin{minipage}[t]{0.48\linewidth}\small
+      \noindent{\bfseries\li@t{rv-settings}}\par\smallskip
+      \ifli@loomavailable
+        \noindent\directlua{librocade.reviewsettings{\li@reviewoptkeys}}%
+      \fi\par\smallskip
+      \noindent{\scriptsize\ttfamily\raggedright\li@t{rv-options}
+        \detokenize\expandafter{\li@recipe@opts}\par}%
+    \end{minipage}\par
+  \endgroup}
+\newcommand\lireview[2][]{%
+  \begingroup
+    \pgfqkeys{/li brocade}{every panel, #1}%
+    \def\li@tmp{#2}%
+    \ifx\li@tmp\@empty
+      % kept beside the last recipe: <recipe>-review.json
+      \ifli@loomavailable \edef\li@tmpfile{\directlua{librocade.reviewname()}}%
+      \else \def\li@tmpfile{librocade-review.json}\fi
+    \else
+      \filename@parse{#2}%
+      \ifx\filename@ext\relax \edef\li@tmpfile{#2.json}\else \edef\li@tmpfile{#2}\fi
+    \fi
+    \ifli@loomavailable
+      \directlua{librocade.reviewwrite("\luaescapestring{\li@tmpfile}",
+        "\luaescapestring{\detokenize\expandafter{\li@recipe@opts}}", {\li@reviewoptkeys})}%
+    \else
+      \PackageWarning{librocade}{\string\lireview\space needs LuaLaTeX; \li@tmpfile\space was not written}%
+    \fi
+  \endgroup}
+\newcommand\lireviewsuggest[2][]{%
+  \begingroup
+    \pgfqkeys{/li brocade}{#1}%
+    \ifli@loomavailable
+      \directlua{librocade.reviewsuggest("\luaescapestring{#2}", "\li@language")}%
+      \expandafter\global\expandafter\let\csname li@style@review suggestions\endcsname\li@reviewstyle
+    \else
+      \PackageError{librocade}{\string\lireviewsuggest\space needs LuaLaTeX}{}%
+    \fi
+  \endgroup}
+\def\li@reviewstyle{}
+%% \lireviewaccept{<review>}{<preset>}: freezes an accepted review as a
+%% preset file (<preset>.json): the settings of the drawing after the
+%% changes the review asks for, the version, the review and a checksum.
+%% The key preset=<file> applies a frozen preset.
+\newcommand\lireviewaccept[2]{%
+  \begingroup
+    \filename@parse{#2}%
+    \ifx\filename@ext\relax \edef\li@tmpfile{#2.json}\else \edef\li@tmpfile{#2}\fi
+    \ifli@loomavailable
+      \directlua{librocade.reviewaccept("\luaescapestring{#1}", "\luaescapestring{\li@tmpfile}",
+        "\luaescapestring{\filename@base}")}%
+    \else
+      \PackageError{librocade}{\string\lireviewaccept\space needs LuaLaTeX}{}%
+    \fi
+  \endgroup}
+\def\li@presetkeys{}
+\newcommand\li@usepreset[1]{%
+  \ifli@loomavailable
+    \directlua{librocade.presetkeys("\luaescapestring{#1}")}%
+    \expandafter\pgfkeysalso\expandafter{\li@presetkeys}%
+  \else
+    \PackageError{librocade}{preset=#1 needs LuaLaTeX}{}%
+  \fi}
+
 \newcommand\li@fringes{%
   \ifnum\li@fringe=3
     \li@stream[\li@seed@fringe]{1}\li@drawsidefringe{0}{-1}%
@@ -4108,7 +4603,22 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
   \fi\fi\fi\fi}
 \newcommand\li@panel{\li@picture{\li@panel@draw}}
 \newcommand\li@panel@draw{%
-  \ifnum\li@layoutmode=1 \li@belt@draw \else \li@panel@drawpanel \fi}
+  \ifnum\li@layoutmode=1 \li@belt@draw \else \li@panel@drawpanel \li@drape \fi
+  \ifli@scalebar \li@scalebar \fi}
+%% \li@scalebar (version 3.5): a bar of 1 cm of the cloth, in millimetres,
+%% below the cloth and its fringe, so that a picture at any size can be
+%% read at the size of the cloth
+\newcommand\li@scalebar{%
+  \begingroup
+    \pgfmathsetmacro\li@sby{\li@bottom-\li@fringelo-0.32}%
+    \draw[line width=0.45pt, black!85] (0,\li@sby) -- (1,\li@sby);
+    \foreach \li@k in {0,1,...,10}
+      {\draw[line width=0.25pt, black!85] ({\li@k/10},\li@sby) -- ({\li@k/10},{\li@sby+(\li@k==5 ? 0.09 : 0.055)});}%
+    \draw[line width=0.45pt, black!85] (0,\li@sby) -- (0,\li@sby+0.14) (1,\li@sby) -- (1,\li@sby+0.14);
+    \node[anchor=west, inner sep=1pt, font=\scriptsize, text=black!85] at (1.06,\li@sby+0.05) {1\,cm};
+    \pgfmathsetmacro\li@tmp{\li@fringelo+0.45}%
+    \xdef\li@fringelo{\li@tmp}%
+  \endgroup}
 \newcommand\li@panel@drawpanel{%
   \ifli@loom\else\ifx\li@side\li@backword
     \PackageWarning{librocade}{side=back needs woven rendering (LuaLaTeX,
@@ -4116,11 +4626,13 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
   \fi\fi
   \begin{scope}[x=1cm, y=1cm, xscale=\li@aspect, line cap=butt, line join=miter]
     \gdef\li@ncells{0}%
-    % a sewn cloth: the strips meet at the edges of the pane
-    \def\li@loom@extra{}\gdef\li@shpanes{}%
+    % a sewn cloth: the strips meet at the edges of the pane; the loom is
+    % told the width of the selvedges (version 3.5: seams stop at them, and
+    % the edges wander with the hand)
+    \edef\li@loom@extra{selvedge = \li@xs,}\gdef\li@shpanes{}%
     \ifli@sewn
       \li@rgbof{LiPal0}\li@seamrgb
-      \edef\li@loom@extra{panes = {\li@yPaneLow, \li@yPaneHigh}, seam = {\li@seamrgb},}%
+      \edef\li@loom@extra{\li@loom@extra panes = {\li@yPaneLow, \li@yPaneHigh}, seam = {\li@seamrgb},}%
       \xdef\li@shpanes{panes = {\li@yPaneLow, \li@yPaneHigh},}%
     \fi
     % Fringes hang outside the panel; their roots are covered by the ground.
@@ -4778,10 +5290,19 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
           \pgfmathsetmacro\xCell{2.4*mod(\catIndex,5)}%
           \pgfmathsetmacro\yLabel{\li@catcursor-0.55-2.75*floor(\catIndex/5)}%
           \edef\li@fcr{\csname li@figcreator@\catName\endcsname}%
-          \node[li cat label] at (\xCell,\yLabel) {\expandafter\detokenize\expandafter{\catName}};
-          \ifx\li@fcr\@empty\else
+          \edef\li@frel{\lifigureinfo{\catName}{relation}}%
+          \edef\li@fln{\lifigureinfo{\catName}{liname}}%
+          \node[li cat label] at (\xCell,\yLabel) {\expandafter\detokenize\expandafter{\catName}%
+            \ifx\li@fln\@empty\else\ (\li@fln)\fi};
+          % the provenance (version 3.5): the relation to the source, and the creator
+          \ifx\li@frel\@empty
+            \ifx\li@fcr\@empty\else
+              \node[li cat label, font=\sffamily\tiny, text=black!55, anchor=base west]
+                at (\xCell,\yLabel-2.55) {\li@fcr};
+            \fi
+          \else
             \node[li cat label, font=\sffamily\tiny, text=black!55, anchor=base west]
-              at (\xCell,\yLabel-2.55) {\li@fcr};
+              at (\xCell,\yLabel-2.55) {\li@provshort{\li@frel}\ifx\li@fcr\@empty\else\ $\cdot$ \li@fcr\fi};
           \fi
           \pgfmathtruncatemacro\li@ci{\li@catbase+\catIndex}%
           \LiPickFigureColour\fA{\li@ci}%

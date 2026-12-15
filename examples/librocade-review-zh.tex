@@ -1,0 +1,30 @@
+% librocade-review-zh.tex: 多种尺度的视图与工艺传承人的评审（3.5 版），中文。
+% 一块带比例尺的织物；同一块织物按织造尺寸显示及放大三倍；以及评审表：把原大的渲染图
+% 放在一个空框旁边，空框用来放织好的试样，并附需勾选的问题。\lireview 把评审写成待填写的
+% JSON 文件（librocade-review-zh.json）；\lireviewsuggest 读入填好的评审。
+% 最后一页是请工艺传承人拍摄参考照片的请求（\lireferencerequest）。
+% 英文版见 librocade-review.tex。
+%
+% Views and the review sheet, in Chinese (needs the ctex bundle).
+%
+%   lualatex librocade-review-zh.tex
+\documentclass[a4paper]{ctexart}
+\usepackage[a4paper, margin=15mm]{geometry}
+\usepackage{librocade}
+\lisetup{language=chinese}
+\pagestyle{empty}
+\newcommand\cloth{seed=3, lattice=pinzi, width=10cm, height=12cm, palette=hainan-neon}
+\begin{document}
+\begin{center}
+\expandafter\librocade\expandafter[\cloth, scale-bar, fringe=bottom, fringe-style=knotted,
+  fit-width=8cm]
+\end{center}
+\clearpage
+\noindent\expandafter\liactualsize\expandafter[\cloth]\par\bigskip
+\noindent\expandafter\liactualsize\expandafter[\cloth, close-up=3, actual-size-window=8cm]
+\clearpage
+\expandafter\lireviewsheet\expandafter[\cloth]
+\lireview{librocade-review-zh}
+\clearpage
+\lireferencerequest
+\end{document}

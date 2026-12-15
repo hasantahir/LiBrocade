@@ -19,22 +19,31 @@ GOLD, GROUND = np.array([242, 194, 48.0]), np.array([38, 38, 38.0])
 
 # name, lattice, figure, options, checks: name -> (low, high)
 CASES = [
-    ("pinzi-photo", "pinzi", "blockp", "brick-aspect=1.55",
+    # the shape of the grains, measured exactly (material=plain: no hand-woven variation)
+    ("pinzi-photo", "pinzi", "blockp", "brick-aspect=1.55, material=plain",
      {"aspect": (1.35, 1.70), "fill": (0.82, 0.93), "cover along": (0.76, 0.92),
-      "cover across": (0.76, 0.95), "ground": (0.15, 0.45)}),
-    ("pinzi-default", "pinzi", "blockp", "",
+      "cover across": (0.76, 0.95), "ground": (0.15, 0.45), "length spread": (0, 0.02)}),
+    ("pinzi-default", "pinzi", "blockp", "material=plain",
      {"aspect": (1.75, 2.20), "fill": (0.82, 0.93), "cover along": (0.76, 0.92),
       "cover across": (0.76, 0.95), "ground": (0.15, 0.45)}),
-    ("pinzi-square-corners", "pinzi", "blockp", "grain-roundness=0",
+    ("pinzi-square-corners", "pinzi", "blockp", "grain-roundness=0, material=plain",
      {"fill": (0.95, 1.01)}),
-    ("pinzi-cushions", "pinzi", "blockp", "grain-roundness=0.3",
+    ("pinzi-cushions", "pinzi", "blockp", "grain-roundness=0.3, material=plain",
      {"fill": (0.92, 0.98)}),
-    ("pinzi-dense", "pinzi", "blockp", "grain-cover={0.95,0.95}",
+    ("pinzi-dense", "pinzi", "blockp", "grain-cover={0.95,0.95}, material=plain",
      {"cover along": (0.88, 1.0), "ground": (0.0, 0.25)}),
-    ("square", "square", "blocks", "",
+    ("square", "square", "blocks", "material=plain",
      {"fill": (0.80, 1.0), "grains per row": (2, 99), "ground": (0.10, 0.40)}),
     ("pinzi-brick", "pinzi", "blockp", "grain-shape=brick",
      {"ground": (0.0, 0.10)}),
+    # the hand-woven variation (version 3.5): hand=1 is calibrated on a
+    # photograph of a belt, where floats of one design length vary in
+    # length by 5 to 7.5 per cent; the drawing gives 5.9 per cent, read
+    # here through the pixels of the grains
+    ("pinzi-hand", "pinzi", "blockp", "hand=1",
+     {"length spread": (0.035, 0.095), "aspect": (1.70, 2.25), "ground": (0.15, 0.45)}),
+    ("pinzi-cotton", "pinzi", "blockp", "",
+     {"length spread": (0.035, 0.095)}),
 ]
 
 def measure(png):
@@ -66,6 +75,8 @@ def measure(png):
     W, H, C = np.array(W), np.array(H), np.array(C)
     mw, mh = np.median(W), np.median(H)
     out["aspect"] = float(mw / mh)
+    # the spread of the lengths of the grains (version 3.5)
+    out["length spread"] = float(np.std(W) / np.mean(W))
     out["fill"] = float(np.median(F))
     # rows: centres of grains grouped by height
     ycs = np.sort(C[:, 1])

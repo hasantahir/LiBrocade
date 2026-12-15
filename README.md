@@ -3,9 +3,11 @@
 Procedural Li brocade for LaTeX. `librocade` weaves panels, bands and
 figures in the idiom of Li brocade, the textile of the Li people of
 Hainan: every motif is counted stitch by stitch and woven by a small
-model of the loom in LuaLaTeX. Version 3.4.1. Chinese: [README-zh.md](README-zh.md).
+model of the loom in LuaLaTeX. Version 3.5.0. Chinese: [README-zh.md](README-zh.md).
 
 ![Three cloths woven by librocade: a Ha skirt panel, a nanophotonics cloth and a cloth for children](doc/images/readme-cloths.jpg)
+
+![One Ha skirt panel shown three ways with `\liviews`: whole with a scale bar, a close-up four times enlarged, and hanging in folds](doc/images/readme-views.jpg)
 
 ## TL;DR
 
@@ -36,6 +38,19 @@ cloth; pdfLaTeX and XeLaTeX draw flat vector shapes.
 - **Yarn physics (3.3):** bundled pattern picks (`grid-threads`), spun
   fibres (`fibres`) and a fringe that hangs as a heavy elastica
   (`fringe-style=dense`).
+- **The woven look, calibrated (3.5):** rounded grains woven into a fine
+  warp-faced ground, with the variation of a hand-woven cloth measured on
+  photographs (`hand`, `material`); the stitches, charts, booklets and
+  weaving files stay exactly the same whatever the material. Views at
+  several scales: a scale bar on every panel, a drape, a window of the
+  cloth at the size it is woven (`\liactualsize`) and three views under
+  the same light (`\liviews`).
+- **Work with the artisans (3.5):** a request for reference photographs
+  (`\lireferencerequest`), a review sheet that puts the render at actual
+  size beside a woven swatch with questions to tick (`\lireviewsheet`),
+  reviews kept beside the recipe and turned into settings (`\lireview`,
+  `\lireviewsuggest`), and accepted settings frozen as presets
+  (`\lireviewaccept`, `preset=`).
 - **Heritage:** figures, bands and dialects after documented Li cloths,
   with sources in the manual; symmetric composition after artisan
   guidance.
@@ -48,8 +63,9 @@ cloth; pdfLaTeX and XeLaTeX draw flat vector shapes.
   counting lines (`\lipaper`), a weaving booklet with counted
   instructions and a box to tick for every pass, the chart turned so that
   each column is one pass as the artisans read it, with the threads to
-  prepare and a page on how to read it (`\libooklet`, in colour or black
-  and white) and a symmetry report for a chart or a cloth
+  prepare, the size on the loom, the picks and what to check, and a page
+  on how to read it (`\libooklet`, in colour or black and white) and a
+  symmetry report for a chart or a cloth
   (`\lisymmetry`).
 - **Belts:** `layout=belt` weaves a narrow band lengthwise with its
   figures stacked along it; drafts and charts can be turned
@@ -64,7 +80,8 @@ cloth; pdfLaTeX and XeLaTeX draw flat vector shapes.
 - **Ideas, not copies:** no design is copied from a source; motifs are
   generated from geometric ideas (`\LiGeometry`) or drawn anew, and only
   colour schemes are sampled from photographs (see the provenance
-  appendix of the manual).
+  appendix of the manual). The provenance of each motif travels with it
+  into the catalogue, the booklet, the JSON file and the recipe.
 - **Bilingual:** `language=english|chinese`; the manual exists in both.
 
 The model is visually plausible, not a mechanical or ethnographic
@@ -90,6 +107,7 @@ example has three yarn settings: `yarn light` opens anywhere,
 | `librocade-design` | a design from the mini program (JSON), woven three ways |
 | `librocade-loom-paper`, `-loom-paper-zh` | paper for the loom in English and in Chinese: symmetry, booklets, brick paper |
 | `librocade-booklet-guide`, `-booklet-guide-zh` | the leaflet on reading a weaving booklet, in English and in Chinese |
+| `librocade-review`, `-review-zh` | a scale bar, the cloth at actual size and enlarged, and the review sheet for the artisans, in English and in Chinese |
 
 ## Documentation
 

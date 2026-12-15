@@ -153,7 +153,7 @@
 \begin{keydef}{separator}{\choices{diamonds|arrows|stripes|none}}{初始值
   \val{diamonds}}
 图案之间的标记。\val{stripes} 织出三条三色的点状经向条纹，它们像经向条纹一样贯穿整块织物
-（第~\ref{sec:warp}~节）。两个 \val{blank} 单元之间不织分隔柱，这些单元留给标题。
+（第~\ref{sec:warp}~节）；在织物外观中，条纹的颜色按经纱的密度逐根排列，因此一色与地色相间的条纹显为细密的条纹（3.5 版）。两个 \val{blank} 单元之间不织分隔柱，这些单元留给标题。
 
 \begin{valuegrid}{4}{separator}{diamonds,arrows,stripes,none}
 \librocade[seed=2, separator=\V, width=7cm, height=5.6cm,
@@ -499,6 +499,8 @@
 
 \begin{keydef}{selvedge}{\choices{stripes|hainan|none}}{初始值 \val{stripes}}
 带条纹的侧边，以经向条纹织出：宽五针（\val{stripes}），或自 3.1 版起，由多条彩经组成、宽六针（\val{hainan}）。
+自 3.5 版起，织物外观以经面地组织的质感、按经纱的密度逐根绘出布边（在一针为一块砖的品字格上也是如此），经纱之间没有线；
+拼缝布条的接缝止于布边。
 
 \begin{valuegrid}{3}{selvedge}{stripes,hainan,none}
 \librocade[seed=6, selvedge=\V, width=5cm, height=5.6cm, figures=1,
@@ -532,7 +534,8 @@
 \begin{keydef}{twined-cord}{\meta{boolean}}{初始值 \val{false}}
 沿带流苏的边铺一条双色绞绳，颜色为调色板的前两种纱线颜色（3.1 版）：在织物的下方与上方，
 或在流苏从侧边伸出时沿两条侧边。与 \keyv{border}{twined} 一样，绞绳画在织物正面。
-单独写 \key{twined-cord} 即为 \val{true}。
+单独写 \key{twined-cord} 即为 \val{true}。自 3.5 版起，横贯织物的绞绳画成对向绞编的边，与照片中织物的下摆一样：
+两行捻向相反的短斜针相交成一行小人字纹，两色纱线在正面交替出现。
 
 \begin{valuegrid}{3}{twined-cord}{false,true}
 \librocade[seed=6, twined-cord=\V, fringe=both, width=5cm, height=5.6cm,
@@ -551,8 +554,11 @@
 \end{valuegrid}
 \end{keydef}
 
-\begin{keydef}{fringe-style}{\choices{classic|dense}}{初始值 \val{classic}}
-流苏的形态。\val{classic} 绘制带间距的拧股流苏；\val{dense} 绘制由细密散开纱端铺成的流苏帘，共三层。
+\begin{keydef}{fringe-style}{\choices{classic|dense|knotted}}{初始值 \val{classic}}
+流苏的形态。\val{classic} 把散开的纱端画成两股拧成的细绳，每个纱端是一对在织边处拧在一起、向末端略微分开的细绳，
+略带弧度，与照片中的织物一样（3.5 版：带股线捻回的细绳，不再是管状）；\val{knotted} 把纱端每两根分为一组，
+每根分成两根细纱端，在织边下方打一个单结，结的位置足够低，使纱端以不超过 45 度的角度汇向结，如同网状流苏，
+结下的纱端自由垂下成小穗，与筒裙锦面的下摆相同（3.5 版；\val{tassel} 为同义词）；\val{dense} 绘制由细密散开纱端铺成的流苏帘，共三层。
 每根纱端是一根不可伸长的弹性杆，固定在织边中并垂直于织边伸出，带有向末端逐渐增强的自然卷曲，
 相邻纱端以约 4\,mm 为一绺共享卷曲。其形状是自身刚度与自重之间的平衡，即重力弹性线（heavy elastica），
 由能量的极小值求得（3.3 版）。织物视为从上边悬挂，重力沿页面向下：织物下方的流苏下垂且末端卷曲，

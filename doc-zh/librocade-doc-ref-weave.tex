@@ -323,6 +323,43 @@ JSON 文件列出 \texttt{row\_threads}，\cs{lisvg} 与 \cs{lipng} 绘出各根
 即 \key{stitch} 乘以经纱比例或砖的长高比，初始大小的一块砖下为四根。织造文件按每针 \key{stitch} 根经纱计数。
 \end{keydef}
 
+\begin{keydef}{hand}{\val{auto}\textbar\meta{0 to 1}}{初始值 \val{auto}}
+手织织物的绘制偏离挑花图的程度（3.5 版）。每粒纱的两端略长或略短，每粒纱略胖或略瘦，各行随打纬的缓慢起伏
+略偏离其所在的线；上下都有花纹的地方纱粒排得略紧；每八至十五纬打纬略重或略轻（打纬带，行高约差 2\%）；
+两条布边缓慢地向外鼓出，最多约半毫米，纬纱的转折随之移动。\val{0} 把每粒纱准确地画在其格中，布边笔直。\val{1} 为在照片上测得的离散程度
+（第~\ref{sec:calibration}~节）：同一设计长度的浮线，长度相差约 6\%。\val{auto} 取 \key{material} 的值。
+只有绘制会改变：无论取何值，针格、挑花图、织造手册与织造文件都相同（测试
+\file{tests/librocade-invariance.py} 对此进行检查）。
+
+\begin{valuegrid}{3}{hand}{0,1}
+\lifigure[seed=8, lattice=pinzi, hand=\V, stitch-size=0.1cm,
+  tile-size=3.4cm, fit-height=3cm]{crab}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{material}{\choices{cotton|plain}}{初始值 \val{cotton}}
+纱线的材料，即一组测得的、偏离挑花图的方式（3.5 版）。只提供经过测量的预设（第~\ref{sec:calibration}~节）。
+\val{cotton}：\keyv{hand}{1} 的手织变化；一根纱两股的色调略有不同（在照片中的腰带上，股线的捻回使浮线上的色调变化约 5\%）；
+纱线的色调随染批（各梭）漂移，与每粒纱各自的色调一起，使同一纱线的浮线相差约 3.6\%，与测量一致；以及地组织的染色斑驳。
+鲜亮纱线在深色地上投下的微光未经测量，因此关闭。\val{plain}：以上都不加，每粒纱都准确（用于文档中的图与测试）。
+由工艺传承人评审冻结的预设用 \key{preset} 应用（第~\ref{sec:review}~节）。
+\end{keydef}
+
+\begin{keydef}{warp-layers}{\choices{true|false}}{初始值 \val{true}}
+经线提花（\keyv{technique}{warp patterning}）中，地组织并排显出经纱的上下两层：每隔一根经纱染上该列在地上方所带的颜色，
+如同这类织物地上的细条纹把两层颜色混在一起（3.5 版）。\val{false} 把地画成一种颜色。
+\end{keydef}
+
+\begin{keydef}{drape}{\meta{folds}}{初始值 \val{0}}
+在织物图上加上柔和竖向褶皱的明暗，如同织物从上边悬挂（3.5 版）：横跨宽度共 \meta{folds} 道褶，深浅由 \key{drape-depth}
+设定（初始值 \val{0.22}，最深的阴影）。设计及其纱线不变；\cs{lisvg} 与 \cs{lipng} 画平铺的织物。\val{0} 不画褶皱。
+\end{keydef}
+
+\begin{keydef}{scale-bar}{\choices{true|false}}{默认值 \val{true}，初始值 \val{true}}
+在每块锦面与腰带及其流苏下方画一条代表织物上一厘米的比例尺，刻度为毫米（3.5 版；\keyv{scale-bar}{false} 不画）。比例尺随 \key{fit-width} 与 \key{fit-height}
+一起缩放，因此任何大小的图都可以按织物的尺寸读数。按织造尺寸显示织物，见 \cs{liactualsize}（第~\ref{sec:actualsize}~节）。
+\end{keydef}
+
 \begin{keydef}{tie-speck}{\meta{fraction}}{初始值 \val{0.12}}
 取 \keyv{grain-shape}{brick} 时，织物外观中固结点显露的宽度，以一针的分数表示（3.4 版）：压住一段浮线的经纱，
 或压住同一行中相遇的两段浮线的经纱，显露为一小点其自身颜色。\val{0} 隐去这些小点；无论取何值，浮线都彼此相接
@@ -357,7 +394,8 @@ JSON 文件列出 \texttt{row\_threads}，\cs{lisvg} 与 \cs{lipng} 绘出各根
 \begin{keydef}{assembly}{\choices{auto|single|sewn|free}}{初始值
   \val{auto}}
 织物的制作方式。平纹不能在织物中途改变底色，因此当中央图框的底色与底色不同时，
-织物由三条分别织成再缝合的布条组成，在它们相接处绘出一道斜向锁边针的接缝。
+织物由三条分别织成再缝合的布条组成，在它们相接处绘出一道接缝：自 3.5 版起为一行绞编针脚，每列一针，
+像绳子的捻回一样相互嵌套，位于两条布边之间，布边不断开。
 \val{auto} 在底色不同时缝合；\val{single} 织成一块单一底色的织物（中央图框取边带的底色）；
 \val{sewn} 总是缝合；\val{free} 按给定的样子绘制中央图框、条纹与布边，而不把它们织入经纱。
 每条布条有各自的经纱，因此经向条纹与扎染错位不跨越接缝。
@@ -657,8 +695,30 @@ sheds.
 在手册开头加一页阅读说明（\cs{libookletguide}）。
 \end{keydef}
 \begin{keydef}{booklet-threads}{\choices{true|false}}{默认值 \val{true}，初始值 \val{true}}
-加上“织造之前”一页，列出要准备的线。如该页所注，长度只计正面的纱线。
+加上“织造之前”一页：织物的大小；经纱、根数、间距与颜色；织机上的大小与整经长度；地纬；各花纬纱线正面的长度与需备的长度；
+地纬与花纬的纬数、一纬中最多的换梭次数、挑花杆数与最长的浮线，以及织造前要检查的事项；还有纹样的来源（3.5 版）。
+各项余量由下面四个键给出；它们是起始值，应在试织一小块后与织者商定。
 \end{keydef}
+\begin{keydef}{booklet-swatch}{\choices{true|false}}{默认值 \val{true}，初始值 \val{true}}
+在“织造之前”之后加一页按织造尺寸显示的织物（\cs{liactualsize}，第~\ref{sec:actualsize}~节），由最近一块锦面的选项重新织出，
+按 100\% 打印后可放在纱线旁比对。
+\end{keydef}
+\begin{keydef}{take-up}{\meta{per cent}}{初始值 \val{10}}
+织机上的经纱比成品长出的比例，用于经纱绕过纬纱的屈曲以及织物下机后的收缩。
+\end{keydef}
+\begin{keydef}{draw-in}{\meta{per cent}}{初始值 \val{8}}
+经纱在织机上铺开的宽度比成品宽出的比例，用于纬纱把两边往里拉。
+\end{keydef}
+\begin{keydef}{loom-waste}{\meta{length}}{初始值 \val{30cm}}
+每根经纱织不到的长度：由织机横杆夹住、留作流苏的部分。整经长度为织机上的长度加上这一段。
+\end{keydef}
+\begin{keydef}{yarn-allowance}{\meta{factor}}{初始值 \val{1.5}}
+需备的花纬纱线，以其在织物正面长度的倍数表示，用于背面带过的纱、纹样边缘的转折与线头。
+\end{keydef}
+
+该页的检查把织物的可织性筛查（第~\ref{sec:ref-screening}~节）与三个限值比较：长于 10\,mm 的浮线（使用时容易勾丝）、
+多于 30 根挑花杆、一纬中多于六次换梭。这些限值是手工织造的经验值，并非在黎族织机上测得，保存在 Lua 表
+\texttt{librocade.bookletlimits} 中，文档可以在 \cs{libooklet} 之前修改。
 
 \begin{cmddef}{libookletguide}{\oarg{options}}
 单独排出手册开头的那一页：如何阅读手册，供从未见过手册的织者使用。一个小菱形（两行地、七行两色花纹）
@@ -706,6 +766,92 @@ sheds.
 最近一次 \cs{lisymmetry} 的结果：\val{mirror}、\val{flip} 与 \val{point} 为 \val{yes} 或 \val{no}；
 \val{differ} 为与其镜像不同的格子数；\val{axis} 为镜像对称轴到左边的距离，以格计。
 \end{cmddef}
+
+%% --------------------------------------------------------------------
+\section{原大样与局部放大}\label{sec:actualsize}
+
+\modebadge{\studybadge}
+整块织物的图通常比织物小得多，长约一毫米的纱粒在其中无法判断。有两种视图可以帮助判断（3.5 版）：
+按织造尺寸显示的一小块织物，可打印出来放在真实纱线旁边；以及放大的局部，便于在屏幕上察看纱线的画法。两者都需要 \LuaLaTeX。
+
+\begin{cmddef}{liactualsize}{\oarg{options}}
+从用 \meta{options} 织成的织物中部取一个正方形窗口，按织造尺寸绘制：\key{stitch-size} 大小的一针在纸上就是这么大。
+两边各有一条以毫米为刻度的标尺，窗口旁有一个一厘米的方格，用来检查是否按 100\% 打印。
+织物的画法与 \cs{librocade} 相同，但不缩放（\key{fit-width}），也不带流苏。
+\end{cmddef}
+\begin{keydef}{actual-size-window}{\meta{length}}{初始值 \val{5cm}}
+窗口的边长。
+\end{keydef}
+\begin{keydef}{close-up}{\meta{factor}}{初始值 \val{1}}
+把窗口放大 \meta{factor} 倍：窗口中显示的织物范围随之变小，标尺仍以织物上的厘米计。倍数大于 1 时不画检查方格。
+\end{keydef}
+\begin{keydef}{actual-size-at}{\choices{centre|pattern}}{初始值 \val{centre}}
+窗口取自何处：织物的中部，或花纹针数最多的地方。
+\end{keydef}
+\begin{keydef}{actual-size-notes}{\choices{true|false}}{初始值 \val{true}}
+窗口旁的说明与检查方格。
+\end{keydef}
+
+\begin{cmddef}{liviews}{\oarg{options}}
+在同样的光照下、正对着以三种方式显示同一块织物：带比例尺的整块锦面；在花纹最多处放大四倍的局部，标尺以织物上的厘米计；
+以及悬垂成柔和褶皱的锦面（\key{drape}）。
+\end{cmddef}
+
+\begin{codeonly}
+\liactualsize[seed=3, lattice=pinzi, palette=hainan-neon]
+\liactualsize[seed=3, lattice=pinzi, palette=hainan-neon, close-up=3]
+\end{codeonly}
+
+%% --------------------------------------------------------------------
+\section{工艺传承人对渲染效果的评审}\label{sec:review}
+
+\modebadge{\studybadge}
+织物外观按照片标定（第~\ref{sec:calibration}~节）；能指出哪里还不像的，是织这些布的人。评审表把一张原大的渲染图放在一个
+同样大小的空框旁，空框用来放织好的试样，或按同样比例打印的试样照片；然后提出几个具体的问题，每行勾一个方框：
+砖太窄或太宽、纱粒之间露出的地色太少或太多、纱粒太方或太圆、花纹太平或太高、纱线太光滑或毛羽太多、织得太整齐或太乱、
+颜色太暗淡或太鲜艳、流苏太稀或太密，以及看起来像不像黎锦。评审表记录渲染图的设置及生成它的选项，
+使每条修改意见都能追溯到其来源。凡是某个设置能回应的回答，都转换为该设置的修改。
+
+\begin{cmddef}{lireferencerequest}{\oarg{options}}
+按文档的 \key{language} 排出请工艺传承人拍摄参考照片的请求：两三块有代表性的织物和一小块约 5 × 5\,厘米的试样，
+正面与背面各一张，正对着拍，光线柔和，放尺子与灰卡；再拍一张侧光照片，以及花纹与流苏的近照；要写下的纱线、织机与密度；
+记录每张照片的表格；以及许可一栏（仅用于测量、可署名为来源，或请勿转载）。
+\end{cmddef}
+\begin{cmddef}{lireviewsheet}{\oarg{options}}
+为用 \meta{options} 织成的织物排出评审表，语言为文档的 \key{language}。
+\end{cmddef}
+\begin{cmddef}{lireview}{\oarg{options}\marg{file}}
+把对最近一块织物的评审写成待填写的 JSON 文件（格式 \texttt{librocade-review}，版本 1）：设置、选项、
+各问题及其回答（未回答时为 \texttt{null}，回答为 \texttt{"lo"}、\texttt{"ok"} 或 \texttt{"hi"}）、每个问题修改的设置及修改幅度、
+备注，以及评审人、所比较的织物、织机与纱线。\meta{options} 为设置所依赖的 \cs{liactualsize} 选项
+（\key{relief-depth}、\key{fibre-density}、\key{brick-aspect}）。\meta{file} 为空时，评审保存在 \cs{lirecipe}
+最近写出的配方旁，文件名为 \meta{recipe}\texttt{-review.json}，并记下该配方。
+\end{cmddef}
+\begin{cmddef}{lireviewaccept}{\marg{review}\marg{preset}}
+把被接受的评审冻结为预设 \meta{preset}\texttt{.json}（格式 \texttt{librocade-preset}，版本 1）：按评审要求修改后的绘制设置
+（\key{material}、\key{hand}、\key{grain-cover}、\key{grain-roundness}、\key{relief-depth}、\key{fibre-density}）、
+\lrc{} 的版本、日期、评审及评审人，以及这些设置的校验和。\key{brick-aspect} 的修改会改变挑花图，因此记录在预设中，但不由预设应用。
+\end{cmddef}
+\begin{keydef}{preset}{\meta{file}}{}
+应用一个冻结的预设。若文件中的设置在冻结后被改动，会给出警告。
+\end{keydef}
+\begin{cmddef}{lireviewsuggest}{\oarg{options}\marg{file}}
+读入填好的评审，排出它所要求的设置（括号中为原值），以及需手动处理的事项（调色板、流苏）。这些设置保存为样式
+\texttt{review suggestions}，下一次渲染可写作 \cs{librocade}\texttt{[\dots, review suggestions]}。每次修改的步长都很小：
+\key{brick-aspect} 0.15、\key{grain-cover} 0.04、\key{grain-roundness} 0.1、\key{hand} 0.15，\key{relief-depth} 与
+\key{fibre-density} 分别为四分之一与二分之一；评审应反复进行，直到每个回答都是“合适”。
+\end{cmddef}
+
+\begin{codeonly}
+\lireviewsheet[seed=3, lattice=pinzi, palette=hainan-neon, language=chinese]
+\lireview{review-neon}
+% 评审之后：在 review-neon.json 中填好回答，然后
+\lireviewsuggest{review-neon.json}
+\librocade[seed=3, lattice=pinzi, palette=hainan-neon, review suggestions]
+% 工艺传承人接受结果之后
+\lireviewaccept{review-neon.json}{neon-cotton}
+\librocade[seed=3, lattice=pinzi, palette=hainan-neon, preset=neon-cotton.json]
+\end{codeonly}
 
 %% --------------------------------------------------------------------
 \section{织出织物：WIF 文件}\label{sec:ref-wif}

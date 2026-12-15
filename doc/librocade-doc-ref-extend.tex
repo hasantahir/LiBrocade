@@ -646,11 +646,31 @@ innovative and original. The traditional figures of the core and of the
 library \texttt{heritage} carry their categories; the figures of the other
 libraries are original designs of the package, without a named creator.
 
+Since version~3.5 the \meta{info} also records the provenance of a figure,
+which travels with it into the catalogue, the weaving booklet, the JSON
+file and the recipe: \texttt{relation=}\meta{relation}, one of
+\val{transcription}, \val{abstraction}, \val{geometric rule} and
+\val{new composition} (Appendix~\ref{app:provenance});
+\texttt{source=}\marg{source}, either one of the recorded sources
+\val{museum}, \val{photographs}, \val{artisans}, \val{weavers} and
+\val{authors}, which are printed in the language of the document, or a
+text of one's own; \texttt{guidance=}\marg{whose guidance informed
+it}; and \texttt{li name=}\marg{name}, the name of the motif in the Li
+language as the artisans give it, which follows the figure's own name
+wherever the figure is listed. The figures of the package carry the
+provenance of the appendix; an innovative figure without a record is a
+new composition of its creator, or of the authors when it has none. The
+catalogue labels each figure in plain words (documented, generated, new
+design, transcribed); the weaving booklet says what each motif is, after
+what, by whom and whose guidance informed it, and says ``not recorded''
+where a field is empty; the JSON file and the recipe carry the same fields,
+with \texttt{kind} and \texttt{by}.
+
 \begin{cmddef}{LiSetFigureInfo}{\marg{name}\marg{info}}
-Sets the category or the creator of a figure already declared.
+Sets the category, the creator or the provenance of a figure already declared.
 \end{cmddef}
-\begin{cmddef}{lifigureinfo}{\marg{name}\marg{\choices{class|category|creator}}}
-The class, the category or the creator of a figure, as text.
+\begin{cmddef}{lifigureinfo}{\marg{name}\marg{\choices{class|category|creator|relation|source|guidance|liname}}}
+The class, the category, the creator or the provenance of a figure, as text.
 
 \begin{codeexample}[]
 \DeclareLiFigure[category=tools,
@@ -663,7 +683,8 @@ The class, the category or the creator of a figure, as text.
 \lifigureinfo{hoe}{category},
 \lifigureinfo{hoe}{creator};
 \lifigureinfo{frog}{class}/%
-\lifigureinfo{frog}{category}
+\lifigureinfo{frog}{category},
+\lifigureinfo{frog}{relation}
 \end{codeexample}
 \end{cmddef}
 

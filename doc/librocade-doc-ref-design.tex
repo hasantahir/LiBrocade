@@ -172,7 +172,9 @@ The two rows of stitches on each side of the pane, in the style of the
   \val{diamonds}}
 The marks between the figures. \val{stripes} weaves three dotted warp
 stripes in three colours, which run through the whole cloth as warp
-stripes do (Section~\ref{sec:warp}). No separator is woven between two
+stripes do (Section~\ref{sec:warp}); in the woven look their colours
+follow one another end by end at the density of the warp, so that a
+stripe of a colour and the ground shows as fine pinstripes (version~3.5). No separator is woven between two
 \val{blank} cells, which are left for a title.
 
 \begin{valuegrid}{4}{separator}{diamonds,arrows,stripes,none}
@@ -599,7 +601,10 @@ rather than woven into it; or none.
 \begin{keydef}{selvedge}{\choices{stripes|hainan|none}}{initially \val{stripes}}
 Striped side edges, woven as warp stripes: five stitches wide
 (\val{stripes}), or, from version~3.1, six stitches of several stripes
-(\val{hainan}).
+(\val{hainan}). From version~3.5 the woven look draws them with the
+texture of the warp-faced ground, end by end at the density of the warp
+(also on \licjk{品字格}, where a stitch is a brick), without lines between the
+ends; seams between sewn strips stop at them.
 
 \begin{valuegrid}{3}{selvedge}{stripes,hainan,none}
 \librocade[seed=6, selvedge=\V, width=5cm, height=5.6cm, figures=1,
@@ -641,7 +646,11 @@ Lays a twined cord of two colours, the first two thread colours of the
 palette, along the edges that carry the fringe (version~3.1): below and
 above the cloth, or along both side edges when the fringe leaves the
 sides. Like \keyv{border}{twined}, the cord is drawn on the face of the
-cloth. \key{twined-cord} alone means \val{true}.
+cloth. \key{twined-cord} alone means \val{true}. From version~3.5 a cord
+across the cloth is drawn as a heading of countered twining, as on the
+hems of the photographed cloths: two rows of short slanted stitches of
+opposite twist, meeting in a row of small chevrons, the two yarns
+alternating on the face.
 
 \begin{valuegrid}{3}{twined-cord}{false,true}
 \librocade[seed=6, twined-cord=\V, fringe=both, width=5cm, height=5.6cm,
@@ -661,8 +670,17 @@ synonym of \val{knotted}. \keyv{loom-model}{free} sets \val{knotted}.
 \end{valuegrid}
 \end{keydef}
 
-\begin{keydef}{fringe-style}{\choices{classic|dense}}{initially \val{classic}}
-The style of the fringe. \val{classic} draws spaced twisted cords;
+\begin{keydef}{fringe-style}{\choices{classic|dense|knotted}}{initially \val{classic}}
+The style of the fringe. \val{classic} draws the loose ends as cords of
+two plies twisted together, each end a pair of cords twisted at the hem
+and splaying a little towards the tips, with a slight bow, as on the
+photographed cloths (version~3.5: thin cords with the turns of their
+plies, in place of tubes); \val{knotted} gathers the ends in pairs,
+splits each into two thin ends, ties each pair in an overhand knot below
+the hem, low enough that the ends run down to it at no more than 45
+degrees as in a netted fringe, and lets the ends hang free below it as a
+small tassel, as on the hems of skirt panels (version~3.5; \val{tassel}
+is a synonym);
 \val{dense} draws a curtain of fine, closely packed loose ends, three
 layers deep. Each end is an elastic rod that cannot stretch, clamped in
 the hem so that it leaves the cloth at right angles, with a natural curl

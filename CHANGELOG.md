@@ -5,6 +5,42 @@ Licensed under `AGPL-3.0-or-later OR LicenseRef-Commercial`.
 
 ---
 
+## [3.5.0] - 2026-12-15: The woven look, calibrated; the design kept exact
+
+The render work planned after a review of the render engine of 87d5afa, in full: bug fixes, grains woven in, hand-woven variation, finishing, views at several scales, a complete weaving plan, provenance shown with every design, calibration on the photographs already shared, and a review loop with the artisans. Every appearance setting changes the drawing only: the stitch grid, the chart, the booklet, the WIF and the JSON are the same, byte for byte, whatever the material (new `tests/librocade-invariance.py`: three cloths under ten appearance variants, and a control). The woven pictures differ from 3.4.1.
+
+### Added
+- **Render engine (Hasan T Abbas, 87d5afa):** soft relief and arch-tuck shading through PDF Multiply image XObjects; Kubelka-Munk shading of yarn in linear light with the actual light vector and Kajiya-Kay anisotropy; spun micro-fibres as sheared dashed striations in O(1) (PDFs 3 to 9 times smaller); a heavy-elastica fringe ten times faster; domed tie-down beads; grouped SVG paths and a faster PNG rasteriser.
+- **Grains woven in:** a soft contact shade under the middle of each grain instead of a shadow all round; the ends run under the binding warp; ply-twist strokes in two tones; with `fibres=true` rounded grains with spun striations and a few loose hairs crossing the outline (fibres no longer switch the rounded grains off).
+- **Hand-woven variation (`hand`):** grain ends a little longer or shorter (5.9 per cent at `hand=1`, as measured: 5 to 7.5 per cent on a photographed belt), grains a little plumper or thinner, rows wandering in the slow waves of the beat, grains packed closer between rows of pattern, batten bands (about 2 per cent over eight to fifteen picks), and selvedges swelling out by up to half a millimetre. A well-mixed hash (`mix01`) replaces, for this variation, the linear `hash01`, which gave neighbouring grains values in a ramp.
+- **Measured presets only (`material=cotton|plain`):** `cotton` (initial) has `hand=1`, two ply tones (the ply's turns modulate a float's tone by about 5 per cent on the belt), dye lots (floats of one yarn differ by 3.6 per cent on the belt) and the ground's dye mottle (1.4 per cent); the glow of bright yarn on a dark ground is not measured and is off; `plain` is exact. Presets frozen from reviews are applied with `preset=<file>`.
+- **Warp at its own density:** warp stripes, selvedges and separators are drawn end by end with the texture of the warp-faced ground, also on 品字格, without lines between the ends; a stripe of a colour and the ground shows as fine pinstripes. Warp patterning shows its two warp layers (`warp-layers`).
+- **Finishing:** seams of sewn strips stop at the selvedges and are rows of twined stitches, one in every column; the twined cord is a heading of countered twining (two rows of short stitches of opposite twist meeting in small chevrons, the two yarns alternating), as on the photographed hems; the classic fringe is pairs of two-ply cords with the turns of their plies, splaying a little; `fringe-style=knotted` (synonym `tassel`) ties pairs of split ends in overhand knots hung low enough for a netted look, with tassels below.
+- **Views at several scales:** `scale-bar` (initially true: a centimetre of the cloth under every panel and belt); `drape=<folds>`, `drape-depth`; `\liactualsize[<options>]` (the cloth at the size it is woven, rulers in millimetres, a 1 cm check square; `actual-size-window`, `close-up`, `actual-size-at=centre|pattern`, `actual-size-notes`); `\liviews[<options>]` (the whole panel, a close-up four times enlarged where the pattern is richest, and the panel in folds, under the same light). `\lisvg` and `\lipng` draw the same rounded grains.
+- **The weaving plan ("Before you weave"):** the size on the loom (`take-up` 10 per cent, `draw-in` 8 per cent), the warp to wind (`loom-waste` 30 cm), the ground weft for its picks, the yarn to prepare (`yarn-allowance` 1.5), the picks of ground and of pattern, the most bobbin passes in a pick, the pattern rods and the longest float, warnings for floats over 10 mm, more than 30 rods or more than six passes (`librocade.bookletlimits`), and where the motifs come from; then a page with the cloth at actual size (`booklet-swatch`). Allowances and limits are stated starting values, to be agreed with the weaver.
+- **Provenance with every design:** figure info keys `relation`, `source`, `guidance` and `li name` (the motif's name in the Li language, when the artisans give it); the figures of the package carry the provenance of the manual's appendix. The catalogue labels each figure documented, generated, new design or transcribed; the booklet says what each motif is, after what, by whom and whose guidance informed it ("not recorded" where empty); `\lijson` (`figures`) and `\lirecipe` (`provenance`) carry the fields with `kind` and `by`.
+- **For the artisans:** `\lireferencerequest` (the request for reference photographs and a test swatch, with a table and a line for permission; English and Chinese); `\lireviewsheet` (the render at actual size beside a frame for the swatch, questions to tick, the settings); `\lireview{<file>}` (the review as JSON to fill in; with an empty name it is kept beside the last recipe as `<recipe>-review.json`); `\lireviewsuggest{<file>}` (the settings it asks for, as the style `review suggestions`); `\lireviewaccept{<review>}{<preset>}` (accepted settings frozen as a `librocade-preset` file with the version, date, reviewer and a checksum; a change of brick aspect is recorded, not applied, because it changes the chart).
+- **Examples:** `librocade-review` and `librocade-review-zh` (scale bar, actual size and close-up, the review sheet).
+- **Tests:** `tests/librocade-invariance.py`; `tests/librocade-review.lua` (review changes, frozen presets and their checksum, the close-up window); `tests/librocade-grains.py` measures the spread of grain lengths (0.035 to 0.095 at `hand=1`) and checks the shapes with `material=plain`; `tests/librocade-joints.py` checks brick floats with fibres.
+
+### Changed
+- **Whip stitches** became twined stitches (see Finishing). **Fringe cords** are thinner.
+- **Documentation (English and Chinese):** reference entries for every new key and command; sections "Actual size and close-ups" and "The artisans' review of a render"; in the appendix "Calibration of the woven look" (what was measured on which photograph, the values and the settings they set, and what is not measured) and the provenance of the new components.
+
+### Fixed
+- Fibres drifting sideways up the cloth on glossy yarn.
+- Bands in the ground at the period of the stitch (tone per warp end and a smooth mottle).
+- LuaTeX "bad page direction" warnings from the relief shadow XObjects.
+- The seam line and its stitches ran across the selvedge stripes.
+- Dark lines between the ends of warp stripes (the ground showed between them).
+
+### Decisions and limits
+- `brick-aspect` stays 2, as on the artisans' brick paper; skirt cloths measure about 1.55 (`brick-aspect=1.55` for renders of them). It changes the chart, so no material preset sets it.
+- The slant of floats (median 2.9 degrees on the belt) is measured but not drawn.
+- Rows of single bricks are drawn as bricks (weft floats), as the belt photograph shows; only the warp (stripes, selvedges, separators) is drawn at the warp's density.
+
+---
+
 ## [3.4.1] - 2026-12-14: Paper for the loom
 
 Three loom-side tools, after the artisans' brick paper with counting lines every ten bricks and their wish for symmetric motifs to stay symmetric. Cloths and exported weaving files are unchanged from 3.4.0 apart from the version recorded in them.

@@ -144,10 +144,83 @@
 \end{tabularx}
 \end{center}
 
+3.5 版为织物外观新增的组件：
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{3.6cm} >{\raggedright}X
+  >{\raggedright\arraybackslash}p{2.3cm}@{}}
+\toprule
+组件 & 来源及观察内容 & 关系 \\
+\midrule
+\key{hand}、\keyv{material}{cotton}
+  & 照片：同一设计长度的浮线长度的离散程度，以及素地的斑驳（第~\ref{sec:calibration}~节）
+  & 仅抽象其结构 \\
+\keyv{fringe-style}{classic} 与 \val{knotted}
+  & 当今织造的黎锦照片：约 2\,mm 粗的两股绳，纱端在织边处成组打结 & 仅抽象其结构 \\
+\key{warp-layers}
+  & 工艺传承人提供的经线提花照片：经纱两层在地上成为细条纹 & 仅抽象其结构 \\
+\key{twined-cord}（对向绞编）、拼缝布条的接缝
+  & 当今织造的黎锦照片：流苏上方一行双色小人字纹的边 & 仅抽象其结构 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{织物外观的标定}\label{sec:calibration}
+
+织物外观依据上述来源卡片中的照片测量设定，另有一张 2026 年 12 月提供给作者的腰带近照（深色经面地，红色与青色花纱沿经向浮起），
+未转载。没有测量依据的设置会在参考部分和此处注明；它是起始值，待工艺传承人的评审（第~\ref{sec:review}~节）或测量过的试样
+给出更好的值后替换。
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}X >{\raggedright}p{3.4cm}
+  >{\raggedright\arraybackslash}p{3.6cm}@{}}
+\toprule
+测量内容（照片） & 数值 & 设置 \\
+\midrule
+一行中纱粒的间距（一块织有鸟纹、旁放卷尺的织物）
+  & 1.13 至 1.18\,mm & \key{stitch-size} \val{0.057cm}：砖为 1.14 × 0.57\,mm \\
+筒裙锦面上的纱粒：长高比、填满其外框的比例、覆盖格子的比例 & 1.5；约 0.80；0.80 至 0.85
+  & \key{grain-roundness} \val{0.45}；\key{grain-cover} \val{auto} \\
+砖：行距与行内间距之比 & 筒裙织物上为 0.65（长宽比 1.55）；腰带与工艺传承人的品字格纸上为 0.5
+  & \key{brick-aspect} \val{2}，与纸相同；筒裙织物用 \val{1.55} \\
+腰带上同一设计长度的浮线（分割出约 250 段）：长度的离散程度 & 8.1\,\%（179 段）与 5.0\,\%（37 段），
+  其中 2 至 3\,\% 为测量误差：5 至 7.5\,\%
+  & \keyv{hand}{1}：纱粒每端移动其长度的 4.2\,\%，长度变化 5.9\,\% \\
+腰带的素地：约六粒纱宽的方块的色调 & 1.4\,\%（标准差）
+  & 以七针为一块、\textpm3\,\% 的斑驳（标准差约 1.4\,\%），随 \key{material} 的染批变化 \\
+腰带上同一纱线的浮线：色调的离散程度 & 3.6\,\%（171 段） & \keyv{material}{cotton}：每粒纱的色调与染批（每 24 行 \textpm3\,\%） \\
+腰带的一段浮线上：股线捻回尺度上的色调变化 & 约 5.5\,\% & 两股取两种色调 \\
+腰带上浮线的倾斜 & 中位数 2.9\textdegree，四分位距 4.4\textdegree & 未绘制（纱粒沿行排列） \\
+流苏（一块橙色织物、一条蓝色围巾）：细绳、捻向与分组 & 两股拧成的细绳，紧密排列或成束，结成网状
+  & \keyv{fringe-style}{classic}：成对的细绳；\val{knotted} \\
+整块锦面上纱粒的大小（一块红黄锦面） & 纱粒为 6 × 4 像素：太小，无法测出几个百分点的离散 & 未使用 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\noindent 未经测量，因此关闭或作为起始值给出的有：鲜亮纱线在深色地上的微光（关闭）；经纱两层的着色（\key{warp-layers}，
+对照工艺传承人的照片目测选定）；\key{hand} 中布边的鼓出与打纬带（其大小取自渲染评审者给出的范围：半毫米与 2\%）；
+织造手册中的余量（\key{take-up}、\key{draw-in}、\key{loom-waste}、\key{yarn-allowance}）及其限值（第~\ref{sec:ref-loompaper}~节）。
+未经测量的材料不提供预设；由工艺传承人的评审冻结的预设（第~\ref{sec:review}~节）是增加预设的途径。
+参考照片的请求（\cs{lireferencerequest}）说明了为进行这类测量应拍摄哪些照片。
+
 %% ====================================================================
 \chapter{版本历史}\label{app:history}
 
 \begin{description}[font=\normalfont\itshape, before=\raggedright]
+  \item[3.5.0 (2026-12-15)] 织物外观按照片标定，设计保持精确。纱粒织入布中，而非贴在布上：只在纱粒中部下方有柔和的接触阴影，
+    两端潜入固结经纱之下；带 \key{fibres} 时有纺纱的细纹与少数散出的毛羽；两股的色调与染批。\key{hand} 绘出手织织物的变化
+    （纱粒长短、胖瘦、行的位置、打纬带、布边的鼓出），\key{material} 只提供经过测量的预设（第~\ref{sec:calibration}~节）；
+    针格、挑花图、织造手册与织造文件不随之改变（\file{tests/librocade-invariance.py}）。经向条纹、布边与分隔柱按经纱的密度逐根绘出，
+    带有地组织的质感，在品字格上也是如此；经线提花显出经纱的两层（\key{warp-layers}）。拼缝布条的接缝止于布边，为一行绞编针脚；
+    绞绳画成对向绞编的边。经典流苏为成对的两股细绳，\keyv{fringe-style}{knotted} 把纱端结成小穗。\cs{lisvg} 与 \cs{lipng}
+    画出同样的圆润纱粒。多种尺度的视图：每块锦面上的 \key{scale-bar}、\key{drape}、带 \key{close-up} 的 \cs{liactualsize}，
+    以及 \cs{liviews}（第~\ref{sec:actualsize}~节）。“织造之前”一页给出织机上的大小、整经长度、地纬、需备的纱线、纬数、挑花杆与要检查的事项，
+    以及纹样的来源；其后是一页原大样（\key{booklet-swatch}）。每个图案的来源（\texttt{relation}、\texttt{source}、\texttt{guidance}，
+    以及黎语名称 \texttt{li name}）随之进入图案目录、织造手册、JSON 文件与配方。为工艺传承人：参考照片的请求（\cs{lireferencerequest}）、
+    评审表（\cs{lireviewsheet}）、保存在配方旁的评审（\cs{lireview}）、评审所要求的设置（\cs{lireviewsuggest}），以及冻结为预设的被接受设置
+    （\cs{lireviewaccept}、\key{preset}；第~\ref{sec:review}~节）。修正：光泽纱线上纤维向一侧漂移；地组织中以针距为周期的条带；
+    Lua\TeX{} 关于凸起阴影方向的警告。
   \item[3.4.1 (2026-12-14)] 织机用纸（第~\ref{sec:loom-paper}~节）：\cs{lipaper} 印出带计数线的空白品字格纸或田字格纸，
     在格子足够大时排在一页之内，合适时转为横向页面；\cs{libooklet} 按织娘的阅读方式印出织造手册：挑花图转了四分之一圈，每一列是一纬，附要准备的线、
 逐纬的计数说明与打勾方框，开头一页说明如何阅读（\cs{libookletguide}）；

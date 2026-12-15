@@ -1,0 +1,30 @@
+% librocade-review.tex: views at several scales and the artisans' review
+% (version 3.5), in English. A cloth with a scale bar; the same cloth at
+% the size it is woven and enlarged three times; and a review sheet that
+% puts the render at actual size beside an empty frame for a woven swatch,
+% with questions to tick. \lireview writes the review as a JSON file to
+% fill in (librocade-review.json); \lireviewsuggest reads a filled one.
+% The last page is the request to the artisans for reference photographs
+% (\lireferencerequest). The Chinese version is librocade-review-zh.tex.
+%
+%   lualatex librocade-review.tex
+\documentclass[a4paper]{article}
+\usepackage[a4paper, margin=15mm]{geometry}
+\usepackage{librocade}
+\lisetup{language=english}
+\pagestyle{empty}
+\newcommand\cloth{seed=3, lattice=pinzi, width=10cm, height=12cm, palette=hainan-neon}
+\begin{document}
+\begin{center}
+\expandafter\librocade\expandafter[\cloth, scale-bar, fringe=bottom, fringe-style=knotted,
+  fit-width=8cm]
+\end{center}
+\clearpage
+\noindent\expandafter\liactualsize\expandafter[\cloth]\par\bigskip
+\noindent\expandafter\liactualsize\expandafter[\cloth, close-up=3, actual-size-window=8cm]
+\clearpage
+\expandafter\lireviewsheet\expandafter[\cloth]
+\lireview{librocade-review}
+\clearpage
+\lireferencerequest
+\end{document}
