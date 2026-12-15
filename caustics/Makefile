@@ -46,7 +46,7 @@ FRAMES        ?= 120
 RES_X         ?= $(RES)
 RES_Y         ?= $(RES)
 
-.PHONY: lens stl verify trace chromatic-check \
+.PHONY: lens stl verify trace chromatic-check mfg-pack rgb-mfg-pack \
 	white-render white-hq-still white-video \
 	color-render color-video \
 	rgb-lasers rgb-trace rgb-render rgb-video \
@@ -77,6 +77,15 @@ trace: lens
 # Quantify single-lens PMMA chromatic fringing at 450 / 520 / 638 nm
 chromatic-check: lens
 	$(PYTHON) trace_check.py "$(BUILD_DIR)/$(STEM)_scene.json" --chromatic-check
+
+# Supplier-ready manufacturing package: 2-sheet A3 ISO-10110 drawing PDF + STEP AP214 + IGES 5.3 + STS Polar/Cartesian CSV + STL + ZIP
+NURBS_GRID    ?= 161
+MFG_FLAGS     ?=
+mfg-pack: lens
+	$(PYTHON) export_mfg_pack.py "$(BUILD_DIR)/$(STEM)_scene.json" --nurbs-grid $(NURBS_GRID) $(MFG_FLAGS)
+
+rgb-mfg-pack: rgb-lasers
+	$(PYTHON) export_mfg_pack.py "$(BUILD_DIR)/$(STEM)_rgb_scene.json" --nurbs-grid $(NURBS_GRID) $(MFG_FLAGS)
 
 # =============================================================================
 # TRACK 1: Single Bright White LED + Colorless Cast PMMA (Realistic Physics)
