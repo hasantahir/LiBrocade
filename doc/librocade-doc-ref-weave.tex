@@ -781,28 +781,47 @@ The cells between two counting lines.
 \end{keydef}
 
 \begin{cmddef}{libooklet}{\oarg{options}}
-Typesets the last woven cloth as a weaving booklet (\licjk{织造手册}). A
-legend lists the yarns with their colours. The chart follows, in the
-colours of the yarns or, with \keyv{booklet-print}{mono}, in black and
-white with a symbol for each yarn, for printing on any printer. Its cells
-shrink, down to 1.6\,mm, until the whole width of the cloth fits across a
-page; a longer cloth is cut into pages at counting lines, read from the
-weaver's end. After each block of rows come the counted instructions of
-those rows, one line per row with a box to tick when the row is woven: the
-runs of ground and of each yarn from the chosen edge, with their counts.
-Rows of ground only are given as one range, a row that repeats an earlier
-one says so, and a note in italics gives what else the row asks: a shift
-of half a brick on brick paper, a pick of several threads together
-(\key{grid-threads}) and the pattern rod of its shed, numbered as in
-\cs{lidraft}.
+Typesets the last woven cloth as a weaving booklet (\licjk{织造手册}), as
+the artisans read it: the chart is turned a quarter turn, so that each
+column is one pass of the weft, woven in one go. Column~1, the first pass
+at the weaver's end, is on the left, each next pass is the next column to
+the right, and the cells of a column are counted from the top (the left
+edge of the cloth); on brick paper every second column is shifted half a
+brick down. With \keyv{booklet-direction}{rows} the chart stays upright
+and is read row by row from the bottom.
+
+The booklet begins with a page that explains how to read it
+(\key{booklet-guide}, \cs{libookletguide}) and a page ``Before you
+weave'' (\key{booklet-threads}): the size of the cloth, the number of warp
+ends and their spacing, the colours of the warp in order, the ground weft,
+and for each pattern yarn the bricks it covers and a rough length of yarn on
+the face. A legend lists the yarns with their colours. The chart follows,
+in the colours of the yarns or, with \keyv{booklet-print}{mono}, in black
+and white with a symbol for each yarn, for printing on any printer. Its
+cells shrink, down to 1.6\,mm, until a whole column (a whole row, upright)
+fits on a page; a longer cloth is cut into pages at counting lines, from the
+weaver's end. After each part of the chart come the counted instructions of
+its passes, one line for each with a box to tick when it is woven: the runs
+of ground and of each yarn from the chosen end, with their counts. Passes of
+ground only are given as one range, a pass that repeats an earlier one says
+so, and a note in italics gives what else it asks: a shift of half a brick
+on brick paper, a pick of several threads together (\key{grid-threads}) and
+the pattern rod of its shed, numbered as in \cs{lidraft}.
 
 \begin{codeonly}
 \librocade[lattice=pinzi, seed=3, width=8cm, height=10cm]
 \libooklet
-\libooklet[booklet-print=mono, booklet-count-from=right,
+\libooklet[booklet-print=mono, booklet-count-from=bottom,
   booklet-counts=ends]
+\libooklet[booklet-direction=rows]
 \end{codeonly}
 \end{cmddef}
+
+\begin{keydef}{booklet-direction}{\choices{columns|rows}}{initially \val{columns}}
+\val{columns} turns the chart a quarter turn, so that a column is one
+pass of the weft, column~1 on the left; \val{rows} keeps it upright, a row
+for each pass, row~1 at the bottom.
+\end{keydef}
 
 \begin{keydef}{booklet-cell}{\meta{length}}{initially \val{4mm}}
 The width of a cell of the chart, before it shrinks to fit the page.
@@ -812,13 +831,44 @@ Draws the chart in the colours of the yarns or in black and white, with a
 symbol for each yarn: a filled square, a cross, a dot, a slash, a
 triangle, a plus, a diamond and an open square, in this order.
 \end{keydef}
-\begin{keydef}{booklet-count-from}{\choices{left|right}}{initially \val{left}}
-The edge from which the runs of each row are counted.
+\begin{keydef}{booklet-count-from}{\choices{top|bottom|left|right}}{initially \val{top}}
+Where the runs of each pass are counted from: the top or the bottom of a
+column of the turned chart, the left or the right edge of an upright row.
+The top of a column is the left edge of the cloth, so \val{top} and
+\val{left} are the same, and so are \val{bottom} and \val{right}.
 \end{keydef}
 \begin{keydef}{booklet-counts}{\choices{cells|ends}}{initially \val{cells}}
 Counts the runs in cells (stitches, or bricks on brick paper) or in warp
 ends, a cell spanning \key{stitch} ends.
 \end{keydef}
+\begin{keydef}{booklet-guide}{\choices{true|false}}{default \val{true}, initially \val{true}}
+Begins the booklet with a page on how to read it (\cs{libookletguide}).
+\end{keydef}
+\begin{keydef}{booklet-threads}{\choices{true|false}}{default \val{true}, initially \val{true}}
+Adds the page ``Before you weave'', with the threads to prepare. The
+lengths count the yarn on the face only, as the page says.
+\end{keydef}
+
+\begin{cmddef}{libookletguide}{\oarg{options}}
+Typesets, on its own, the page with which a booklet begins: how to read
+it, for a weaver who has not seen one before. A small diamond, two rows of
+ground and seven of pattern in two yarns, is charted and counted exactly
+as the booklet does it, and the page explains the legend, the chart, the
+counted rows with a worked row whose runs are added up to the width, the
+notes (the shift of half a brick, the pattern rod, threads woven
+together) and how to work row by row. It follows \key{lattice},
+\key{language} and the keys \key{booklet-direction}, \key{booklet-print},
+\key{booklet-count-from} and \key{booklet-counts}, so it explains the
+booklet it comes with; inside
+\cs{libooklet} the diamond takes the ground and the first two yarn colours
+of the cloth. On its own it is a one-page leaflet.
+
+\begin{codeonly}
+\libookletguide[lattice=pinzi]
+\libookletguide[lattice=square, booklet-direction=rows,
+  booklet-print=mono, booklet-count-from=right, booklet-counts=ends]
+\end{codeonly}
+\end{cmddef}
 
 \begin{cmddef}{lisymmetry}{\oarg{options}\marg{name}}
 Reports the symmetry of the chart figure \meta{name}

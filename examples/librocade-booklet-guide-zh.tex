@@ -1,0 +1,18 @@
+% librocade-booklet-guide-zh.tex: 织造手册阅读说明（3.4.1 版），中文单页说明单，
+% 供发给织者。手册按织娘的阅读方式编排：挑花图转了四分之一圈，每一列是一纬，
+% 从上往下数。第 1 页为彩色，第 2 页为黑白，便于复印。\libooklet 在每本手册的
+% 开头印出同样的一页，并随该手册调整。英文说明单见 librocade-booklet-guide.tex。
+%
+% The guide to reading a weaving booklet, in Chinese (needs the ctex bundle).
+%
+%   lualatex librocade-booklet-guide-zh.tex
+\documentclass[a4paper]{ctexart}
+\usepackage[a4paper, margin=15mm]{geometry}
+\usepackage{librocade}
+\lisetup{language=chinese}
+\pagestyle{empty}
+\begin{document}
+\libookletguide[lattice=pinzi]
+\clearpage
+\libookletguide[lattice=pinzi, booklet-print=mono]
+\end{document}

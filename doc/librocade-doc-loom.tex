@@ -686,10 +686,17 @@ every ten cells, on which a motif is drawn by hand. The drawing is then
 entered as a chart figure (\cs{DeclareLiChartFigure}) or drawn in the
 mini program and imported (Section~\ref{sec:export-import}).
 \cs{lisymmetry} checks the chart, and once the cloth is woven,
-\cs{libooklet} prints it as a booklet to follow at the loom: the chart in
-colour or in black and white, and for every row the counted runs of
-ground and yarn, the shift of the row, the pattern rod of its shed and a
-box to tick.
+\cs{libooklet} prints it as a booklet to follow at the loom. The artisans
+start from bare threads and read a chart turned a quarter turn: each column
+is one pass of the weft, woven in one go, counted from the top, and they
+move one column to the right for each pass. The booklet follows them: a
+page with the threads to prepare (the warp ends and their colours in
+order, the ground weft, the pattern yarns and roughly how much of each),
+the chart turned in colour or in black and white, and for every column the
+counted runs of ground and yarn, the shift of the column, the pattern rod
+of its shed and a box to tick. Its first page, also available on its own as a leaflet
+(\cs{libookletguide}), explains to a weaver how to read it with a small
+worked example.
 
 Symmetry on the brick lattice needs care. Every second row, counted from
 the bottom, is shifted half a brick to the right, so a mirror maps rows

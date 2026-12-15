@@ -1,0 +1,33 @@
+% librocade-loom-paper.tex: paper for the loom (version 3.4.1), in English.
+% A chart's symmetry on brick paper (品字格), a cloth, its weaving booklet in
+% colour and in black and white (turned a quarter turn, as the artisans
+% read a chart: each column one pass of the weft, counted from the top),
+% and blank brick paper on a landscape page. The Chinese version is
+% librocade-loom-paper-zh.tex.
+%
+%   lualatex librocade-loom-paper.tex
+\documentclass[a4paper]{article}
+\usepackage[a4paper, margin=12mm]{geometry}
+\usepackage{librocade}
+\lisetup{language=english}
+\DeclareLiChartFigure[lattice=pinzi]{hookdiamond}{
+  ....a....,
+  ...aa....,
+  ...aaa...,
+  ..aaba...,
+  ...aaa...,
+  ...aa....,
+  ....a....}
+\begin{document}
+\lisymmetry[symmetry-cell=6mm]{hookdiamond}
+\bigskip
+\begin{center}
+\librocade[seed=3, lattice=pinzi, width=8cm, height=10cm, palette=hainan-neon]
+\end{center}
+\clearpage
+\libooklet
+\clearpage
+\libooklet[booklet-print=mono, booklet-guide=false, booklet-threads=false]
+\clearpage
+\lipaper[lattice=pinzi, paper-columns=60, paper-rows=40]
+\end{document}

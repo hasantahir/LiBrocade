@@ -499,6 +499,7 @@
 \li@deftext{palettes}{Palettes}{调色板}
 \li@deftext{bkground}{g}{地}
 \li@deftext{bkrow}{Row}{行}
+\li@deftext{bkcolumn}{Column}{列}
 \li@deftext{bands}{Side bands}{边带}
 \li@deftext{borders}{Borders and dividers}{边框与分隔行}
 \li@deftext{selvedge}{selvedge=stripes|none (shown at both ends), with the dotted dividers}
@@ -842,9 +843,22 @@
   booklet print/colour/.code = {\def\li@bookletprint{colour}},
   booklet print/color/.code  = {\def\li@bookletprint{colour}},
   booklet print/mono/.code   = {\def\li@bookletprint{mono}},
+  booklet guide/.is choice,
+  booklet guide/true/.code   = {\def\li@bookletguide{true}},
+  booklet guide/false/.code  = {\def\li@bookletguide{false}},
+  booklet guide/.default     = true,
   booklet count from/.is choice,
   booklet count from/left/.code  = {\def\li@bookletfrom{left}},
   booklet count from/right/.code = {\def\li@bookletfrom{right}},
+  booklet count from/top/.code    = {\def\li@bookletfrom{left}},
+  booklet count from/bottom/.code = {\def\li@bookletfrom{right}},
+  booklet direction/.is choice,
+  booklet direction/columns/.code = {\def\li@bookletdir{columns}},
+  booklet direction/rows/.code    = {\def\li@bookletdir{rows}},
+  booklet threads/.is choice,
+  booklet threads/true/.code  = {\def\li@bookletthreads{true}},
+  booklet threads/false/.code = {\def\li@bookletthreads{false}},
+  booklet threads/.default    = true,
   booklet counts/.is choice,
   booklet counts/cells/.code = {\def\li@bookletcounts{cells}},
   booklet counts/ends/.code  = {\def\li@bookletcounts{ends}},
@@ -2031,9 +2045,13 @@
       \PackageError{librocade}{\string\lipaper\space needs LuaLaTeX}{}%
     \fi
   \endgroup\par}
-%% \libooklet[<options>]: the weaving booklet of the last woven cloth: its
-%% chart in pages from the weaver's end, and for every row the counted
-%% instruction, its notes (offset, threads together, rod) and a box to tick
+%% \libooklet[<options>]: the weaving booklet of the last woven cloth, as
+%% the artisans read a chart (booklet direction=columns): turned a quarter
+%% turn, each column one pass of the weft, column 1 (the weaver's end) on
+%% the left, counted from the top. A page on how to read it, a page of the
+%% threads to prepare, the chart in pages from the weaver's end, and for
+%% every pass the counted instruction, its notes (offset, threads
+%% together, rod) and a box to tick.
 \newcommand\li@bkground{\fbox{\rule{0pt}{1.2ex}\tiny\li@t{bkground}}}
 \newcommand\li@bkmono[1]{\fbox{\rule{0pt}{1.2ex}\tiny\bfseries #1}}
 \newcommand\li@bkcolour[1]{{\setlength\fboxsep{1pt}\fcolorbox{black}{LiBk#1}%
@@ -2044,10 +2062,13 @@
   \ifdim\li@bkgray pt<0.5pt \color{white}\else\color{black}\fi}
 \newenvironment{li@bkrows}{\par\begingroup\small
   \setlength\parindent{0pt}\setlength\parskip{1pt}}{\par\endgroup\medskip}
+\newif\ifli@bkcolumns
 \newcommand\li@bkrowlabel[1]{%
-  \def\li@tmp{zh}\ifx\li@language\li@tmp 第~#1~\li@t{bkrow}\else\li@t{bkrow}~#1\fi}
-\newcommand\li@bkrow[3]{\par\hangindent=5.9em\hangafter=1
-  \makebox[1.1em][l]{\fbox{\rule{0pt}{0.9ex}\rule{0.9ex}{0pt}}}%
+  \edef\li@bkunit{\ifli@bkcolumns bkcolumn\else bkrow\fi}%
+  \def\li@tmp{zh}\ifx\li@language\li@tmp 第~#1~\li@t{\li@bkunit}\else\li@t{\li@bkunit}~#1\fi}
+\newcommand\li@bkswatch[1]{{\setlength\fboxsep{0pt}\fcolorbox{black}{#1}{\rule{0pt}{1.4ex}\rule{1.4ex}{0pt}}}}
+\newcommand\li@bkrow[3]{\par\hangindent=6.3em\hangafter=1
+  \makebox[1.5em][l]{\fbox{\rule{0pt}{0.9ex}\rule{0.9ex}{0pt}}}%
   \sbox\z@{\li@bkrowlabel{#1}}%
   \ifdim\wd\z@<4.3em \makebox[4.6em][l]{\usebox\z@}\else\usebox\z@\enspace\fi
   #3%
@@ -2059,9 +2080,26 @@
       \directlua{librocade.booklet{cell = "\the\dimexpr\li@bookletcell\relax",
         print = "\li@bookletprint", from = "\li@bookletfrom",
         counts = "\li@bookletcounts", lang = "\li@language",
+        guide = "\li@bookletguide", direction = "\li@bookletdir",
+        threads = "\li@bookletthreads",
         width = "\the\linewidth", height = "\the\textheight"}}%
     \else
       \PackageError{librocade}{\string\libooklet\space needs LuaLaTeX}{}%
+    \fi
+  \endgroup\par}
+%% \libookletguide[<options>]: the page that explains how to read a weaving
+%% booklet, with a small worked example, on its own (a leaflet); it follows
+%% lattice, language and the booklet keys (print, count from, counts).
+\newcommand\libookletguide[1][]{%
+  \par\begingroup
+    \pgfqkeys{/li brocade}{#1}%
+    \ifli@loomavailable
+      \directlua{librocade.bookletguide{print = "\li@bookletprint",
+        from = "\li@bookletfrom", counts = "\li@bookletcounts",
+        direction = "\li@bookletdir",
+        lang = "\li@language", lattice = "\li@lattice"}}%
+    \else
+      \PackageError{librocade}{\string\libookletguide\space needs LuaLaTeX}{}%
     \fi
   \endgroup\par}
 %% \lisymmetry[<options>]{<chart figure>}: whether a chart is the same in a
@@ -3684,7 +3722,8 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
   tie speck=0.12, grain shape=pill, grain roundness=0.45, grain cover=auto,
   ground ends=auto, paper columns=auto, paper rows=auto, paper cell=6mm,
   paper counting=10, paper min cell=4mm, paper orientation=auto, booklet cell=4mm, booklet print=colour,
-  booklet count from=left, booklet counts=cells, symmetry cell=4mm, symmetry by=colour,
+  booklet count from=left, booklet guide=true, booklet direction=columns,
+  booklet threads=true, booklet counts=cells, symmetry cell=4mm, symmetry by=colour,
   layout=panel, figure orientation=upright, belt separator=triple,
   brick aspect=2, look=woven,
   ground direction=parallel,

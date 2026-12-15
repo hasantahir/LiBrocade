@@ -1,0 +1,32 @@
+% librocade-loom-paper-zh.tex: 织机用纸（3.4.1 版），中文。品字格上一幅图稿的对称性、
+% 一块织物、其彩色与黑白织造手册（按织娘的阅读方式转了四分之一圈：每一列是一纬，
+% 从上往下数），以及横向页面上的空白品字格纸。英文版见 librocade-loom-paper.tex。
+%
+% Paper for the loom, in Chinese (needs the ctex bundle).
+%
+%   lualatex librocade-loom-paper-zh.tex
+\documentclass[a4paper]{ctexart}
+\usepackage[a4paper, margin=12mm]{geometry}
+\usepackage{librocade}
+\lisetup{language=chinese}
+\DeclareLiChartFigure[lattice=pinzi]{hookdiamond}{
+  ....a....,
+  ...aa....,
+  ...aaa...,
+  ..aaba...,
+  ...aaa...,
+  ...aa....,
+  ....a....}
+\begin{document}
+\lisymmetry[symmetry-cell=6mm]{hookdiamond}
+\bigskip
+\begin{center}
+\librocade[seed=3, lattice=pinzi, width=8cm, height=10cm, palette=hainan-neon]
+\end{center}
+\clearpage
+\libooklet
+\clearpage
+\libooklet[booklet-print=mono, booklet-guide=false, booklet-threads=false]
+\clearpage
+\lipaper[lattice=pinzi, paper-columns=60, paper-rows=40]
+\end{document}

@@ -209,6 +209,72 @@ do
   check(B1.nc == 25 and B1.nr == 40, "and all of it is on the page")
 end
 
+-- 8. The example of the booklet guide: a diamond that is symmetric on its
+-- lattice, two rows of ground, and a worked row that adds up to the width
+do
+  for _, pinzi in ipairs({true, false}) do
+    local Lg = T.guidecloth(pinzi)
+    local get = function(i, r)
+      local ci = Lg.grid[i * Lg.nr + r]
+      return Lg.isground[ci] and 0 or Lg.yarn[ci]
+    end
+    local R = M.symmetry(get, Lg.nc, Lg.nr, pinzi)
+    local name = pinzi and "pinzi" or "square"
+    check(holds(R.mirror), "guide example (" .. name .. "): mirror-symmetric on its lattice")
+    local plain = true
+    for r = 0, 1 do for c = 0, Lg.nc - 1 do if get(c, r) ~= 0 then plain = false end end end
+    check(plain, "guide example (" .. name .. "): rows 1 and 2 are ground only")
+    local runs = T.rowruns(Lg.nc, function(c) return get(c, 5) end, false)
+    local sum, yarns = 0, {}
+    for _, run in ipairs(runs) do sum = sum + run.n; yarns[run.y] = true end
+    check(sum == Lg.nc and yarns[1] and yarns[2], "guide example (" .. name .. "): row 6 uses both yarns and adds up to the width")
+  end
+end
+
+-- 9. The booklet turned a quarter turn (the artisans' way): a column of the
+-- chart is one pass, column 1 on the left, pages from left to right; the
+-- threads to prepare
+do
+  local Lg = T.guidecloth(true)
+  local K = T.bookletkit(Lg, {direction = "columns"}, {rodof = {}, threads = function() return 1 end})
+  check(K.cols, "the booklet is turned by default")
+  local Kr = T.bookletkit(Lg, {direction = "rows"}, {rodof = {}, threads = function() return 1 end})
+  check(not Kr.cols, "booklet direction=rows keeps it upright")
+  local Kb = T.bookletkit(Lg, {from = "bottom"}, {rodof = {}, threads = function() return 1 end})
+  local r1 = T.rowruns(Lg.nc, function(c) return K.yarnat(c, 5) end, true)
+  local r2 = Kb.runs(5)
+  local same = #r1 == #r2
+  for i = 1, #r1 do same = same and r1[i].y == r2[i].y and r1[i].n == r2[i].n end
+  check(same, "counting from the bottom of a column is counting from the right edge of the cloth")
+  -- pages of a 70 by 175 cloth turned: every cell once, passes from the left
+  local big = {grid = {}, nc = 70, nr = 175, lattice = "pinzi", isground = {[1] = true}, yarn = {},
+               reps = {}, colours = {{0, 0, 0}}, b = 2, aspect = 2}
+  local KB = T.bookletkit(big, {direction = "columns"}, {rodof = {}, threads = function() return 1 end})
+  local B = KB.blocks((664 - 14) / 70.5, 527, 664)
+  local seen, twice, ordered = {}, false, true
+  for k, blk in ipairs(B) do
+    if k > 1 and blk.r0 < B[k - 1].r0 then ordered = false end
+    for r = blk.r0, blk.r0 + blk.nr - 1 do
+      for c = blk.c0, blk.c0 + blk.nc - 1 do
+        if seen[c * 175 + r] then twice = true end
+        seen[c * 175 + r] = true
+      end
+    end
+  end
+  local n = 0
+  for _ in pairs(seen) do n = n + 1 end
+  check(n == 70 * 175 and not twice and ordered and B[1].nc == 70,
+    "turned pages: every cell once, whole columns, passes from the left", #B .. " pages")
+  -- the threads to prepare
+  local P = T.threadplan(Lg)
+  local cells = 0
+  for c = 0, Lg.nc - 1 do for r = 0, Lg.nr - 1 do
+    if not Lg.isground[Lg.grid[c * Lg.nr + r]] then cells = cells + 1 end
+  end end
+  check(P.ends == Lg.nc * 2 and (P.yarns[1] or 0) + (P.yarns[2] or 0) == cells,
+    "before you weave: the warp ends and the bricks of each yarn", P.ends .. " ends, " .. cells .. " bricks")
+end
+
 print("")
 if failed > 0 then
   print(failed .. " of " .. n .. " loom-side checks failed")

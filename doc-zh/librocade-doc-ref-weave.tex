@@ -611,22 +611,33 @@ sheds.
 \end{keydef}
 
 \begin{cmddef}{libooklet}{\oarg{options}}
-把最后一块织成的织物排成织造手册。图例列出各色纱线及其颜色。随后是挑花图：
+按织娘的阅读方式把最后一块织成的织物排成织造手册：挑花图转了四分之一圈，图上的每一列是一纬，一次织完。
+最左边的第~1~列是织者一端的第一纬，下一纬就是右边的下一列；一列中的格子从上往下数（上方是织物的左边）；
+品字格纸上每隔一列向下错开半块砖。\keyv{booklet-direction}{rows} 时挑花图保持直立，从下往上逐行阅读。
+
+手册开头是一页阅读说明（\key{booklet-guide}、\cs{libookletguide}）和一页“织造之前”（\key{booklet-threads}）：
+织物的大小、经纱根数与间距、经纱的颜色顺序、地纬，以及每一色花纬纱线覆盖的砖数和正面用线的大致长度。
+图例列出各色纱线及其颜色。随后是挑花图：
 以纱线的颜色画出，或在 \keyv{booklet-print}{mono} 时以黑白画出、每色纱线一个符号，
-便于用任何打印机打印。其格子会缩小（最小 1.6\,毫米），直到织物的全宽能排在一页之内；
-较长的织物在计数线处分页，从织者一端读起。每一组行之后是这些行的计数说明，每行一句，
-附一个织完时打勾的方框：从所选的边数起，地色与各色纱线的连续段及其计数。
-只织地的连续多行合为一个范围；与前面某行相同的行注明“同第几行”；斜体的注释给出该行的其他要求：
+便于用任何打印机打印。其格子会缩小（最小 1.6\,毫米），直到整整一列（直立时为整整一行）能排在一页之内；
+较长的织物在计数线处分页，从织者一端读起。挑花图的每一部分之后是这些纬的计数说明，每纬一句，
+附一个织完时打勾的方框：从所选的一端数起，地色与各色纱线的连续段及其计数。
+只织地的连续多纬合为一个范围；与前面某纬相同的注明“同第几列（行）”；斜体的注释给出其他要求：
 品字格纸上错开半块砖、几根线并织的纬（\key{grid-threads}），以及其梭口所用的挑花杆，
 编号与 \cs{lidraft} 相同。
 
 \begin{codeonly}
 \librocade[lattice=pinzi, seed=3, width=8cm, height=10cm]
 \libooklet
-\libooklet[booklet-print=mono, booklet-count-from=right,
+\libooklet[booklet-print=mono, booklet-count-from=bottom,
   booklet-counts=ends]
+\libooklet[booklet-direction=rows]
 \end{codeonly}
 \end{cmddef}
+
+\begin{keydef}{booklet-direction}{\choices{columns|rows}}{初始值 \val{columns}}
+\val{columns} 把挑花图转四分之一圈，一列是一纬，第~1~列在最左边；\val{rows} 保持直立，每纬一行，第~1~行在最下面。
+\end{keydef}
 
 \begin{keydef}{booklet-cell}{\meta{length}}{初始值 \val{4mm}}
 挑花图一格的宽度，在为适应页面而缩小之前。
@@ -635,12 +646,33 @@ sheds.
 以纱线的颜色或以黑白画出挑花图；黑白时每色纱线一个符号，依次为实心方块、叉、圆点、斜线、
 三角、加号、菱形与空心方块。
 \end{keydef}
-\begin{keydef}{booklet-count-from}{\choices{left|right}}{初始值 \val{left}}
-每行的连续段从哪一边数起。
+\begin{keydef}{booklet-count-from}{\choices{top|bottom|left|right}}{初始值 \val{top}}
+每纬的连续段从哪里数起：转过来的挑花图上一列的上端或下端，直立时一行的左边或右边。
+一列的上端就是织物的左边，所以 \val{top} 与 \val{left} 相同，\val{bottom} 与 \val{right} 相同。
 \end{keydef}
 \begin{keydef}{booklet-counts}{\choices{cells|ends}}{初始值 \val{cells}}
 以格（针，品字格纸上为块砖）或以经纱根数计数；一格跨 \key{stitch} 根经纱。
 \end{keydef}
+\begin{keydef}{booklet-guide}{\choices{true|false}}{默认值 \val{true}，初始值 \val{true}}
+在手册开头加一页阅读说明（\cs{libookletguide}）。
+\end{keydef}
+\begin{keydef}{booklet-threads}{\choices{true|false}}{默认值 \val{true}，初始值 \val{true}}
+加上“织造之前”一页，列出要准备的线。如该页所注，长度只计正面的纱线。
+\end{keydef}
+
+\begin{cmddef}{libookletguide}{\oarg{options}}
+单独排出手册开头的那一页：如何阅读手册，供从未见过手册的织者使用。一个小菱形（两行地、七行两色花纹）
+完全按手册的方式画出并计数；这一页说明图例、挑花图、逐行计数（以一行为例，把各段加起来等于宽度）、
+注释（错开半块砖、挑花杆、几根线并织）以及如何逐行织造。它随 \key{lattice}、\key{language} 以及
+\key{booklet-direction}、\key{booklet-print}、\key{booklet-count-from}、\key{booklet-counts} 而定，因此说明的正是与之同行的手册；
+在 \cs{libooklet} 之中，菱形取织物的地色和前两色纱线的颜色。单独使用时，它是一页说明单。
+
+\begin{codeonly}
+\libookletguide[lattice=pinzi]
+\libookletguide[lattice=square, booklet-direction=rows,
+  booklet-print=mono, booklet-count-from=right, booklet-counts=ends]
+\end{codeonly}
+\end{cmddef}
 
 \begin{cmddef}{lisymmetry}{\oarg{options}\marg{name}}
 报告图稿图案 \meta{name}（\cs{DeclareLiChartFigure}，或以 \cs{liimport} 导入的图稿）的对称性；

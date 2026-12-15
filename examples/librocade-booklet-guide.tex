@@ -1,0 +1,19 @@
+% librocade-booklet-guide.tex: the one-page guide to reading a weaving
+% booklet (version 3.4.1), in English, as a leaflet to hand to weavers.
+% The booklet is read as the artisans read a chart: turned a quarter turn,
+% each column one pass of the weft, counted from the top. Page 1 is in
+% colour, page 2 in black and white for photocopying. \libooklet prints
+% the same page at the front of every booklet, adapted to that booklet.
+% The Chinese leaflet is librocade-booklet-guide-zh.tex.
+%
+%   lualatex librocade-booklet-guide.tex
+\documentclass[a4paper]{article}
+\usepackage[a4paper, margin=15mm]{geometry}
+\usepackage{librocade}
+\lisetup{language=english}
+\pagestyle{empty}
+\begin{document}
+\libookletguide[lattice=pinzi]
+\clearpage
+\libookletguide[lattice=pinzi, booklet-print=mono]
+\end{document}

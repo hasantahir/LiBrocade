@@ -34,8 +34,8 @@ LuaLaTeX 织出织物；pdfLaTeX 与 XeLaTeX 则绘制平面矢量图形。
 - **库**：`heritage`、`kids`、`nano`、`comms`、`computing`、`shaders`（以公式写成的纹样）与 `courses`。
 - **供织机使用**：WIF 织谱、SVG、PNG、计数图谱与 JSON（`\liexportall`），织者的织谱（`\lidraft`）
   及可织性筛查。
-- **织机用纸**：带计数线的空白品字格纸或田字格纸（`\lipaper`），每行附计数说明与打勾方框的织造手册
-  （`\libooklet`，彩色或黑白），以及图稿或织物的对称性报告（`\lisymmetry`）。
+- **织机用纸**：带计数线的空白品字格纸或田字格纸（`\lipaper`），按织娘的方式把挑花图转过来、每一列为一纬、
+  逐纬附计数说明与打勾方框的织造手册，并列出要准备的线和阅读说明（`\libooklet`，彩色或黑白），以及图稿或织物的对称性报告（`\lisymmetry`）。
 - **腰带**：`layout=belt` 纵向织一条窄带，图案沿带子依次排列；织谱与图稿可以转向（`draft-rotate`、`rotate`），以便织造。
 - **配方**：`\lirecipe` 把一块锦面背后的选择写成小型 JSON 文件；`\librocade[recipe=design.json]` 再次织出它。
 - **来自小程序的设计**：在“织锦小工坊”中于手机上绘制、导出为 JSON 的纹样（含几何、配色与尺寸），可用 `recipe=` 织出，
@@ -62,6 +62,8 @@ LuaLaTeX 织出织物；pdfLaTeX 与 XeLaTeX 则绘制平面矢量图形。
 | `librocade-export`、`-v31-matte`、`-cover` | 导出格式、纱线质感与 beamer 封面 |
 | `librocade-belt` | 纵向织造的腰带与转向的织谱 |
 | `librocade-design` | 来自小程序的设计（JSON），以三种方式织出 |
+| `librocade-loom-paper`、`-loom-paper-zh` | 织机用纸（英文与中文）：对称性、织造手册、品字格纸 |
+| `librocade-booklet-guide`、`-booklet-guide-zh` | 织造手册阅读说明单（英文与中文） |
 
 ## 文档
 

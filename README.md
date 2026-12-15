@@ -46,8 +46,10 @@ cloth; pdfLaTeX and XeLaTeX draw flat vector shapes.
   screening.
 - **Paper for the loom:** blank brick or squared design paper with
   counting lines (`\lipaper`), a weaving booklet with counted
-  instructions and a box to tick for every row (`\libooklet`, in colour
-  or black and white) and a symmetry report for a chart or a cloth
+  instructions and a box to tick for every pass, the chart turned so that
+  each column is one pass as the artisans read it, with the threads to
+  prepare and a page on how to read it (`\libooklet`, in colour or black
+  and white) and a symmetry report for a chart or a cloth
   (`\lisymmetry`).
 - **Belts:** `layout=belt` weaves a narrow band lengthwise with its
   figures stacked along it; drafts and charts can be turned
@@ -86,6 +88,8 @@ example has three yarn settings: `yarn light` opens anywhere,
 | `librocade-export`, `-v31-matte`, `-cover` | the export formats, yarn finishes, beamer covers |
 | `librocade-belt` | belts woven lengthwise, a turned draft |
 | `librocade-design` | a design from the mini program (JSON), woven three ways |
+| `librocade-loom-paper`, `-loom-paper-zh` | paper for the loom in English and in Chinese: symmetry, booklets, brick paper |
+| `librocade-booklet-guide`, `-booklet-guide-zh` | the leaflet on reading a weaving booklet, in English and in Chinese |
 
 ## Documentation
 

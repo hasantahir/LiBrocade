@@ -6152,7 +6152,7 @@ local function sprint(str)
   local ct = luatexbase and luatexbase.registernumber and luatexbase.registernumber("catcodetable@atletter")
   if ct then tex.sprint(ct, str) else tex.sprint(str) end
 end
-local function hexlabel(c) return "\\#" .. rgbhex(c):gsub("^#", "") end
+local function hexlabel(c, hex) return "\\#" .. (hex or rgbhex(c)):gsub("^#", "") end
 local function bp(s)
   -- a length as TeX gives it ("12.0pt") in big points
   local v, u = tostring(s):match("^%s*([%-%d%.]+)%s*(%a*)")
@@ -6205,7 +6205,25 @@ local LS = {
         differ = "%d cells differ from their image", cells = "cells that differ",
         symtitle = "Symmetry of %s", lastcloth = "the last woven cloth",
         sep = "; ", stop = ".", colon = ": ", lp = " (", rp = ")", column = "column",
-        byshape = "shapes only; colours are not compared"},
+        byshape = "shapes only; colours are not compared",
+        -- the booklet turned a quarter turn: a column is one pass of the weft
+        csize = "%d columns (one pass each), %d %s in each column",
+        cpinzi = "brick paper turned a quarter turn", csquare = "squared paper turned a quarter turn",
+        cfromend = "columns counted from the weaver's end (column 1 on the left)",
+        fromtop = "counted from the top", frombottom = "counted from the bottom",
+        cticks = "tick each column when it is woven", coffset = "shifted half a brick down",
+        csame = "as column %d",
+        cpage = "page %d of %d: columns %d to %d, cells %d to %d from the top",
+        -- before you weave
+        prep = "Before you weave",
+        prepcloth = "The cloth is %d %s wide and %d passes long, about %s by %s cm.",
+        prepwarp = "The warp: %d ends, %d for each %s, %s mm apart.",
+        prepwarpcol = "Colours of the warp, in order from %s:",
+        prepleft = "the left edge of the cloth", preptop = "the edge at the top of the columns",
+        prepweft = "The ground weft:", prepyarns = "The pattern yarns:",
+        prepyarn = "%d %s, on the face about %s",
+        prepnote = "Lengths count the yarn on the face only; allow more for the back, the turns and the ends.",
+        brick1 = "brick", stitch1 = "stitch"},
   zh = {pinzi = "品字格纸", square = "田字格纸", cloth = "%d × %d %s", bricks = "块砖", stitches = "格",
         cellsize = "每格 %s × %s 毫米", page = "第 %d 页，共 %d 页：第 %d–%d 列，第 %d–%d 行",
         fromend = "行从织者一端数起（第 1 行在最下面）",
@@ -6221,7 +6239,22 @@ local LS = {
         differ = "%d 个格子与其对称像不同", cells = "不同的格子",
         symtitle = "%s 的对称性", lastcloth = "最近织成的织物",
         sep = "；", stop = "。", colon = "：", lp = "（", rp = "）", column = "列",
-        byshape = "只比较形状，不比较颜色"},
+        byshape = "只比较形状，不比较颜色",
+        csize = "共 %d 列（每列一纬），每列 %d %s", cpinzi = "转了四分之一圈的品字格纸",
+        csquare = "转了四分之一圈的田字格纸",
+        cfromend = "列从织者一端数起（第 1 列在最左边）",
+        fromtop = "从上往下数", frombottom = "从下往上数",
+        cticks = "每织完一列，在方框内打勾", coffset = "向下错开半块砖", csame = "同第 %d 列",
+        cpage = "第 %d 页，共 %d 页：第 %d–%d 列，自上而下第 %d–%d 格",
+        prep = "织造之前",
+        prepcloth = "织物宽 %d %s，长 %d 纬，约 %s × %s 厘米。",
+        prepwarp = "经纱：%d 根，每%s %d 根，相距 %s 毫米。",
+        prepwarpcol = "经纱的颜色顺序，从%s起：",
+        prepleft = "织物的左边", preptop = "挑花图上方的那一边",
+        prepweft = "地纬：", prepyarns = "花纬纱线：",
+        prepyarn = "%d %s，正面约 %s",
+        prepnote = "长度只计正面的纱线；背面、转折与线头另需留出余量。",
+        brick1 = "块砖", stitch1 = "格"},
 }
 local function ls(lang) return LS[lang] or LS.en end
 
@@ -6424,6 +6457,549 @@ end
 M.yarnsymbol = yarnsymbol
 
 -- \libooklet: the weaving booklet of the last woven cloth
+-- The parts of a weaving booklet for a woven grid Lc (M.last, or the small
+-- example of the guide): colours, the tokens of yarns, the instruction of a
+-- row, the instructions of a block of rows and the chart of a block. X may
+-- give the pattern rods (rodof) and the threads of a pick (threads).
+-- With o.direction = "columns" the booklet is turned a quarter turn
+-- clockwise, as the artisans read it: a column of the chart is one pass
+-- of the weft (a row of the cloth), column 1 (the weaver's end) on the
+-- left; the cells of a column run from the top (the left edge of the
+-- cloth) down, and the offset rows of bricks become columns shifted half
+-- a brick down.
+local function bookletkit(Lc, o, X)
+  X = X or {}
+  local K = {}
+  local lang = o.lang or M.lang
+  local T = ls(lang)
+  K.T, K.lang = T, lang
+  local pinzi = (Lc.lattice == "pinzi")
+  local nc, nr = Lc.nc, Lc.nr
+  local grid, isground, yarn, reps, colours = Lc.grid, Lc.isground, Lc.yarn or {}, Lc.reps or {}, Lc.colours
+  local mono = (o.print == "mono")
+  local fromright = (o.from == "right" or o.from == "bottom")
+  local inends = (o.counts == "ends")
+  local cols = (o.direction ~= "rows")
+  local b = Lc.b or 2
+  K.pinzi, K.mono, K.fromright, K.inends, K.b, K.cols = pinzi, mono, fromright, inends, b, cols
+  K.nc, K.nr, K.reps, K.colours = nc, nr, reps, colours
+  K.aspect = pinzi and (Lc.aspect or 2) or 1
+  K.unit = pinzi and T.bricks or T.stitches
+  local function yarnat(c, r)
+    local ci = grid[c * nr + r]
+    return (ci and not isground[ci]) and (yarn[ci] or 1) or 0
+  end
+  K.yarnat = yarnat
+  local rodof = X.rodof or compute_rods(Lc)
+  local threadsof = X.threads or function(r) return last_pick_threads(Lc, r) end
+  -- colours for TeX: one per yarn and the ground
+  function K.defs()
+    local d = {"\\definecolor{LiBkGround}{HTML}{" .. rgbhex(colours[1] or {1, 1, 1}):gsub("#", "") .. "}"}
+    for y, ci in ipairs(reps) do
+      d[#d + 1] = "\\definecolor{LiBk" .. y .. "}{HTML}{" .. rgbhex(colours[ci] or {0, 0, 0}):gsub("#", "") .. "}"
+    end
+    return table.concat(d)
+  end
+  local function token(y)
+    if y == 0 then return "\\li@bkground" end
+    return mono and ("\\li@bkmono{" .. y .. "}") or ("\\li@bkcolour{" .. y .. "}")
+  end
+  K.token = token
+  function K.count(n) return inends and (n * b) or n end
+  -- the yarns, with their colours (and symbols in black and white)
+  function K.legend()
+    local leg = {"\\textbf{", T.legend, ":}\\quad ", token(0), "~", T.groundyarn, " (",
+      hexlabel(colours[1] or {1, 1, 1}), ")"}
+    for y, ci in ipairs(reps) do
+      leg[#leg + 1] = "\\quad " .. token(y) .. "~" .. hexlabel(colours[ci] or {0, 0, 0})
+    end
+    if mono then
+      for y = 1, #reps do
+        local lit = "q 0.4 w " .. yarnsymbol(y, 0, 0, 7, 7) .. " Q"
+        leg[#leg + 1] = "\\quad " .. y .. "\\,=\\," .. picture(7, 7, "q 0.3 w 0.6 G 0 0 7 7 re S Q " .. lit, {})
+      end
+    end
+    return table.concat(leg)
+  end
+  -- the instruction of a row (a column of the turned chart): counted runs
+  -- from the chosen edge
+  local seen = {}
+  function K.runs(r)
+    return rowruns(nc, function(c) return yarnat(c, r) end, fromright)
+  end
+  local function instruction(r)
+    local runs, k = K.runs(r)
+    local notes = {}
+    if pinzi and r % 2 == 1 then notes[#notes + 1] = cols and T.coffset or T.offset end
+    local mth = threadsof(r)
+    if mth > 1 then notes[#notes + 1] = string.format(T.threads, mth) end
+    if rodof[r] then notes[#notes + 1] = string.format(T.rod, rodof[r]) end
+    local body
+    if #runs == 1 and runs[1].y == 0 then
+      body = "\\textit{" .. T.plain .. "}"
+    elseif seen[k] then
+      body = "\\textit{" .. string.format(cols and T.csame or T.same, seen[k]) .. "}"
+    else
+      local t = {}
+      for _, run in ipairs(runs) do t[#t + 1] = token(run.y) .. "\\," .. K.count(run.n) end
+      body = table.concat(t, "\\hskip 0.5em plus 0.3em\\relax ")
+      seen[k] = r + 1
+    end
+    return "\\li@bkrow{" .. (r + 1) .. "}{" .. table.concat(notes, T.sep) .. "}{" .. body .. "}"
+  end
+  local function plain(q)
+    for c = 0, nc - 1 do if yarnat(c, q) ~= 0 then return false end end
+    return true
+  end
+  -- the instructions of rows r0 to r1, in weaving order; rows with ground
+  -- only, one after another, are given once
+  function K.rows(r0, r1)
+    local t = {"\\begin{li@bkrows}", cols and "\\li@bkcolumnstrue " or "\\li@bkcolumnsfalse "}
+    local r = r0
+    while r <= r1 do
+      local q = r
+      if plain(r) then
+        while q + 1 <= r1 and plain(q + 1) do q = q + 1 end
+      end
+      if q > r then
+        t[#t + 1] = "\\li@bkrow{" .. (r + 1) .. "--" .. (q + 1) .. "}{}{\\textit{" .. T.plain .. "}}"
+        r = q + 1
+      else
+        t[#t + 1] = instruction(r)
+        r = r + 1
+      end
+    end
+    t[#t + 1] = "\\end{li@bkrows}"
+    return table.concat(t)
+  end
+  -- the chart of a block of the cloth (columns c0.., rows r0..), cells cw
+  -- long; labels every <every> cells (initially at the counting lines)
+  function K.chart(blk, cw, every)
+    local ch = cw / K.aspect
+    local mx, my, count = 16, 10, 10
+    every = every or count
+    local function cell(y, x0, y0, w, h)
+      if mono then
+        return "q 0.35 w " .. yarnsymbol(y, x0, y0, w, h) .. " Q"
+      end
+      local col = colours[reps[y]] or {0, 0, 0}
+      return string.format("%.3f %.3f %.3f rg %s %s %s %s re f", col[1], col[2], col[3],
+        n2(x0), n2(y0), n2(w), n2(h))
+    end
+    local f = {}
+    if not cols then
+      for kk = 0, blk.nr - 1 do
+        local r = blk.r0 + kk
+        local y0 = my + kk * ch
+        for j = 0, blk.nc - 1 do
+          local y = yarnat(blk.c0 + j, r)
+          if y > 0 then
+            f[#f + 1] = cell(y, mx + (j + ((pinzi and r % 2 == 1) and 0.5 or 0)) * cw, y0, cw, ch)
+          end
+        end
+      end
+      local lit = table.concat(f, " ") .. " " .. gridlines(blk.c0, blk.nc, blk.r0, blk.nr, pinzi, cw, ch, mx, my, count)
+      local w = mx + (blk.nc + (pinzi and 0.5 or 0)) * cw + 2
+      local hgt = my + blk.nr * ch + 2
+      return picture(w, hgt, lit, gridlabels(blk.c0, blk.nc, blk.r0, blk.nr, cw, ch, mx, my, every))
+    end
+    -- turned: a pass is a column ch wide, its cells cw tall from the top
+    local Wg = (blk.nc + (pinzi and 0.5 or 0)) * cw
+    local top = my + Wg
+    for kk = 0, blk.nr - 1 do
+      local r = blk.r0 + kk
+      local sh = (pinzi and r % 2 == 1) and 0.5 or 0
+      for j = 0, blk.nc - 1 do
+        local y = yarnat(blk.c0 + j, r)
+        if y > 0 then f[#f + 1] = cell(y, mx + kk * ch, top - (j + 1 + sh) * cw, ch, cw) end
+      end
+    end
+    -- the grid of the upright chart, turned a quarter turn clockwise
+    local lit = table.concat(f, " ") .. " q 0 -1 1 0 " .. n2(mx) .. " " .. n2(top) .. " cm "
+      .. gridlines(blk.c0, blk.nc, blk.r0, blk.nr, pinzi, cw, ch, 0, 0, count) .. " Q"
+    local L = {}
+    for kk = 1, blk.nr do
+      local r = blk.r0 + kk
+      if r % every == 0 or r == 1 then L[#L + 1] = label(mx + (kk - 0.5) * ch, my - 5, tostring(r)) end
+    end
+    for j = 1, blk.nc do
+      local c = blk.c0 + j
+      if c % every == 0 or c == 1 then L[#L + 1] = label(mx - 3, top - (j - 0.5) * cw, tostring(c), "r") end
+    end
+    return picture(mx + blk.nr * ch + 2, my + Wg + 2, lit, L)
+  end
+  -- the blocks of the chart on pages of W by H bp, with cells cw long
+  function K.blocks(cw, W, H)
+    local ch = cw / K.aspect
+    local mx, my = 16, 10
+    if not cols then return pageblocks(nc, nr, cw, ch, pinzi, W, H, mx, my, 10) end
+    -- turned: passes across the page (from the left), cells down it
+    local B0 = pageblocks(nr, nc, ch, cw, false, W, H - (pinzi and 0.5 * cw or 0), mx, my, 10)
+    local B = {}
+    for _, q in ipairs(B0) do B[#B + 1] = {c0 = q.r0, nc = q.nr, r0 = q.c0, nr = q.nc} end
+    -- pages from left to right: by passes first
+    table.sort(B, function(x, y) if x.r0 ~= y.r0 then return x.r0 < y.r0 end return x.c0 < y.c0 end)
+    return B
+  end
+  return K
+end
+
+M.testing.bookletkit = bookletkit
+
+-- the warp and the yarns of a woven cloth, for the page "Before you weave"
+local function threadplan(Lc)
+  local nc, nr, b = Lc.nc, Lc.nr, Lc.b or 2
+  local P = {ends = nc * b, b = b}
+  local spacing = (Lc.p or 0.05) * (Lc.aspect or 1)     -- cm between warp ends
+  P.spacing, P.width, P.length = spacing, nc * b * spacing, nr * b * (Lc.p or 0.05)
+  P.bricklen = b * spacing
+  -- the colour of each end: the one it shows most often (as the WIF)
+  P.warp = {}
+  if Lc.endcolour then
+    local prev
+    for c = 0, nc - 1 do
+      for j = 0, b - 1 do
+        local n, best, bn = {}, nil, -1
+        for r = 0, nr - 1 do
+          local col = Lc.endcolour(c, j, r)
+          local k = rgbhex(col)
+          n[k] = (n[k] or 0) + 1
+          if n[k] > bn then best, bn = k, n[k] end
+        end
+        if prev and prev.hex == best then prev.n = prev.n + 1
+        else prev = {hex = best, n = 1}; P.warp[#P.warp + 1] = prev end
+      end
+    end
+  end
+  P.weft = Lc.weft and rgbhex(Lc.weft) or nil
+  -- the stitches of each pattern yarn
+  P.yarns = {}
+  local isground, yarn, grid = Lc.isground, Lc.yarn or {}, Lc.grid
+  for c = 0, nc - 1 do
+    for r = 0, nr - 1 do
+      local ci = grid[c * nr + r]
+      if ci and not isground[ci] then
+        local y = yarn[ci] or 1
+        P.yarns[y] = (P.yarns[y] or 0) + 1
+      end
+    end
+  end
+  return P
+end
+M.testing.threadplan = threadplan
+
+local function fmtlen(cm, lang)
+  if cm >= 100 then return string.format("%.1f m", cm / 100) end
+  return string.format((lang == "zh") and "%.0f 厘米" or "%.0f cm", cm)
+end
+
+-- the page "Before you weave": the threads to prepare
+local function preparepage(Lc, K)
+  local T, lang = K.T, K.lang
+  local P = threadplan(Lc)
+  local unit1 = K.pinzi and T.brick1 or T.stitch1
+  local mm = string.format("%.2f", P.spacing * 10)
+  local out = {"\\par\\noindent{\\large\\textbf{", T.prep, "}}\\par\\medskip\\noindent ",
+    string.format(T.prepcloth, K.nc, K.unit, K.nr, string.format("%.1f", P.width),
+      string.format("%.1f", P.length)), "\\par\\medskip\\noindent "}
+  if lang == "zh" then
+    out[#out + 1] = string.format(T.prepwarp, P.ends, unit1, P.b, mm)
+  else
+    out[#out + 1] = string.format(T.prepwarp, P.ends, P.b, unit1, mm)
+  end
+  if #P.warp > 0 then
+    local defs, list = {}, {}
+    for k, run in ipairs(P.warp) do
+      defs[#defs + 1] = "\\definecolor{LiBkW" .. k .. "}{HTML}{" .. run.hex:gsub("#", "") .. "}"
+      if k <= 24 then
+        list[#list + 1] = "\\li@bkswatch{LiBkW" .. k .. "}~" .. hexlabel(nil, run.hex) .. "\\,\\texttimes\\," .. run.n
+      end
+    end
+    if #P.warp > 24 then list[#list + 1] = "\\dots" end
+    out[#out + 1] = table.concat(defs) .. " " .. string.format(T.prepwarpcol, K.cols and T.preptop or T.prepleft)
+      .. "\\par\\noindent\\hangindent=1.5em\\hangafter=0 " .. table.concat(list, "\\quad ")
+  end
+  out[#out + 1] = "\\par\\medskip\\noindent "
+  if P.weft then
+    out[#out + 1] = "\\definecolor{LiBkWeft}{HTML}{" .. P.weft:gsub("#", "") .. "}" .. T.prepweft
+      .. "\\quad\\li@bkswatch{LiBkWeft}~" .. hexlabel(nil, P.weft) .. "\\par\\medskip\\noindent "
+  end
+  out[#out + 1] = T.prepyarns .. "\\par"
+  out[#out + 1] = "\\begin{itemize}\\setlength\\itemsep{1pt}"
+  for y, ci in ipairs(K.reps) do
+    local n = P.yarns[y] or 0
+    out[#out + 1] = "\\item " .. K.token(y) .. "~" .. hexlabel(K.colours[ci] or {0, 0, 0}) .. ": "
+      .. string.format(T.prepyarn, n, (n == 1 and lang ~= "zh") and unit1 or K.unit, fmtlen(n * P.bricklen, lang))
+  end
+  out[#out + 1] = "\\end{itemize}\\par\\noindent{\\small\\itshape " .. T.prepnote .. "}\\par"
+  return table.concat(out)
+end
+
+-- The guide to reading a booklet: a small diamond, charted and counted as
+-- the booklet does it, with what each part means. Lc0 (the cloth of the
+-- booklet, if any) lends its ground and first two yarn colours.
+local GUIDE = {
+  en = {
+    title = "How to read this booklet",
+    intro = "This booklet gives a cloth twice: as a chart to look at, and as counted rows to weave by. "
+      .. "Both begin with row~1, at the end of the cloth where weaving starts (the weaver's end), and go "
+      .. "upwards. The example on this page is a small diamond, %d %s across; the pages that follow give "
+      .. "the cloth itself in the same way.",
+    cintro = "This booklet gives a cloth twice: as a chart to look at, and as counted columns to weave by. "
+      .. "The chart is turned a quarter turn: each column of the chart is one pass of the weft, woven in "
+      .. "one go. Column~1, on the left, is the first pass, at the end of the cloth where weaving starts "
+      .. "(the weaver's end); each next pass is the next column to the right. The example on this page is "
+      .. "a small diamond, %d %s in each column; the pages that follow give the cloth itself in the same way.",
+    yarnsh = "1. The yarns",
+    yarns = "The legend at the top of the booklet lists every yarn: a small box with its number, and its "
+      .. "colour as a code (\\#RRGGBB) for matching the yarn. The box marked g is the ground. The page "
+      .. "``Before you weave'' lists the threads to prepare: the warp, the ground weft and how much of each "
+      .. "pattern yarn.",
+    yarnsmono = " In this black and white booklet each yarn also has a symbol, which stands in the chart "
+      .. "for its colour.",
+    charth = "2. The chart",
+    cellpinzi = "Each cell is one brick of the cloth.", cellsquare = "Each cell is one stitch of the cloth.",
+    ccellpinzi = "Each cell is one brick of the cloth; a column of cells is one pass of the weft.",
+    ccellsquare = "Each cell is one stitch of the cloth; a column of cells is one pass of the weft.",
+    numbers = "Row~1 is at the bottom. Rows are numbered up the left side, columns along the bottom, from the left.",
+    cnumbers = "Column~1 is on the left. Columns are numbered along the bottom; the cells of a column are "
+      .. "numbered down the left side, from the top.",
+    shift = "Every second row (rows 2, 4, 6, \\dots) is shifted half a brick to the right, as on brick paper.",
+    cshift = "Every second column (columns 2, 4, 6, \\dots) is shifted half a brick down, as on turned brick paper.",
+    blue = "A blue line runs every ten rows and every ten columns, to help counting.",
+    cblue = "A blue line runs every ten columns and every ten cells, to help counting.",
+    pages = "A large cloth continues over several pages; each page says which columns and rows it holds.",
+    cpages = "A long cloth continues over several pages, from left to right; each page says which columns it holds.",
+    rowsh = "3. The rows", crowsh = "3. The columns",
+    rowsintro = "After each part of the chart come its rows, one line for each row, in the order in which "
+      .. "they are woven. For the diamond:",
+    crowsintro = "After each part of the chart come its columns, one line for each column, in the order in "
+      .. "which they are woven. For the diamond:",
+    tick = "Tick the box when the row is woven.", ctick = "Tick the box when the column is woven.",
+    counts = "The boxes and numbers give the row in runs, %s: the yarn (g for the ground), then how many "
+      .. "%s of it. Together the runs make the width of the cloth. Row~%d reads %s: %s; %s makes %d, the "
+      .. "width of the diamond.",
+    ccounts = "The boxes and numbers give the column in runs, %s: the yarn (g for the ground), then how many "
+      .. "%s of it. Together the runs make the length of a column. Column~%d reads %s: %s; %s makes %d, "
+      .. "the length of a column of the diamond.",
+    left = "counted from the left edge", right = "counted from the right edge",
+    top = "counted from the top", bottom = "counted from the bottom",
+    plain = "\\textit{ground only}: the row has no pattern; weave the ground across. Rows of ground only "
+      .. "that follow one another are given together, as rows~1--2 here.",
+    cplain = "\\textit{ground only}: the column has no pattern; weave the ground through. Columns of ground "
+      .. "only that follow one another are given together, as columns~1--2 here.",
+    same = "\\textit{as row %d}: the row is woven like row~%d (its own notes still apply).",
+    csame = "\\textit{as column %d}: the column is woven like column~%d (its own notes still apply).",
+    notes = "Notes in brackets say what else the row needs:",
+    cnotes = "Notes in brackets say what else the column needs:",
+    noteshift = "\\textit{shifted half a brick}: the bricks of this row sit half a brick to the right, "
+      .. "so the count starts half a brick in;",
+    cnoteshift = "\\textit{shifted half a brick down}: the bricks of this column sit half a brick lower, "
+      .. "so the count starts half a brick down;",
+    noterod = "\\textit{rod 3}: the pattern rod that holds the shed of this row; rows with the same rod "
+      .. "number use the same shed, and the rods are numbered in the order in which they are first needed;",
+    cnoterod = "\\textit{rod 3}: the pattern rod that holds the shed of this column; columns with the same "
+      .. "rod number use the same shed, and the rods are numbered in the order in which they are first needed;",
+    notethreads = "\\textit{2 threads together}: the pattern pick is woven with two threads at once.",
+    workh = "4. Working row by row", cworkh = "4. Working column by column",
+    work = {"Before you start, prepare the threads listed on the page ``Before you weave'': the warp, "
+        .. "the ground weft and every yarn of the legend.",
+      "Start at row~1 and go up, one row at a time.",
+      "Open the shed for the pattern: count it out, or bring forward the rod named in the note.",
+      "Weave the row, counting from the edge named at the top of the booklet.",
+      "Tick the box.",
+      "At every blue line, compare the cloth with the chart."},
+    cwork = {"Before you start, prepare the threads listed on the page ``Before you weave'': the warp, "
+        .. "the ground weft and every yarn of the legend.",
+      "Start with column~1, on the left, and move one column to the right for each pass.",
+      "Open the shed for the pattern: count it out %s, or bring forward the rod named in the note.",
+      "Weave the whole column in one go.",
+      "Tick the box.",
+      "At every blue line, compare the cloth with the chart."},
+    cfrom = {top = "from the top", bottom = "from the bottom"},
+    of = "%d %s of %s", ground = "ground", yarn = "yarn %d", plus = " + ",
+    brick1 = "brick", bricks = "bricks", stitch1 = "stitch", stitches = "stitches", end1 = "end", ends = "ends",
+  },
+  zh = {
+    title = "如何阅读本手册",
+    intro = "本手册把一块织物给出两次：一次是供对照观看的挑花图，一次是供照着织的逐行计数。两者都从第~1~行"
+      .. "开始，即织物上开始织的那一端（织者一端），然后向上。本页的例子是一个宽 %d %s的小菱形；"
+      .. "后面各页以同样的方式给出织物本身。",
+    cintro = "本手册把一块织物给出两次：一次是供对照观看的挑花图，一次是供照着织的逐列计数。挑花图转了"
+      .. "四分之一圈：图上的每一列是一纬，一次织完。最左边的第~1~列是第一纬，在织物开始织的那一端"
+      .. "（织者一端）；下一纬就是右边的下一列。本页的例子是一个每列 %d %s的小菱形；后面各页以同样的方式"
+      .. "给出织物本身。",
+    yarnsh = "1. 纱线",
+    yarns = "手册开头的图例列出每一色纱线：一个带编号的小方框，以及用于配线的颜色代码（\\#RRGGBB）。"
+      .. "标有“地”的方框是地色。“织造之前”一页列出要准备的线：经纱、地纬以及每一色花纬纱线的用量。",
+    yarnsmono = "在这本黑白手册中，每色纱线另有一个符号，在挑花图中代替其颜色。",
+    charth = "2. 挑花图",
+    cellpinzi = "每一格是织物上的一块砖。", cellsquare = "每一格是织物上的一针。",
+    ccellpinzi = "每一格是织物上的一块砖；一列格子是一纬。",
+    ccellsquare = "每一格是织物上的一针；一列格子是一纬。",
+    numbers = "第~1~行在最下面。行号标在左边，列号标在下边，从左边数起。",
+    cnumbers = "第~1~列在最左边。列号标在下边；一列中的格子编号标在左边，从上往下数。",
+    shift = "每隔一行（第 2、4、6……行）向右错开半块砖，与品字格纸相同。",
+    cshift = "每隔一列（第 2、4、6……列）向下错开半块砖，与转过来的品字格纸相同。",
+    blue = "每十行、每十列画一条蓝线，便于计数。",
+    cblue = "每十列、每十格画一条蓝线，便于计数。",
+    pages = "较大的织物会延续到几页；每页注明其所含的列与行。",
+    cpages = "较长的织物会从左到右延续到几页；每页注明其所含的列。",
+    rowsh = "3. 逐行说明", crowsh = "3. 逐列说明",
+    rowsintro = "挑花图的每一部分之后是这些行的说明，每行一句，按织造的先后排列。上面的菱形是这样的：",
+    crowsintro = "挑花图的每一部分之后是这些列的说明，每列一句，按织造的先后排列。上面的菱形是这样的：",
+    tick = "织完一行，就在方框里打勾。", ctick = "织完一列，就在方框里打勾。",
+    counts = "小方框和数字按连续段给出这一行，%s：先是纱线（“地”为地色），再是这一段有多少%s。"
+      .. "各段合起来等于织物的宽度。第~%d~行读作 %s：%s；%s = %d，正是菱形的宽度。",
+    ccounts = "小方框和数字按连续段给出这一列，%s：先是纱线（“地”为地色），再是这一段有多少%s。"
+      .. "各段合起来等于一列的长度。第~%d~列读作 %s：%s；%s = %d，正是菱形一列的长度。",
+    left = "从左边数起", right = "从右边数起", top = "从上往下数", bottom = "从下往上数",
+    plain = "\\textit{只织地}：这一行没有花纹，整行只织地。连续的只织地的行合在一起给出，例如这里的第~1--2~行。",
+    cplain = "\\textit{只织地}：这一列没有花纹，整列只织地。连续的只织地的列合在一起给出，例如这里的第~1--2~列。",
+    same = "\\textit{同第 %d 行}：这一行与第~%d~行织法相同（其本身的注释仍然适用）。",
+    csame = "\\textit{同第 %d 列}：这一列与第~%d~列织法相同（其本身的注释仍然适用）。",
+    notes = "括号里的注释说明这一行的其他要求：", cnotes = "括号里的注释说明这一列的其他要求：",
+    noteshift = "\\textit{错开半块砖}：这一行的砖向右错开半块，计数从半块砖处开始；",
+    cnoteshift = "\\textit{向下错开半块砖}：这一列的砖向下错开半块，计数从半块砖处开始；",
+    noterod = "\\textit{第 3 杆}：存放这一行梭口的挑花杆；杆号相同的行用同一个梭口，"
+      .. "挑花杆按其第一次用到的先后编号；",
+    cnoterod = "\\textit{第 3 杆}：存放这一列梭口的挑花杆；杆号相同的列用同一个梭口，"
+      .. "挑花杆按其第一次用到的先后编号；",
+    notethreads = "\\textit{2 根线并织}：这一纬的花纬用两根线一起织。",
+    workh = "4. 逐行织造", cworkh = "4. 逐列织造",
+    work = {"开织之前，按“织造之前”一页准备好经纱、地纬和图例中的每一色纱线。",
+      "从第~1~行开始，一行一行向上织。",
+      "开出花纹的梭口：按计数挑出，或使用注释中写明的挑花杆。",
+      "从手册开头写明的那一边数起，织完这一行。",
+      "在方框里打勾。",
+      "每到一条蓝线，把织物与挑花图对照一次。"},
+    cwork = {"开织之前，按“织造之前”一页准备好经纱、地纬和图例中的每一色纱线。",
+      "从最左边的第~1~列开始，每织一纬向右移一列。",
+      "开出花纹的梭口：%s按计数挑出，或使用注释中写明的挑花杆。",
+      "一次织完整整一列。",
+      "在方框里打勾。",
+      "每到一条蓝线，把织物与挑花图对照一次。"},
+    cfrom = {top = "从上往下", bottom = "从下往上"},
+    of = "%d %s%s", ground = "地", yarn = "%d 号纱线", plus = " + ",
+    brick1 = "块砖的", bricks = "块砖的", stitch1 = "针", stitches = "针", end1 = "根经纱的", ends = "根经纱的",
+  },
+}
+M.GUIDE = GUIDE
+
+-- the small diamond of the guide, on the lattice of the booklet: two rows
+-- of ground, then seven rows of pattern in yarns 1 and 2
+local GUIDEROWS = {
+  pinzi = {"....a....", "...aa....", "...aba...", "..abba...", "...aba...", "...aa....", "....a....",
+           ".........", "........."},
+  square = {"....a....", "...aba...", "..abbba..", ".abbbbba.", "..abbba..", "...aba...", "....a....",
+            ".........", "........."},
+}
+local function guidecloth(pinzi, Lc0)
+  local rows = pinzi and GUIDEROWS.pinzi or GUIDEROWS.square
+  local nc, nr = #rows[1], #rows
+  local grid = {}
+  for k, row in ipairs(rows) do
+    local r = nr - k
+    for c = 0, nc - 1 do
+      local ch = row:sub(c + 1, c + 1)
+      grid[c * nr + r] = (ch == "a") and 2 or ((ch == "b") and 3 or 1)
+    end
+  end
+  local cols = {{0.08, 0.08, 0.12}, {0.70, 0.17, 0.11}, {0.88, 0.81, 0.74}}
+  if Lc0 and Lc0.colours then
+    cols[1] = Lc0.colours[1] or cols[1]
+    local reps0 = Lc0.reps or {}
+    if reps0[1] then cols[2] = Lc0.colours[reps0[1]] or cols[2] end
+    if reps0[2] then cols[3] = Lc0.colours[reps0[2]] or cols[3] end
+  end
+  return {grid = grid, nc = nc, nr = nr, lattice = pinzi and "pinzi" or "square",
+          isground = {[1] = true}, yarn = {[2] = 1, [3] = 2}, reps = {2, 3}, colours = cols,
+          b = (Lc0 and Lc0.b) or 2, aspect = (Lc0 and Lc0.aspect) or 2}
+end
+M.testing.guidecloth = guidecloth
+
+-- the rods of the example: a rod for every new pattern, from the bottom
+local function guiderods(K)
+  local rodof, seen, n = {}, {}, 0
+  for r = 0, K.nr - 1 do
+    local runs, k = K.runs(r)
+    if not (#runs == 1 and runs[1].y == 0) then
+      if not seen[k] then n = n + 1; seen[k] = n end
+      rodof[r] = seen[k]
+    end
+  end
+  return rodof
+end
+
+function M.bookletguide(o, Lc0)
+  local lang = o.lang or M.lang
+  local G = GUIDE[lang] or GUIDE.en
+  local pinzi
+  if Lc0 then pinzi = (Lc0.lattice == "pinzi") else pinzi = (o.lattice == "pinzi") end
+  local Lg = guidecloth(pinzi, Lc0)
+  local K0 = bookletkit(Lg, o)
+  local K = bookletkit(Lg, o, {rodof = guiderods(K0), threads = function() return 1 end})
+  local T = K.T
+  local C = K.cols
+  local function g(key) return (C and G["c" .. key]) or G[key] end
+  local unitword = K.inends and G.ends or (pinzi and G.bricks or G.stitches)
+  -- the worked row (column): the shifted one in the middle of the diamond
+  local wr = 5
+  local runs = K.runs(wr)
+  local tokens, words, sums = {}, {}, {}
+  for _, run in ipairs(runs) do
+    local n = K.count(run.n)
+    tokens[#tokens + 1] = K.token(run.y) .. "\\," .. n
+    local one = K.inends and G.end1 or (pinzi and G.brick1 or G.stitch1)
+    local what = (run.y == 0) and G.ground or string.format(G.yarn, run.y)
+    words[#words + 1] = string.format(G.of, n, (n == 1) and one or unitword, what)
+    sums[#sums + 1] = tostring(n)
+  end
+  local width = K.count(K.nc)
+  local sep = (lang == "zh") and "、" or ", "
+  local unitcount = (unitword:gsub("的$", ""))
+  local edge
+  if C then edge = K.fromright and G.bottom or G.top else edge = K.fromright and G.right or G.left end
+  local countsline = string.format(g("counts"), edge, unitcount, wr + 1,
+    table.concat(tokens, "\\enspace "), table.concat(words, sep), table.concat(sums, G.plus), width)
+  local function items(list)
+    local t = {"\\begin{itemize}\\setlength\\itemsep{1pt}\\setlength\\parskip{0pt}"}
+    for _, x in ipairs(list) do t[#t + 1] = "\\item " .. x end
+    t[#t + 1] = "\\end{itemize}"
+    return table.concat(t)
+  end
+  local chartitems
+  if C then
+    chartitems = pinzi and {G.ccellpinzi, G.cnumbers, G.cshift, G.cblue, G.cpages}
+      or {G.ccellsquare, G.cnumbers, G.cblue, G.cpages}
+  else
+    chartitems = pinzi and {G.cellpinzi, G.numbers, G.shift, G.blue, G.pages}
+      or {G.cellsquare, G.numbers, G.blue, G.pages}
+  end
+  local out = {K.defs(),
+    "\\par\\noindent{\\large\\textbf{", G.title, "}}\\par\\smallskip\\begingroup\\small\\noindent ",
+    string.format(g("intro"), K.nc, pinzi and T.bricks or T.stitches), "\\par\\medskip\\noindent ",
+    "\\textbf{", G.yarnsh, "}\\par\\noindent ", G.yarns, K.mono and G.yarnsmono or "",
+    "\\par\\smallskip\\noindent ", K.legend(), "\\par\\medskip\\noindent ",
+    "\\textbf{", G.charth, "}\\par\\noindent ",
+    "\\begin{minipage}[c]{0.30\\linewidth}\\centering ",
+    K.chart({c0 = 0, nc = K.nc, r0 = 0, nr = K.nr}, C and (pinzi and 11 or 9) or (pinzi and 16 or 12), 1),
+    "\\end{minipage}\\hfill\\begin{minipage}[c]{0.66\\linewidth}", items(chartitems),
+    "\\end{minipage}\\par\\medskip\\noindent ",
+    "\\textbf{", g("rowsh"), "}\\par\\noindent ", g("rowsintro"), "\\par\\smallskip",
+    K.rows(0, K.nr - 1), "\\par\\smallskip",
+    items({g("tick"), countsline, g("plain"), string.format(g("same"), 5, 5),
+      g("notes") .. " " .. (pinzi and g("noteshift") or "") .. " " .. g("noterod") .. " " .. G.notethreads}),
+    "\\par\\medskip\\noindent\\textbf{", g("workh"), "}\\par",
+    "\\begin{enumerate}\\setlength\\itemsep{1pt}\\setlength\\parskip{0pt}"}
+  for _, x in ipairs(g("work")) do
+    if C then x = x:gsub("%%s", G.cfrom[K.fromright and "bottom" or "top"]) end
+    out[#out + 1] = "\\item " .. x
+  end
+  out[#out + 1] = "\\end{enumerate}\\par\\endgroup"
+  sprint(table.concat(out))
+end
+
 function M.booklet(o)
   local Lc = M.last
   if not Lc or not Lc.grid then
@@ -6431,135 +7007,59 @@ function M.booklet(o)
     sprint("\\textit{(no woven cloth yet)}")
     return
   end
-  local lang = o.lang or M.lang
-  local T = ls(lang)
-  local pinzi = (Lc.lattice == "pinzi")
-  local nc, nr = Lc.nc, Lc.nr
-  local grid, isground, yarn, reps, colours = Lc.grid, Lc.isground, Lc.yarn or {}, Lc.reps or {}, Lc.colours
-  local mono = (o.print == "mono")
-  local fromright = (o.from == "right")
-  local inends = (o.counts == "ends")
-  local b = Lc.b or 2
-  local aspect = pinzi and (Lc.aspect or 2) or 1
-  local W, H = bp(o.width), bp(o.height) - 40
+  if o.guide == "true" then
+    M.bookletguide(o, Lc)
+    sprint("\\clearpage")
+  end
+  local K = bookletkit(Lc, o)
+  if o.threads ~= "false" then
+    sprint(K.defs() .. preparepage(Lc, K))
+    sprint("\\clearpage")
+  end
+  local T = K.T
+  local pinzi, nc, nr, C = K.pinzi, K.nc, K.nr, K.cols
+  -- room for the title, the legend and the page line above the chart
+  local W, H = bp(o.width), bp(o.height) - (C and 110 or 40)
   local mx, my = 16, 10
   local cw = bp(o.cell)
-  -- the whole width on one page if the cells stay at least 1.6 mm long
-  local fit = (W - mx - (pinzi and 0.5 or 0) * cw - 4) / (nc + (pinzi and 0.5 or 0))
+  -- the whole width of the cloth (a whole column, turned) on one page if
+  -- the cells stay at least 1.6 mm long
+  local fit
+  if C then
+    fit = (H - my - 4) / (nc + (pinzi and 0.5 or 0))
+  else
+    fit = (W - mx - (pinzi and 0.5 or 0) * cw - 4) / (nc + (pinzi and 0.5 or 0))
+  end
   if fit < cw then cw = max(fit, 1.6 * 72 / 25.4) end
-  local ch = cw / aspect
-  local count = 10
-  local function yarnat(c, r)
-    local ci = grid[c * nr + r]
-    return (ci and not isground[ci]) and (yarn[ci] or 1) or 0
+  sprint(K.defs())
+  local leg = {"\\noindent{\\large\\textbf{" .. T.booklet .. "}}\\par\\smallskip\\noindent "}
+  if C then
+    leg[#leg + 1] = table.concat({string.format(T.csize, nr, nc, K.unit), T.sep,
+      pinzi and T.cpinzi or T.csquare, T.sep, T.cfromend, T.sep,
+      K.fromright and T.frombottom or T.fromtop, T.sep,
+      K.inends and T.inends or string.format(T.incells, K.unit), T.sep, T.cticks, T.stop})
+  else
+    leg[#leg + 1] = table.concat({string.format(T.size, nc, K.unit, nr), T.sep,
+      pinzi and T.pinzi or T.square, T.sep, T.fromend, T.sep,
+      K.fromright and T.fromright or T.fromleft, T.sep,
+      K.inends and T.inends or string.format(T.incells, K.unit), T.sep, T.ticks, T.stop})
   end
-  local rodof = compute_rods(Lc)
-  -- colours for TeX: one per yarn and the ground
-  local defs = {"\\definecolor{LiBkGround}{HTML}{" .. rgbhex(colours[1] or {1, 1, 1}):gsub("#", "") .. "}"}
-  for y, ci in ipairs(reps) do
-    defs[#defs + 1] = "\\definecolor{LiBk" .. y .. "}{HTML}{" .. rgbhex(colours[ci] or {0, 0, 0}):gsub("#", "") .. "}"
-  end
-  sprint(table.concat(defs))
-  local function token(y)
-    if y == 0 then return "\\li@bkground" end
-    return mono and ("\\li@bkmono{" .. y .. "}") or ("\\li@bkcolour{" .. y .. "}")
-  end
-  -- the legend
-  local unit = pinzi and T.bricks or T.stitches
-  local leg = {"\\noindent{\\large\\textbf{" .. T.booklet .. "}}\\par\\smallskip\\noindent ",
-    string.format(T.size, nc, unit, nr), T.sep, pinzi and T.pinzi or T.square, T.sep,
-    T.fromend, T.sep, fromright and T.fromright or T.fromleft, T.sep,
-    inends and T.inends or string.format(T.incells, unit), T.sep, T.ticks, T.stop, "\\par\\smallskip\\noindent ",
-    "\\textbf{", T.legend, ":}\\quad ", token(0), "~", T.groundyarn, " (", hexlabel(colours[1] or {1, 1, 1}), ")"}
-  for y, ci in ipairs(reps) do
-    leg[#leg + 1] = "\\quad " .. token(y) .. "~" .. hexlabel(colours[ci] or {0, 0, 0})
-  end
-  if mono then
-    -- the symbol of each yarn in the chart
-    for y = 1, #reps do
-      local lit = "q 0.4 w " .. yarnsymbol(y, 0, 0, 7, 7) .. " Q"
-      leg[#leg + 1] = "\\quad " .. y .. "\\,=\\," .. picture(7, 7, "q 0.3 w 0.6 G 0 0 7 7 re S Q " .. lit, {})
-    end
-  end
-  leg[#leg + 1] = "\\par\\medskip"
+  leg[#leg + 1] = "\\par\\smallskip\\noindent " .. K.legend() .. "\\par\\medskip"
   sprint(table.concat(leg))
-  -- the instructions of a row: counted runs from the chosen edge
-  local seen = {}
-  local function instruction(r)
-    local runs, k = rowruns(nc, function(c) return yarnat(c, r) end, fromright)
-    local notes = {}
-    if pinzi and r % 2 == 1 then notes[#notes + 1] = T.offset end
-    local mth = last_pick_threads(Lc, r)
-    if mth > 1 then notes[#notes + 1] = string.format(T.threads, mth) end
-    if rodof[r] then notes[#notes + 1] = string.format(T.rod, rodof[r]) end
-    local body
-    if #runs == 1 and runs[1].y == 0 then
-      body = "\\textit{" .. T.plain .. "}"
-    elseif seen[k] then
-      body = "\\textit{" .. string.format(T.same, seen[k]) .. "}"
-    else
-      local t = {}
-      for _, run in ipairs(runs) do
-        t[#t + 1] = token(run.y) .. "\\," .. (inends and (run.n * b) or run.n)
-      end
-      body = table.concat(t, "\\hskip 0.5em plus 0.3em\\relax ")
-      seen[k] = r + 1
-    end
-    return "\\li@bkrow{" .. (r + 1) .. "}{" .. table.concat(notes, T.sep) .. "}{" .. body .. "}"
-  end
-  local B = pageblocks(nc, nr, cw, ch, pinzi, W, H, mx, my, count)
+  local B = K.blocks(cw, W, H)
   for k, blk in ipairs(B) do
-    sprint("\\par\\noindent{\\small " .. string.format(T.page, k, #B, blk.c0 + 1, blk.c0 + blk.nc,
-      blk.r0 + 1, blk.r0 + blk.nr) .. "}\\par\\nointerlineskip\\vspace{4pt}\\noindent ")
-    local f = {}
-    for kk = 0, blk.nr - 1 do
-      local r = blk.r0 + kk
-      local y0 = my + kk * ch
-      for j = 0, blk.nc - 1 do
-        local c = blk.c0 + j
-        local y = yarnat(c, r)
-        local x0 = mx + (j + ((pinzi and r % 2 == 1) and 0.5 or 0)) * cw
-        if y > 0 then
-          if mono then
-            f[#f + 1] = "q 0.35 w " .. yarnsymbol(y, x0, y0, cw, ch) .. " Q"
-          else
-            local col = colours[reps[y]] or {0, 0, 0}
-            f[#f + 1] = string.format("%.3f %.3f %.3f rg %s %s %s %s re f", col[1], col[2], col[3],
-              n2(x0), n2(y0), n2(cw), n2(ch))
-          end
-        end
-      end
+    local head
+    if C then
+      head = string.format(T.cpage, k, #B, blk.r0 + 1, blk.r0 + blk.nr, blk.c0 + 1, blk.c0 + blk.nc)
+    else
+      head = string.format(T.page, k, #B, blk.c0 + 1, blk.c0 + blk.nc, blk.r0 + 1, blk.r0 + blk.nr)
     end
-    local lit = table.concat(f, " ") .. " " .. gridlines(blk.c0, blk.nc, blk.r0, blk.nr, pinzi, cw, ch, mx, my, count)
-    local w = mx + (blk.nc + (pinzi and 0.5 or 0)) * cw + 2
-    local hgt = my + blk.nr * ch + 2
-    sprint(picture(w, hgt, lit, gridlabels(blk.c0, blk.nc, blk.r0, blk.nr, cw, ch, mx, my, count)))
+    sprint("\\par\\noindent{\\small " .. head .. "}\\par\\nointerlineskip\\vspace{4pt}\\noindent ")
+    sprint(K.chart(blk, cw))
     sprint("\\par\\medskip")
-    -- the instructions for these rows, once per block of rows, in weaving order
-    if blk.c0 + blk.nc >= nc then
-      local t = {"\\begin{li@bkrows}"}
-      local r = blk.r0
-      while r <= blk.r0 + blk.nr - 1 do
-        -- rows with ground only, one after another, are given once
-        local r1 = r
-        local function plain(q)
-          for c = 0, nc - 1 do if yarnat(c, q) ~= 0 then return false end end
-          return true
-        end
-        if plain(r) then
-          while r1 + 1 <= blk.r0 + blk.nr - 1 and plain(r1 + 1) do r1 = r1 + 1 end
-        end
-        if r1 > r then
-          t[#t + 1] = "\\li@bkrow{" .. (r + 1) .. "--" .. (r1 + 1) .. "}{}{\\textit{" .. T.plain .. "}}"
-          r = r1 + 1
-        else
-          t[#t + 1] = instruction(r)
-          r = r + 1
-        end
-      end
-      t[#t + 1] = "\\end{li@bkrows}"
-      sprint(table.concat(t))
-    end
+    -- the instructions for these rows (columns), once the whole width of
+    -- the cloth has been shown, in weaving order
+    if blk.c0 + blk.nc >= nc then sprint(K.rows(blk.r0, blk.r0 + blk.nr - 1)) end
     if k < #B then sprint("\\clearpage") end
   end
 end
