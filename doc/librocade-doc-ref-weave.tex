@@ -186,6 +186,37 @@ the opposite twist).
 \end{valuegrid}
 \end{keydef}
 
+\begin{keydef}{twist-style}{\choices{ply|hatch}}{initially \val{ply}}
+How the twist is drawn on the grains (version~3.6). \val{ply} draws the
+plies of the yarn: slanted segments between crevices, each in the tone of
+its ply, with a crest towards the light. A crevice follows the helix of
+the plies, which seen from the side is slanted by the twist angle in the
+middle of the yarn and runs along it at its edges; one turn of the helix
+is $\pi d_h/\tan\theta$ long ($d_h$, the diameter of the helix of the
+ply centres, about half the thickness of a two-ply yarn) and holds one
+crevice for each ply, so that a two-ply yarn twisted at 32 degrees shows
+a crevice every 1.26 thicknesses. \val{hatch} draws the fine slanted
+strokes of version~3.5. Both follow \key{twist}; from version~3.6 the
+grains slant as the manual has always described (version~3.5 drew them
+with the slant of the other twist).
+
+\begin{valuegrid}{3}{twist-style}{ply,hatch}
+\liband[seed=4, palette=ink, stitch-size=0.25cm, width=4cm,
+  twist-style=\V, light-angle=90, fit-width=\linewidth]{mountain}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{twist-angle}{\meta{degrees}}{initially \val{32}}
+The angle of the plies to the axis of the yarn, from 10 to 60 degrees:
+a soft, loosely plied yarn is near 20, a firm handspun cotton about 30,
+a crepe or cord 45 and more. A larger angle brings the crevices closer.
+\end{keydef}
+
+\begin{keydef}{plies}{\meta{number}}{initially \val{2}}
+The number of plies of the pattern yarn, from 2 to 4; each ply adds a
+crevice to every turn.
+\end{keydef}
+
 \begin{keydef}[weft-color]{weft-colour}{\val{auto}|\meta{colour}}{initially
   \val{auto}}
 The ground weft, seen between the warp beads and in the loops at the

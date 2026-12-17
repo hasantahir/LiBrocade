@@ -6,6 +6,9 @@
 \documentclass{article}
 \usepackage[margin=1cm]{geometry}
 \usepackage{librocade}
+% small panels made to test the weave, not the design: the design check
+% (version 3.6) only reports
+\lisetup{design-check=warn}
 \directlua{dofile(kpse.find_file("librocade-topology-check.lua", "lua") or "tests/librocade-topology-check.lua")}
 \newcommand\topocheck[1]{\litopology\directlua{topo.check("\luaescapestring{#1}")}}
 \begin{document}

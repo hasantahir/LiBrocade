@@ -49,6 +49,9 @@ LuaLaTeX 织出织物；pdfLaTeX 与 XeLaTeX 则绘制平面矢量图形。
   或用 `\liimport` 声明后按名称使用（见 `examples/librocade-design.json`）。
 - **取其意，不复制**：不从任何来源复制设计；纹样由几何构思按规则生成（`\LiGeometry`）或重新绘制，
   只有配色取样自照片（见手册中的来源附录）。每个纹样的来源随之进入图案目录、织造手册、JSON 文件与配方。
+- **设计检查**：织造之前，按织锦师傅评审中得出的规则检查每块锦面（图案相对织物足够大、点纹只作点缀、
+  图案在各自格子里分开、左右均衡、浮线与针脚手工可织）；违反规则的锦面画成图纸并覆盖一份附修改建议的报告，
+  且不从中导出任何文件（`design-check=strict|warn|off`）。
 - **双语**：`language=english|chinese`；手册有中英两版。
 
 本模型在视觉上合理，但不是机械或民族志意义上的模拟器。
@@ -80,7 +83,7 @@ LuaLaTeX 织出织物；pdfLaTeX 与 XeLaTeX 则绘制平面矢量图形。
 - 检验（在仓库根目录下运行）：`texlua tests/librocade-physics.lua`、`texlua tests/librocade-symmetry.lua`、
   `texlua tests/librocade-recipe.lua`、`texlua tests/librocade-topology.lua`、`texlua tests/librocade-loomside.lua`、
   `lualatex tests/librocade-geometry.tex`、
-  `lualatex tests/librocade-topology.tex`、`python3 tests/librocade-joints.py` 与 `python3 tests/librocade-grains.py`。
+  `lualatex tests/librocade-topology.tex`、`lualatex tests/librocade-designcheck.tex`、`python3 tests/librocade-joints.py` 与 `python3 tests/librocade-grains.py`。
 
 ## 作者
 

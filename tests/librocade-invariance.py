@@ -29,6 +29,7 @@ VARIANTS = [
     "hand=0", "hand=1", "material=cotton", "warp-layers=false",
     "fringe-style=knotted", "drape=5", "scale-bar=false", "yarn-finish=glossy, fibres=true",
     "grain-shape=brick", "grain-roundness=0.2",
+    "twist-style=hatch", "twist-angle=45, plies=3",
 ]
 
 DOC = r"""\documentclass{article}

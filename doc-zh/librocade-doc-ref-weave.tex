@@ -141,6 +141,29 @@ JSON 文件列出 \texttt{row\_threads}，\cs{lisvg} 与 \cs{lipng} 绘出各根
 \end{valuegrid}
 \end{keydef}
 
+\begin{keydef}{twist-style}{\choices{ply|hatch}}{初始值 \val{ply}}
+纱粒上捻度的画法（3.6 版）。\val{ply} 画出纱线的各股：凹槽之间倾斜的股段，
+每段为其所属股的色调，朝光一侧有一道高光。凹槽沿股的螺旋线走，从侧面看在纱线中部按捻角倾斜，
+在边缘则顺着纱线延伸；螺旋一圈长 $\pi d_h/\tan\theta$（$d_h$ 为各股中心螺旋的直径，
+双股纱约为纱粗的一半），每股在一圈中有一道凹槽，因此捻角 32 度的双股纱每隔 1.26 个纱粗出现一道凹槽。
+\val{hatch} 画 3.5 版的细斜线。两者都遵循 \key{twist}；自 3.6 版起，纱粒的倾斜方向与手册一直以来的描述一致
+（3.5 版画成了相反捻向的倾斜）。
+
+\begin{valuegrid}{3}{twist-style}{ply,hatch}
+\liband[seed=4, palette=ink, stitch-size=0.25cm, width=4cm,
+  twist-style=\V, light-angle=90, fit-width=\linewidth]{mountain}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{twist-angle}{\meta{degrees}}{初始值 \val{32}}
+股与纱线轴线的夹角，10 至 60 度：松软、合股较松的纱约 20 度，结实的手纺棉纱约 30 度，
+绉纱或绳 45 度以上。角度越大，凹槽越密。
+\end{keydef}
+
+\begin{keydef}{plies}{\meta{number}}{初始值 \val{2}}
+花纬纱线的股数，2 至 4；每增加一股，每圈多一道凹槽。
+\end{keydef}
+
 \begin{keydef}[weft-color]{weft-colour}{\val{auto}|\meta{colour}}{初始值
   \val{auto}}
 地纬，可在经纱颗粒之间以及布边处的回转中看到。\val{auto} 为底色的较深色调。

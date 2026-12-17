@@ -17,6 +17,10 @@
 % before the first key is read as part of its name.
 \documentclass[border=4mm]{standalone}
 \usepackage{librocade}   % loads every library, the heritage library included
+% A demonstration of every render feature at its maximum, not a design for weaving: its panels are
+% left as they were, and the design check (version 3.6) only reports
+% their issues in the log instead of stopping them.
+\lisetup{design-check=warn}
 
 \begin{document}
 \librocade[seed=21, palette=traditional, grid=coarse,

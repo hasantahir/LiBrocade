@@ -82,6 +82,12 @@ cloth; pdfLaTeX and XeLaTeX draw flat vector shapes.
   colour schemes are sampled from photographs (see the provenance
   appendix of the manual). The provenance of each motif travels with it
   into the catalogue, the booklet, the JSON file and the recipe.
+- **Design check:** before weaving, every panel is measured against
+  rules from the artisans' reviews (motifs large enough for the cloth,
+  seeds only an accent, motifs standing apart in their cells, balance,
+  floats and stitches a hand weaver can manage); a panel that breaks one
+  is drawn as a chart under a report with the fixes, and nothing is
+  exported from it (`design-check=strict|warn|off`).
 - **Bilingual:** `language=english|chinese`; the manual exists in both.
 
 The model is visually plausible, not a mechanical or ethnographic
@@ -119,7 +125,8 @@ example has three yarn settings: `yarn light` opens anywhere,
   `texlua tests/librocade-symmetry.lua`, `texlua tests/librocade-recipe.lua`,
   `texlua tests/librocade-topology.lua`, `texlua tests/librocade-loomside.lua`,
   `lualatex tests/librocade-geometry.tex`,
-  `lualatex tests/librocade-topology.tex`, `python3 tests/librocade-joints.py` and
+  `lualatex tests/librocade-topology.tex`, `lualatex tests/librocade-designcheck.tex`,
+  `python3 tests/librocade-joints.py` and
   `python3 tests/librocade-grains.py`.
 
 ## Authors

@@ -138,8 +138,10 @@ A lattice of small crosses woven wherever the pane is still empty, after
 the figures have been woven (\LuaLaTeX{} only).
 \end{keydef}
 
-\begin{keydef}{seed-spacing}{\meta{stitches}}{initially \val{10}}
-The spacing of that lattice, in stitches.
+\begin{keydef}{seed-spacing}{\meta{stitches}}{initially \val{16}}
+The spacing of that lattice, in stitches (16 from version~3.6, 9.1\,mm at
+the standard grid; 10 before). The design check asks for at least 8\,mm,
+so that the seeds stay an accent (Section~\ref{sec:designcheck}).
 
 \begin{codeexample}[]
 \librocade[seed=11, density=sparse, pane-seeds,
@@ -413,12 +415,51 @@ The mathematics of the first six is explained in Chapter~\ref{ch:math},
 and that of the last three in Section~\ref{sec:lib-heritage}.
 \end{keydef}
 
-\begin{keydef}{line-weight}{\meta{stitches}}{initially \val{1}}
-The width of the lines of figures, in stitches.
+\begin{keydef}{line-weight}{\val{auto}|\meta{stitches}}{initially \val{auto}}
+The width of the lines of figures, in stitches. \val{auto} (from
+version~3.6) makes it about six tenths of the grid unit of the figure:
+two stitches at the usual three stitches a unit, one where the unit is
+one or two stitches, three from five; but a motif with no room for the
+thicker line keeps lines of one stitch (see below). The strokes of woven Li motifs are
+about two grains wide, and the figures of earlier versions, with lines
+of one stitch, looked thin beside them; \val{1} gives those again. A
+figure whose lines are an even number of stitches wide is woven
+symmetric about the boundary between two stitches rather than about a
+stitch, so that it stays a mirror image of itself.
 
-\begin{valuegrid}{4}{line-weight}{1,2}
+\begin{valuegrid}{4}{line-weight}{1,auto,3}
 \lifigure[seed=3, line-weight=\V, fit-height=2.4cm]{ancestors}
 \end{valuegrid}
+
+\emph{Motifs fitted to their cells} (version~3.6). On the loom every
+motif of the pane is first drawn where it stands, with the unit and line
+weight it would have, into a scratch region that weaves nothing, and so
+are the separators and the edge rows of the pane; the loom weaves each on
+its own and looks for contacts, stitch by stitch, as the design check
+counts them (a stitch of a motif next to a stitch of a separator, of the
+edge rows or of another motif, or on the outer columns of the pane). A
+motif that touches nothing is drawn exactly as before. One that touches
+is helped a step at a time, and drawn and measured again after each:
+first what costs nothing (a motif drawn low or high in its box moves to
+the middle of the pane; one against the side of the pane moves in; a
+separator moves into the middle of the free space between two motifs),
+then the motif loses a stitch of line weight, then a separator is left
+out where the two motifs keep clear of each other without it, or the edge
+rows of the pane where the motif then fits, and last the motif (the
+larger of two that touch) is drawn a unit smaller. When nothing touches,
+what was taken is given back where it can be: a motif gets its weight
+and its size back, one step at a time, wherever that touches nothing new.
+The same motif in several cells, mirrored, keeps one size, so the cloth
+stays symmetric. A motif that touches even at a unit of one stitch is
+drawn at that size, and the design check reports it; what the fit
+changed is reported as a note (Section~\ref{sec:designcheck}). The
+random choices of the pane do not change.
+\end{keydef}
+
+\begin{keydef}{figure-fit}{\choices{true|false}}{initially \val{true}}
+\val{false} draws the motifs at the size, weight and place the pane
+gives them, as before version~3.6, whatever they touch; the design check
+still reports the contacts.
 \end{keydef}
 
 \begin{keydef}{tile-size}{\meta{length}}{initially \val{3cm}}
@@ -582,6 +623,26 @@ The bands from which \val{random} chooses. The styles
 \liband[seed=1, band-pool={am, fm}, fit-width=0.5\linewidth]{random}%
 \liband[seed=2, band-pool={am, fm}, fit-width=0.5\linewidth]{random}
 \end{codeexample}
+\end{keydef}
+
+\begin{keydef}{band-alignment}{\choices{centre|center|edge}}{initially \val{centre}}
+Where the repeats of the bands, the chain rows, the dashed stitch rows,
+the teeth of the pane edge, the strands of the fringe and the seeds
+begin. \val{centre} (from version~3.6) centres them on the middle of the
+cloth, so that every band is the same on the left and on the right (a
+shader band takes its origin at the middle stitch, and its right half
+mirrors its left); the
+cloth is then an odd number of stitches wide, and a repeat cut by an
+edge is cut alike at both edges. The colours of the repeats are chosen
+in mirror pairs too. \val{edge} starts every repeat at the left edge, as
+in earlier versions, so that a repeat left over falls at the right.
+With \keyv{symmetry}{left-right} or \val{both} the figures of the pane are
+mirrored as well.
+
+\begin{valuegrid}{2}{band-alignment}{edge,centre}
+\librocade[seed=11, band-alignment=\V, width=9cm, height=6.6cm,
+  figures=3, fringe=none, fit-width=\linewidth]
+\end{valuegrid}
 \end{keydef}
 
 \begin{keydef}{border}{\choices{dotted|dashed|braid|twined|none}}{initially \val{dotted}}
@@ -800,3 +861,99 @@ the warp. An empty value returns the part to the main seed.
   fringe=none, fit-width=0.49\linewidth]
 \end{codeexample}
 \end{keydef}
+
+%% --------------------------------------------------------------------
+\section{The design check}\label{sec:designcheck}
+
+When the artisans reviewed a design of two satellites on a starry field
+(17 December 2026), they found the two motifs too small for the cloth,
+which looked empty; the stars too dense to weave, when they should only
+be an accent; and they advised setting the larger motifs apart on a grid,
+which is easier for beginners, and drawing the chart on brick paper before
+weaving it. From version~3.6 librocade checks every panel against rules
+drawn from that review before weaving it. A panel that breaks a rule is
+not woven: it is drawn as a flat chart under a report that names each
+issue, its measure and a fix, and nothing is exported from it
+(\cs{liexportall}, \cs{liwif}, \cs{lichart}, \cs{lijson}, \cs{lisvg},
+\cs{lipng} and \cs{libooklet} refuse with an error). The limits are
+starting values, to be agreed with the artisans, like those of the
+weaving plan; they are kept in the Lua table \texttt{librocade.designrules}.
+
+\begin{keydef}{design-check}{\choices{strict|warn|off}}{initially \val{strict}}
+\val{strict} stops a panel that breaks a rule, as above; \val{warn} weaves
+it and writes the issues to the log; \val{off} skips the check. Notes
+(such as the lattice) never stop a panel. The measures of every checked
+panel are written to the log.
+\end{keydef}
+
+\begin{center}\small
+\begin{tabular}{@{}p{0.17\linewidth}p{0.47\linewidth}p{0.28\linewidth}@{}}
+\toprule
+Rule & Measure & Limit\\
+\midrule
+motif scale & the largest square of the pane without a stitch of a
+  motif (seeds and separators do not count), over the height of the median
+  motif; that height over the pane's; the motif's box over its cell &
+  at most 1.45; at least 25\,\%; at least 12\,\%\\
+contact & a motif's stitches next to a separator, the edge of the pane, a
+  band or another motif & none\\
+fit (note) & what the fit changed: motifs drawn smaller, separators or
+  edge rows left out & \\
+accent & the seeds' share of the pattern of the pane; the pitch of the
+  seed lattice & at most 35\,\%; at least 8\,mm\\
+grid & the share of a motif's stitches outside its cell & at most 5\,\%\\
+balance (note) & the pattern of the motifs left and right of the axis,
+  $|L-R|/(L+R)$; the tallest motif over the smallest & at most 35\,\%; at
+  most 1.8\\
+float & the longest float on the face & at most 10\,mm\\
+stitch & the stitch (a brick is two) & at least 0.5\,mm\\
+lattice (note) & a chart on the square lattice must be transferred to
+  brick paper before weaving & \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The satellite design measures an empty stretch 1.54 times the height of
+its motifs, which are 32\,\% of the pane's height; seeds make 78\,\% of the
+pane's pattern, every 4.2\,mm, on stitches of 0.42\,mm. The panels of the
+package with four figures, at every density, mirrored, on both lattices
+and with the heritage composition, measure empty stretches of 0.55 to
+1.03 times the height of their motifs, the heritage, pinzi and kids
+examples 0.65 to 1.26; their seeds are at most 17\,\% of the
+pattern, and no motif touches anything.
+Accents on a photographed cloth with birds are about 15\,mm apart, and the
+hand-woven grain measures about 1.1\,mm, a brick of two stitches of
+0.57\,mm. The seed lattice is 16 stitches apart from version~3.6 (9.1\,mm at
+the standard grid; 10 before).
+
+Motifs of mixed sizes are common on woven cloths, and the fit may draw a
+wide motif smaller than its neighbours: the balance is therefore reported
+as a note, not stopped. A design like the satellites is stopped, and its
+report says what to change: enlarge the motifs in place (the report gives the figure scale),
+set them on a grid of more cells, space the seeds out, and use the
+standard grid.
+
+\begin{codeexample}[wide]
+\librocade[seed=33, width=16cm, height=12cm, grid=fine,
+  figure-sequence={deer, frog}, figures=2, density=rich,
+  seed-spacing=10, design-check=strict, fit-width=\linewidth]
+\end{codeexample}
+
+\begin{cmddef}{lidesigncheck}{}
+The design check of the last panel as text: its measures, then each issue
+with its fix (or that none was found), in the language of the panel. It
+works in every mode but \val{off}.
+\end{cmddef}
+
+\begin{cmddef}{lidesigncheckvalue}{\marg{key}}
+A value of the last design check: \val{errors} (the issues that stop a
+panel), \val{notes}, \val{issues} (their names: scale, touch, fit, accent,
+spill, balance, float, stitch, lattice), or a measure: \val{gap}, \val{gapcm},
+\val{fill}, \val{height}, \val{accent}, \val{seedmm}, \val{balance},
+\val{sizes}, \val{spill}, \val{touch}, \val{floatmm}, \val{stitchmm},
+\val{sheds}, \val{passes}.
+\end{cmddef}
+
+A limit can be changed for a document, for example
+\verb|\directlua{librocade.designrules.gap = 1.5}|; the values agreed with
+the artisans will replace the starting ones.
