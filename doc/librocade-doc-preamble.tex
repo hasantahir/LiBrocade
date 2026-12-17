@@ -29,6 +29,11 @@
 % single-face weaving (品字格) unless they set lattice=square; in a document
 % of your own the initial lattice is square (see the Start chapter).
 \lisetup{lattice=pinzi}
+% Many pictures show one option at an extreme value on purpose, so the
+% design check only writes its issues to the log here; in a document of
+% your own it stops an unbalanced panel (design-check=strict, see the
+% section on the design check).
+\lisetup{design-check=warn}
 \usetikzlibrary{arrows.meta, calc, decorations.pathreplacing, positioning}
 \usepackage{imakeidx}
 \makeindex[columns=2, intoc, title=\lidocw{Index}, options={-s doc/librocade-doc.ist}]
@@ -308,6 +313,7 @@
   % the commands and environments of the package
   morekeywords=[1]{\\librocade,\\lifigure,\\liband,\\lipalette,\\lishader,
     \\lidraft,\\licatalogue,\\lisetup,\\liweavability,\\liweavabilityvalue,
+    \\lidesigncheck,\\lidesigncheckvalue,
     \\uselibrocadelibrary,\\DeclareLiPalette,\\DeclareLiCosinePalette,
     \\DeclareLiFigure,\\DeclareLiBand,\\DeclareLiStyle,\\DeclareLiShader,
     \\LiShade,\\LiUseThirdColour,\\LiLozenge,\\LiTriangle,\\LiChevron,
@@ -334,7 +340,7 @@
     field,line-weight,figures,figure-pool,figure-sequence,figure-scale,fills,
     mirror,tile-size,swatch-width,swatch-height,swatch-colours,
     shader-parameters,density,chain-rows,pane-edge,pane-seeds,seed-spacing,lattice,draft-guides,
-    dividers,separator,lower-band,upper-band,bands,band-pool,band-alignment,border,selvedge,
+    dividers,separator,lower-band,upper-band,bands,band-pool,band-alignment,design-check,border,selvedge,
     fringe,fringe-coding,message,code-text,loom,rendering,threads,stitch,
     thread-contrast,float-direction,thread-spacing,relief,relief-depth,
     relief-height,relief-samples,light-angle,light-elevation,loom-model,

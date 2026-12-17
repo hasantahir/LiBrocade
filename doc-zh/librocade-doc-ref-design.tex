@@ -121,8 +121,9 @@
 在织完图案之后，于中央图框仍然空白之处织出小十字点阵（仅限 \LuaLaTeX）。
 \end{keydef}
 
-\begin{keydef}{seed-spacing}{\meta{stitches}}{初始值 \val{10}}
-该点阵的间距，以针为单位。
+\begin{keydef}{seed-spacing}{\meta{stitches}}{初始值 \val{16}}
+该点阵的间距，以针为单位（自 3.6 版起为 16，标准网格下 9.1\,毫米；此前为 10）。
+设计检查要求至少 8\,毫米，使点纹只作点缀（第~\ref{sec:designcheck}~节）。
 
 \begin{codeexample}[]
 \librocade[seed=11, density=sparse, pane-seeds,
@@ -663,3 +664,66 @@ $w$ 为单位长度的重量，与 Peirce 织物悬臂试验中的定义相同�
   fringe=none, fit-width=0.49\linewidth]
 \end{codeexample}
 \end{keydef}
+
+%% --------------------------------------------------------------------
+\section{设计检查}\label{sec:designcheck}
+
+织锦师傅在评审一幅星空中两颗卫星的设计时（2026 年 12 月 17 日）认为：两个图案相对于整块织物太小，
+织物显得空；星星太密，织不出来，而且只应作点缀；建议把较大的图案在网格上分开排列，便于初学者织造；
+织造前须把图纸画到品字格上。自 3.6 版起，librocade 在织造每块锦面之前，按照据此制定的规则加以检查。
+违反规则的锦面不予织造：它被画成平面图纸，上面覆盖一份报告，列出每个问题、其测量值和修改建议，
+并且不从中导出任何文件（\cs{liexportall}、\cs{liwif}、\cs{lichart}、\cs{lijson}、\cs{lisvg}、
+\cs{lipng} 和 \cs{libooklet} 报错并拒绝）。各项限值与织造计划中的限值一样是初始值，有待与织锦师傅商定；
+它们保存在 Lua 表 \texttt{librocade.designrules} 中。
+
+\begin{keydef}{design-check}{\choices{strict|warn|off}}{初始值 \val{strict}}
+\val{strict} 如上所述拦下违反规则的锦面；\val{warn} 照常织造，并把问题写入日志；\val{off} 不作检查。
+提示（例如格子类型）从不拦下锦面。每块受检锦面的测量值都写入日志。
+\end{keydef}
+
+\begin{center}\small
+\begin{tabular}{@{}p{0.17\linewidth}p{0.47\linewidth}p{0.28\linewidth}@{}}
+\toprule
+规则 & 测量 & 限值\\
+\midrule
+图案大小 & 图框中不含任何图案针脚的最大正方形（点纹和分隔不计）与中位图案高度之比；该高度与图框高度之比；图案外框占其格子的比例 &
+  至多 1.35；至少 25\,\%；至少 12\,\%\\
+点缀 & 点纹在图框花纹中所占比例；点纹的间距 & 至多 35\,\%；至少 8\,毫米\\
+网格 & 图案超出其格子的针脚比例 & 至多 5\,\%\\
+均衡 & 对称轴左右两侧图案花纹之差 $|L-R|/(L+R)$；最高图案与最矮图案之比 & 至多 35\,\%；至多 1.8\\
+浮线 & 正面最长的浮线 & 至多 10\,毫米\\
+针 & 每针大小（品字格上两针为一块） & 至少 0.5\,毫米\\
+格子（提示） & 方格图纸在织造前须转绘到品字格上 & \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+卫星设计中有一片空白是其图案高度的 1.54 倍，图案为图框高度的 32\,\%；点纹占图框花纹的 78\,\%，
+间距 4.2\,毫米，每针 0.42\,毫米。本宏包中四个图案的锦面（各种疏密、镜像、两种格子以及传统构图）
+的空白为图案高度的 0.55 至 1.03 倍，传统、品字格和儿童示例为 1.00 至 1.26；其点纹至多占花纹的 17\,\%。
+一块拍摄的鸟纹织物上点缀约相隔 15\,毫米，手织纱粒约 1.1\,毫米，即两针 0.57\,毫米为一块。
+自 3.6 版起点纹间距为 16 针（标准网格下 9.1\,毫米；此前为 10 针）。
+
+像卫星那样的设计会被拦下，报告会说明如何修改：原地放大图案（报告给出 figure-scale 的值）、
+把图案排在更多的格子里、拉开点纹间距、改用标准网格。
+
+\begin{codeexample}[wide]
+\librocade[seed=33, width=16cm, height=12cm, grid=fine,
+  figure-sequence={deer, frog}, figures=2, density=rich,
+  seed-spacing=10, design-check=strict, language=zh, fit-width=\linewidth]
+\end{codeexample}
+
+\begin{cmddef}{lidesigncheck}{}
+以文字给出上一块锦面的设计检查：先是各项测量值，然后是每个问题及其修改建议（或未发现问题），
+使用锦面的语言。除 \val{off} 外的各模式下均可使用。
+\end{cmddef}
+
+\begin{cmddef}{lidesigncheckvalue}{\marg{key}}
+上一次设计检查的某个值：\val{errors}（会拦下锦面的问题数）、\val{notes}、\val{issues}
+（问题名称：scale、accent、spill、balance、float、stitch、lattice），或某项测量值：
+\val{gap}、\val{gapcm}、\val{fill}、\val{height}、\val{accent}、\val{seedmm}、\val{balance}、
+\val{sizes}、\val{spill}、\val{floatmm}、\val{stitchmm}、\val{sheds}、\val{passes}。
+\end{cmddef}
+
+可以为一份文档修改某个限值，例如 \verb|\directlua{librocade.designrules.gap = 1.5}|；
+与织锦师傅商定的值将取代这些初始值。

@@ -279,6 +279,21 @@ function M.seeds(x0, y0, x1, y1, spacing, margin, size, ground, colours, centre)
     centred = centre}
 end
 
+-- The design check (version 3.6): the pane of the cloth, as the TeX side
+-- composed it: its box (cm), its kind (figures, medallions or field) and,
+-- for figures, the axes of the cells (cm) and their width (cm).
+function M.designpane(x0, y0, x1, y1, kind, cells, cellw, scale, unit)
+  if not state then return end
+  state.design = state.design or {}
+  -- (a pane drawn in two halves, top-bottom symmetric, is one pane)
+  for _, D in ipairs(state.design) do
+    if abs(D.box[1] - x0) < 1e-4 and abs(D.box[2] - y0) < 1e-4
+       and abs(D.box[3] - x1) < 1e-4 and abs(D.box[4] - y1) < 1e-4 then return end
+  end
+  state.design[#state.design + 1] = {box = {x0, y0, x1, y1}, kind = kind,
+    cells = cells or {}, cellw = cellw or 0, scale = scale or 1, unit = unit or 0}
+end
+
 function M.capture(kind)
   if not state then return end
   local subs = parse_path(macro("li@loom@path"))
@@ -333,6 +348,11 @@ local function weave(S, query)
   -- axis, the axis of the cloth is used)
   local axismap, curm = {}, false
   S.axismap = axismap
+  -- (version 3.6, for the design check) what wove each stitch: the axis
+  -- of its figure in cm (a number), "seed" for the seed lattice, false
+  -- for everything else (bands, borders, separators)
+  local kindmap, curk = {}, false
+  S.kindmap = kindmap
 
   local function colour_index(rgb)
     local k = rgbkey(rgb)
@@ -355,6 +375,7 @@ local function weave(S, query)
     if c >= 0 and c < nc and r >= 0 and r < nr then
       grid[c * nr + r] = ci
       axismap[c * nr + r] = curm
+      kindmap[c * nr + r] = curk
       if isground[ci] then gground[c * nr + r] = ci end
     end
   end
@@ -832,6 +853,7 @@ local function weave(S, query)
     curm = prim.centre and (prim.axisb
              and 2 * floor((prim.centre[1] - S.x0) / P + 0.5 + 1e-7) - 1
              or 2 * floor((prim.centre[1] - S.x0) / P + 1e-7)) or false
+    curk = (prim.kind == "seeds") and "seed" or (prim.centre and prim.centre[1]) or prim.figx or false
     if prim.kind == "seeds" then
       seeds(prim)
     elseif prim.kind == "chart" then
@@ -1843,6 +1865,443 @@ end
 -- opts: maxfloat (0: every stitch a separate float, as in version 1.1),
 --   tie (twill, satin, tabby, none), strict (off, warn, enforce),
 --   pickcolours, pickpasses (the limits of loom-strict)
+------------------------------------------------------------------------
+-- The design check (version 3.6)
+------------------------------------------------------------------------
+-- Rules that keep a design balanced and weavable by hand, from the
+-- artisans' review of a satellite design (17 Dec 2026): the motifs too
+-- small for the cloth, which looked empty; the stars too dense to weave
+-- and more than an accent; a design that only a jacquard loom could
+-- weave; motifs that should stand apart, each in its place on a grid; and
+-- a chart that must be drawn on brick paper (品字格) before weaving. The
+-- values are starting values, to be agreed with the artisans, as those of
+-- the weaving plan (M.bookletlimits); M.designrules holds them.
+-- Calibration (17 Dec 2026): the satellite design that the artisans
+-- found too empty has an empty stretch of the pane 1.54 times as wide as
+-- its motifs are tall, a median motif 32 per cent of the pane's height
+-- filling 19 per cent of its cell, seeds 78 per cent of the pane's
+-- pattern every 4.2 mm, on stitches of 0.42 mm. The cloths of the package
+-- with four figures (every density, heritage composition, pinzi,
+-- mirrored; 40 cloths) have empty stretches of 0.55 to 1.03 times the
+-- motifs' height, the heritage, pinzi and kids examples 1.00 to 1.26;
+-- seeds at most 17 per cent, motifs within their cells (at most 2 per
+-- cent outside), left-right difference at most 0.24, size ratio at most
+-- 1.62. Accents on a photographed cloth with birds are about 15 mm apart;
+-- the hand-woven grain measures 1.1 mm, a brick of two stitches of 0.57 mm.
+local RULES = {
+  gap = 1.35,         -- the largest empty square of the pane over the motifs' height, at most
+  fill = 0.12,        -- the box of a motif over its cell of the pane, at least
+  height = 0.25,      -- the height of a motif over the pane, at least
+  accent = 0.35,      -- the seeds' share of the pattern of the pane, at most
+  seedmm = 8,         -- the pitch of the seed lattice in mm, at least
+  spill = 0.05,       -- the share of a motif outside its cell, at most
+  balance = 0.35,     -- (left - right) / (left + right) of the motifs, at most
+  sizes = 1.8,        -- the tallest motif over the smallest, at most
+  floatmm = 10,       -- the longest float on the face, mm (as the weaving plan)
+  stitchmm = 0.5,     -- the stitch, mm, at least (a brick of 1 mm)
+}
+M.designrules = RULES
+
+local function designcheck(S, grid, isground, nc, nr, A, lang)
+  local R = M.designrules
+  local P = S.P
+  local km = S.kindmap or {}
+  local zh = (lang == "zh")
+  local issues, metrics = {}, {}
+  local function issue(level, id, en, cn, fix_en, fix_zh)
+    issues[#issues + 1] = {level = level, id = id, text = zh and cn or en,
+      fix = zh and fix_zh or fix_en}
+  end
+  local function col(x) return floor((x - S.x0) / P + 1e-6) end
+  local function row(y) return floor((y - S.y0) / P + 1e-6) end
+  local pinzi = (S.lattice == "pinzi")
+  -- the grain: a stitch, or a brick of two stitches on a pinzi lattice
+  local grainmm = P * 10 * (pinzi and 2 or 1)
+  metrics.grainmm = grainmm
+  for _, D in ipairs(S.design or {}) do
+    local c0, c1 = max(0, col(D.box[1])), min(nc - 1, col(D.box[3] - 1e-6))
+    local r0, r1 = max(0, row(D.box[2])), min(nr - 1, row(D.box[4] - 1e-6))
+    local W, H = c1 - c0 + 1, r1 - r0 + 1
+    metrics.pane = {W = W, H = H, kind = D.kind}
+    -- the stitches of each motif and of the seeds
+    local figs, nseed, nfig = {}, 0, 0
+    local key = {}
+    for k, cx in ipairs(D.cells) do key[k] = cx end
+    local function whose(tag)
+      for k, cx in ipairs(key) do if abs(tag - cx) < 1e-3 then return k end end
+      return nil
+    end
+    local axis = (c0 + c1) / 2
+    local left, right = 0, 0
+    local sheds = {}
+    for r = r0, r1 do
+      local m = {}
+      for c = c0, c1 do
+        local i = c * nr + r
+        local v = grid[i]
+        local pat = v and not isground[v]
+        m[#m + 1] = pat and "1" or "0"
+        if pat then
+          local t = km[i]
+          if t == "seed" then
+            nseed = nseed + 1
+          elseif type(t) == "number" then
+            nfig = nfig + 1
+            if c < axis then left = left + 1 elseif c > axis then right = right + 1 end
+            local k = whose(t)
+            if k then
+              local f = figs[k]
+              if not f then f = {n = 0, out = 0, cs = {}, rs = {}}; figs[k] = f end
+              f.n = f.n + 1
+              f.cs[f.n], f.rs[f.n] = c, r
+            end
+          end
+        end
+      end
+      sheds[table.concat(m)] = true
+    end
+    local nsheds = 0
+    for _ in pairs(sheds) do nsheds = nsheds + 1 end
+    metrics.sheds = nsheds
+    -- motifs outside their cells (also those whose axis is in no cell)
+    for i, t in pairs(km) do
+      if type(t) == "number" then
+        local k = whose(t)
+        local c, r = i // nr, i % nr
+        local f = k and figs[k]
+        if f then
+          local half = 0.5 * D.cellw / P
+          local cc = (key[k] - S.x0) / P
+          if c < cc - half - 0.5 or c > cc + half - 0.5 or r < r0 or r > r1 then f.out = f.out + 1 end
+        end
+      end
+    end
+    metrics.figures, metrics.seeds = nfig, nseed
+    if D.kind == "figures" and #D.cells > 0 then
+      local cellW = D.cellw / P
+      local fills, heights, widths, minh, maxh, worstspill = {}, {}, {}, math.huge, 0, 0
+      -- the box of a motif: from the 3rd to the 97th percentile of its
+      -- stitches across and up, so that a thin line running out of the
+      -- motif (a horizon, a tether) does not count as its size
+      for k = 1, #D.cells do
+        local f = figs[k]
+        if f then
+          table.sort(f.cs); table.sort(f.rs)
+          local lo, hi = floor(0.03 * (f.n - 1)) + 1, ceil(0.97 * (f.n - 1)) + 1
+          f.cl, f.cr, f.rl, f.rr = f.cs[lo], f.cs[hi], f.rs[lo], f.rs[hi]
+        end
+      end
+      for k = 1, #D.cells do
+        local f = figs[k]
+        if f then
+          local bw = min(f.cr, (key[k] - S.x0) / P + 0.5 * cellW) - max(f.cl, (key[k] - S.x0) / P - 0.5 * cellW) + 1
+          local bh = min(f.rr, r1) - max(f.rl, r0) + 1
+          fills[#fills + 1] = max(0, bw) * max(0, bh) / (cellW * H)
+          heights[#heights + 1] = bh / H
+          widths[#widths + 1] = max(1, bw) / cellW
+          minh, maxh = min(minh, bh), max(maxh, bh)
+          worstspill = max(worstspill, f.out / f.n)
+        end
+      end
+      table.sort(fills); table.sort(heights); table.sort(widths)
+      local function med(t) return (#t > 0) and t[(#t + 1) // 2] or 0 end
+      metrics.fill, metrics.height = med(fills), med(heights)
+      -- the largest square of the pane without a stitch of a motif (seeds
+      -- and separators do not count: they are not what fills a cloth),
+      -- on the page (a brick is two stitches wide), over the median
+      -- height of the motifs: an empty stretch much larger than the
+      -- motifs is what makes a cloth look empty
+      local cw = pinzi and 2 or 1
+      -- a cell without a motif is left blank on purpose (for a title):
+      -- it is not an empty stretch, and the balance is not measured
+      local reserved, blanks = {}, 0
+      for k = 1, #D.cells do
+        if not figs[k] then
+          blanks = blanks + 1
+          local cc = (key[k] - S.x0) / P
+          for c = floor(cc - 0.5 * cellW), ceil(cc + 0.5 * cellW) do reserved[c] = true end
+        end
+      end
+      local prev, cur = {}, {}
+      local best = 0
+      local NW = W * cw
+      for x = 0, NW do prev[x] = 0 end
+      for r = r0, r1 do
+        cur[0] = 0
+        for x = 1, NW do
+          local c = c0 + (x - 1) // cw
+          local t = km[c * nr + r]
+          local v = grid[c * nr + r]
+          local occupied = reserved[c] or ((type(t) == "number") and v and not isground[v])
+          if occupied then
+            cur[x] = 0
+          else
+            local m = min(prev[x], cur[x - 1], prev[x - 1]) + 1
+            cur[x] = m
+            if m > best then best = m end
+          end
+        end
+        prev, cur = cur, prev
+      end
+      metrics.gapcm = best * P
+      metrics.gap = (metrics.height > 0) and best / (metrics.height * H) or 0
+      metrics.spill = worstspill
+      metrics.sizes = (minh > 0 and minh < math.huge) and maxh / minh or 1
+      metrics.balance = (left + right > 0) and abs(left - right) / (left + right) or 0
+      if metrics.gap > R.gap or metrics.fill < R.fill or metrics.height < R.height then
+        -- the fix: enlarge the motifs in place, by about the ratio of the
+        -- empty stretch to its limit (and enough to reach the least height
+        -- and fill); where they cannot grow that much within the pane,
+        -- more cells, a grid on which each motif stands apart
+        local grow = max(1, metrics.gap / R.gap, R.height / max(metrics.height, 1e-3),
+                         math.sqrt(R.fill / max(metrics.fill, 1e-3)))
+        local ncell = #D.cells
+        -- how much the motifs can grow: in height within the pane, in
+        -- width within their cells
+        local wmed = (#widths > 0) and widths[(#widths + 1) // 2] or 1
+        local roomh = 0.85 / max(metrics.height, 1e-3)
+        local roomw = 0.95 / max(wmed, 1e-3)
+        local fen, fzh = {}, {}
+        local g = min(grow, roomh, roomw)
+        if g > 1.001 then
+          -- the unit of a figure is a whole number of stitches, the
+          -- figure scale times the usual unit, rounded: the scale that
+          -- reaches the next whole unit at least
+          local sc, u = D.scale or 1, D.unit or 0
+          local fs
+          if u > 0 then
+            local nu = max(u + 1, ceil(u * g - 1e-6))
+            fs = ceil(10 * sc * (nu - 0.4) / u) / 10
+          else
+            fs = ceil(10 * sc * g) / 10
+          end
+          fen[#fen + 1] = string.format("enlarge the motifs in place (figure-scale=%.1f, as the last option)", fs)
+          fzh[#fzh + 1] = string.format("原地放大图案（figure-scale=%.1f，放在选项最后）", fs)
+        end
+        if grow > g + 1e-3 then
+          if roomh <= roomw then
+            -- tall enough already: the emptiness is between the motifs
+            local more = max(ncell + 1, ceil(ncell * grow / g))
+            local wcm = (D.box[3] - D.box[1]) / more
+            fen[#fen + 1] = string.format("set them on a grid of %d cells about %.1f cm wide (figures=%d, "
+              .. "repeating or mirroring the motifs)", more, wcm, more)
+            fzh[#fzh + 1] = string.format("把图案排在 %d 个约 %.1f 厘米宽的格子里（figures=%d，图案可重复或镜像）",
+              more, wcm, more)
+          else
+            -- as wide as their cells: the emptiness is above and below
+            fen[#fen + 1] = "make the pane lower (a smaller height, or wider bands)"
+            fzh[#fzh + 1] = "把图框做矮一些（减小 height，或加宽边带）"
+          end
+        end
+        issue("error", "scale",
+          string.format("The motifs are small for the cloth: an empty stretch of %.1f cm, %.2f times the "
+            .. "height of the median motif (at most %.2f); the median motif is %d%% of the height of the pane "
+            .. "and fills %d%% of its cell. The cloth looks empty.",
+            metrics.gapcm, metrics.gap, R.gap, floor(100 * metrics.height + 0.5),
+            floor(100 * metrics.fill + 0.5)),
+          string.format("图案相对于整块织物偏小：有一片 %.1f 厘米的空白，是中位图案高度的 %.2f 倍（至多 %.2f）；中位图案为图框高度的 %d%%，占其格子的 %d%%。织物显得空。",
+            metrics.gapcm, metrics.gap, R.gap, floor(100 * metrics.height + 0.5),
+            floor(100 * metrics.fill + 0.5)),
+          table.concat(fen, ", and "), table.concat(fzh, "，并"))
+      end
+      if metrics.spill > R.spill then
+        issue("error", "spill",
+          string.format("A motif runs out of its cell (%d%% of its stitches), across separators or "
+            .. "other motifs: the motifs do not stand apart on a grid.", floor(100 * metrics.spill + 0.5)),
+          string.format("有图案超出其格子（%d%% 的针），越过分隔或其他图案：图案没有在网格上各自分开。",
+            floor(100 * metrics.spill + 0.5)),
+          "keep each motif inside its cell, so that each can be woven on its own",
+          "让每个图案留在自己的格子里，便于单独织造")
+      end
+      if blanks > 0 then metrics.balance = nil end
+      if #D.cells > 1 and blanks == 0 and (metrics.balance > R.balance or metrics.sizes > R.sizes) then
+        issue("error", "balance",
+          string.format("The motifs are unbalanced: %d%% more pattern on one side of the pane "
+            .. "(at most %d%%), the tallest motif %.1f times the smallest (at most %.1f).",
+            floor(100 * metrics.balance + 0.5), floor(100 * R.balance + 0.5), metrics.sizes, R.sizes),
+          string.format("图案不均衡：图框一侧的花纹多出 %d%%（至多 %d%%），最高的图案是最矮的 %.1f 倍（至多 %.1f）。",
+            floor(100 * metrics.balance + 0.5), floor(100 * R.balance + 0.5), metrics.sizes, R.sizes),
+          "give the motifs similar sizes, or mirror them (symmetry=left-right)",
+          "让图案大小相近，或左右镜像（symmetry=left-right）")
+      end
+    end
+    -- the seeds: an accent, not the pattern, and not too dense to weave
+    local seedpitch
+    for _, prim in ipairs(S.prims) do
+      if prim.kind == "seeds" then seedpitch = prim.spacing * P * 10 * (pinzi and 2 or 1) end
+    end
+    metrics.seedmm = seedpitch
+    metrics.accent = (nseed + nfig > 0) and nseed / (nseed + nfig) or 0
+    if nseed > 0 and (metrics.accent > R.accent or (seedpitch and seedpitch < R.seedmm)) then
+      -- the spacing that the pitch asks for, and the one that brings the
+      -- seeds' share down to its limit (their number goes with the
+      -- inverse square of the spacing)
+      local cur = 0
+      for _, prim in ipairs(S.prims) do if prim.kind == "seeds" then cur = prim.spacing end end
+      local seedneed = ceil(R.seedmm / (P * 10 * (pinzi and 2 or 1)) - 1e-6)
+      if metrics.accent > R.accent and cur > 0 then
+        local a, Aa = min(metrics.accent, 0.999), R.accent
+        seedneed = max(seedneed, ceil(cur * math.sqrt((a / (1 - a)) / (Aa / (1 - Aa))) - 1e-6))
+      end
+      issue("error", "accent",
+        string.format("The seed stars are %d%% of the pattern of the pane (at most %d%%), every %.1f mm "
+          .. "(at least %d mm): too many and too dense to weave; they should stay an accent.",
+          floor(100 * metrics.accent + 0.5), floor(100 * R.accent + 0.5), seedpitch or 0, R.seedmm),
+        string.format("点状星纹占图框花纹的 %d%%（至多 %d%%），间距 %.1f 毫米（至少 %d 毫米）：太多太密，难以织造，应只作点缀。",
+          floor(100 * metrics.accent + 0.5), floor(100 * R.accent + 0.5), seedpitch or 0, R.seedmm),
+        string.format("space the seeds out (seed-spacing at least %d) or leave them out (pane-seeds=false)",
+          seedneed),
+        string.format("拉开点纹间距（seed-spacing 至少 %d）或去掉点纹（pane-seeds=false）", seedneed))
+    end
+  end
+  -- the whole cloth: passes, floats, the grain, the lattice
+  if A then
+    metrics.passes, metrics.floatmm = A.passes, A.longest * P * 10
+    if metrics.floatmm > R.floatmm then
+      issue("error", "float",
+        string.format("A float is %.0f mm long on the face (at most %d mm, as in the weaving plan): "
+          .. "it would snag and slacken.", metrics.floatmm, R.floatmm),
+        string.format("正面有一根浮线长 %.0f 毫米（至多 %d 毫米，与织造计划相同）：容易勾挂、松弛。", metrics.floatmm, R.floatmm),
+        "bind long floats more often (max-float) or break long lines into shorter strokes",
+        "增加浮线的结点（max-float），或把长线断成短笔画")
+    end
+  end
+  metrics.stitchmm = P * 10
+  if P * 10 < R.stitchmm - 1e-6 then
+    issue("error", "stitch",
+      string.format("The stitch is %.2f mm (at least %.1f mm; on brick paper two stitches make a brick, and the "
+        .. "hand-woven grain measures about 1.1 mm): the detail is finer than a weaver can pick up.",
+        P * 10, R.stitchmm),
+      string.format("每针 %.2f 毫米（至少 %.1f 毫米；品字格上两针为一块，手织纱粒约 1.1 毫米）：细节比织工能挑起的更细。",
+        P * 10, R.stitchmm),
+      "use grid=standard or coarse, and draw the motifs with fewer, larger stitches",
+      "用 grid=standard 或 coarse，并用更少、更大的针来画图案")
+  end
+  if not pinzi then
+    issue("note", "lattice",
+      "The chart is on a square lattice: it must be transferred onto brick paper (pinzi) before it is woven.",
+      "图纸为方格：织造前须转绘到品字格上。",
+      "render it with lattice=pinzi and check the brick chart (\\lipaper)",
+      "用 lattice=pinzi 渲染并检查品字格图纸（\\lipaper）")
+  end
+  local blocking = 0
+  for _, it in ipairs(issues) do if it.level == "error" then blocking = blocking + 1 end end
+  return {issues = issues, metrics = metrics, errors = blocking}
+end
+M.testing = M.testing or {}
+M.testing.designcheck = designcheck
+
+-- text for TeX: special characters escaped
+local function texesc(t)
+  return (t:gsub("\\", "\\textbackslash{}"):gsub("([%%&#_%$])", "\\%1"))
+end
+local DCT = {
+  en = {title = "Design check: not woven", none = "No issue found.",
+        fix = "Fix: ", anyway = "design-check=warn weaves it anyway; design-check=off skips the check.",
+        head = "Design check of the last cloth", note = "note"},
+  zh = {title = "设计检查：未织造", none = "未发现问题。", fix = "修改：",
+        anyway = "design-check=warn 仍会织造；design-check=off 不作检查。",
+        head = "上一块织物的设计检查", note = "提示"},
+}
+-- the report over a cloth that was not woven (strict mode)
+function M.designreporttex()
+  local L = M.last
+  if not (L and L.blocked and L.designcheck) then return end
+  local T = DCT[(L.designcheck.lang == "zh") and "zh" or "en"]
+  local w, h = L.nc * L.P, L.nr * L.P
+  local cx, cy = L.x0 + 0.5 * w, L.y0 + 0.5 * h
+  local items = {}
+  for _, lvl in ipairs({"error", "note"}) do
+    for _, it in ipairs(L.designcheck.issues) do
+      if it.level == lvl then
+        items[#items + 1] = "\\item " .. ((lvl == "note") and ("(" .. T.note .. ") ") or "")
+          .. texesc(it.text) .. " \\emph{" .. T.fix .. texesc(it.fix) .. ".}"
+      end
+    end
+  end
+  tex.sprint(string.format("\\node[draw=red!70!black, line width=1.2pt, fill=white, fill opacity=0.94, "
+    .. "text opacity=1, inner sep=6pt, text width=%.3fcm, font=\\sffamily\\scriptsize, align=left] "
+    .. "at (%.4f,%.4f) {\\textbf{\\color{red!70!black}%s}\\par\\begin{itemize}\\setlength\\itemsep{1pt}%s"
+    .. "\\end{itemize}\\par %s};", max(4, 0.82 * w), cx, cy, T.title, table.concat(items), T.anyway))
+end
+-- \lidesigncheck: the report of the last cloth, in the text
+function M.designchecktext()
+  local L = M.last
+  local DC = L and L.designcheck
+  local lang = DC and DC.lang or "en"
+  local T = DCT[(lang == "zh") and "zh" or "en"]
+  if not DC then
+    tex.sprint(texesc((lang == "zh") and "（上一块织物未作设计检查。）" or "(The last cloth was not checked.)"))
+    return
+  end
+  local m = DC.metrics
+  local function pc(x) return x and (floor(100 * x + 0.5) .. "\\,\\%") or "--" end
+  local function n1(x) return x and string.format("%.1f", x) or "--" end
+  local rows
+  if lang == "zh" then
+    rows = {"图案填充（中位）", pc(m.fill), "图案高度（中位）", pc(m.height),
+            "点纹占比", pc(m.accent), "点纹间距", n1(m.seedmm) .. " 毫米",
+            "左右差", pc(m.balance), "高矮比", n1(m.sizes), "超出格子", pc(m.spill),
+            "图框花纹开口", tostring(m.sheds or "--"), "每纬梭次", tostring(m.passes or "--"),
+            "最长浮线", n1(m.floatmm) .. " 毫米", "纱粒", string.format("%.2f", m.grainmm) .. " 毫米"}
+  else
+    rows = {"motif fill (median)", pc(m.fill), "motif height (median)", pc(m.height),
+            "seeds' share", pc(m.accent), "seed pitch", n1(m.seedmm) .. " mm",
+            "left-right difference", pc(m.balance), "tallest over smallest", n1(m.sizes),
+            "outside its cell", pc(m.spill), "sheds of the pane", tostring(m.sheds or "--"),
+            "passes in a pick", tostring(m.passes or "--"), "longest float", n1(m.floatmm) .. " mm",
+            "grain", string.format("%.2f", m.grainmm) .. " mm"}
+  end
+  local t = {"\\par\\noindent\\textbf{" .. T.head .. "}\\par\\noindent{\\small "}
+  for i = 1, #rows, 2 do
+    t[#t + 1] = rows[i] .. ": " .. rows[i + 1] .. ((i + 1 < #rows) and "; " or ".")
+  end
+  t[#t + 1] = "}\\par"
+  if #DC.issues == 0 then
+    t[#t + 1] = "\\noindent " .. T.none .. "\\par"
+  else
+    t[#t + 1] = "\\begin{itemize}"
+    for _, it in ipairs(DC.issues) do
+      t[#t + 1] = "\\item " .. ((it.level == "note") and ("(" .. T.note .. ") ") or "")
+        .. texesc(it.text) .. " \\emph{" .. T.fix .. texesc(it.fix) .. ".}"
+    end
+    t[#t + 1] = "\\end{itemize}"
+  end
+  tex.sprint(table.concat(t, " "))
+end
+-- \lidesigncheckvalue{<key>}: errors, notes, or a measure (fill, height,
+-- accent, seedmm, balance, sizes, spill, sheds, passes, floatmm, grainmm)
+function M.designcheckvalue(key)
+  local DC = M.last and M.last.designcheck
+  if not DC then tex.sprint("") return end
+  if key == "errors" then tex.sprint(tostring(DC.errors)) return end
+  if key == "notes" then tex.sprint(tostring(#DC.issues - DC.errors)) return end
+  if key == "issues" then
+    local ids = {}
+    for _, it in ipairs(DC.issues) do ids[#ids + 1] = it.id end
+    tex.sprint(table.concat(ids, ","))
+    return
+  end
+  local v = DC.metrics[key]
+  if type(v) == "number" then
+    tex.sprint((v == floor(v)) and tostring(floor(v)) or string.format("%.3f", v))
+  else
+    tex.sprint("")
+  end
+end
+-- nothing is exported from a design that the strict check stopped
+local function exportblocked(what, quiet)
+  local L = M.last
+  if L and L.blocked then
+    if quiet then return true end
+    tex.error("librocade: the design check stopped the last cloth; no " .. what
+      .. " is written from it", {"Fix the issues of its report, or set design-check=warn."})
+    return true
+  end
+  return false
+end
+M.exportblocked = exportblocked
+
 function M.finish(contrast, threads, seed, direction, relief, opts)
   local S = pop()
   if not S then return end
@@ -1948,6 +2407,31 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
                            faceties, backties)
   M.screening = A
   M.last.shedkey, M.last.faceties, M.last.backties = shedkey, faceties, backties
+  -- the design check (version 3.6): in strict mode a design that breaks a
+  -- rule is not woven; it is drawn as a flat chart, under its report, and
+  -- nothing is exported from it
+  local dmode = opts.designcheck or "off"
+  M.last.designmode = dmode
+  M.last.blocked = false
+  if dmode ~= "off" and S.design then
+    local DC = designcheck(S, grid, isground, nc, nr, A, opts.lang)
+    DC.lang = opts.lang
+    M.last.designcheck = DC
+    do
+      local m, t = DC.metrics, {}
+      for _, k in ipairs({"fill", "height", "gap", "gapcm", "accent", "seedmm", "balance", "sizes",
+                          "spill", "floatmm", "stitchmm"}) do
+        if type(m[k]) == "number" then t[#t + 1] = string.format("%s=%.2f", k, m[k]) end
+      end
+      texio.write_nl("log", "Package librocade Info: design check measures: " .. table.concat(t, " "))
+    end
+    for _, it in ipairs(DC.issues) do
+      texio.write_nl("term and log", "Package librocade " ..
+        ((it.level == "error") and "Warning" or "Info") .. ": design check (" .. it.id .. "): "
+        .. it.text .. " Fix: " .. it.fix .. ".")
+    end
+    if dmode == "strict" and DC.errors > 0 then M.last.blocked = true end
+  end
   M.last.pcarry = pcarry
   if (strict == "warn" or strict == "enforce") and (A.colours > K or A.passes > Kp) then
     texio.write_nl("term and log", string.format(
@@ -2202,7 +2686,7 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
 
   -- brightness of the ground from the relief (2x sub-stitch QMC height tracer)
   local light, gmap, pmap = {}, nil, nil
-  local chartlook = (opts.look == "chart")
+  local chartlook = (opts.look == "chart") or M.last.blocked
   -- Grains (version 3.4): in the matte woven look each float of pattern
   -- yarn is drawn as a rounded grain that covers part of its cell, so that
   -- the ground shows between grains and between rows, as on single-face
@@ -5353,6 +5837,7 @@ local function key255(c)
 end
 
 function M.wif(path, o)
+  if exportblocked("weaving draft (WIF)") then return end
   o = o or {}
   -- o.liftsonly (version 3.4): return the lift plan instead of writing a
   -- file (o.quiet: without the warnings about the file)
@@ -5886,6 +6371,7 @@ end
 
 -- 1. Standalone Vector SVG exporter (\lisvg)
 function M.svg(path, o)
+  if exportblocked("SVG") then return end
   o = o or {}
   if o.mode == "chart" or o.mode == "draft" then
     return M.chartsvg(path, o)
@@ -6296,6 +6782,7 @@ end
 -- Supports full cloth width (180+ grid cells), 10-cell bold & 5-cell medium counting guides,
 -- numbered column/row axes, face/back tie-down dots, rod indices, and yarn stitch-count legend.
 function M.chartsvg(path, o)
+  if exportblocked("chart (SVG)") then return end
   o = o or {}
   local Lc = M.last
   if not Lc then
@@ -6608,6 +7095,7 @@ local function png_chunk(ctype, data)
 end
 
 function M.png(path, o)
+  if exportblocked("PNG") then return end
   o = o or {}
   local Lc = M.last
   if not Lc or not Lc.endcolour then
@@ -7892,6 +8380,7 @@ function M.bookletguide(o, Lc0)
 end
 
 function M.booklet(o)
+  if exportblocked("weaving booklet") then return end
   local Lc = M.last
   if not Lc or not Lc.grid then
     texio.write_nl("term and log", "Package librocade Warning: \\libooklet: no woven cloth yet")
@@ -8202,6 +8691,7 @@ end
 
 -- 3. Counted Stitch Chart exporter (\lichart): .txt (ASCII + legend + rods) or .csv
 function M.chart(path, o)
+  if exportblocked("chart") then return end
   o = o or {}
   local Lc = M.last
   if not Lc then
@@ -8367,6 +8857,7 @@ local function json_val(v)
 end
 
 function M.json(path, o)
+  if exportblocked("JSON") then return end
   o = o or {}
   local Lc = M.last
   if not Lc then
@@ -9828,6 +10319,7 @@ function M.shade(name, x0, y0, x1, y1, ox, oy, gx, gy, s, names, rgbs,
   shctx = nil
   if state and not state.shadow then
     state.prims[#state.prims + 1] = {kind = "shader", runs = runs, rgbs = rgbs,
+      figx = P.u and ox or nil,
       groundrgb = groundrgb, panergb = panergb, dye = warpdyed[name]}
     return
   end

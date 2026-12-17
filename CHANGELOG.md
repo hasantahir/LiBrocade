@@ -5,20 +5,25 @@ Licensed under `AGPL-3.0-or-later OR LicenseRef-Commercial`.
 
 ---
 
-## [Unreleased] - explore-3.6: balance, bolder motifs, plied yarn
+## [Unreleased] - explore-3.6: balance, bolder motifs, plied yarn, the design check
 
-Exploration on the branch `explore-3.6`, not released. The designs differ from 3.5.0 (bands centred, figure lines bolder); the woven look of the grains differs (plies, twist slant).
+Exploration on the branch `explore-3.6`, not released. The designs differ from 3.5.0 (bands centred, figure lines bolder, seeds further apart); the woven look of the grains differs (plies, twist slant); a panel that breaks a design rule is no longer woven unless `design-check=warn`.
 
 ### Added
+- **The design check (`design-check=strict|warn|off`, initially `strict`):** after the artisans' review of a satellite design (17 Dec 2026: motifs too small, the cloth empty, stars too dense to weave and more than an accent, motifs better set apart on a grid, the chart to be drawn on brick paper), every panel is measured before it is woven: the largest empty square of the pane over the height of the median motif (at most 1.35), the motif's height over the pane (at least 25 %) and its box over its cell (at least 12 %); the seeds' share of the pane's pattern (at most 35 %) and their pitch (at least 8 mm); motifs outside their cells (at most 5 %); left-right balance (at most 35 %) and size ratio (at most 1.8); the longest float (at most 10 mm); the stitch (at least 0.5 mm); and, as a note, a square lattice to be transferred to brick paper. In strict mode a panel that breaks a rule is drawn as a flat chart under a report (English or Chinese) giving each issue, its measure and a fix (the figure scale to use, the number of cells, the seed spacing, the grid), and `\liexportall`, `\liwif`, `\lichart`, `\lijson`, `\lisvg`, `\lipng` and `\libooklet` write nothing from it. `\lidesigncheck` gives the report as text, `\lidesigncheckvalue{<key>}` a value; the limits are starting values in `librocade.designrules`. The loom records what wove each stitch (figure, seed or other) for the check. Calibrated on the satellite design and on the package's own panels and examples.
 - **`band-alignment=centre|edge`** (initially `centre`): the repeats of the five core bands, the chain rows, the dashed stitch rows, the teeth of the pane edge, the strands of the fringe and the seeds start from the middle of the cloth, and the shader bands (`hui`, `nested`, `ikat`, user shader bands) take their origin at the middle stitch with the right half mirroring the left (`foldx`), so that everything outside the pane is the same on the left and on the right (the bands of the comms, computing and nano libraries, which draw signals along a time axis, are not folded); the cloth is made an odd number of stitches wide; the dye tones of the repeats are chosen in mirror pairs. `edge` keeps the layout of 3.5. With `symmetry=both`, a rich cloth and the five bands are exact mirror images (0 cells differ; 3280 differed in 3.5).
 - **`line-weight=auto`** (the new initial value): figure lines about six tenths of the grid unit, two stitches at the usual three stitches a unit. Figures with lines an even number of stitches wide are woven about a stitch boundary (the loom snaps their fills and odd lines to half stitches about it, `\LiStitchFill` places its stitches half a stitch off the axis), so that the symmetric figures stay exact mirror images.
 - **`twist-style=ply|hatch`**, **`twist-angle`** (32), **`plies`** (2): the plies of the yarn as slanted segments between crevices that follow the projected helix, one crevice per ply and turn, a turn being π d_h / tan θ long; each segment in the tone of its ply, shaded on the side away from the light, with a crest towards it.
+
+### Changed
+- `seed-spacing` is 16 stitches (9.1 mm at the standard grid; 10 before), so that the seeds stay an accent.
 
 ### Fixed
 - The ply strokes of the grains (3.5) slanted as the other twist: an S twist now rises to the right on a horizontal float, as in the manual and on the brick grains.
 
 ### Tests
 - `tests/librocade-invariance.py` also varies `twist-style` and `twist-angle, plies` (the design stays the same).
+- `tests/librocade-designcheck.tex` (37 checks): the package's panels pass; a panel made like the satellite design is stopped (scale, accent, stitch), drawn as a chart, and its exports refused; warn and off modes; each rule on its own.
 
 ---
 

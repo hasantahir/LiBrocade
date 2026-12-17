@@ -1032,6 +1032,13 @@
   band alignment/centre/.code = {\li@bandcentretrue\li@setfoldany},
   band alignment/center/.code = {\li@bandcentretrue\li@setfoldany},
   band alignment/edge/.code   = {\li@bandcentrefalse\li@setfoldany},
+  % the design check (version 3.6): off, warn (the issues in the log) or
+  % strict (a design that breaks a rule is not woven: it is drawn as a
+  % flat chart under its report, and nothing is exported from it)
+  design check/.is choice,
+  design check/off/.code      = {\def\li@designcheck{off}},
+  design check/warn/.code     = {\def\li@designcheck{warn}},
+  design check/strict/.code   = {\def\li@designcheck{strict}},
   scale bar/.is choice,
   scale bar/true/.code      = {\li@scalebartrue},
   scale bar/false/.code     = {\li@scalebarfalse},
@@ -1409,7 +1416,9 @@
      strict = "\li@loomstrict", pickcolours = \li@pickcolours,
      pickpasses = \li@pickpasses, side = "\li@side",
      technique = "\li@technique", backfloat = \li@backcarry,
-     stitchlen = \li@embstitch, \li@loom@sym})}}
+     stitchlen = \li@embstitch, designcheck = "\li@designcheck",
+     lang = "\li@language", \li@loom@sym})}%
+  \li@designreport}
 \def\li@loom@sym{}
 
 %% Shadow capture (smooth rendering under LuaLaTeX): paths are drawn as
@@ -2601,6 +2610,16 @@
 %% \liexportall[<title>]{<prefix>}: writes .wif, .svg, -chart.svg, .png,
 %% .txt, .csv, .json and, after a panel, -recipe.json at once.
 \newcommand\liexportall[2][librocade cloth]{%
+  % (version 3.6) nothing is exported from a design that the strict design
+  % check stopped: one error for the whole set
+  \ifnum\directlua{tex.sprint((librocade.last and librocade.last.blocked) and 1 or 0)}=1
+    \PackageError{librocade}{The design check stopped the last cloth;\MessageBreak
+      \string\liexportall\space writes nothing from it}{Fix the issues of its report,
+      or set design-check=warn.}%
+  \else
+    \li@exportall{#1}{#2}%
+  \fi}
+\newcommand\li@exportall[2]{%
   \liwif[title={#1}]{#2}%
   \lisvg[title={#1}]{#2}%
   \lichartsvg[title={#1 (Drafting Chart)}]{#2-chart}%
@@ -3901,6 +3920,12 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
       \ifli@drawsep \li@separator{\xSep}\fi
     }%
   \fi
+  % the cells and the unit of the figures in stitches, for the design
+  % check (version 3.6)
+  \xdef\li@dcellw{\cellWidth}%
+  \pgfmathsetmacro\li@dunittmp{round(\unit/\li@stc)}\xdef\li@dunit{\li@dunittmp}%
+  \else
+    \gdef\li@dcellw{0}\gdef\li@dunit{0}\gdef\li@ncells{0}%
   \fi
   % fine detail, drawn after the figures so that their random choices
   % do not depend on the density
@@ -3908,6 +3933,42 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
     \li@stream[\li@seed@pane]{15}\li@paneedgerow
   \fi
   \ifli@paneseeds \li@paneseedlattice \fi}
+
+%% \li@designpane{<kind>}: hands the pane (and, for figures, the axes and
+%% width of its cells) to the loom for the design check (version 3.6)
+\newcommand\li@designpane[1]{%
+  \ifli@loomopen
+    \def\li@dcells{}\def\li@dkind{#1}%
+    \ifx\li@ncells\@undefined\else
+      \ifnum\li@ncells>0 \ifx\li@dkind\li@figuresword
+        \@tempcnta=0
+        \loop\ifnum\@tempcnta<\li@ncells
+          \advance\@tempcnta by 1
+          \edef\li@dcells{\li@dcells\csname li@cellx@\the\@tempcnta\endcsname,}%
+        \repeat
+      \fi\fi
+    \fi
+    \pgfmathsetmacro\li@dxb{\li@width-\li@xs}%
+    \directlua{librocade.designpane(\li@xs, \li@yPaneLow, \li@dxb, \li@yPaneHigh,
+      "#1", {\li@dcells}, \li@dcellw, \li@figurescale, \li@dunit)}%
+  \fi}
+\def\li@dcellw{0}\def\li@dunit{0}
+%% \li@designreport: over a cloth that the strict design check stopped,
+%% its report (drawn in the picture of the cloth)
+\newcommand\li@designreport{%
+  % (the paths of the loom are still captured here: the report is drawn
+  % with the usual \pgfusepath)
+  \begingroup
+    \let\pgfusepath\li@orig@pgfusepath
+    \directlua{librocade.designreporttex()}%
+  \endgroup}
+%% \lidesigncheck: the design check of the last cloth, as text: its
+%% measures and its issues with their fixes (version 3.6).
+%% \lidesigncheckvalue{<key>}: errors, notes, issues (their names), or a
+%% measure: fill, height, accent, seedmm, balance, sizes, spill, sheds,
+%% passes, floatmm, grainmm.
+\newcommand\lidesigncheck{\directlua{librocade.designchecktext()}}
+\newcommand\lidesigncheckvalue[1]{\directlua{librocade.designcheckvalue("#1")}}
 
 %% ---------------------------------------------------------------------
 %% 9. Central pane: lozenge medallions (centre=medallions)
@@ -4091,7 +4152,7 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
                sun, moon, roads},
   figure sequence={}, figure scale=1, fills=true, symmetry=none,
   top-bottom=structural, tile size=3cm,
-  density=medium, seed spacing=10, dividers=true, separator=diamonds,
+  density=medium, seed spacing=16, dividers=true, separator=diamonds,
   lower band=random, upper band=random,
   band pool={wave, lattice, road, mountain, frogs},
   border=dotted, twined cord=false, selvedge=stripes, fringe=bottom, fringe direction=auto, fringe coding=random,
@@ -4107,7 +4168,7 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
   slip probability=0.22, loom model=physical, lattice=square, tie symmetry=mirror,
   tie speck=0.12, grain shape=pill, grain roundness=0.45, grain cover=auto,
   ground ends=auto, hand=auto, material=cotton, warp layers=true, scale bar=true,
-  band alignment=centre,
+  band alignment=centre, design check=strict,
   booklet swatch=true,
   actual size window=5cm, actual size notes=true, actual size at=centre, close up=1, take up=10, draw in=8, loom waste=30cm,
   yarn allowance=1.5, drape=0, drape depth=0.22, paper columns=auto, paper rows=auto, paper cell=6mm,
@@ -5106,8 +5167,10 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
     \end{scope}
   \fi}
 \newcommand\li@panecontent{%
-  \ifcase\li@centre\relax \li@figurepane \or \li@medallionpane
-  \or \li@fieldpane \fi}
+  \ifcase\li@centre\relax \li@figurepane\li@designpane{figures}%
+  \or \li@medallionpane\li@designpane{medallions}%
+  \or \li@fieldpane\li@designpane{field}\fi}
+\def\li@figuresword{figures}
 
 %% \lifigure[<options>]{<figure>}: one figure on a square tile of the pane
 %% ground, tile size wide (3 cm by default), on the same stitch grid.

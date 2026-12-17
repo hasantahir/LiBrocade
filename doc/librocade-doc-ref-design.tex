@@ -138,8 +138,10 @@ A lattice of small crosses woven wherever the pane is still empty, after
 the figures have been woven (\LuaLaTeX{} only).
 \end{keydef}
 
-\begin{keydef}{seed-spacing}{\meta{stitches}}{initially \val{10}}
-The spacing of that lattice, in stitches.
+\begin{keydef}{seed-spacing}{\meta{stitches}}{initially \val{16}}
+The spacing of that lattice, in stitches (16 from version~3.6, 9.1\,mm at
+the standard grid; 10 before). The design check asks for at least 8\,mm,
+so that the seeds stay an accent (Section~\ref{sec:designcheck}).
 
 \begin{codeexample}[]
 \librocade[seed=11, density=sparse, pane-seeds,
@@ -828,3 +830,92 @@ the warp. An empty value returns the part to the main seed.
   fringe=none, fit-width=0.49\linewidth]
 \end{codeexample}
 \end{keydef}
+
+%% --------------------------------------------------------------------
+\section{The design check}\label{sec:designcheck}
+
+When the artisans reviewed a design of two satellites on a starry field
+(17 December 2026), they found the two motifs too small for the cloth,
+which looked empty; the stars too dense to weave, when they should only
+be an accent; and they advised setting the larger motifs apart on a grid,
+which is easier for beginners, and drawing the chart on brick paper before
+weaving it. From version~3.6 librocade checks every panel against rules
+drawn from that review before weaving it. A panel that breaks a rule is
+not woven: it is drawn as a flat chart under a report that names each
+issue, its measure and a fix, and nothing is exported from it
+(\cs{liexportall}, \cs{liwif}, \cs{lichart}, \cs{lijson}, \cs{lisvg},
+\cs{lipng} and \cs{libooklet} refuse with an error). The limits are
+starting values, to be agreed with the artisans, like those of the
+weaving plan; they are kept in the Lua table \texttt{librocade.designrules}.
+
+\begin{keydef}{design-check}{\choices{strict|warn|off}}{initially \val{strict}}
+\val{strict} stops a panel that breaks a rule, as above; \val{warn} weaves
+it and writes the issues to the log; \val{off} skips the check. Notes
+(such as the lattice) never stop a panel. The measures of every checked
+panel are written to the log.
+\end{keydef}
+
+\begin{center}\small
+\begin{tabular}{@{}p{0.17\linewidth}p{0.47\linewidth}p{0.28\linewidth}@{}}
+\toprule
+Rule & Measure & Limit\\
+\midrule
+motif scale & the largest square of the pane without a stitch of a
+  motif (seeds and separators do not count), over the height of the median
+  motif; that height over the pane's; the motif's box over its cell &
+  at most 1.35; at least 25\,\%; at least 12\,\%\\
+accent & the seeds' share of the pattern of the pane; the pitch of the
+  seed lattice & at most 35\,\%; at least 8\,mm\\
+grid & the share of a motif's stitches outside its cell & at most 5\,\%\\
+balance & the pattern of the motifs left and right of the axis,
+  $|L-R|/(L+R)$; the tallest motif over the smallest & at most 35\,\%; at
+  most 1.8\\
+float & the longest float on the face & at most 10\,mm\\
+stitch & the stitch (a brick is two) & at least 0.5\,mm\\
+lattice (note) & a chart on the square lattice must be transferred to
+  brick paper before weaving & \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The satellite design measures an empty stretch 1.54 times the height of
+its motifs, which are 32\,\% of the pane's height; seeds make 78\,\% of the
+pane's pattern, every 4.2\,mm, on stitches of 0.42\,mm. The panels of the
+package with four figures, at every density, mirrored, on both lattices
+and with the heritage composition, measure empty stretches of 0.55 to
+1.03 times the height of their motifs, the heritage, pinzi and kids
+examples 1.00 to 1.26; their seeds are at most 17\,\% of the pattern.
+Accents on a photographed cloth with birds are about 15\,mm apart, and the
+hand-woven grain measures about 1.1\,mm, a brick of two stitches of
+0.57\,mm. The seed lattice is 16 stitches apart from version~3.6 (9.1\,mm at
+the standard grid; 10 before).
+
+A design like the satellites is stopped, and its report says what to
+change: enlarge the motifs in place (the report gives the figure scale),
+set them on a grid of more cells, space the seeds out, and use the
+standard grid.
+
+\begin{codeexample}[wide]
+\librocade[seed=33, width=16cm, height=12cm, grid=fine,
+  figure-sequence={deer, frog}, figures=2, density=rich,
+  seed-spacing=10, design-check=strict, fit-width=\linewidth]
+\end{codeexample}
+
+\begin{cmddef}{lidesigncheck}{}
+The design check of the last panel as text: its measures, then each issue
+with its fix (or that none was found), in the language of the panel. It
+works in every mode but \val{off}.
+\end{cmddef}
+
+\begin{cmddef}{lidesigncheckvalue}{\marg{key}}
+A value of the last design check: \val{errors} (the issues that stop a
+panel), \val{notes}, \val{issues} (their names: scale, accent, spill,
+balance, float, stitch, lattice), or a measure: \val{gap}, \val{gapcm},
+\val{fill}, \val{height}, \val{accent}, \val{seedmm}, \val{balance},
+\val{sizes}, \val{spill}, \val{floatmm}, \val{stitchmm}, \val{sheds},
+\val{passes}.
+\end{cmddef}
+
+A limit can be changed for a document, for example
+\verb|\directlua{librocade.designrules.gap = 1.5}|; the values agreed with
+the artisans will replace the starting ones.
