@@ -196,6 +196,46 @@ local function pop()
   return S
 end
 
+-- Measuring (version 3.6). A motif, a separator or the edge rows of a
+-- pane can be drawn into a scratch region that shares the transformation
+-- and the stitches of the open loom but weaves nothing into the cloth: the
+-- loom weaves it on its own (M.fitraster), to see which stitches it would
+-- take. The figure pane fits its motifs to their cells with it (M.fitbegin).
+function M.measurebegin()
+  local S = state
+  if not S then return end
+  local T = {prims = {}, stripes = {}, strands = {}, cords = {}, inv = S.inv,
+             cmx = S.cmx, cmy = S.cmy, uscale = S.uscale, aspect = S.aspect,
+             x0 = S.x0, y0 = S.y0, x1 = S.x1, y1 = S.y1, P = S.P, p = S.p, b = S.b,
+             lattice = S.lattice, grounds = S.grounds, cm = S.cm, measuring = true}
+  stack[#stack + 1] = T
+  state = T
+end
+-- the result of the last fit: the unit, line weight and shift of each
+-- motif (by key), the separators moved or left out, and, for the design
+-- check, the unit of the pane and the smallest unit given
+local fitres, fitseps = {}, {}
+local fitlast = nil
+local fitedgeoff = false
+local fitaxis = 0      -- the axis of the pane (cm): a shift dx is towards it
+-- 1 if the last fit left out the edge rows of the pane
+function M.fitedge() tex.sprint(fitedgeoff and "1" or "0") end
+-- u, w, dy, dx of the motif key in the cell whose axis is at x (cm): its
+-- unit, line weight, shift up (rows) and shift right (stitches)
+function M.fitfor(key, x)
+  local r = fitres[key]
+  if not r then return end
+  local sg = (x and abs(x - fitaxis) > 1e-6) and ((x < fitaxis) and 1 or -1) or 0
+  tex.sprint(r[1] .. "," .. r[2] .. "," .. r[3] .. "," .. (sg * r[4]))
+end
+-- the place of the separator after cell i (cm): moved by the fit, or x;
+-- "none" where the fit left it out
+function M.fitsep(i, x)
+  local v = fitseps[floor(i + 0.5)]
+  if v == false then tex.sprint("none") return end
+  tex.sprint(string.format("%.5f", v or x))
+end
+
 -- A warp stripe: the warp ends of the stitch column at x (cm), from ya to
 -- yb, take the colours of <pattern> in turn (a list of rgb triples or
 -- false for the ground), so {A} is a solid stripe, {A, false} a dotted
@@ -291,7 +331,9 @@ function M.designpane(x0, y0, x1, y1, kind, cells, cellw, scale, unit)
        and abs(D.box[3] - x1) < 1e-4 and abs(D.box[4] - y1) < 1e-4 then return end
   end
   state.design[#state.design + 1] = {box = {x0, y0, x1, y1}, kind = kind,
-    cells = cells or {}, cellw = cellw or 0, scale = scale or 1, unit = unit or 0}
+    cells = cells or {}, cellw = cellw or 0, scale = scale or 1, unit = unit or 0,
+    fit = (kind == "figures") and fitlast or nil}
+  fitlast = nil
 end
 
 function M.capture(kind)
@@ -867,6 +909,468 @@ local function weave(S, query)
   end
   if query then return seed_points(query) end
   return grid, gground, colours, isground, nc, nr
+end
+
+------------------------------------------------------------------------
+-- Fitting the motifs of a figure pane to their cells (version 3.6)
+------------------------------------------------------------------------
+-- The pane draws every motif where it stands, with the unit and line
+-- weight it would have, and every separator and the edge rows of the
+-- pane, each into a scratch region of the loom (measurebegin); the loom
+-- weaves each on its own (fitraster) and looks for contacts as the design
+-- check counts them: a stitch of a motif next to (or under) a stitch of a
+-- separator, of the edge rows or of another motif, or on the outer
+-- columns or rows of the pane. A motif that touches nothing is drawn as
+-- it would have been. One that touches is helped a step at a time, and
+-- drawn and measured again after each step:
+--   a separator it touches moves into the middle of the free space
+--   between the two motifs, if there is room for it there;
+--   else the motif loses a stitch of line weight (line-weight=auto);
+--   else the separator is left out, if the two motifs keep clear of each
+--   other without it;
+--   else the motif (the larger of two that touch) is drawn a unit smaller.
+-- A motif that reaches the edge of the pane first moves to the middle of
+-- the pane (a motif drawn low or high in its box), then is thinned or
+-- made smaller. The same motif in several cells (mirrored) keeps one
+-- unit, weight and shift, and a separator moved left of the axis of the
+-- pane rounds as its mirror image right of it does, so the cloth stays
+-- symmetric. A motif that touches even at a unit of one stitch is left
+-- at that size, and the design check reports it.
+local F = nil
+-- keys: the motif key of each cell ("" for a blank cell); xs: the axes of
+-- the cells (cm); x0, x1, y0, y1: the pane (cm); yc: the axis of the
+-- motifs (cm); u0: the unit the pane gives them (stitches); auto: line
+-- weight chosen (0.6 of the unit), else wfix; tb: the loom folds the
+-- cloth top to bottom about the axis (top-bottom=literal), so only the
+-- lower half of a motif counts and no motif moves off the axis
+function M.fitbegin(keys, xs, x0, x1, y0, y1, yc, u0, auto, wfix, tb)
+  local S = state
+  F = nil
+  if not S then return end
+  local P = S.P
+  local function col(x) return floor((x - S.x0) / P + 1e-6) end
+  local function row(y) return floor((y - S.y0) / P + 1e-6) end
+  u0 = max(1, floor(u0 + 0.5))
+  F = {P = P, x0 = S.x0, y0 = S.y0, nr = floor((S.y1 - S.y0) / P + 0.5),
+       c0 = col(x0), c1 = col(x1 - 1e-6), r0 = row(y0), r1 = row(y1 - 1e-6),
+       yc = yc, tb = tb, u0 = u0, auto = auto, cells = {}, keys = {}, seps = {},
+       edge = {}, want = {}, round = 0, stuck = {}}
+  F.axis = (F.c0 + F.c1) / 2
+  F.xaxis = (x0 + x1) / 2
+  -- the rows a motif may take (a row clear of the bands), and, for moving
+  -- a motif to the middle, those clear of the edge rows
+  F.lo, F.hi = F.r0 + 1, F.r1 - 1
+  F.elo, F.ehi = F.lo, F.hi
+  for i, k in ipairs(keys) do
+    F.cells[i] = {key = k, x = xs[i],
+                  sg = (abs(xs[i] - F.xaxis) > 1e-6) and ((xs[i] < F.xaxis) and 1 or -1) or 0}
+    if k ~= "" then
+      if not F.keys[k] then
+        F.keys[k] = {u = u0, w = auto and max(1, floor(0.6 * u0 + 0.5)) or max(1, wfix),
+                     dy = 0, centred = false, dx = 0}
+      end
+      F.want[#F.want + 1] = i
+    end
+  end
+  for j = 1, #keys - 1 do
+    local on = not (keys[j] == "" and keys[j + 1] == "")
+    F.seps[j] = {x = 0.5 * (xs[j] + xs[j + 1]), on = on, shift = 0}
+    if on then F.want[#F.want + 1] = -j end
+  end
+end
+-- what is to be drawn and measured next: cells (i), separators (-j);
+-- empty when the fit is done
+function M.fitwant()
+  if not F then return end
+  local out = {}
+  for _, id in ipairs(F.want) do out[#out + 1] = tostring(id) end
+  F.want = {}
+  tex.sprint(table.concat(out, ","))
+end
+-- how to draw cell i (u, w, dy: unit and line weight in stitches, shift in
+-- rows) or separator -j (its x in cm)
+function M.fitparams(id)
+  if not F then return end
+  if id > 0 then
+    local c = F.cells[id]
+    local K = F.keys[c.key]
+    tex.sprint(K.u .. "," .. K.w .. "," .. K.dy .. "," .. (c.sg * K.dx))
+  elseif id < 0 then
+    tex.sprint(string.format("%.6f", F.seps[-id].x))
+  end
+end
+-- the end of a measurement: the stitches that what was drawn since
+-- measurebegin takes (pattern yarn only, warp stripes included), kept for
+-- cell i, separator -j or (0) the edge rows of the pane
+function M.fitraster(id)
+  local T = state
+  if not (T and T.measuring) then return end
+  pop()
+  if not F then return end
+  local grid, _, _, isground = weave(T)
+  local set = {}
+  for i, v in pairs(grid) do
+    if not isground[v] then set[#set + 1] = i end
+  end
+  for _, st in ipairs(T.stripes) do
+    for r = st.r0, st.r1 do set[#set + 1] = st.c * F.nr + r end
+  end
+  if id > 0 then F.cells[id].ras = set
+  elseif id < 0 then F.seps[-id].ras = set
+  else
+    F.edge = set
+    local rc = floor((F.yc - F.y0) / F.P)
+    for _, i in ipairs(set) do
+      local r = i % F.nr
+      if r < rc then F.elo = max(F.elo, r + 2) else F.ehi = min(F.ehi, r - 2) end
+    end
+  end
+end
+local function fitcolumns(set, nr)
+  local a, b = math.huge, -math.huge
+  for _, i in ipairs(set or {}) do
+    local c = i // nr
+    if c < a then a = c end
+    if c > b then b = c end
+  end
+  return a, b
+end
+-- one step of the fit: the contacts of the motifs as measured, and what is
+-- done about them; sets what is to be measured again
+-- the contacts of the motifs as measured: for each cell that touches
+-- something, what it touches (vert: the edge rows or the top or bottom of
+-- the pane, side: its sides, seps[j], figs[cell]); sets the extent of each
+-- motif, in stitches (columns, rows)
+local function fitevaluate()
+  local nr, P = F.nr, F.P
+  local own = {}
+  for j, s in ipairs(F.seps) do
+    if s.on and s.ras then for _, i in ipairs(s.ras) do own[i] = -j end end
+  end
+  for _, i in ipairs(F.edge) do own[i] = 0 end
+  local cellof = {}
+  for ci, c in ipairs(F.cells) do
+    if c.ras then for _, i in ipairs(c.ras) do cellof[i] = ci end end
+  end
+  local ylim = F.yc + 1e-6
+  local bad = {}
+  for ci, c in ipairs(F.cells) do
+    if c.key ~= "" and c.ras then
+      local b = nil
+      local function mark(kind, v)
+        b = b or {vert = false, side = false, seps = {}, figs = {}}
+        if kind == "vert" then b.vert = true
+        elseif kind == "side" then b.side = true
+        elseif kind == "sep" then b.seps[v] = true
+        else b.figs[v] = true end
+      end
+      local e = {math.huge, -math.huge, math.huge, -math.huge}
+      for _, i in ipairs(c.ras) do
+        local cc, r = i // nr, i % nr
+        if not F.tb or F.y0 + (r + 0.5) * P <= ylim then
+          if cc < e[1] then e[1] = cc end
+          if cc > e[2] then e[2] = cc end
+          if r < e[3] then e[3] = r end
+          if r > e[4] then e[4] = r end
+          if cc <= F.c0 or cc >= F.c1 then mark("side") end
+          if r < F.lo or (not F.tb and r > F.hi) then mark("vert") end
+          for dc = -1, 1 do
+            for dr = -1, 1 do
+              local j = (cc + dc) * nr + r + dr
+              local o = own[j]
+              if o then
+                if o == 0 then mark("vert") else mark("sep", -o) end
+              end
+              local q = cellof[j]
+              if q and q ~= ci then mark("fig", q) end
+            end
+          end
+        end
+      end
+      c.ext = e
+      bad[ci] = b
+      -- (the widest motif as the pane would draw it, for the design check)
+      if F.round == 1 and e[2] >= e[1] then F.w0 = max(F.w0 or 0, e[2] - e[1] + 1) end
+    end
+  end
+  if F.round == 1 then
+    for _, sp in ipairs(F.seps) do
+      if sp.on and sp.ras and #sp.ras > 0 then
+        local a, b2 = fitcolumns(sp.ras, nr)
+        F.sepw = max(F.sepw or 0, b2 - a + 1)
+      end
+    end
+  end
+  return bad
+end
+local function wauto(u) return max(1, floor(0.6 * u + 0.5)) end
+-- Giving back (after the motifs keep clear): a motif that lost line
+-- weight or size, one motif at a time, gets a stitch of weight or a unit
+-- back where that touches nothing new; a motif thinned beside a separator
+-- that was left out after all gets its weight back so. trial: the motif
+-- tried last, with what it had; bad: the contacts measured with it.
+local function fitgrow(bad)
+  local T = F.trial
+  if T then
+    local ok = true
+    for ci in pairs(bad) do
+      if not F.basebad[ci] or F.cells[ci].key == T.key then ok = false break end
+    end
+    if ok then
+      F.queue[#F.queue + 1] = T.key
+    else
+      local K = F.keys[T.key]
+      K.u, K.w = T.u, T.w
+      for _, ci in ipairs(T.cells) do
+        F.cells[ci].ras, F.cells[ci].ext = T.ras[ci], T.ext[ci]
+      end
+    end
+    F.trial = nil
+  end
+  F.want = {}
+  while #F.queue > 0 do
+    local k = table.remove(F.queue, 1)
+    local K = F.keys[k]
+    local nu, nw
+    if F.auto and K.w < wauto(K.u) then nu, nw = K.u, K.w + 1
+    elseif K.u < F.u0 then nu, nw = K.u + 1, F.auto and 1 or K.w end
+    if nu then
+      T = {key = k, u = K.u, w = K.w, cells = {}, ras = {}, ext = {}}
+      for ci, c in ipairs(F.cells) do
+        if c.key == k then
+          T.cells[#T.cells + 1] = ci
+          T.ras[ci], T.ext[ci] = c.ras, c.ext
+          F.want[#F.want + 1] = ci
+        end
+      end
+      K.u, K.w = nu, nw
+      F.trial = T
+      return
+    end
+  end
+end
+function M.fitstep()
+  if not F then return end
+  F.round = F.round + 1
+  if F.round > 80 then F.want = {} return end
+  local nr, P = F.nr, F.P
+  local bad = fitevaluate()
+  if F.phase == "grow" then return fitgrow(bad) end
+  -- what each motif needs: 2 a stitch less of line weight, 3 a unit less
+  local need = {}
+  local function ask(k, lvl) need[k] = max(need[k] or 0, lvl) end
+  local function thinnable(k)
+    local K = F.keys[k]
+    return F.auto and K.w > 1
+  end
+  local changed, remeasure = false, {}
+  local handled = {}
+  for ci, b in pairs(bad) do
+    local k = F.cells[ci].key
+    local K = F.keys[k]
+    if b.vert and remeasure[k] then
+      -- (moved for another cell of the same motif this step)
+    elseif b.vert then
+      local e = F.cells[ci].ext
+      local below, above = e[3] - F.elo, F.ehi - e[4]
+      local dy = 0
+      if not F.tb and not K.centred then
+        local d = (above - below) / 2
+        dy = (d >= 0) and floor(d) or -floor(-d)
+      end
+      -- the room the motif would have without the edge rows
+      local fitsbare = (F.tb and e[3] >= F.lo)
+        or (not F.tb and e[4] - e[3] <= F.hi - F.lo)
+      if dy ~= 0 and below + dy >= 0 and above - dy >= 0 then
+        if not K.centred then
+          K.dy, K.centred = dy, true
+          changed = true; remeasure[k] = true
+        end
+      elseif thinnable(k) then
+        ask(k, 2)
+      elseif #F.edge > 0 and fitsbare then
+        -- the edge rows are left out, rather than the motif made smaller
+        F.edge, F.edgeoff = {}, true
+        F.elo, F.ehi = F.lo, F.hi
+        for _, K2 in pairs(F.keys) do K2.centred = false end
+        changed = true
+      else
+        ask(k, 3)
+        F.vshrink = true
+      end
+    end
+    if b.side and not remeasure[k] then
+      -- a motif against the side of the pane moves in, towards the axis,
+      -- where there is room for it before the next separator or motif
+      local e, sg = F.cells[ci].ext, F.cells[ci].sg
+      local d, room = 0, false
+      if sg > 0 and e[1] <= F.c0 then d = F.c0 + 1 - e[1]
+      elseif sg < 0 and e[2] >= F.c1 then d = e[2] - F.c1 + 1 end
+      if d > 0 then
+        if sg > 0 then
+          local R = F.c1
+          local sp, nx = F.seps[ci], F.cells[ci + 1]
+          if sp and sp.on and sp.ras then R = min(R, (fitcolumns(sp.ras, nr))) end
+          if nx and nx.key ~= "" and nx.ext then R = min(R, nx.ext[1]) end
+          room = e[2] + d <= R - 2
+        else
+          local L = F.c0
+          local sp, pv = F.seps[ci - 1], F.cells[ci - 1]
+          if sp and sp.on and sp.ras then local _, b2 = fitcolumns(sp.ras, nr); L = max(L, b2) end
+          if pv and pv.key ~= "" and pv.ext then L = max(L, pv.ext[2]) end
+          room = e[1] - d >= L + 2
+        end
+      end
+      if room then
+        K.dx = K.dx + d
+        changed = true; remeasure[k] = true
+      else
+        ask(k, thinnable(k) and 2 or 3)
+      end
+    end
+    for j in pairs(b.seps) do
+      if not handled[j] then
+        handled[j] = true
+        local s = F.seps[j]
+        local Lc, Rc = F.cells[j], F.cells[j + 1]
+        local L, R
+        if Lc.key ~= "" and Lc.ext then L = Lc.ext[2]
+        elseif F.seps[j - 1] and F.seps[j - 1].on then
+          local _, b2 = fitcolumns(F.seps[j - 1].ras, nr); L = b2
+        else L = F.c0 end
+        if Rc.key ~= "" and Rc.ext then R = Rc.ext[1]
+        elseif F.seps[j + 1] and F.seps[j + 1].on then
+          local a2 = fitcolumns(F.seps[j + 1].ras, nr); R = a2
+        else R = F.c1 end
+        local sl, sr = fitcolumns(s.ras, nr)
+        local ws = sr - sl + 1
+        local free = R - L - 1
+        local moved = false
+        if ws + 2 <= free then
+          local t = (R + L + 1 - ws) / 2
+          if t ~= floor(t) then
+            t = ((sl + sr) / 2 < F.axis) and ceil(t) or floor(t)
+          end
+          local d = t - sl
+          if d ~= 0 and abs(s.shift + d) <= 64 then
+            s.x = s.x + d * P
+            s.shift = s.shift + d
+            changed, moved = true, true
+            remeasure[-j] = true
+          end
+        end
+        if not moved then
+          local kl, kr = Lc.key, Rc.key
+          local touching = {}
+          if kl ~= "" and bad[j] and bad[j].seps[j] then touching[#touching + 1] = kl end
+          if kr ~= "" and bad[j + 1] and bad[j + 1].seps[j] then touching[#touching + 1] = kr end
+          local thinned = false
+          for _, k2 in ipairs(touching) do
+            if thinnable(k2) then ask(k2, 2); thinned = true end
+          end
+          if not thinned then
+            -- left out if the two motifs keep clear of each other without
+            -- it (no stitch of one next to a stitch of the other)
+            local clear = not ((bad[j] and bad[j].figs[j + 1]) or (bad[j + 1] and bad[j + 1].figs[j]))
+            if clear then
+              s.on = false
+              changed = true
+            else
+              -- the larger of the two is made smaller (the motif contact
+              -- itself is seen below, from either side)
+            end
+          end
+        end
+      end
+    end
+    for q in pairs(b.figs) do
+      local k2 = F.cells[q].key
+      if k2 == k then
+        ask(k, thinnable(k) and 2 or 3)
+      else
+        local A, B = F.keys[k], F.keys[k2]
+        local big = k
+        if F.stuck[k] or (not F.stuck[k2] and (B.u > A.u or (B.u == A.u and B.w > A.w))) then
+          big = k2
+        end
+        ask(big, thinnable(big) and 2 or 3)
+      end
+    end
+  end
+  -- what costs nothing first: where a motif or separator moved, or a
+  -- separator or the edge rows were left out, this step, no motif loses
+  -- weight or size until the pane is measured again
+  if changed then need = {} end
+  for k, lvl in pairs(need) do
+    local K = F.keys[k]
+    if remeasure[k] then
+      -- moved this step: measured again before anything else is done
+    elseif lvl == 2 and F.auto and K.w > 1 then
+      K.w = K.w - 1
+      changed = true; remeasure[k] = true
+    elseif K.u > 1 then
+      K.u = K.u - 1
+      if F.auto then K.w = min(K.w, max(1, floor(0.6 * K.u + 0.5))) end
+      K.dy, K.centred, K.dx = 0, false, 0
+      changed = true; remeasure[k] = true
+    elseif F.auto and K.w > 1 then
+      K.w = 1
+      changed = true; remeasure[k] = true
+    else
+      F.stuck[k] = true
+    end
+  end
+  F.want = {}
+  for ci, c in ipairs(F.cells) do
+    if c.key ~= "" and remeasure[c.key] then F.want[#F.want + 1] = ci end
+  end
+  for j in ipairs(F.seps) do
+    if remeasure[-j] and F.seps[j].on then F.want[#F.want + 1] = -j end
+  end
+  -- a separator left out needs no drawing, but the contacts change
+  if changed and #F.want == 0 then return M.fitstep() end
+  if not changed then
+    -- nothing more to do: what was taken is given back where it can be
+    F.phase, F.basebad, F.queue = "grow", {}, {}
+    for ci in pairs(bad) do F.basebad[ci] = true end
+    local seen = {}
+    for _, c in ipairs(F.cells) do
+      local K = c.key ~= "" and F.keys[c.key]
+      if K and not seen[c.key] and (K.u < F.u0 or (F.auto and K.w < wauto(K.u))) then
+        seen[c.key] = true
+        F.queue[#F.queue + 1] = c.key
+      end
+    end
+    return fitgrow(nil)
+  end
+end
+-- the end of the fit: its result for the drawing of the pane (fitfor,
+-- fitsep) and for the design check
+function M.fitend()
+  fitres, fitseps, fitedgeoff = {}, {}, false
+  if not F then return end
+  local least = F.u0
+  for k, K in pairs(F.keys) do
+    fitres[k] = {K.u, K.w, K.dy, K.dx}
+    least = min(least, K.u)
+  end
+  for j, s in ipairs(F.seps) do
+    if not s.on then fitseps[j] = false
+    elseif s.shift ~= 0 then fitseps[j] = s.x end
+  end
+  local ncell = 0
+  for _, c in ipairs(F.cells) do if c.key ~= "" then ncell = ncell + 1 end end
+  -- the number of cells in which the widest motif would keep clear at the
+  -- unit of the pane: a stitch either side of it and of a separator
+  local per = (F.w0 or 1) + 2 + ((F.sepw or 0) > 0 and F.sepw + 1 or 0)
+  local cells = max(1, floor((F.c1 - F.c0 - 1 + ((F.sepw or 0) > 0 and F.sepw + 1 or 0)) / per))
+  local sepsoff = 0
+  for _, sp in ipairs(F.seps) do if not sp.on and sp.ras then sepsoff = sepsoff + 1 end end
+  fitedgeoff = F.edgeoff or false
+  fitaxis = F.xaxis
+  fitlast = {u0 = F.u0, least = least, cells = cells, ncell = ncell, edgeoff = fitedgeoff,
+             sepsoff = sepsoff, vshrink = F.vshrink or false}
+  F = nil
 end
 
 ------------------------------------------------------------------------
@@ -1889,7 +2393,7 @@ end
 -- 1.62. Accents on a photographed cloth with birds are about 15 mm apart;
 -- the hand-woven grain measures 1.1 mm, a brick of two stitches of 0.57 mm.
 local RULES = {
-  gap = 1.35,         -- the largest empty square of the pane over the motifs' height, at most
+  gap = 1.45,         -- the largest empty square of the pane over the motifs' height, at most
   fill = 0.12,        -- the box of a motif over its cell of the pane, at least
   height = 0.25,      -- the height of a motif over the pane, at least
   accent = 0.35,      -- the seeds' share of the pattern of the pane, at most
@@ -1963,6 +2467,54 @@ local function designcheck(S, grid, isground, nc, nr, A, lang)
     local nsheds = 0
     for _ in pairs(sheds) do nsheds = nsheds + 1 end
     metrics.sheds = nsheds
+    -- (version 3.6) motifs that touch what is not theirs: a stitch of a
+    -- motif next to (or under) a stitch of a separator, a band, the edge
+    -- of the pane or another motif, or on the first or last column of the
+    -- pane, against the selvedge; such contacts read as one shape where
+    -- the weaver needs two
+    local touch, tfig, tside = 0, 0, 0
+    -- the warp stripes (separators of stripes) are obstacles too
+    local stripe = {}
+    for _, st in ipairs(S.stripes or {}) do
+      for r = max(r0, st.r0), min(r1, st.r1) do stripe[st.c * nr + r] = true end
+    end
+    for i, t in pairs(km) do
+      -- (only the motifs of a figure pane: medallions are meant to touch)
+      if type(t) == "number" and D.kind == "figures" then
+        local v = grid[i]
+        if v and not isground[v] then
+          local c, r = i // nr, i % nr
+          local hit = false
+          if c <= c0 or c >= c1 then tside = tside + 1; hit = true end
+          if not hit then
+            for dc = -1, 1 do
+              if stripe[(c + dc) * nr + r] then hit = true end
+            end
+          end
+          for dc = -1, 1 do
+            for dr = -1, 1 do
+              if (dc ~= 0 or dr ~= 0) and not hit then
+                local cc, rr = c + dc, r + dr
+                if cc >= 0 and cc < nc and rr >= 0 and rr < nr then
+                  local j = cc * nr + rr
+                  local w = grid[j]
+                  if w and not isground[w] then
+                    local u = km[j]
+                    if type(u) == "number" then
+                      if abs(u - t) > 1e-3 then tfig = tfig + 1; hit = true end
+                    elseif u ~= "seed" then
+                      hit = true
+                    end
+                  end
+                end
+              end
+            end
+          end
+          if hit then touch = touch + 1 end
+        end
+      end
+    end
+    metrics.touch, metrics.touchfig, metrics.touchside = touch, tfig, tside
     -- motifs outside their cells (also those whose axis is in no cell)
     for i, t in pairs(km) do
       if type(t) == "number" then
@@ -2062,6 +2614,8 @@ local function designcheck(S, grid, isground, nc, nr, A, lang)
         local roomh = 0.85 / max(metrics.height, 1e-3)
         local roomw = 0.95 / max(wmed, 1e-3)
         local fen, fzh = {}, {}
+        -- motifs already drawn smaller to keep clear: enlarging cannot help
+        if D.fit and D.fit.least < D.fit.u0 then roomw = 1; roomh = min(roomh, 1) end
         local g = min(grow, roomh, roomw)
         if g > 1.001 then
           -- the unit of a figure is a whole number of stitches, the
@@ -2078,7 +2632,15 @@ local function designcheck(S, grid, isground, nc, nr, A, lang)
           fen[#fen + 1] = string.format("enlarge the motifs in place (figure-scale=%.1f, as the last option)", fs)
           fzh[#fzh + 1] = string.format("原地放大图案（figure-scale=%.1f，放在选项最后）", fs)
         end
-        if grow > g + 1e-3 then
+        if grow > g + 1e-3 and D.fit and D.fit.least < D.fit.u0 then
+          -- the cells are too narrow, or the pane too low, for the motifs
+          -- at their size: fewer, wider cells or a larger cloth
+          local fewer = max(1, min(ncell - 1, D.fit.cells or ncell - 1))
+          fen[#fen + 1] = string.format("the motifs were drawn smaller to keep clear of the separators and "
+            .. "edges: give them more room (figures=%d, a wider or taller cloth, or narrower bands)", fewer)
+          fzh[#fzh + 1] = string.format("图案为避开分隔和边缘已被缩小：给它们更多空间（figures=%d、更宽或更高的织物，或更窄的边带）",
+            fewer)
+        elseif grow > g + 1e-3 then
           if roomh <= roomw then
             -- tall enough already: the emptiness is between the motifs
             local more = max(ncell + 1, ceil(ncell * grow / g))
@@ -2093,6 +2655,7 @@ local function designcheck(S, grid, isground, nc, nr, A, lang)
             fzh[#fzh + 1] = "把图框做矮一些（减小 height，或加宽边带）"
           end
         end
+        D.scalefired = true
         issue("error", "scale",
           string.format("The motifs are small for the cloth: an empty stretch of %.1f cm, %.2f times the "
             .. "height of the median motif (at most %.2f); the median motif is %d%% of the height of the pane "
@@ -2103,6 +2666,53 @@ local function designcheck(S, grid, isground, nc, nr, A, lang)
             metrics.gapcm, metrics.gap, R.gap, floor(100 * metrics.height + 0.5),
             floor(100 * metrics.fill + 0.5)),
           table.concat(fen, ", and "), table.concat(fzh, "，并"))
+      end
+      if (metrics.touch or 0) > 0 then
+        issue("error", "touch",
+          string.format("A motif touches a separator, the edge of the pane or another motif (%d stitches): "
+            .. "the weaver would read them as one shape.", metrics.touch),
+          string.format("有图案碰到分隔、图框边缘或其他图案（%d 针）：织工会把它们看成一个形状。", metrics.touch),
+          "use fewer, wider cells (figures), a lower figure-scale, or line-weight=1",
+          "用更少、更宽的格子（figures）、更小的 figure-scale，或 line-weight=1")
+      end
+      -- (a note) what the fit changed so that the motifs keep clear: motifs
+      -- drawn smaller than the pane would have them, separators or the
+      -- edge rows of the pane left out; the cloth may look emptier than meant
+      local Fi = D.fit
+      if Fi and (Fi.least < Fi.u0 or Fi.edgeoff or (Fi.sepsoff or 0) > 0) and not D.scalefired then
+        local pen, pzh = {}, {}
+        if Fi.least < Fi.u0 then
+          pen[#pen + 1] = string.format("motifs were drawn smaller (a unit of %d stitches where the pane gives %d)",
+            Fi.least, Fi.u0)
+          pzh[#pzh + 1] = string.format("图案被缩小（单位 %d 针，图框原为 %d 针）", Fi.least, Fi.u0)
+        end
+        if Fi.edgeoff then
+          pen[#pen + 1] = "the edge rows of the pane were left out"
+          pzh[#pzh + 1] = "图框的边行被省去"
+        end
+        if (Fi.sepsoff or 0) > 0 then
+          pen[#pen + 1] = string.format("%d separator%s left out", Fi.sepsoff,
+            Fi.sepsoff == 1 and " was" or "s were")
+          pzh[#pzh + 1] = string.format("省去了 %d 个分隔", Fi.sepsoff)
+        end
+        local n = Fi.ncell or #D.cells
+        local fewer = Fi.cells or n
+        local fen, fzh
+        if Fi.least < Fi.u0 and not Fi.vshrink and fewer < n then
+          fen = string.format("fewer, wider cells keep the motifs at full size (figures=%d), as does a wider cloth", fewer)
+          fzh = string.format("更少、更宽的格子可保持图案原大小（figures=%d），更宽的织物也可以", fewer)
+        elseif Fi.least < Fi.u0 then
+          fen = "a taller cloth, or narrower bands, keeps the motifs at full size"
+          fzh = "更高的织物或更窄的边带可保持图案原大小"
+        else
+          fen = "a larger cloth, or fewer cells, gives the motifs room for them"
+          fzh = "更大的织物或更少的格子可为它们留出空间"
+        end
+        issue("note", "fit",
+          "To keep the motifs clear of the separators, the edges of the pane and each other, "
+            .. table.concat(pen, "; ") .. ".",
+          "为使图案避开分隔、图框边缘和彼此，" .. table.concat(pzh, "；") .. "。",
+          fen, fzh)
       end
       if metrics.spill > R.spill then
         issue("error", "spill",
@@ -2115,7 +2725,9 @@ local function designcheck(S, grid, isground, nc, nr, A, lang)
       end
       if blanks > 0 then metrics.balance = nil end
       if #D.cells > 1 and blanks == 0 and (metrics.balance > R.balance or metrics.sizes > R.sizes) then
-        issue("error", "balance",
+        -- a note: motifs of mixed sizes are common on woven cloths, and a
+        -- motif too wide for its cell is drawn smaller than the others
+        issue("note", "balance",
           string.format("The motifs are unbalanced: %d%% more pattern on one side of the pane "
             .. "(at most %d%%), the tallest motif %.1f times the smallest (at most %.1f).",
             floor(100 * metrics.balance + 0.5), floor(100 * R.balance + 0.5), metrics.sizes, R.sizes),
@@ -2338,7 +2950,7 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
   local K = floor(opts.pickcolours or 4)
   if strict == "enforce" then enforce(grid, isground, colours, nc, nr, K) end
   M.last = {grid = grid, colours = colours, nc = nc, nr = nr, P = S.P,
-            x0 = S.x0, y0 = S.y0, isground = isground}
+            x0 = S.x0, y0 = S.y0, isground = isground, kindmap = S.kindmap}
 
   local rng = floor(seed or 1) % 2147483647
   if rng <= 0 then rng = 1 end
@@ -2420,7 +3032,7 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
     do
       local m, t = DC.metrics, {}
       for _, k in ipairs({"fill", "height", "gap", "gapcm", "accent", "seedmm", "balance", "sizes",
-                          "spill", "floatmm", "stitchmm"}) do
+                          "spill", "touch", "touchfig", "touchside", "floatmm", "stitchmm"}) do
         if type(m[k]) == "number" then t[#t + 1] = string.format("%s=%.2f", k, m[k]) end
       end
       texio.write_nl("log", "Package librocade Info: design check measures: " .. table.concat(t, " "))

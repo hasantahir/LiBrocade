@@ -780,6 +780,7 @@
   centre/field/.code        = {\def\li@centre{2}},
   field/.store in           = \li@field,
   line weight/.estore in    = \li@lineweight,
+  figure fit/.is if         = li@figfit,
   center/.forward to        = /li brocade/centre,
   figures/.store in         = \li@figures,
   figure pool/.code         = {%
@@ -1506,7 +1507,11 @@
 \newcommand\li@autolinewidth{\li@autolinewidthfor\unit}
 \newcommand\li@autolinewidthfor[1]{%
   \ifx\li@lineweight\li@lwautoword
-    \pgfmathtruncatemacro\li@lwn{max(1,round(0.6*#1/\li@stc))}%
+    \ifx\li@lwfit\@empty
+      \pgfmathtruncatemacro\li@lwn{max(1,round(0.6*#1/\li@stc))}%
+    \else
+      \let\li@lwn\li@lwfit
+    \fi
     \ifnum\li@lwn>1
       \pgfmathsetmacro\li@lwcm{\li@lwn*\li@stc}\edef\li@linewidth{\li@lwcm cm}%
     \else
@@ -3845,6 +3850,128 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
         (\li@sxx,\li@syA) -- (\li@sxx,\li@syB);
     }}
 
+%% \li@fitfigures (version 3.6): on the loom, every motif of the pane is
+%% drawn where it stands, with the unit and line weight it would have, and
+%% so are the separators and the edge rows of the pane, each into a
+%% scratch region of the loom that weaves nothing into the cloth; the
+%% loom weaves each on its own and looks for contacts (librocade.fitbegin,
+%% fitstep). A motif that touches nothing is drawn as it would have been;
+%% one that touches is helped a step at a time (a separator moved into the
+%% free space, a stitch less of line weight, a separator left out, a unit
+%% less) and measured again, until nothing touches. The random state is
+%% kept, so the choices of the pane do not change.
+\def\li@lwfit{}
+\newcommand\li@fitname[1]{%
+  \li@foldpane\k{#1}{\lastFigure}%
+  \ifnum\li@nsequence>0
+    \edef\li@fn{\csname li@seq@#1\endcsname}%
+  \else
+    \edef\li@fn{\csname li@chosen@\k\endcsname}%
+  \fi}
+\newcommand\li@fitfigures{%
+  \gdef\li@lwfit{}\global\li@fitactivefalse
+  \ifli@loomopen\ifli@figfit
+    \begingroup
+      \edef\li@fitrnd{\pgfmath@rnd@z}%
+      \gdef\li@fitkeys{}\gdef\li@fitxs{}%
+      \foreach \i in {0,...,\lastFigure} {%
+        \li@fitname\i
+        \pgfmathsetmacro\li@fx{\li@xs+(\i+0.5)*\cellWidth}%
+        \xdef\li@fitxs{\li@fitxs\li@fx,}%
+        \ifx\li@fn\li@blankword
+          \xdef\li@fitkeys{\li@fitkeys"",}%
+        \else
+          \edef\li@fkey{\li@fn @\li@lattice @\li@figx}%
+          \xdef\li@fitkeys{\li@fitkeys"\luaescapestring{\li@fkey}",}%
+        \fi}%
+      \ifx\li@lineweight\li@lwautoword \def\li@fitauto{true}\def\li@fitw{1}%
+      \else \def\li@fitauto{false}\pgfmathtruncatemacro\li@fitw{max(1,round(\li@lineweight))}\fi
+      \pgfmathsetmacro\li@fitut{\unit/\li@stc}%
+      \pgfmathsetmacro\li@fitright{\li@width-\li@xs}%
+      \directlua{librocade.fitbegin({\li@fitkeys}, {\li@fitxs}, \li@xs, \li@fitright,
+        \li@yPaneLow, \li@yPaneHigh, \li@yCentre, \li@fitut, \li@fitauto, \li@fitw,
+        \ifli@tb\ifnum\li@tbmode=1 true\else false\fi\else false\fi)}%
+      % the edge rows of the pane, as the pane draws them
+      \ifnum\li@paneedge>0
+        \begingroup
+          \directlua{librocade.measurebegin()}%
+          \li@stream[\li@seed@pane]{15}\li@paneedgerow
+          \directlua{librocade.fitraster(0)}%
+        \endgroup
+      \fi
+      \li@fitgotrue
+      \loop
+        \edef\li@fitids{\directlua{librocade.fitwant()}}%
+        \ifx\li@fitids\@empty
+          \li@fitgofalse
+        \else
+          \foreach \li@fid in \li@fitids {\li@fitmeasure{\li@fid}}%
+          \directlua{librocade.fitstep()}%
+        \fi
+      \ifli@fitgo\repeat
+      \directlua{librocade.fitend()}%
+      \xdef\pgfmath@rnd@z{\li@fitrnd}%
+    \endgroup
+    \global\li@fitactivetrue
+  \fi\fi}
+\newif\ifli@figfit \li@figfittrue  % figure-fit=true: motifs fitted to their cells
+\newif\ifli@fitactive
+\newif\ifli@fitsepsactive
+\newif\ifli@fitgo
+%% \li@fitmeasure{<id>}: draws cell <id> (from 1) or separator -<id> as
+%% the fit has it now into a scratch region of the loom, and measures it
+\newcommand\li@fitmeasure[1]{%
+  \begingroup
+    \ifnum#1>0
+      \pgfmathtruncatemacro\i{#1-1}%
+      \li@fitname\i
+      \ifnum\i>\k\relax \def\flip{-1}\else \def\flip{1}\fi
+      \edef\li@fp{\directlua{librocade.fitparams(#1)}}%
+      \expandafter\li@fitfour\li@fp\@nil\li@fitu\li@fitwt\li@fitdy\li@fitdx
+      \pgfmathsetmacro\unit{\li@fitu*\li@stc}%
+      \pgfmathsetmacro\li@su{\li@stc/\unit}%
+      \ifx\li@lineweight\li@lwautoword \let\li@lwfit\li@fitwt \fi
+      \def\LiSlope{1}%
+      % (the stitch fills lie inside the outlines: not drawn)
+      \li@fillsfalse
+      \def\fA{black}\def\fB{black}\def\fC{black}\def\fD{black}\def\li@fCindex{0}%
+      \pgfmathsetmacro\xFigure{\li@xs+(\i+0.5)*\cellWidth+\li@fitdx*\li@stc}%
+      \pgfmathsetmacro\li@yFig{\li@yCentre+\li@fitdy*\li@stc}%
+      \edef\li@loom@centre{\xFigure,\li@yFig}%
+      \li@figshadecontext{\xFigure}{\li@yFig}{\unit}{\flip}%
+      \li@autolinewidth
+      \directlua{librocade.measurebegin()}%
+      \begin{scope}[shift={(\xFigure,\li@yFig)},
+                    x=\unit cm, y=\unit cm, xscale=\flip/\li@figx]
+        \csname li@fig@\li@fn\endcsname
+      \end{scope}%
+      \directlua{librocade.fitraster(#1)}%
+    \else
+      \edef\li@mx{\directlua{librocade.fitparams(#1)}}%
+      \def\sepColour{black}\def\sepColourB{black}\def\sepColourC{black}%
+      \directlua{librocade.measurebegin()}%
+      \li@separator{\li@mx}%
+      \directlua{librocade.fitraster(#1)}%
+    \fi
+  \endgroup}
+%% \li@fitapply: in the loop of the pane, the unit, line weight and shifts
+%% that the fit gave the motif \figureName in the cell at \xFigure
+\newcommand\li@fitapply{%
+  \ifli@fitactive
+    \edef\li@fkey{\figureName @\li@lattice @\li@figx}%
+    \edef\li@fr{\directlua{librocade.fitfor("\luaescapestring{\li@fkey}", \xFigure)}}%
+    \ifx\li@fr\@empty\else
+      \expandafter\li@fitfour\li@fr\@nil\li@fitu\li@fitwt\li@fitdy\li@fitdx
+      \pgfmathsetmacro\unit{\li@fitu*\li@stc}%
+      \pgfmathsetmacro\li@su{\li@stc/\unit}%
+      \ifx\li@lineweight\li@lwautoword \let\li@lwfit\li@fitwt \fi
+      \pgfmathsetmacro\li@yFig{\li@yCentre+\li@fitdy*\li@stc}%
+      \pgfmathsetmacro\xFigure{\xFigure+\li@fitdx*\li@stc}%
+      \edef\li@loom@centre{\xFigure,\li@yFig}%
+    \fi
+  \fi}
+\def\li@fitfour#1,#2,#3,#4\@nil#5#6#7#8{\edef#5{#1}\edef#6{#2}\edef#7{#3}\edef#8{#4}}
+
 \newcommand\li@figurepane{%
   \li@figurecolours
   \def\LiSlope{1}%
@@ -3876,6 +4003,9 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
     \expandafter\xdef\csname li@chosen@\i\endcsname
       {\csname li@pool@\pick\endcsname}%
   }
+  % (version 3.6) the unit and line weight with which every motif keeps
+  % clear of the separators, the edges of the pane and its neighbours
+  \li@fitfigures
   \foreach \i in {0,...,\lastFigure} {
     \li@foldpane\k{\i}{\lastFigure}%
     \ifnum\i>\k\relax \def\flip{-1}\else \def\flip{1}\fi% face the centre
@@ -3892,14 +4022,21 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
     \fi
     \pgfmathsetmacro\xFigure{\li@xs+(\i+0.5)*\cellWidth}%
     \edef\li@loom@centre{\xFigure,\li@yCentre}% axis for symmetric snapping
+    \let\li@yFig\li@yCentre
+    \ifx\figureName\li@blankword\else \li@fitapply \fi
+    % (the axis of the motif as drawn, for the design check)
+    \expandafter\xdef\csname li@cellx@\the\numexpr\i+1\endcsname{\xFigure}%
     \li@figureinfo{\figureName}%
-    \li@figshadecontext{\xFigure}{\li@yCentre}{\unit}{\flip}%
+    \li@figshadecontext{\xFigure}{\li@yFig}{\unit}{\flip}%
     \li@autolinewidth
-    \begin{scope}[shift={(\xFigure,\li@yCentre)},
+    \begin{scope}[shift={(\xFigure,\li@yFig)},
                   x=\unit cm, y=\unit cm, xscale=\flip/\li@figx]
       \csname li@fig@\figureName\endcsname
     \end{scope}
   }
+  \gdef\li@lwfit{}%
+  \ifli@fitactive\li@fitsepsactivetrue\else\li@fitsepsactivefalse\fi
+  \global\li@fitactivefalse
   \LiPickFigureColour\sepColour{\offset+3}%
   \ifnum\li@density>0 \LiPickFigureColour\sepColourB{\offset+4}\fi
   \ifnum\li@separatorstyle=3
@@ -3909,6 +4046,10 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
   \ifnum\lastFigure>0
     \foreach \i in {1,...,\lastFigure} {
       \pgfmathsetmacro\xSep{\li@xs+\i*\cellWidth}%
+      % (version 3.6) moved into the free space between two motifs if
+      % they would not keep clear of it at its boundary
+      % (or left out where the motifs leave no room for it)
+      \ifli@fitsepsactive \edef\xSep{\directlua{librocade.fitsep(\i, \xSep)}}\fi
       % no separator between two blank cells, which are left for a title
       \li@drawseptrue
       \ifnum\li@nsequence>0
@@ -3917,6 +4058,7 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
         \edef\li@nb{\csname li@seq@\i\endcsname}%
         \ifx\li@na\li@blankword \ifx\li@nb\li@blankword \li@drawsepfalse \fi\fi
       \fi
+      \ifx\xSep\li@noneword \li@drawsepfalse \fi
       \ifli@drawsep \li@separator{\xSep}\fi
     }%
   \fi
@@ -3928,9 +4070,14 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
     \gdef\li@dcellw{0}\gdef\li@dunit{0}\gdef\li@ncells{0}%
   \fi
   % fine detail, drawn after the figures so that their random choices
-  % do not depend on the density
+  % do not depend on the density (the edge rows not where the fit left
+  % them out to keep the motifs at their size, version 3.6)
   \ifnum\li@paneedge>0
-    \li@stream[\li@seed@pane]{15}\li@paneedgerow
+    \def\li@edgeoff{0}%
+    \ifli@fitsepsactive \edef\li@edgeoff{\directlua{librocade.fitedge()}}\fi
+    \ifnum\li@edgeoff=0
+      \li@stream[\li@seed@pane]{15}\li@paneedgerow
+    \fi
   \fi
   \ifli@paneseeds \li@paneseedlattice \fi}
 

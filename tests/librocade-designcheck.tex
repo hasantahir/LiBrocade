@@ -17,7 +17,9 @@
 \newcommand\passes[2]{%
   \librocade[look=chart, #2]%
   \directlua{dc.check("#1 passes", dc.errors() == 0, dc.list())
-    dc.check("#1 woven", librocade.last.blocked == false)}\clearpage}
+    dc.check("#1 woven", librocade.last.blocked == false)
+    local m = librocade.last.designcheck.metrics
+    dc.check("#1 no motif touches", (m.touch or 0) == 0, tostring(m.touch))}\clearpage}
 \begin{document}
 % the cloths of the package
 \passes{default seed 1}{seed=1}
@@ -81,7 +83,46 @@
 \directlua{dc.check("figure scale 1.3, four cells: no spill", dc.issues().spill == nil, dc.list())}
 \clearpage
 \librocade[look=chart, seed=1, figure-sequence={frog, human, frog, human}, figure-scale=2.4, design-check=warn]
-\directlua{dc.check("figure scale 2.4: motifs run out of their cells", dc.issues().spill == true, dc.list())}
+\directlua{dc.check("figure scale 2.4: the fit keeps the motifs in their cells",
+  dc.issues().spill == nil and dc.issues().touch == nil, dc.list())}
+\clearpage
+% (version 3.6) the fit: motifs keep clear of separators, edges and each
+% other, also with thick lines, narrow cells and the pinzi lattice
+\foreach \s in {1,...,4}{%
+  \librocade[look=chart, seed=\s, lattice=pinzi, design-check=warn]%
+  \directlua{dc.check("pinzi seed \s: no motif touches", librocade.last.designcheck.metrics.touch == 0,
+    tostring(librocade.last.designcheck.metrics.touch))}\clearpage}
+\librocade[look=chart, seed=3, width=8cm, height=6cm, design-check=warn]
+\directlua{dc.check("8 by 6 cm: no motif touches", librocade.last.designcheck.metrics.touch == 0,
+  tostring(librocade.last.designcheck.metrics.touch))}
+\clearpage
+% a cloth whose motifs keep clear as they are is drawn as it was: the fit
+% changes nothing (the panel of librocade-heritage-maxed.tex, as a chart)
+\librocade[look=chart, seed=8, width=9cm, height=10cm, grid=coarse, dialect=ha,
+  heritage composition, mirror, heritage-figures, bands=diamondchain,
+  figure-sequence={sun, star, moon}, figures=3, density=rich, chain-rows=both,
+  pane-edge=teeth, separator=diamonds, figure-fit=false]
+\directlua{dc.nofit = librocade.last.designcheck.metrics}
+\clearpage
+\librocade[look=chart, seed=8, width=9cm, height=10cm, grid=coarse, dialect=ha,
+  heritage composition, mirror, heritage-figures, bands=diamondchain,
+  figure-sequence={sun, star, moon}, figures=3, density=rich, chain-rows=both,
+  pane-edge=teeth, separator=diamonds]
+\directlua{local m = librocade.last.designcheck.metrics
+  dc.check("motifs clear as they are: the fit changes nothing",
+    m.touch == 0 and dc.nofit.touch == 0 and math.abs(m.fill - dc.nofit.fill) < 1e-9
+    and math.abs(m.gap - dc.nofit.gap) < 1e-9,
+    "fill " .. tostring(m.fill) .. " / " .. tostring(dc.nofit.fill))}
+\clearpage
+% (no room for the stripes: the fit leaves them out; without the fit the
+% motifs run into them, and the check says so)
+\librocade[look=chart, seed=2, lattice=pinzi, separator=stripes, width=8cm, height=6cm, design-check=warn]
+\directlua{dc.check("8 by 6 cm, pinzi, stripes: fitted, no motif touches", librocade.last.designcheck.metrics.touch == 0,
+  tostring(librocade.last.designcheck.metrics.touch))}
+\clearpage
+\librocade[look=chart, seed=2, lattice=pinzi, separator=stripes, width=8cm, height=6cm, design-check=warn,
+  figure-fit=false]
+\directlua{dc.check("8 by 6 cm, pinzi, stripes, figure-fit=false: touch reported", dc.issues().touch == true, dc.list())}
 \clearpage
 % the report as text, and the values
 \librocade[look=chart, design-check=warn, seed=33, width=18cm, height=14.5cm,
