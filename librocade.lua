@@ -161,6 +161,9 @@ function M.begin(x0, y0, x1, y1, pitch, stitch, grounds, opts)
              panes = opts.panes, seam = opts.seam, shadow = opts.shadow,
              selvedge = tonumber(opts.selvedge) or 0,
              weft = opts.weft, twist = opts.twist or "S", detail = opts.detail or 0,
+             twiststyle = opts.twiststyle or "ply",
+             twistangle = tonumber(opts.twistangle) or 32,
+             plies = max(2, min(4, floor(tonumber(opts.plies) or 2))),
              pagescale = opts.pagescale or 1,
              lattice = opts.lattice or "square",
              grounddir = opts.grounddir or "parallel",
@@ -269,10 +272,11 @@ end
 -- A lattice of seed motifs, placed later only where the cloth is still
 -- plain ground (see weave). Box in cm; spacing and margin in stitches;
 -- size 0 = one stitch, 1 = a cross of five stitches.
-function M.seeds(x0, y0, x1, y1, spacing, margin, size, ground, colours)
+function M.seeds(x0, y0, x1, y1, spacing, margin, size, ground, colours, centre)
   if not state then return end
   state.prims[#state.prims + 1] = {kind = "seeds", box = {x0, y0, x1, y1},
-    spacing = spacing, margin = margin, size = size, ground = ground, colours = colours}
+    spacing = spacing, margin = margin, size = size, ground = ground, colours = colours,
+    centred = centre}
 end
 
 function M.capture(kind)
@@ -304,6 +308,9 @@ function M.capture(kind)
   if c ~= "" then
     local cx, cy = c:match("([^,]+),([^,]+)")
     prim.centre = {tonumber(cx), tonumber(cy)}
+    -- a third field 1: the lines of the figure are an even number of
+    -- stitches wide, its axis is a stitch boundary (version 3.6)
+    prim.axisb = (c:match("^[^,]+,[^,]+,%s*1") ~= nil)
   end
   state.prims[#state.prims + 1] = prim
 end
@@ -356,10 +363,19 @@ local function weave(S, query)
   -- stitch centres, 0 = stitch boundaries). With a reference point,
   -- offsets from it are rounded by rule, so symmetric shapes stay
   -- symmetric; without one, to the nearest lattice point.
-  local function snap(v, o, off, ref, rule)
+  -- aoff (version 3.6): the lattice of the axis when it differs from
+  -- that of the vertices: a figure whose lines are an even number of
+  -- stitches wide has its axis on a stitch boundary (aoff = 0), and its
+  -- fills and odd lines then snap to half stitches about it, so that the
+  -- whole figure stays mirror symmetric
+  local function snap(v, o, off, ref, rule, aoff)
     local u = (v - o) / P
     if ref then
       local ur = (ref - o) / P
+      if aoff and aoff ~= off then
+        local ua = floor(ur - aoff + 0.5 + 1e-7) + aoff
+        return ua + rule(2 * (u - ur)) / 2
+      end
       local urs = floor(ur - off + 0.5 + 1e-7) + off
       return urs + rule(u - ur)
     end
@@ -401,7 +417,8 @@ local function weave(S, query)
       end
       local pts = {}
       for _, q in ipairs(s.pts) do
-        local x, y = snap(q[1], S.x0, off, rx, rule), snap(q[2], S.y0, off, ry, rule)
+        local x = snap(q[1], S.x0, off, rx, rule, prim.centre and prim.axisb and 0 or nil)
+        local y = snap(q[2], S.y0, off, ry, rule)
         local last = pts[#pts]
         if not last or last[1] ~= x or last[2] ~= y then pts[#pts + 1] = {x, y} end
       end
@@ -461,7 +478,7 @@ local function weave(S, query)
       end
     end
     if #rest == 0 then return end
-    local subs = snapped({subs = rest, centre = prim.centre}, 0.5, true)
+    local subs = snapped({subs = rest, centre = prim.centre, axisb = prim.axisb}, 0.5, true)
     local lo, hi, ylo, yhi = math.huge, -math.huge, math.huge, -math.huge
     local npts = 0
     for _, s in ipairs(subs) do
@@ -542,13 +559,16 @@ local function weave(S, query)
   end
 
   -- One straight piece of a stroke, half-width h, butt ends.
-  local function piece(Pt, Q, h, ci, open_end)
+  local function piece(Pt, Q, h, ci, open_end, incl)
     local dx, dy = Q[1] - Pt[1], Q[2] - Pt[2]
     local len = sqrt(dx * dx + dy * dy)
     if len < EPS then
       if h <= 0.5 then
         local rr = floor(Pt[2])
-        put(floor(Pt[1] - roff(S.lattice, rr)), rr, ci)
+        local xx = Pt[1] - roff(S.lattice, rr)
+        put(floor(xx), rr, ci)
+        -- a dot on a stitch boundary of a symmetric figure: both stitches
+        if incl and abs(xx - floor(xx + 0.5)) < 1e-6 then put(floor(xx + 0.5) - 1, rr, ci) end
       end
       return
     end
@@ -556,7 +576,7 @@ local function weave(S, query)
     local tmax = open_end and (len - 0.5) or (len + EPS)
     -- On pinzi, a vertical stroke along an even-row centre / odd-row seam
     -- keeps both paired odd-row bricks (a straight 1-2-1 pinzi trunk)
-    local tol = (pinzi and h <= 0.5 + EPS and abs(uy) > 0.9) and (h + 1e-4) or (h - EPS)
+    local tol = (incl or (pinzi and h <= 0.5 + EPS and abs(uy) > 0.9)) and (h + 1e-4) or (h - EPS)
     local c0, c1 = max(0, floor(min(Pt[1], Q[1]) - h - 2)), min(nc - 1, ceil(max(Pt[1], Q[1]) + h + 1))
     local r0, r1 = max(0, floor(min(Pt[2], Q[2]) - h - 1)), min(nr - 1, ceil(max(Pt[2], Q[2]) + h + 1))
     for r = r0, r1 do
@@ -599,6 +619,9 @@ local function weave(S, query)
     if prim.centre and not odd then
       curm = 2 * floor((prim.centre[1] - S.x0) / P + 0.5 + 1e-7) - 1
     end
+    -- an odd line of a figure whose axis is a stitch boundary keeps the
+    -- stitches its edges touch, on both sides alike
+    local incl = odd and prim.centre and prim.axisb or false
 
     local dash
     if prim.dash and #prim.dash > 0 then
@@ -626,7 +649,7 @@ local function weave(S, query)
     for _, sub in ipairs(subs) do
       local pts, np = sub.pts, #sub.pts
       if np == 1 then
-        piece(pts[1], pts[1], h, ci, false)
+        piece(pts[1], pts[1], h, ci, false, incl)
       elseif np >= 2 then
         local segs = {}
         for i = 1, np - 1 do segs[#segs + 1] = {pts[i], pts[i + 1]} end
@@ -649,13 +672,13 @@ local function weave(S, query)
                   local a, b = max(acc, s0), min(acc + dash[i], s0 + len)
                   if b > a + EPS then
                     piece({A[1] + ux * (a - s0), A[2] + uy * (a - s0)},
-                          {A[1] + ux * (b - s0), A[2] + uy * (b - s0)}, h, ci, odd)
+                          {A[1] + ux * (b - s0), A[2] + uy * (b - s0)}, h, ci, odd, incl)
                   end
                   acc = acc + dash[i] + dash[i + 1]
                 end
               end
             else
-              piece(A, B, h, ci, false)
+              piece(A, B, h, ci, false, incl)
             end
           end
           s0 = s0 + len
@@ -691,8 +714,15 @@ local function weave(S, query)
     local r0 = max(0, ceil((prim.box[2] - S.y0) / P - EPS))
     local r1 = min(nr - 1, floor((prim.box[4] - S.y0) / P + EPS) - 1)
     local row = 0
+    -- (version 3.6) centred: a seed column on the axis of the cloth, so that
+    -- the lattice is its own mirror image (odd rows half a spacing aside)
+    local axis = prim.centred and ((nc - 1) / 2) or nil
     for r = r0 + reach, r1 - reach, half do
       local start = c0 + reach + ((row % 2 == 1) and half or 0)
+      if axis and axis == floor(axis) then
+        local a = axis + ((row % 2 == 1) and half or 0)
+        start = c0 + reach + ((a - (c0 + reach)) % sp)
+      end
       for c = start, c1 - reach, sp do
         local free = true
         for cc = c - reach, c + reach do
@@ -799,7 +829,9 @@ local function weave(S, query)
   for _, prim in ipairs(S.prims) do
     -- a motif with an axis is snapped symmetric about the stitch centre
     -- nearest to it (see snapped)
-    curm = prim.centre and 2 * floor((prim.centre[1] - S.x0) / P + 1e-7) or false
+    curm = prim.centre and (prim.axisb
+             and 2 * floor((prim.centre[1] - S.x0) / P + 0.5 + 1e-7) - 1
+             or 2 * floor((prim.centre[1] - S.x0) / P + 1e-7)) or false
     if prim.kind == "seeds" then
       seeds(prim)
     elseif prim.kind == "chart" then
@@ -2069,7 +2101,9 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
                  "sfill", "shade", "lit", "seamst", "fibre",
                  "gwb", "gw0", "gw1", "gwhi0", "gwhi1", "gsh", "gbd", "gm1", "gmd", "glt", "gtw",
                  "gsh_2", "gbd_2", "gm1_2", "gmd_2", "glt_2", "gtw_2",
-                 "gsh_3", "gbd_3", "gm1_3", "gmd_3", "glt_3", "gtw_3"}
+                 "gsh_3", "gbd_3", "gm1_3", "gmd_3", "glt_3", "gtw_3",
+                 "gpf", "gcw", "gcr", "gcs", "gpf_2", "gcw_2", "gcr_2", "gcs_2",
+                 "gpf_3", "gcw_3", "gcr_3", "gcs_3"}
   -- the grains of version 3.5: glow on dark ground, the warp over the
   -- tips, spun fibres inside and hairs across the outline
   for m_i = 1, 3 do
@@ -3307,7 +3341,10 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
     local Hc = gcov_ac * P * ((axis == "h") and 1 or a)   -- across, on the page
     local gap = (1 - gcov_al) * P              -- along, in design units
     local sdx, sdy = -lx, -ly                  -- the shadow falls away from the light
-    local twk = twistZ and 0.55 or -0.55
+    -- (version 3.6: the slant of 3.5 was that of the other twist; an S
+    -- twist rises to the right on a horizontal float, as in the manual and
+    -- the brick grains)
+    local twk = twistZ and -0.55 or 0.55
     local function rr(x, y, w, h, r)
       local iw, ih = max(0, w - 2 * r), max(0, h - 2 * r)
       return rect(x + 0.5 * (w - iw), y + 0.5 * (h - ih), iw, ih)
@@ -3365,8 +3402,10 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
         end
       end
       if yarns then
-        -- the lit band, towards the light
-        local lt = ylight(base, (0.08 + 0.10 * (1 - lum(base))) * contrast)
+        -- the lit band, towards the light (version 3.6: fainter where the
+        -- crests of the plies are drawn)
+        local plycrest = (detail >= 3 or show_fibres) and S.twiststyle == "ply"
+        local lt = ylight(base, (0.08 + 0.10 * (1 - lum(base))) * contrast * (plycrest and 0.45 or 1))
         local bw = 0.30 * hc
         if axis == "h" then
           local yc = Y + 0.5 * Hp + 0.14 * hc * (ly >= 0 and 1 or -1)
@@ -3375,9 +3414,104 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
           local xc = X + 0.5 * Wp + 0.14 * hc * (lx >= 0 and 1 or -1)
           add("glt" .. suf, lt, rr(xc - 0.5 * bw, Y + 0.22 * hc, bw, Hp - 0.44 * hc, 0.5 * bw))
         end
-        -- the twist of the plied yarn: faint slanted strokes, the two
-        -- plies a little warmer and a little cooler (material ply)
-        if detail >= 3 or show_fibres then
+        -- the twist of the plied yarn (version 3.6, twist style=ply): the
+        -- plies cross the face of the yarn as slanted segments between
+        -- crevices. A crevice follows the helix of the plies, which seen
+        -- from the side is the curve along = u + (lay/2 pi) phi,
+        -- across = (d/2) sin phi: slanted by the twist angle at the
+        -- middle of the yarn and running along it at its edges. With
+        -- <plies> plies and a twist angle theta, a lay (one turn) is
+        -- pi dh / tan theta long (dh, the diameter of the helix of the ply
+        -- centres: d/2 for two plies, 0.54 d for three, 0.59 d for four)
+        -- and holds one crevice for each ply. Each segment is filled in the
+        -- tone of its ply (the plies alternate a little warmer and a
+        -- little cooler, as with material ply), and lit by a short crest
+        -- towards the light. The ends of the grain, where it dives under
+        -- the warp, are left plain.
+        if (detail >= 3 or show_fibres) and S.twiststyle == "ply" then
+          local np = S.plies
+          local dh = (np == 2) and 0.5 or ((np == 3) and 0.54 or 0.59)
+          local tth = math.tan(math.rad(max(10, min(60, S.twistangle))))
+          local lay = math.pi * dh * hc / tth
+          local pitch = lay / np
+          -- S: rising to the right on a horizontal float, falling to the
+          -- right across a vertical one (the middle stroke of an S)
+          local sgn = twistZ and -1 or 1
+          local len = (axis == "h") and Wp or Hp
+          local tw = ydark(base, 0.075 * contrast)
+          local plyA = {clamp(base[1] * (1 + 0.03 * plyamt)), base[2], clamp(base[3] * (1 - 0.03 * plyamt))}
+          local plyB = {clamp(base[1] * (1 - 0.025 * plyamt) * 0.985), base[2] * 0.985, clamp(base[3] * (1 + 0.03 * plyamt))}
+          -- (the crevices of the photographed floats are as marked as
+          -- their tone changes from grain to grain; tuned by eye, to be
+          -- reviewed with the artisans)
+          local crev = ydark(base, (0.22 + 0.06 * (1 - lum(base))) * contrast)
+          local crest = ylight(base, (0.07 + 0.08 * (1 - lum(base))) * contrast)
+          local half = 0.46 * hc
+          local amp = lay / (2 * math.pi)
+          local NPH = 7
+          -- a crevice through along position u (the middle of the yarn),
+          -- as a list of points in page coordinates; phi from -lim to lim
+          local function helix(u, lim, shift)
+            local pts = {}
+            for i = 0, NPH do
+              local ph = -lim + 2 * lim * i / NPH
+              local al = u + sgn * amp * ph
+              local ac2 = 0.5 * hc + (shift or 0) + half * math.sin(ph)
+              if axis == "h" then
+                pts[#pts + 1] = {X + al, Y + ac2}
+              else
+                -- a vertical yarn: across is x, and the helix leans the other way
+                pts[#pts + 1] = {X + ac2, Y + (2 * u - al)}
+              end
+            end
+            return pts
+          end
+          local function path(pts, close)
+            local t = {f3(pts[1][1]) .. " " .. f3(pts[1][2]) .. " m"}
+            for i = 2, #pts do t[#t + 1] = f3(pts[i][1]) .. " " .. f3(pts[i][2]) .. " l" end
+            if close then t[#t + 1] = "h" end
+            return table.concat(t, " ")
+          end
+          local lim = 1.05                         -- 60 degrees each side of the middle
+          -- the part of the grain in view (its tips dive under the warp)
+          local lo, hi = 0.55 * r0 + 0.04 * hc, len - 0.55 * r0 - 0.04 * hc
+          local function clip(pts)
+            local out2 = {}
+            for _, q in ipairs(pts) do
+              local al = (axis == "h") and (q[1] - X) or (q[2] - Y)
+              if al >= lo and al <= hi then out2[#out2 + 1] = q end
+            end
+            return out2
+          end
+          -- the light along the yarn: the side of each ply segment away from
+          -- it is in shade, its crest leans towards it
+          local la = (axis == "h") and lx or -ly
+          local ls = (axis == "h") and ly or lx
+          local lsg = (la >= 0) and 1 or -1
+          local shade = ydark(base, (0.12 + 0.04 * (1 - lum(base))) * contrast)
+          -- crevices at a random phase, continuing past the ends of the grain
+          local ph0 = hash01(gseed, 3, 89) * pitch
+          local kfirst = floor((lo - amp * lim - ph0) / pitch)
+          local klast = ceil((hi + amp * lim - ph0) / pitch)
+          local seg_i = 0
+          for k2 = kfirst, klast do
+            local u = ph0 + k2 * pitch
+            local c1 = clip(helix(u, lim))
+            local c2 = clip(helix(u + pitch, lim))
+            if #c1 + #c2 >= 3 then
+              local poly = {}
+              for i = 1, #c1 do poly[#poly + 1] = c1[i] end
+              for i = #c2, 1, -1 do poly[#poly + 1] = c2[i] end
+              add("gpf" .. suf, (k2 % 2 == 0) and plyA or plyB, path(poly, true))
+            end
+            -- the shaded side of the segment, then its crest
+            local sh = clip(helix(u + pitch * ((lsg > 0) and 0.80 or 0.20), lim * 0.9))
+            if #sh >= 2 then add("gcw" .. suf, shade, path(sh)) end
+            local cr = clip(helix(u + pitch * (0.5 - 0.12 * lsg), 0.75, 0.10 * hc * ((ls >= 0) and 1 or -1)))
+            if #cr >= 2 then add("gcs" .. suf, crest, path(cr)) end
+            if #c1 >= 2 then add("gcr" .. suf, crev, path(c1)) end
+          end
+                elseif detail >= 3 or show_fibres then
           local tw = ydark(base, 0.085 * contrast)
           local twa = {clamp(tw[1] * (1 + 0.025 * plyamt)), tw[2], clamp(tw[3] * (1 - 0.025 * plyamt))}
           local twb = {clamp(tw[1] * (1 - 0.02 * plyamt)), tw[2], clamp(tw[3] * (1 + 0.025 * plyamt))}
@@ -4656,6 +4790,20 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
       bfill("gm1" .. suf, grainround * 0.85 * hm)
       bfill("gmd" .. suf, grainround * 0.70 * hm)
       bfill("glt" .. suf, 0.15 * hm)
+      -- the plies (version 3.6): segments, crevices and crests
+      fills("gpf" .. suf)
+      if #order["gcw" .. suf] > 0 then
+        out[#out + 1] = "1 J 1 j " .. f3(0.20 * hm) .. " w"
+        strokes("gcw" .. suf)
+      end
+      if #order["gcs" .. suf] > 0 then
+        out[#out + 1] = "1 J " .. f3(0.13 * hm) .. " w"
+        strokes("gcs" .. suf)
+      end
+      if #order["gcr" .. suf] > 0 then
+        out[#out + 1] = "1 J 1 j " .. f3(0.08 * hm) .. " w"
+        strokes("gcr" .. suf)
+      end
       if #order["gtw" .. suf] > 0 then
         out[#out + 1] = "1 J " .. f3(0.045 * hm) .. " w"
         strokes("gtw" .. suf)
@@ -9374,10 +9522,10 @@ end
 -- Smooth (vector) rendering: the paths are drawn as usual and also
 -- captured, so that the seed lattice can still find the empty cloth.
 -- Writes \LiSeedStitch commands (colours LiSeed<k>) for the seeds that fit.
-function M.seedpoints(x0, y0, x1, y1, spacing, margin, size, ground, colours)
+function M.seedpoints(x0, y0, x1, y1, spacing, margin, size, ground, colours, centre)
   if not state then return end
   local q = {kind = "seeds", box = {x0, y0, x1, y1}, spacing = spacing,
-             margin = margin, size = size, ground = ground, colours = colours}
+             margin = margin, size = size, ground = ground, colours = colours, centred = centre}
   local P = state.P
   local out = {}
   for _, pt in ipairs(weave(state, q)) do
@@ -9658,8 +9806,11 @@ function M.shade(name, x0, y0, x1, y1, ox, oy, gx, gy, s, names, rgbs,
     local run, ca = nil, nil
     for c = c0, c1 do
       -- (xs: the page width of a column over its height, for a figure on
-      -- a pinzi lattice; 1 for bands and fields, woven stitch for stitch)
-      local x = (c + off - oc) * flip * (P.xs or 1)
+      -- a pinzi lattice; 1 for bands and fields, woven stitch for stitch;
+      -- foldx (version 3.6): the columns right of the origin take the
+      -- values of their mirror images left of it)
+      local cc = (P.foldx and c > oc) and (2 * oc - c) or c
+      local x = (cc + off - oc) * flip * (P.xs or 1)
       local ok, k = pcall(f, x, y, floor(x + 0.5), floor(y + 0.5), P)
       if not ok then
         shctx = nil

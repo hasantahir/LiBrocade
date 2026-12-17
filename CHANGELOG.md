@@ -5,6 +5,23 @@ Licensed under `AGPL-3.0-or-later OR LicenseRef-Commercial`.
 
 ---
 
+## [Unreleased] - explore-3.6: balance, bolder motifs, plied yarn
+
+Exploration on the branch `explore-3.6`, not released. The designs differ from 3.5.0 (bands centred, figure lines bolder); the woven look of the grains differs (plies, twist slant).
+
+### Added
+- **`band-alignment=centre|edge`** (initially `centre`): the repeats of the five core bands, the chain rows, the dashed stitch rows, the teeth of the pane edge, the strands of the fringe and the seeds start from the middle of the cloth, and the shader bands (`hui`, `nested`, `ikat`, user shader bands) take their origin at the middle stitch with the right half mirroring the left (`foldx`), so that everything outside the pane is the same on the left and on the right (the bands of the comms, computing and nano libraries, which draw signals along a time axis, are not folded); the cloth is made an odd number of stitches wide; the dye tones of the repeats are chosen in mirror pairs. `edge` keeps the layout of 3.5. With `symmetry=both`, a rich cloth and the five bands are exact mirror images (0 cells differ; 3280 differed in 3.5).
+- **`line-weight=auto`** (the new initial value): figure lines about six tenths of the grid unit, two stitches at the usual three stitches a unit. Figures with lines an even number of stitches wide are woven about a stitch boundary (the loom snaps their fills and odd lines to half stitches about it, `\LiStitchFill` places its stitches half a stitch off the axis), so that the symmetric figures stay exact mirror images.
+- **`twist-style=ply|hatch`**, **`twist-angle`** (32), **`plies`** (2): the plies of the yarn as slanted segments between crevices that follow the projected helix, one crevice per ply and turn, a turn being π d_h / tan θ long; each segment in the tone of its ply, shaded on the side away from the light, with a crest towards it.
+
+### Fixed
+- The ply strokes of the grains (3.5) slanted as the other twist: an S twist now rises to the right on a horizontal float, as in the manual and on the brick grains.
+
+### Tests
+- `tests/librocade-invariance.py` also varies `twist-style` and `twist-angle, plies` (the design stays the same).
+
+---
+
 ## [3.5.0] - 2026-12-15: The woven look, calibrated; the design kept exact
 
 The render work planned after a review of the render engine of 87d5afa, in full: bug fixes, grains woven in, hand-woven variation, finishing, views at several scales, a complete weaving plan, provenance shown with every design, calibration on the photographs already shared, and a review loop with the artisans. Every appearance setting changes the drawing only: the stitch grid, the chart, the booklet, the WIF and the JSON are the same, byte for byte, whatever the material (new `tests/librocade-invariance.py`: three cloths under ten appearance variants, and a control). The woven pictures differ from 3.4.1.

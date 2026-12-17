@@ -413,10 +413,18 @@ The mathematics of the first six is explained in Chapter~\ref{ch:math},
 and that of the last three in Section~\ref{sec:lib-heritage}.
 \end{keydef}
 
-\begin{keydef}{line-weight}{\meta{stitches}}{initially \val{1}}
-The width of the lines of figures, in stitches.
+\begin{keydef}{line-weight}{\val{auto}|\meta{stitches}}{initially \val{auto}}
+The width of the lines of figures, in stitches. \val{auto} (from
+version~3.6) makes it about six tenths of the grid unit of the figure:
+two stitches at the usual three stitches a unit, one where the unit is
+one or two stitches, three from five. The strokes of woven Li motifs are
+about two grains wide, and the figures of earlier versions, with lines
+of one stitch, looked thin beside them; \val{1} gives those again. A
+figure whose lines are an even number of stitches wide is woven
+symmetric about the boundary between two stitches rather than about a
+stitch, so that it stays a mirror image of itself.
 
-\begin{valuegrid}{4}{line-weight}{1,2}
+\begin{valuegrid}{4}{line-weight}{1,auto,3}
 \lifigure[seed=3, line-weight=\V, fit-height=2.4cm]{ancestors}
 \end{valuegrid}
 \end{keydef}
@@ -582,6 +590,26 @@ The bands from which \val{random} chooses. The styles
 \liband[seed=1, band-pool={am, fm}, fit-width=0.5\linewidth]{random}%
 \liband[seed=2, band-pool={am, fm}, fit-width=0.5\linewidth]{random}
 \end{codeexample}
+\end{keydef}
+
+\begin{keydef}{band-alignment}{\choices{centre|center|edge}}{initially \val{centre}}
+Where the repeats of the bands, the chain rows, the dashed stitch rows,
+the teeth of the pane edge, the strands of the fringe and the seeds
+begin. \val{centre} (from version~3.6) centres them on the middle of the
+cloth, so that every band is the same on the left and on the right (a
+shader band takes its origin at the middle stitch, and its right half
+mirrors its left); the
+cloth is then an odd number of stitches wide, and a repeat cut by an
+edge is cut alike at both edges. The colours of the repeats are chosen
+in mirror pairs too. \val{edge} starts every repeat at the left edge, as
+in earlier versions, so that a repeat left over falls at the right.
+With \keyv{symmetry}{left-right} or \val{both} the figures of the pane are
+mirrored as well.
+
+\begin{valuegrid}{2}{band-alignment}{edge,centre}
+\librocade[seed=11, band-alignment=\V, width=9cm, height=6.6cm,
+  figures=3, fringe=none, fit-width=\linewidth]
+\end{valuegrid}
 \end{keydef}
 
 \begin{keydef}{border}{\choices{dotted|dashed|braid|twined|none}}{initially \val{dotted}}

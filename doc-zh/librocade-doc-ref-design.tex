@@ -339,10 +339,13 @@
 前六种的数学原理见第~\ref{ch:math}~章，后三种的见第~\ref{sec:lib-heritage}~节。
 \end{keydef}
 
-\begin{keydef}{line-weight}{\meta{stitches}}{初始值 \val{1}}
-图案线条的宽度，以针为单位。
+\begin{keydef}{line-weight}{\val{auto}|\meta{stitches}}{初始值 \val{auto}}
+图案线条的宽度，以针为单位。\val{auto}（3.6 版起）取图案网格单位的约十分之六：
+通常每单位三针时为两针，单位为一至两针时为一针，五针起为三针。
+黎锦纹样的笔画约为两粒宽，以前版本一针宽的线条在其旁显得单薄；\val{1} 恢复以前的样子。
+线条宽为偶数针的图案，以两针之间的分界而不是某一针为对称轴来织，使其保持左右对称。
 
-\begin{valuegrid}{4}{line-weight}{1,2}
+\begin{valuegrid}{4}{line-weight}{1,auto,3}
 \lifigure[seed=3, line-weight=\V, fit-height=2.4cm]{ancestors}
 \end{valuegrid}
 \end{keydef}
@@ -484,6 +487,19 @@
 \liband[seed=1, band-pool={am, fm}, fit-width=0.5\linewidth]{random}%
 \liband[seed=2, band-pool={am, fm}, fit-width=0.5\linewidth]{random}
 \end{codeexample}
+\end{keydef}
+
+\begin{keydef}{band-alignment}{\choices{centre|center|edge}}{初始值 \val{centre}}
+边带的循环单元、链状行、虚线针行、图框边缘的齿、流苏的股线以及点纹从何处开始。
+\val{centre}（3.6 版起）使它们以织物中线为中心排列，因此每条边带左右相同（着色器边带以中间一针为原点，右半边是左半边的镜像）；
+此时织物宽为奇数针，被边缘截断的循环单元在两边截断得一样。各循环单元的颜色也成对镜像选取。
+\val{edge} 与以前版本相同，每个循环都从左边缘开始，多余的部分落在右边。
+在 \keyv{symmetry}{left-right} 或 \val{both} 下，图框中的图案也会镜像。
+
+\begin{valuegrid}{2}{band-alignment}{edge,centre}
+\librocade[seed=11, band-alignment=\V, width=9cm, height=6.6cm,
+  figures=3, fringe=none, fit-width=\linewidth]
+\end{valuegrid}
 \end{keydef}
 
 \begin{keydef}{border}{\choices{dotted|dashed|braid|twined|none}}{初始值 \val{dotted}}
