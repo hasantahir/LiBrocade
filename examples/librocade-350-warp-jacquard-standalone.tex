@@ -1,0 +1,29 @@
+% librocade-350-warp-jacquard-standalone.tex
+% Standalone maxed-out render of double-layer warp patterning (librocade 3.5.0)
+% Compile with: lualatex librocade-350-warp-jacquard-standalone.tex
+\documentclass[border=4mm]{standalone}
+\usepackage{librocade}
+
+\DeclareLiStyle{warp jacquard max}{
+  seed=10, palette=indigo, width=16cm, height=12cm,
+  technique=warp patterning, warp-layers=true, tie-symmetry=mirror,
+  figure-sequence={frog, turtle, fish, human},
+  lower-band=mountain, upper-band=mountain,
+  loom-model=free,
+  density=rich, chain-rows=both, pane-edge=teeth,
+  selvedge=hainan, border=braid, twined-cord=true,
+  material=cotton, hand=1, grain-shape=pill,
+  yarn-detail=fibre, fibres=true, fibre-density=2.5,
+  grid-threads=2, yarn-finish=matte, twist=Z,
+  thread-contrast=1.20, dye-variation=12,
+  relief=true, relief-depth=0.85, relief-height=0.90,
+  relief-samples=16, light-angle=135, light-elevation=28}
+
+\begin{document}
+\librocade[warp jacquard max,
+  fringe=both, fringe-mode=warp, fringe-style=dense,
+  scale-bar=false]%
+% Optional: uncomment to also write the loom bundle and review JSON
+% \liexportall[Hainan Neon Warp Patterning (librocade 3.5.0)]{warp-350-neon}%
+% \lireview{}%
+\end{document}

@@ -1,0 +1,52 @@
+% librocade-350-warp-jacquard-landscape.tex
+% Standalone landscape showcase of double-layer warp patterning (经线提花)
+% in librocade 3.5.0:
+%   - technique=warp patterning (田字格) with warp-layers=true pinstripe ground
+%   - palette=hainan-neon (sampled from the backstrap loom photograph)
+%   - material=cotton, hand=1, grain-shape=pill + fibres=true
+%   - new classic fringe as pairs of splayed two-ply cords (fringe-style=classic)
+%   - full cloth (left) + 4x macro close-up (top right) + draped folds (bottom right)
+%   - exports full loom bundle + attaches artisan review JSON beside the recipe
+%
+% Compile with: lualatex librocade-350-warp-jacquard-landscape.tex
+\documentclass[border=8mm]{standalone}
+\usepackage{librocade}
+
+\DeclareLiStyle{warp jacquard max}{
+  seed=9, palette=neon, width=16cm, height=12cm,
+  technique=warp patterning, warp-layers=true, tie-symmetry=mirror,
+  figure-sequence={frog, turtle, fish, human},
+  lower-band=wave, upper-band=wave,
+  density=rich, chain-rows=both, pane-edge=teeth,
+  selvedge=hainan, border=braid, twined-cord=true,
+  material=cotton, hand=1, grain-shape=pill,
+  yarn-detail=fibre, fibres=true, fibre-density=1.5,
+  grid-threads=2, yarn-finish=matte, twist=Z,
+  thread-contrast=1.20, dye-variation=12,
+  relief=true, relief-depth=0.85, relief-height=0.90,
+  relief-samples=16, light-angle=135, light-elevation=28}
+
+\begin{document}
+\begin{minipage}{27cm}
+\noindent
+\begin{minipage}[c]{0.56\linewidth}\centering
+  \librocade[warp jacquard max,
+    fringe=both, fringe-mode=warp, fringe-style=classic,
+    scale-bar=true, fit-width=\linewidth]%
+  \liexportall[Hainan Neon Warp Patterning (librocade 3.5.0)]{warp-350-neon}%
+  \lireview{}% writes warp-350-neon-recipe-review.json beside the recipe
+  \par\smallskip{\small Full panel — two-layer warp patterning (\texttt{warp-layers=true}), two-ply classic fringe, 1\,cm scale bar}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.40\linewidth}\centering
+  \liactualsize[warp jacquard max,
+    close-up=4, actual-size-at=pattern, actual-size-notes=false,
+    actual-size-window=6.2cm]%
+  \par\smallskip{\small $4\times$ macro crop at richest pattern (rulers in cm of cloth)}
+  \par\bigskip
+  \librocade[warp jacquard max,
+    drape=5, drape-depth=0.24, fringe=none, scale-bar=false,
+    fit-width=0.92\linewidth]%
+  \par\smallskip{\small Draped view (\texttt{drape=5}, \texttt{drape-depth=0.24})}
+\end{minipage}
+\end{minipage}
+\end{document}
