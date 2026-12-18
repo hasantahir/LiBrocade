@@ -1211,6 +1211,9 @@ author=\meta{text} & its author (initially none) \\
 max float=\meta{n} & the longest float on the face and on the back, in
   stitches; \texttt{0} (initially) takes the \key{max-float} of the cloth,
   or 5 when it is 0 \\
+for=standard & a standard WIF 1.1, for every program and loom (initially) \\
+for=adacad & a WIF that AdaCAD reads as it is woven (version~3.6; see
+  below) \\
 \bottomrule
 \end{tabularx}
 \end{center}
@@ -1227,6 +1230,28 @@ picks (\liwifvalue{patternpicks} of pattern), and needs
 \liwifvalue{shafts} shafts with compact threading.
 \end{codeexample}
 \end{cmddef}
+
+\emph{Files for AdaCAD} (version~3.6). AdaCAD~5 reads only the first
+number after the equals sign on a line of a lift plan or a treadling (and
+only one digit of each later shaft on a line of a tie-up), and it draws a
+lift plan through the tie-up, which it leaves empty when the file has
+none. A standard lift plan, such as \cs{liwif} writes, therefore opens in
+AdaCAD as weft stripes only, with an empty drawdown. With
+\keyv{for}{adacad} the file gives a direct tie-up (one treadle to each
+shaft) and each raised shaft of a pick on a line of its own, the pick
+repeated, so that AdaCAD gathers them; it counts the ends from the right
+and the picks from the top, so that AdaCAD, which puts end~1 on the right
+and pick~1 at the top, shows the cloth as \lrc{} draws it; and it gives
+the spacing as ends and picks per centimetre, which is how AdaCAD reads
+it. The lines that repeat a pick are not standard WIF: give other
+programs and looms the standard file. \cs{liexportall} writes both, the
+second as \file{\meta{prefix}-adacad.wif}, and \cs{lidrawdown} draws
+either the same way.
+
+\begin{codeonly}
+\liwif[title={Road band}]{road}                % for every program and loom
+\liwif[title={Road band}, for=adacad]{road-adacad}  % to open in AdaCAD
+\end{codeonly}
 
 \begin{cmddef}{liwifvalue}{\marg{key}}
 One number of the last WIF written: \texttt{ends}, \texttt{picks},

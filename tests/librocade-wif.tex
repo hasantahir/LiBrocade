@@ -1,0 +1,23 @@
+% Checks the WIF files of a woven cloth: the standard file, and the file
+% for AdaCAD (version 3.6), read as AdaCAD 5 reads it.
+%   lualatex tests/librocade-wif.tex   (from the root of the repository)
+\documentclass{article}
+\usepackage[margin=1cm]{geometry}
+\usepackage{librocade}
+\lisetup{design-check=warn}
+\directlua{dofile(kpse.find_file("librocade-wif-check.lua", "lua") or "tests/librocade-wif-check.lua")}
+\newcommand\wifcheck[1]{%
+  \liwif{librocade-wif-std}\liwif[for=adacad]{librocade-wif-ada}%
+  \directlua{texio.write_nl("term and log", "-- #1")
+    wifcheck.run("librocade-wif-std.wif", "librocade-wif-ada.wif")}}
+\begin{document}
+\librocade[seed=3, width=8cm, height=6cm, figures=3]
+\wifcheck{panel, square lattice}
+\librocade[seed=5, width=8cm, height=6cm, lattice=pinzi]
+\wifcheck{panel, pinzi lattice}
+\liband[seed=4, width=8cm]{wave}
+\wifcheck{band}
+\librocade[seed=8, layout=belt, height=12cm]
+\wifcheck{belt}
+\directlua{wifcheck.report()}
+\end{document}

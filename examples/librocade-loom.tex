@@ -7,10 +7,9 @@
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.18}
 \usepackage{librocade}
-% A demonstration of the loom model: face, back and draft, not a design for weaving: its panels are
-% left as they were, and the design check (version 3.6) only reports
-% their issues in the log instead of stopping them.
-\lisetup{design-check=warn}
+% A demonstration of the loom model: face, back and draft. Its panels were reworked to pass
+% the design check (version 3.6), and it is compiled in strict mode.
+\lisetup{design-check=strict}
 \usetikzlibrary{arrows.meta}
 \lipalettetopgfplots{jade}
 \pagestyle{empty}
@@ -56,7 +55,7 @@ opens in weaving software that reads WIF files.
     \addplot+[domain=1:10, samples=31] {-2-abs(x-6)};
     \coordinate (peak) at (axis cs:5,0);
   \end{axis}
-  \begin{brocade}[name=b, palette=jade, width=6cm, height=5.4cm, figures=3,
+  \begin{brocade}[name=b, palette=jade, width=6cm, height=6cm, figures=3,
       shift={(plot.south east)}, xshift=1.2cm]
   \end{brocade}
   \draw[thick, -Stealth] (peak) to[bend left=25] (b.cell 1);

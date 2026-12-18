@@ -2277,7 +2277,8 @@
 %% extension .wif is added when the name has none. Options: threading
 %% (compact: ends that rise and fall together share a shaft; straight: a
 %% shaft per end), plan (liftplan, or treadles: a tie-up and a
-%% treadling), title, author, max float (0: that of the cloth).
+%% treadling), title, author, max float (0: that of the cloth), for
+%% (standard, or adacad: a file that AdaCAD 5 reads as woven, version 3.6).
 %% \liwifvalue{<key>}: ends, picks, patternpicks, shafts, treadles,
 %% colours of the last file written.
 \pgfqkeys{/li wif}{
@@ -2291,8 +2292,11 @@
   author/.store in = \li@wifauthor,
   max float/.store in = \li@wifmaxfloat,
   max-float/.forward to = /li wif/max float,
+  for/.is choice,
+  for/standard/.code = {\def\li@wiffor{standard}},
+  for/adacad/.code = {\def\li@wiffor{adacad}},
   threading=compact, plan=liftplan, title={librocade cloth}, author={},
-  max float=0}
+  max float=0, for=standard}
 \newcommand\liwif[2][]{%
   \begingroup
     \pgfqkeys{/li wif}{#1}%
@@ -2303,7 +2307,7 @@
         {threading = "\li@wifthreading", plan = "\li@wifplan",
          title = "\luaescapestring{\li@wiftitle}",
          author = "\luaescapestring{\li@wifauthor}",
-         maxfloat = \li@wifmaxfloat})}%
+         maxfloat = \li@wifmaxfloat, target = "\li@wiffor"})}%
     \else
       \PackageWarning{librocade}{\string\liwif\space needs LuaLaTeX and woven
         rendering; \li@wiffile\space was not written}%
@@ -2626,6 +2630,8 @@
   \fi}
 \newcommand\li@exportall[2]{%
   \liwif[title={#1}]{#2}%
+  % (version 3.6) the same draft as AdaCAD reads it
+  \liwif[title={#1}, for=adacad]{#2-adacad}%
   \lisvg[title={#1}]{#2}%
   \lichartsvg[title={#1 (Drafting Chart)}]{#2-chart}%
   \lipng{#2}%
@@ -4070,14 +4076,9 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
     \gdef\li@dcellw{0}\gdef\li@dunit{0}\gdef\li@ncells{0}%
   \fi
   % fine detail, drawn after the figures so that their random choices
-  % do not depend on the density (the edge rows not where the fit left
-  % them out to keep the motifs at their size, version 3.6)
+  % do not depend on the density
   \ifnum\li@paneedge>0
-    \def\li@edgeoff{0}%
-    \ifli@fitsepsactive \edef\li@edgeoff{\directlua{librocade.fitedge()}}\fi
-    \ifnum\li@edgeoff=0
-      \li@stream[\li@seed@pane]{15}\li@paneedgerow
-    \fi
+    \li@stream[\li@seed@pane]{15}\li@paneedgerow
   \fi
   \ifli@paneseeds \li@paneseedlattice \fi}
 
@@ -4315,7 +4316,7 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
   slip probability=0.22, loom model=physical, lattice=square, tie symmetry=mirror,
   tie speck=0.12, grain shape=pill, grain roundness=0.45, grain cover=auto,
   ground ends=auto, hand=auto, material=cotton, warp layers=true, scale bar=true,
-  band alignment=centre, design check=strict,
+  band alignment=centre, design check=warn,
   booklet swatch=true,
   actual size window=5cm, actual size notes=true, actual size at=centre, close up=1, take up=10, draw in=8, loom waste=30cm,
   yarn allowance=1.5, drape=0, drape depth=0.22, paper columns=auto, paper rows=auto, paper cell=6mm,

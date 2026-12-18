@@ -17,13 +17,14 @@
 % before the first key is read as part of its name.
 \documentclass[border=4mm]{standalone}
 \usepackage{librocade}   % loads every library, the heritage library included
-% A demonstration of every render feature at its maximum, not a design for weaving: its panels are
-% left as they were, and the design check (version 3.6) only reports
-% their issues in the log instead of stopping them.
-\lisetup{design-check=warn}
+% A demonstration of every render feature at its maximum. Its panels were reworked to pass
+% the design check (version 3.6), and it is compiled in strict mode.
+\lisetup{design-check=strict}
 
 \begin{document}
-\librocade[seed=21, palette=traditional, grid=coarse,
+% (10 cm tall: at 8 cm the bands, chain rows and edge teeth leave the
+% pane 17 rows, too few for any motif between the teeth)
+\librocade[seed=21, palette=traditional, grid=coarse, height=10cm,
   % structure and composition (heritage library)
   dialect=ha, heritage composition, mirror,
   heritage-figures, heritage-bands,

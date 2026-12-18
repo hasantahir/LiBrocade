@@ -50,4 +50,64 @@
 将 \file{librocade.sty}、\file{librocade.lua} 与七个 \file{librocadelibrary*.code.tex}
 文件置于文档目录或本地 \TeX{} 目录树即可使用；完整织造渲染与原生导出需要 \LuaLaTeX{}。
 
+\section{把织物做到极致}\label{sec:maxing-out}
+
+\emph{做到极致}是指把一块锦面的每个要素同时开到最强：图框的构图、边缘、纱线和光照。
+示例 \file{examples/librocade-heritage-maxed.tex}、\file{librocade-heritage-maxed1.tex}、
+\file{maxed.tex} 和 \file{librocade-pinzi-maxed.tex} 就是这样做的。相关的键分为四组，只有前两组改变设计；
+后两组改变织物的画法，不改变针脚。
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}p{0.12\linewidth}>{\raggedright\arraybackslash}p{0.46\linewidth}X@{}}
+\toprule
+组 & 开到最强的键 & 作用 \\
+\midrule
+构图 & \texttt{heritage composition}、\keyv{dialect}{ha}、\key{heritage-figures}、
+  \key{heritage-bands} 或 \key{bands}、\keyv{density}{rich}、\keyv{chain-rows}{both}、
+  \keyv{pane-edge}{teeth}、\keyv{separator}{diamonds}、\key{figure-sequence} 加 \key{mirror} 或
+  \keyv{symmetry}{both} & 方言的图案和边带、点纹、边带之间的链行、图框内带齿的边行、格子之间的分隔 \\
+边缘 & \keyv{selvedge}{hainan}、\keyv{border}{braid}、\keyv{twined-cord}{true}、\keyv{assembly}{sewn}、
+  \keyv{fringe}{both}、\keyv{fringe-mode}{warp}、\keyv{fringe-style}{dense}、\key{fringe-bending-length}
+  & 织边、起头辫子与双色辫子边、拼缝织物的缝线、经纱流苏 \\
+纱线 & \keyv{yarn-detail}{fibre}、\keyv{fibres}{true}、\keyv{fibre-density}{2.5}、\keyv{grid-threads}{1-3}、
+  \key{yarn-finish}、\keyv{twist}{Z}、\key{twist-style}、\key{plies}、\keyv{thread-contrast}{1.3}、
+  \keyv{dye-variation}{15} & 每根纱线的股和纤维、合股的花纬、光泽以及手工染色的不匀 \\
+光照 & \keyv{relief}{true}、\keyv{relief-depth}{1}、\keyv{relief-height}{1}、\keyv{relief-samples}{64}、
+  \keyv{light-angle}{135}、\keyv{light-elevation}{25} & 斜光下单面浮起的浮线 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\emph{给图案留出空间。}第一组的每一项都从图框中占去行或列：边带和链行使图框变矮，
+边行在上下各占五行，分隔在格子之间占去若干列。一个图案约高十五个单位；有带齿的边行时，
+单位为 $u$ 针的图案需要图框约有 $15u+14$ 行（边行以及边行两侧各一行空行始终保留）。
+图框太矮或格子太窄时，图案按剩下的空间来适应（第~\ref{sec:shapes}~节，\key{line-weight}）：
+可能省去分隔、缩小图案，并由设计检查报告。在 \keyv{grid}{coarse} 下 12×8\,厘米、开足第一组的织物中，
+图框只剩 17 行，其中边行占去 14 行：没有图案放得下，图案会压到齿上。同一锦面做到 10\,厘米高
+（\file{librocade-heritage-maxed1.tex}）就有足够空间。
+
+\emph{可行的顺序。}先定尺寸和网格；然后定构图和边缘；然后用 \keyv{look}{chart}（速度快）查看设计检查
+（\keyv{design-check}{strict} 或 \cs{lidesigncheck}）；最后才打开纱线和光照，它们既不改变针脚，
+也不改变检查结果（也不改变任何导出文件）。下面这块锦面，图纸约需 3\,秒、64\,kB；
+\keyv{yarn-detail}{high} 的织造效果 4\,秒、0.6\,MB；加上纤维 7\,秒、3.5\,MB；再加浮雕 8\,秒。
+做草稿时设 \keyv{fibres}{false} 和 \keyv{yarn-detail}{high}。
+
+\begin{codeexample}[wide]
+\librocade[seed=8, palette=traditional, width=9cm, height=10cm,
+  grid=coarse, dialect=ha, heritage composition, mirror,
+  heritage-figures, bands=diamondchain,
+  figure-sequence={sun, star, moon}, figures=3,
+  density=rich, chain-rows=both, pane-edge=teeth, separator=diamonds,
+  selvedge=hainan, border=braid, twined-cord=true, fringe=sides,
+  fringe-style=dense, fringe-bending-length=0.35cm,
+  yarn-detail=fibre, fibres=true, fibre-density=2.5, grid-threads=1-3,
+  yarn-finish=matte, twist=Z, thread-contrast=1.3, dye-variation=15,
+  relief=true, relief-depth=1, relief-height=1, relief-samples=64,
+  light-angle=135, light-elevation=25, design-check=strict,
+  fit-width=0.6\linewidth]
+\end{codeexample}
+
+在品字格上，每个单位的图案可能因砖块少一针，因此做到极致的品字格织物要稍宽一些
+（\file{librocade-pinzi-maxed.tex} 宽 14\,厘米；第~\ref{sec:pinzi-loom}~节）。
+
 \label{sec:aspects}\label{sec:conventions}\label{sec:tut-weaver}\label{sec:errors}

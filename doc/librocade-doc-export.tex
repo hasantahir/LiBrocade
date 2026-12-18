@@ -26,7 +26,7 @@ Command & Format & Best use \\
 \cs{lijson} & \val{.json} & Structured textile record (palette, RLE rows, rods, ground direction, screening) for apps \& archives \\
 \cs{lirecipe} & \val{.json} (recipe) & The choices behind a panel, to weave it again or to edit it elsewhere (Section~\ref{sec:export-recipe}) \\
 \cs{liimport} & \val{.json} (design, read) & A design drawn in the mini program: its motifs, colours and size (Section~\ref{sec:export-import}) \\
-\cs{liexportall} & All 8 files & One-line bundle writing \val{.wif}, \val{.svg}, \val{-chart.svg}, \val{.png}, \val{.txt}, \val{.csv}, \val{.json}, and \val{-recipe.json} \\
+\cs{liexportall} & All 9 files & One-line bundle writing \val{.wif}, \val{-adacad.wif}, \val{.svg}, \val{-chart.svg}, \val{.png}, \val{.txt}, \val{.csv}, \val{.json}, and \val{-recipe.json} \\
 \bottomrule
 \end{tabularx}
 \caption{Native export commands of \lrc{} v3.2 (\LuaLaTeX{}).}\label{tab:exports}
@@ -106,7 +106,8 @@ Writes a structured JSON file holding dimensions (\val{w}, \val{h}),
 \end{cmddef}
 
 \begin{cmddef}{liexportall}{\oarg{title}\marg{prefix}}
-Writes all eight files at once: \file{\meta{prefix}.wif}, \val{.svg},
+Writes all nine files at once: \file{\meta{prefix}.wif}, the same draft
+for AdaCAD \val{-adacad.wif} (Section~\ref{sec:ref-wif}), \val{.svg},
 \val{-chart.svg}, \val{.png}, \val{.txt}, \val{.csv}, \val{.json}, and,
 after a panel, the recipe \val{-recipe.json} (Section~\ref{sec:export-recipe}).
 \end{cmddef}
