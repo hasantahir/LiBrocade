@@ -1,0 +1,239 @@
+% satellite-homage-standalone.tex
+% Compile with: lualatex satellite-homage-standalone.tex
+% Optional high-res PNG:
+%   pdftoppm -png -scale-to 3000 -singlefile \
+%     satellite-homage-standalone.pdf satellite-homage
+\documentclass[border=4mm]{standalone}
+\usepackage{tikz}
+\usepackage{luacode}
+
+% Blueprint schematic palette (default homage)
+\definecolor{bpGround}{HTML}{06233F}
+\definecolor{bpGroundAlt}{HTML}{092B4C}
+\definecolor{bpW}{HTML}{F2F6FA}      % structural frame & orbital datum
+\definecolor{bpC}{HTML}{3FA7C4}      % solar cell grid fill
+\definecolor{bpA}{HTML}{E5B94C}      % bus louvers & optical sensors
+\definecolor{bpEdge}{HTML}{2B6E8C}   % Hainan selvedge lattice
+
+% Classic Hainan Li brocade palette
+\definecolor{hnGround}{HTML}{1B202C}
+\definecolor{hnGroundAlt}{HTML}{222836}
+\definecolor{hnW}{HTML}{EFECE4}      % ivory
+\definecolor{hnC}{HTML}{328296}      % Hainan teal
+\definecolor{hnA}{HTML}{D99B26}      % ochre gold
+\definecolor{hnEdge}{HTML}{B83A2D}   % vermilion piping
+
+\begin{document}
+\begin{tikzpicture}[x=1cm, y=1cm]
+\begin{luacode*}
+-- =========================================================================
+-- Configuration: switch between "blueprint" and "hainan"
+-- =========================================================================
+local PALETTE   = "blueprint"
+local SEED      = 33
+local PITCH_X   = 0.21   -- stitch width (cm)
+local PITCH_Y   = 0.155  -- pick height (cm), weft-faced proportion
+local MAX_FLOAT = 5      -- max supplementary-weft float before warp tie-down
+
+math.randomseed(SEED)
+
+local colors = (PALETTE == "blueprint") and {
+  G = "bpGround", GA = "bpGroundAlt",
+  W = "bpW", C = "bpC", A = "bpA", E = "bpEdge",
+} or {
+  G = "hnGround", GA = "hnGroundAlt",
+  W = "hnW", C = "hnC", A = "hnA", E = "hnEdge",
+}
+
+-- =========================================================================
+-- Stitch matrices (33 rows tall; row 17 is the exact horizontal centerline)
+-- Legend: '.' ground, 'W' white/ivory frame & datum, 'C' solar cells, 'A' bus
+-- =========================================================================
+local sat_compact = {
+  "...................", -- 01
+  "....WWWWWWWWWWW....", -- 02  top outer solar panel
+  "....WCWCWCWCWCW....", -- 03
+  "....WWWWWWWWWWW....", -- 04
+  "....WCWCWCWCWCW....", -- 05
+  "....WWWWWWWWWWW....", -- 06
+  "...................", -- 07  panel hinge gap
+  "....WWWWWWWWWWW....", -- 08  top inner solar panel
+  "....WCWCWCWCWCW....", -- 09
+  "....WWWWWWWWWWW....", -- 10
+  "....WCWCWCWCWCW....", -- 11
+  "....WWWWWWWWWWW....", -- 12
+  "...................", -- 13  bus mount seam
+  "....WWWWWWWWWWW....", -- 14  chamfered compact bus
+  "...W.AAA.AAAAA.W...", -- 15
+  "...W.A.A.A.A.A.WW..", -- 16  starboard thruster/docking port
+  "WWWW.AAA.AAAAA.WWWW", -- 17  <-- horizontal orbital datum
+  "...W.A.A.A.A.A.WW..", -- 18
+  "...W.AAA.AAAAA.W...", -- 19
+  "....WWWWWWWWWWW....", -- 20
+  "...................", -- 21  bus mount seam
+  "....WWWWWWWWWWW....", -- 22  bottom inner solar panel
+  "....WCWCWCWCWCW....", -- 23
+  "....WWWWWWWWWWW....", -- 24
+  "....WCWCWCWCWCW....", -- 25
+  "....WWWWWWWWWWW....", -- 26
+  "...................", -- 27  panel hinge gap
+  "....WWWWWWWWWWW....", -- 28  bottom outer solar panel
+  "....WCWCWCWCWCW....", -- 29
+  "....WWWWWWWWWWW....", -- 30
+  "....WCWCWCWCWCW....", -- 31
+  "....WWWWWWWWWWW....", -- 32
+  "...................", -- 33
+}
+
+local sat_yoked = {
+  ".....WWWWWWWWWWWWW.....", -- 01  top outer solar panel
+  ".....WCWCWCWCWCWCW.....", -- 02
+  ".....WWWWWWWWWWWWW.....", -- 03
+  ".....WCWCWCWCWCWCW.....", -- 04
+  ".....WWWWWWWWWWWWW.....", -- 05
+  ".......................", -- 06  panel hinge gap
+  ".....WWWWWWWWWWWWW.....", -- 07  top inner solar panel
+  ".....WCWCWCWCWCWCW.....", -- 08
+  ".....WWWWWWWWWWWWW.....", -- 09
+  ".....WCWCWCWCWCWCW.....", -- 10
+  ".....WWWWWWWWWWWWW.....", -- 11
+  "........WWWWWWW........", -- 12  A-frame deployment yoke
+  ".........W...W.........", -- 13
+  "....WWWWWWWWWWWWWWW....", -- 14  chamfered wider bus
+  "...W..AAA.C.AAAAA..W...", -- 15  dual louver grids
+  "...W..A.A...A.A.A..W...", -- 16
+  "WWWW..AAA.C.AAAAA..WWWW", -- 17  <-- horizontal orbital datum
+  "...W..A.A...A.A.A..W...", -- 18
+  "...W..AAA.C.AAAAA.AW...", -- 19  lower-right optical sensor
+  "....WWWWWWWWWWWWWWW....", -- 20
+  ".........W...W.........", -- 21  A-frame deployment yoke
+  "........WWWWWWW........", -- 22
+  ".....WWWWWWWWWWWWW.....", -- 23  bottom inner solar panel
+  ".....WCWCWCWCWCWCW.....", -- 24
+  ".....WWWWWWWWWWWWW.....", -- 25
+  ".....WCWCWCWCWCWCW.....", -- 26
+  ".....WWWWWWWWWWWWW.....", -- 27
+  ".......................", -- 28  panel hinge gap
+  ".....WWWWWWWWWWWWW.....", -- 29  bottom outer solar panel
+  ".....WCWCWCWCWCWCW.....", -- 30
+  ".....WWWWWWWWWWWWW.....", -- 31
+  ".....WCWCWCWCWCWCW.....", -- 32
+  ".....WWWWWWWWWWWWW.....", -- 33
+}
+
+-- Assemble 65-column formation pane with unbroken datum line on row 17
+local pane = {}
+local lead_l, gap_mid, lead_r = 4, 13, 6
+for r = 1, 33 do
+  local fill = (r == 17) and "W" or "."
+  pane[r] = string.rep(fill, lead_l)
+         .. sat_compact[r]
+         .. string.rep(fill, gap_mid)
+         .. sat_yoked[r]
+         .. string.rep(fill, lead_r)
+end
+
+-- Helper to build ornamental framing rows of width W
+local W = #pane[1]
+local function repeat_pat(pat)
+  local s = string.rep(pat, math.ceil(W / #pat))
+  return s:sub(1, W)
+end
+
+-- Full cloth rows (dotted borders + stepped divider bars + 33-row main pane)
+local cloth = {
+  repeat_pat("."),
+  repeat_pat("W."),
+  repeat_pat("."),
+  repeat_pat("EECC"),
+  repeat_pat("."),
+  repeat_pat("..A."),
+  repeat_pat("."),
+}
+for r = 1, #pane do cloth[#cloth + 1] = pane[r] end
+local lower_frame = {
+  repeat_pat("."),
+  repeat_pat("..A."),
+  repeat_pat("."),
+  repeat_pat("EECC"),
+  repeat_pat("."),
+  repeat_pat("W."),
+  repeat_pat("."),
+}
+for r = 1, #lower_frame do cloth[#cloth + 1] = lower_frame[r] end
+
+-- Add 3-column Hainan-style lattice selvedge on both vertical edges
+for r = 1, #cloth do
+  local s = (r % 2 == 0) and "CE" or "EC"
+  cloth[r] = s .. "." .. cloth[r] .. "." .. s
+end
+
+local total_rows = #cloth
+local total_cols = #cloth[1]
+
+-- 1. Ground fabric backing
+tex.sprint(string.format(
+  "\\fill[%s] (0,0) rectangle (%.4f,%.4f);",
+  colors.G, total_cols * PITCH_X, total_rows * PITCH_Y
+))
+
+-- 2. Plain-weave ground warp/weft micro-texture
+for r = 1, total_rows do
+  local y = (total_rows - r) * PITCH_Y
+  for c = 1, total_cols do
+    if (r + c) % 2 == 0 then
+      local x = (c - 1) * PITCH_X
+      local shade = 12 + math.random(0, 14)
+      tex.sprint(string.format(
+        "\\fill[%s!%d!%s, rounded corners=0.25pt] (%.4f,%.4f) rectangle (%.4f,%.4f);",
+        colors.GA, shade, colors.G,
+        x + 0.015, y + 0.015, x + PITCH_X - 0.015, y + PITCH_Y - 0.015
+      ))
+    end
+  end
+end
+
+-- 3. Supplementary-weft brocade floats with relief shadow & glossy highlight
+for r = 1, total_rows do
+  local line = cloth[r]
+  local y = (total_rows - r) * PITCH_Y
+  local c = 1
+  while c <= total_cols do
+    local ch = line:sub(c, c)
+    local col = colors[ch]
+    if col and ch ~= "." then
+      local run = 1
+      while (c + run) <= total_cols
+        and line:sub(c + run, c + run) == ch
+        and run < MAX_FLOAT do
+        run = run + 1
+      end
+      local x0 = (c - 1) * PITCH_X
+      local x1 = (c + run - 1) * PITCH_X
+      local dye = 88 + math.random(0, 12) -- subtle dye-variation
+
+      -- Relief drop shadow (light from 135 deg, upper-left)
+      tex.sprint(string.format(
+        "\\fill[black, opacity=0.42, rounded corners=0.65pt] (%.4f,%.4f) rectangle (%.4f,%.4f);",
+        x0 + 0.025, y - 0.012, x1 + 0.005, y + PITCH_Y - 0.032
+      ))
+      -- Main yarn float
+      tex.sprint(string.format(
+        "\\fill[%s!%d!black, rounded corners=0.65pt] (%.4f,%.4f) rectangle (%.4f,%.4f);",
+        col, dye,
+        x0 + 0.012, y + 0.014, x1 - 0.012, y + PITCH_Y - 0.014
+      ))
+      -- Glossy upper-edge specular highlight
+      tex.sprint(string.format(
+        "\\draw[white, opacity=0.35, line width=0.35pt, line cap=round] (%.4f,%.4f) -- (%.4f,%.4f);",
+        x0 + 0.032, y + PITCH_Y - 0.034, x1 - 0.032, y + PITCH_Y - 0.034
+      ))
+      c = c + run
+    else
+      c = c + 1
+    end
+  end
+end
+\end{luacode*}
+\end{tikzpicture}
+\end{document}

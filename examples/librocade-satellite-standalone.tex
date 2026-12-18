@@ -1,0 +1,219 @@
+  % librocade-satellite-v3.tex
+  % High-granularity, full-fibre twin-satellite blueprint homage for
+  % librocade (artisan-feedback branch).
+  %
+  % Compile with LuaLaTeX:
+  %   lualatex librocade-satellite-v3.tex
+  %   pdftoppm -png -scale-to 3000 -singlefile \
+  %     librocade-satellite-v3.pdf librocade-satellite-v3
+  %
+  % Tip: swap `yarn showcase` -> `yarn light` for a ~10 s geometry draft,
+  % then restore `yarn showcase` (or `yarn close`) for the final PNG.
+  \documentclass[border=4mm]{standalone}
+  \usepackage{librocade}
+
+  %% ---------------------------------------------------------------------
+  %% 1. Blueprint Palettes
+  %%    Slots 1-2 stay crisp schematic white; slots 3-4 carry blueprint
+  %%    ice-blue; slot 5 is deep slate-blue so background crosses recede
+  %%    like a quiet starfield against the #04213B navy ground.
+  %% ---------------------------------------------------------------------
+  \DeclareLiPalette{blueprint}{04213B}{F4F7FA,EDF4FA,9AC4E2,6F9EC2,356084}
+  \DeclareLiPalette{blueprintbrass}{04213B}{F4F7FA,EDF4FA,9AC4E2,C99B3B,356084}
+
+  %% ---------------------------------------------------------------------
+  %% 2. Yarn Physics Presets (artisan-feedback spun-cotton realism)
+  %% ---------------------------------------------------------------------
+  \DeclareLiStyle{yarn light}{yarn-detail=high, fibres=false,
+    relief-samples=16}
+  \DeclareLiStyle{yarn close}{yarn-detail=fibre, fibres=true,
+    fibre-density=0.5, relief-samples=32}
+  \DeclareLiStyle{yarn showcase}{yarn-detail=fibre, fibres=true,
+    fibre-density=2.5, relief-samples=64}
+
+  %% ---------------------------------------------------------------------
+  %% 3. Heroic-Scale Spacecraft Motifs & Orbital Bands (1/3-unit grid)
+  %% ---------------------------------------------------------------------
+  \makeatletter
+
+  % Solar panel: 14/3 wide x 4 tall (15 x 13 stitches -> 7 x 6 open dark
+  % cells), ice-blue internal mullions, crisp white outer frame, and four
+  % corner-inset hinge/rivet fiducials matching the schematic.
+  \newcommand\li@satpanel[1]{%
+    \foreach \mx in {-5/3, -1, -1/3, 1/3, 1, 5/3} {
+      \draw[color=\satGrid, line width=\li@linewidth] (\mx,{#1}) -- (\mx,{#1+4});
+    }
+    \foreach \my in {2/3, 4/3, 2, 8/3, 10/3} {
+      \draw[color=\satGrid, line width=\li@linewidth] (-7/3,{#1+\my}) -- (7/3,{#1+\my});
+    }
+    % Four inset corner mounting grommets (2nd cell from left/right, top/bottom)
+    \foreach \fx in {-4/3, 4/3} {
+      \foreach \fy in {1/3, 11/3} {
+        \fill[\satWhite] ({\fx-0.14},{#1+\fy-0.14}) rectangle ({\fx+0.14},{#1+\fy+0.14});
+      }
+    }
+    % Bright white outer structural frame drawn on top
+    \draw[color=\satWhite, line width=\li@linewidth]
+      (-7/3,{#1}) rectangle (7/3,{#1+4});
+  }
+
+  % Left spacecraft (satcompact): y in [-34/3, +34/3] (~68 stitches tall),
+  % chamfered compact bus, corner antenna booms, dual slatted louver banks,
+  % starboard docking collar, four 7x6 solar panels, unbroken datum line.
+  \DeclareLiFigure{satcompact}{%
+    \LiPickColour\satWhite{1}%
+    \LiPickColour\satGrid{3}%
+    % Four stacked 7x6 solar panels with crisp 1-stitch dark hinge slits
+    \li@satpanel{22/3}%   top outer  [22/3, 34/3]
+    \li@satpanel{8/3}%    top inner  [ 8/3, 20/3]
+    \li@satpanel{-20/3}%  bot inner  [-20/3, -8/3]
+    \li@satpanel{-34/3}%  bot outer  [-34/3, -22/3]
+    % Bus internal radiator / louver banks (open spacing, clean slat rhythm)
+    \draw[color=\satGrid, line width=\li@linewidth]
+      (-8/3,-4/3) rectangle (-1,4/3)
+      (-5/3,-4/3) -- (-5/3,4/3)
+      (-8/3,-2/3) -- (-1,-2/3)  (-8/3,0) -- (-1,0)  (-8/3,2/3) -- (-1,2/3)
+      (1/3,-4/3) rectangle (7/3,4/3)
+      (4/3,-4/3) -- (4/3,4/3)
+      (1/3,-2/3) -- (7/3,-2/3)  (1/3,0) -- (7/3,0)  (1/3,2/3) -- (7/3,2/3);
+    % Central circular instrumentation ports between louver banks
+    \LiLozenge[fill=\satWhite]{-1/3}{2/3}{0.22}%
+    \LiLozenge[fill=\satWhite]{-1/3}{-2/3}{0.22}%
+    % Four diagonal corner antenna stubs
+    \foreach \sx in {-1,1} {
+      \foreach \sy in {-1,1} {
+        \draw[color=\satWhite, line width=\li@linewidth]
+          ({\sx*3},{\sy*5/3}) -- ({\sx*11/3},{\sy*7/3});
+      }
+    }
+    % Chamfered octagonal compact bus (20/3 x 4)
+    \draw[color=\satWhite, line width=\li@linewidth]
+      (-8/3,2) -- (8/3,2) -- (10/3,4/3) -- (10/3,-4/3)
+      -- (8/3,-2) -- (-8/3,-2) -- (-10/3,-4/3) -- (-10/3,4/3) -- cycle;
+    % Starboard thruster / docking collar centered on y=0
+    \fill[\satWhite] (10/3,-1/3) rectangle (13/3,1/3);
+    \draw[color=\satWhite, line width=\li@linewidth]
+      (10/3,2/3) -- (13/3,2/3) -- (13/3,-2/3) -- (10/3,-2/3);
+    % Unbroken orbital datum line (left to selvedge, right to cloth center)
+    \draw[color=\satWhite, line width=\li@linewidth]
+      (-24.5,0) -- (-10/3,0)  (13/3,0) -- (26,0);
+  }
+
+  % Right spacecraft (satyoked): y in [-14, +14] (~84 stitches tall),
+  % wider chamfered bus, upper/lower trapezoidal A-frame deployment yokes,
+  % dual radiator banks, lower-right optical sensor pair, four 7x6 panels.
+  \DeclareLiFigure{satyoked}{%
+    \LiPickColour\satWhite{1}%
+    \LiPickColour\satGrid{3}%
+    % Four stacked 7x6 solar panels shifted outward by A-frame yokes
+    \li@satpanel{10}%     top outer  [30/3, 42/3]
+    \li@satpanel{16/3}%   top inner  [16/3, 28/3]
+    \li@satpanel{-28/3}%  bot inner  [-28/3, -16/3]
+    \li@satpanel{-14}%    bot outer  [-42/3, -30/3]
+    % Upper and lower trapezoidal A-frame deployment yokes + bus bosses
+    \foreach \sy in {-1,1} {
+      \draw[color=\satWhite, line width=\li@linewidth]
+        (-5/3,{\sy*14/3}) -- (5/3,{\sy*14/3})          % panel spreader bar
+        (-1,{\sy*14/3}) -- (-1/3,{\sy*3})              % left A-frame leg
+        (1,{\sy*14/3}) -- (1/3,{\sy*3})                % right A-frame leg
+        (-2/3,{\sy*3}) -- (2/3,{\sy*3});               % bus yoke collar
+      % Small top/bottom hull mounting tabs flanking the yoke
+      \fill[\satGrid] (-7/3-0.14,{\sy*3-0.14}) rectangle (-7/3+0.14,{\sy*3+0.14});
+      \fill[\satGrid] (7/3-0.14,{\sy*3-0.14}) rectangle (7/3+0.14,{\sy*3+0.14});
+    }
+    % Bus instrumentation: left louver bank & wider dual-column right radiator
+    \draw[color=\satGrid, line width=\li@linewidth]
+      (-11/3,-5/3) rectangle (-5/3,5/3)
+      (-8/3,-5/3) -- (-8/3,5/3)
+      (-11/3,-1) -- (-5/3,-1)  (-11/3,-1/3) -- (-5/3,-1/3)
+      (-11/3,1/3) -- (-5/3,1/3)  (-11/3,1) -- (-5/3,1)
+      (-1/3,-2) rectangle (7/3,2)
+      (1/3,-2) -- (1/3,2)  (5/3,-2) -- (5/3,2)
+      (-1/3,-4/3) -- (7/3,-4/3)  (-1/3,-2/3) -- (7/3,-2/3)  (-1/3,0) -- (7/3,0)
+      (-1/3,2/3) -- (7/3,2/3)  (-1/3,4/3) -- (7/3,4/3);
+    % Central stacked optical ports & lower-right dual circular sensors
+    \LiLozenge[fill=\satWhite]{-1}{1}{0.24}%
+    \LiLozenge[fill=\satWhite]{-1}{-1}{0.24}%
+    \LiLozenge[fill=\satWhite]{10/3}{-2/3}{0.20}%
+    \draw[color=\satWhite, line width=\li@linewidth]
+      (3,-2) rectangle (11/3,-4/3);
+    % Four diagonal corner antenna booms
+    \foreach \sx in {-1,1} {
+      \foreach \sy in {-1,1} {
+        \draw[color=\satWhite, line width=\li@linewidth]
+          ({\sx*4},{\sy*7/3}) -- ({\sx*14/3},{\sy*3});
+      }
+    }
+    % Wider chamfered octagonal bus (26/3 x 16/3)
+    \draw[color=\satWhite, line width=\li@linewidth]
+      (-11/3,8/3) -- (11/3,8/3) -- (13/3,2) -- (13/3,-2)
+      -- (11/3,-8/3) -- (-11/3,-8/3) -- (-13/3,-2) -- (-13/3,2) -- cycle;
+    % Unbroken orbital datum line (left to cloth center, right to selvedge)
+    \draw[color=\satWhite, line width=\li@linewidth]
+      (-26,0) -- (-13/3,0)  (13/3,0) -- (24.5,0);
+  }
+
+  % Lower band (solararray): repeating miniature solar modules
+  \newcommand\li@solarband[2]{%
+    \pgfmathsetmacro\stc{\li@stc}%
+    \li@periods
+    \LiPickColour\frameColour{1}%
+    \LiPickColour\gridColour{3}%
+    \LiPickColour\railColour{4}%
+    \li@stitchrow{#1-7*\stc}{\railColour}{1}{1}{0}%
+    \li@stitchrow{#1+7*\stc}{\railColour}{1}{1}{1}%
+    \foreach \i in {0,...,\lastPeriod} {
+      \begin{scope}[shift={({(14*\i+6.5)*\stc},#1)}, x=\stc cm, y=\stc cm]
+        \foreach \mx in {-3,-1,1,3} {
+          \draw[color=\gridColour, line width=\stc cm] (\mx,-4) -- (\mx,4);
+        }
+        \foreach \my in {-2,0,2} {
+          \draw[color=\gridColour, line width=\stc cm] (-5,\my) -- (5,\my);
+        }
+        \draw[color=\frameColour, line width=\stc cm] (-5,-4) rectangle (5,4);
+        \fill[\frameColour] (6.5,-0.5) rectangle (7.5,0.5);
+      \end{scope}
+    }}
+
+  % Upper band (orbittrack): dual sinusoidal orbital ground tracks + datum
+  \newcommand\li@orbitband[2]{%
+    \pgfmathsetmacro\stc{\li@stc}%
+    \li@periods
+    \LiPickColour\datumColour{1}%
+    \LiPickColour\trackA{3}%
+    \LiPickColour\trackB{4}%
+    \li@stitchrow{#1-7*\stc}{\trackB}{1}{1}{0}%
+    \li@stitchrow{#1+7*\stc}{\trackB}{1}{1}{0}%
+    \draw[color=\datumColour, line width=\stc cm] (0,#1) -- (\li@width,#1);
+    \foreach \i in {0,...,\lastPeriod} {
+      \begin{scope}[shift={({(14*\i+0.5)*\stc},#1)}, x=\stc cm, y=\stc cm]
+        \draw[color=\trackA, line width=\stc cm]
+          (0,0) -- (3,4) -- (4,4) -- (7,0) -- (10,-4) -- (11,-4) -- (14,0);
+        \draw[color=\trackB, line width=\stc cm]
+          (0,0) -- (3,-4) -- (4,-4) -- (7,0) -- (10,4) -- (11,4) -- (14,0);
+        \LiLozenge[fill=\datumColour]{0}{0}{1.0}%
+        \LiLozenge[fill=\datumColour]{7}{0}{1.0}%
+      \end{scope}
+    }}
+
+  \li@registerband{solararray}{\li@solarband}{repeating solar-panel modules}
+  \li@registerband{orbittrack}{\li@orbitband}{orbital ground tracks across a datum}
+  \makeatother
+
+  \begin{document}
+  \librocade[seed=33, palette=blueprint,
+    width=18cm, height=14.5cm, grid=fine,
+    figure-sequence={satcompact, satyoked}, figures=2, separator=none,
+    lower-band=solararray, upper-band=orbittrack,
+    density=rich, chain-rows=both, pane-edge=teeth,
+    % Edge elements (artisan-feedback)
+    message={ORBIT}, border=dotted, selvedge=hainan,
+    twined-cord=true, fringe=both, fringe-mode=warp,
+    fringe-style=dense, fringe-bending-length=0.2cm,
+    % Full spun-cotton fibre & relief physics (swap to `yarn light` for fast drafts)
+    yarn showcase, grid-threads=1-3,
+    yarn-finish=matte, twist=Z, thread-contrast=1.3, dye-variation=15,
+    relief=true, relief-depth=1, relief-height=1,
+    light-angle=135, light-elevation=25]%
+  \liexportall[Satellite Blueprint, librocade 3.3]{satellite-blueprint-v3}
+  \end{documents 
