@@ -1,4 +1,4 @@
-% librocade-export.tex: demonstrates all seven native export formats
+% librocade-export.tex: demonstrates the native export formats
 % (.wif, .svg, -chart.svg, .png, .txt, .csv, .json) from one LuaLaTeX compile.
 \documentclass[11pt]{article}
 \usepackage[a4paper, margin=2cm]{geometry}
@@ -25,11 +25,13 @@
 \bigskip
 \noindent
 The single command \verb|\liexportall[Hainan Coconut Palm (Pinzi)]{coconut-pinzi}|
-wrote seven files beside this PDF with zero external tools:
+wrote eight files beside this PDF with zero external tools:
 \begin{itemize}
   \item \texttt{coconut-pinzi.wif} --- WIF~1.1 draft (\liwifvalue{ends} ends,
     \liwifvalue{picks} picks, \liwifvalue{patternpicks} pattern picks,
     \liwifvalue{shafts} compact shafts).
+  \item \texttt{coconut-pinzi-adacad.wif} --- the same draft as AdaCAD reads it
+    (\texttt{for=adacad}).
   \item \texttt{coconut-pinzi.svg} --- standalone woven cloth vector SVG.
   \item \texttt{coconut-pinzi-chart.svg} --- standalone print-ready weaver's drafting chart SVG.
   \item \texttt{coconut-pinzi.png} --- native compressed PNG (via Lua\TeX{} \texttt{zlib}).

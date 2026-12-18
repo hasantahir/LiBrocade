@@ -444,9 +444,9 @@ first what costs nothing (a motif drawn low or high in its box moves to
 the middle of the pane; one against the side of the pane moves in; a
 separator moves into the middle of the free space between two motifs),
 then the motif loses a stitch of line weight, then a separator is left
-out where the two motifs keep clear of each other without it, or the edge
-rows of the pane where the motif then fits, and last the motif (the
-larger of two that touch) is drawn a unit smaller. When nothing touches,
+out where the two motifs keep clear of each other without it, and last
+the motif (the larger of two that touch) is drawn a unit smaller. The
+edge rows of the pane (\key{pane-edge}) are always kept. When nothing touches,
 what was taken is given back where it can be: a motif gets its weight
 and its size back, one step at a time, wherever that touches nothing new.
 The same motif in several cells, mirrored, keeps one size, so the cloth
@@ -871,17 +871,21 @@ which looked empty; the stars too dense to weave, when they should only
 be an accent; and they advised setting the larger motifs apart on a grid,
 which is easier for beginners, and drawing the chart on brick paper before
 weaving it. From version~3.6 librocade checks every panel against rules
-drawn from that review before weaving it. A panel that breaks a rule is
-not woven: it is drawn as a flat chart under a report that names each
-issue, its measure and a fix, and nothing is exported from it
-(\cs{liexportall}, \cs{liwif}, \cs{lichart}, \cs{lijson}, \cs{lisvg},
-\cs{lipng} and \cs{libooklet} refuse with an error). The limits are
+drawn from that review before weaving it, and writes each issue, its
+measure and a fix to the log (\cs{lidesigncheck} prints them in the
+document). In strict mode a panel that breaks a rule is not woven: it is
+drawn as a flat chart under a report that names each issue, its measure
+and a fix, and nothing is exported from it (\cs{liexportall}, \cs{liwif},
+\cs{lichart}, \cs{lijson}, \cs{lisvg}, \cs{lipng} and \cs{libooklet}
+refuse with an error). The limits are
 starting values, to be agreed with the artisans, like those of the
 weaving plan; they are kept in the Lua table \texttt{librocade.designrules}.
 
-\begin{keydef}{design-check}{\choices{strict|warn|off}}{initially \val{strict}}
-\val{strict} stops a panel that breaks a rule, as above; \val{warn} weaves
-it and writes the issues to the log; \val{off} skips the check. Notes
+\begin{keydef}{design-check}{\choices{strict|warn|off}}{initially \val{warn}}
+\val{warn} (initially, until the artisans have agreed the limits) weaves
+every panel and writes the issues to the log; \val{strict} stops a panel
+that breaks a rule, as above, and is the setting for a design that is to
+be woven; \val{off} skips the check. Notes
 (such as the lattice) never stop a panel. The measures of every checked
 panel are written to the log.
 \end{keydef}
@@ -897,8 +901,8 @@ motif scale & the largest square of the pane without a stitch of a
   at most 1.45; at least 25\,\%; at least 12\,\%\\
 contact & a motif's stitches next to a separator, the edge of the pane, a
   band or another motif & none\\
-fit (note) & what the fit changed: motifs drawn smaller, separators or
-  edge rows left out & \\
+fit (note) & what the fit changed: motifs drawn smaller, separators left
+  out & \\
 accent & the seeds' share of the pattern of the pane; the pitch of the
   seed lattice & at most 35\,\%; at least 8\,mm\\
 grid & the share of a motif's stitches outside its cell & at most 5\,\%\\

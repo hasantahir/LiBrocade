@@ -216,10 +216,7 @@ end
 -- check, the unit of the pane and the smallest unit given
 local fitres, fitseps = {}, {}
 local fitlast = nil
-local fitedgeoff = false
 local fitaxis = 0      -- the axis of the pane (cm): a shift dx is towards it
--- 1 if the last fit left out the edge rows of the pane
-function M.fitedge() tex.sprint(fitedgeoff and "1" or "0") end
 -- u, w, dy, dx of the motif key in the cell whose axis is at x (cm): its
 -- unit, line weight, shift up (rows) and shift right (stitches)
 function M.fitfor(key, x)
@@ -927,7 +924,7 @@ end
 --   between the two motifs, if there is room for it there;
 --   else the motif loses a stitch of line weight (line-weight=auto);
 --   else the separator is left out, if the two motifs keep clear of each
---   other without it;
+--   other without it (the edge rows of the pane are always kept);
 --   else the motif (the larger of two that touch) is drawn a unit smaller.
 -- A motif that reaches the edge of the pane first moves to the middle of
 -- the pane (a motif drawn low or high in its box), then is thinned or
@@ -1178,9 +1175,6 @@ function M.fitstep()
         local d = (above - below) / 2
         dy = (d >= 0) and floor(d) or -floor(-d)
       end
-      -- the room the motif would have without the edge rows
-      local fitsbare = (F.tb and e[3] >= F.lo)
-        or (not F.tb and e[4] - e[3] <= F.hi - F.lo)
       if dy ~= 0 and below + dy >= 0 and above - dy >= 0 then
         if not K.centred then
           K.dy, K.centred = dy, true
@@ -1188,12 +1182,6 @@ function M.fitstep()
         end
       elseif thinnable(k) then
         ask(k, 2)
-      elseif #F.edge > 0 and fitsbare then
-        -- the edge rows are left out, rather than the motif made smaller
-        F.edge, F.edgeoff = {}, true
-        F.elo, F.ehi = F.lo, F.hi
-        for _, K2 in pairs(F.keys) do K2.centred = false end
-        changed = true
       else
         ask(k, 3)
         F.vshrink = true
@@ -1298,7 +1286,7 @@ function M.fitstep()
     end
   end
   -- what costs nothing first: where a motif or separator moved, or a
-  -- separator or the edge rows were left out, this step, no motif loses
+  -- separator was left out, this step, no motif loses
   -- weight or size until the pane is measured again
   if changed then need = {} end
   for k, lvl in pairs(need) do
@@ -1347,7 +1335,7 @@ end
 -- the end of the fit: its result for the drawing of the pane (fitfor,
 -- fitsep) and for the design check
 function M.fitend()
-  fitres, fitseps, fitedgeoff = {}, {}, false
+  fitres, fitseps = {}, {}
   if not F then return end
   local least = F.u0
   for k, K in pairs(F.keys) do
@@ -1366,9 +1354,8 @@ function M.fitend()
   local cells = max(1, floor((F.c1 - F.c0 - 1 + ((F.sepw or 0) > 0 and F.sepw + 1 or 0)) / per))
   local sepsoff = 0
   for _, sp in ipairs(F.seps) do if not sp.on and sp.ras then sepsoff = sepsoff + 1 end end
-  fitedgeoff = F.edgeoff or false
   fitaxis = F.xaxis
-  fitlast = {u0 = F.u0, least = least, cells = cells, ncell = ncell, edgeoff = fitedgeoff,
+  fitlast = {u0 = F.u0, least = least, cells = cells, ncell = ncell,
              sepsoff = sepsoff, vshrink = F.vshrink or false}
   F = nil
 end
@@ -2676,19 +2663,15 @@ local function designcheck(S, grid, isground, nc, nr, A, lang)
           "用更少、更宽的格子（figures）、更小的 figure-scale，或 line-weight=1")
       end
       -- (a note) what the fit changed so that the motifs keep clear: motifs
-      -- drawn smaller than the pane would have them, separators or the
-      -- edge rows of the pane left out; the cloth may look emptier than meant
+      -- drawn smaller than the pane would have them, separators left out;
+      -- the cloth may look emptier than meant
       local Fi = D.fit
-      if Fi and (Fi.least < Fi.u0 or Fi.edgeoff or (Fi.sepsoff or 0) > 0) and not D.scalefired then
+      if Fi and (Fi.least < Fi.u0 or (Fi.sepsoff or 0) > 0) and not D.scalefired then
         local pen, pzh = {}, {}
         if Fi.least < Fi.u0 then
           pen[#pen + 1] = string.format("motifs were drawn smaller (a unit of %d stitches where the pane gives %d)",
             Fi.least, Fi.u0)
           pzh[#pzh + 1] = string.format("图案被缩小（单位 %d 针，图框原为 %d 针）", Fi.least, Fi.u0)
-        end
-        if Fi.edgeoff then
-          pen[#pen + 1] = "the edge rows of the pane were left out"
-          pzh[#pzh + 1] = "图框的边行被省去"
         end
         if (Fi.sepsoff or 0) > 0 then
           pen[#pen + 1] = string.format("%d separator%s left out", Fi.sepsoff,
@@ -2702,8 +2685,8 @@ local function designcheck(S, grid, isground, nc, nr, A, lang)
           fen = string.format("fewer, wider cells keep the motifs at full size (figures=%d), as does a wider cloth", fewer)
           fzh = string.format("更少、更宽的格子可保持图案原大小（figures=%d），更宽的织物也可以", fewer)
         elseif Fi.least < Fi.u0 then
-          fen = "a taller cloth, or narrower bands, keeps the motifs at full size"
-          fzh = "更高的织物或更窄的边带可保持图案原大小"
+          fen = "a taller cloth, or narrower bands, keeps the motifs at full size (or pane-edge=none)"
+          fzh = "更高的织物或更窄的边带可保持图案原大小（或 pane-edge=none）"
         else
           fen = "a larger cloth, or fewer cells, gives the motifs room for them"
           fzh = "更大的织物或更少的格子可为它们留出空间"
@@ -6644,7 +6627,20 @@ function M.wif(path, o)
     table.sort(l)
     lifts[p] = table.concat(l, ",")
   end
-  local treadles = (o.plan == "treadles")
+  -- (version 3.6) o.target = "adacad": a file that AdaCAD reads as it
+  -- is woven. AdaCAD 5 takes only the first number after "=" on a line of
+  -- a lift plan or treadling (and one digit of each later shaft of a
+  -- tie-up line), and draws a lift plan through the tie-up, which it
+  -- leaves empty when the file has none: a standard lift plan opens there
+  -- as weft stripes. So this file gives a direct tie-up, one treadle to a
+  -- shaft, and each raised shaft of a pick on a line of its own (the
+  -- pick repeated); its ends are counted from the right and its picks
+  -- from the top, so that AdaCAD, which puts end 1 on the right and pick
+  -- 1 at the top, shows the cloth as it is drawn; and the spacing is
+  -- given as ends and picks per centimetre, as AdaCAD reads it. Other
+  -- programs should be given the standard file.
+  local adacad = (o.target == "adacad")
+  local treadles = (o.plan == "treadles") and not adacad
   local tread, ntread, tieup = {}, 0, {}
   if treadles then
     local seen = {}
@@ -6677,7 +6673,9 @@ function M.wif(path, o)
   w("THREADING=true")
   w("WARP COLORS=true")
   w("WEFT COLORS=true")
-  if treadles then w("TIEUP=true") w("TREADLING=true") else w("LIFTPLAN=true") end
+  if treadles then w("TIEUP=true") w("TREADLING=true")
+  elseif adacad then w("TIEUP=true") w("LIFTPLAN=true")
+  else w("LIFTPLAN=true") end
   local bundles = (not embroidery) and last_has_threads(Lc)
   if bundles then w("WEFT THICKNESS=true") end
   w("")
@@ -6688,7 +6686,10 @@ function M.wif(path, o)
   local notes = {
     "Written by librocade " .. M.version .. " from a woven cloth of "
       .. nc .. " by " .. nr .. " stitches of " .. b .. " ends by " .. b .. " picks.",
-    "Warp end 1 is at the left of the cloth and pick 1 at the bottom.",
+    adacad and ("Written for AdaCAD: warp end 1 is at the right of the cloth and pick 1 at the top; "
+      .. "each raised shaft of a pick is on a line of its own; the spacing is in ends and picks per "
+      .. "centimetre. Give other programs the standard file.")
+      or "Warp end 1 is at the left of the cloth and pick 1 at the bottom.",
     "Ground: warp-faced plain weave, " .. b .. " picks per stitch row.",
   }
   if embroidery then
@@ -6739,19 +6740,31 @@ function M.wif(path, o)
   w("Treadles=" .. (treadles and ntread or nsh))
   w("Rising Shed=true")
   w("")
+  -- AdaCAD numbers: end e of the file is end eg(e) of the cloth, pick q
+  -- is pick pq(q)
+  local function eg(e) return adacad and (ends - e + 1) or e end
+  local function pq(q) return adacad and (Q - q + 1) or q end
   w("[WARP]")
   w("Threads=" .. ends)
   w("Color=" .. warpdef)
   w("Units=Centimeters")
-  w(string.format("Spacing=%.4f", spacing))
-  w(string.format("Thickness=%.4f", spacing))
+  if adacad then
+    w(string.format("Spacing=%.2f", 1 / spacing))
+  else
+    w(string.format("Spacing=%.4f", spacing))
+    w(string.format("Thickness=%.4f", spacing))
+  end
   w("")
   w("[WEFT]")
   w("Threads=" .. Q)
   w("Color=" .. weftc)
   w("Units=Centimeters")
-  w(string.format("Spacing=%.4f", Lc.p or 0.05))
-  w(string.format("Thickness=%.4f", Lc.p or 0.05))
+  if adacad then
+    w(string.format("Spacing=%.2f", 1 / (Lc.p or 0.05)))
+  else
+    w(string.format("Spacing=%.4f", Lc.p or 0.05))
+    w(string.format("Thickness=%.4f", Lc.p or 0.05))
+  end
   w("")
   w("[COLOR PALETTE]")
   w("Entries=" .. #pal)
@@ -6761,12 +6774,20 @@ function M.wif(path, o)
   for i, k in ipairs(pal) do w(i .. "=" .. k) end
   w("")
   w("[THREADING]")
-  for g = 1, ends do w(g .. "=" .. shaftof[g]) end
+  for e = 1, ends do w(e .. "=" .. shaftof[eg(e)]) end
   w("")
   w("[WARP COLORS]")
-  for g = 1, ends do w(g .. "=" .. warpc[g]) end
+  for e = 1, ends do w(e .. "=" .. warpc[eg(e)]) end
   w("")
-  if treadles then
+  if adacad then
+    w("[TIEUP]")
+    for t = 1, nsh do w(t .. "=" .. t) end
+    w("")
+    w("[LIFTPLAN]")
+    for q = 1, Q do
+      for sh in lifts[pq(q)]:gmatch("%d+") do w(q .. "=" .. sh) end
+    end
+  elseif treadles then
     w("[TIEUP]")
     for t = 1, ntread do w(t .. "=" .. tieup[t]) end
     w("")
@@ -6778,8 +6799,8 @@ function M.wif(path, o)
   end
   w("")
   w("[WEFT COLORS]")
-  for p = 1, Q do w(p .. "=" .. picks[p].colour) end
-  if bundles then
+  for q = 1, Q do w(q .. "=" .. picks[pq(q)].colour) end
+  if bundles and not adacad then
     w("")
     w("[WEFT THICKNESS]")
     for p = 1, Q do
@@ -6789,6 +6810,14 @@ function M.wif(path, o)
         if mth > 1 then w(string.format("%d=%.4f", p, mth * (Lc.p or 0.05))) end
       end
     end
+  end
+  if adacad then
+    -- (for \lidrawdown, which draws end 1 at the left and pick 1 at the
+    -- bottom)
+    w("")
+    w("[PRIVATE LIBROCADE ORIENTATION]")
+    w("End 1=right")
+    w("Pick 1=top")
   end
   local f = io.open(path, "wb")
   if not f then
@@ -10514,7 +10543,14 @@ function M.drawdown(path, o)
       data[sec] = data[sec] or {}
     elseif sec and not line:match("^%s*;") then
       local k, v = line:match("^%s*([^=]-)%s*=%s*(.-)%s*$")
-      if k then data[sec][k:upper()] = v end
+      if k then
+        k = k:upper()
+        -- (a pick given on several lines, as AdaCAD reads them: the
+        -- shafts or treadles of all of them)
+        local old = data[sec][k]
+        if old and old ~= "" and (sec == "LIFTPLAN" or sec == "TREADLING") then v = old .. "," .. v end
+        data[sec][k] = v
+      end
     end
   end
   f:close()
@@ -10556,6 +10592,11 @@ function M.drawdown(path, o)
   end
   local thread = {}
   for g = 1, ends do thread[g] = list(get("THREADING", tostring(g))) end
+  -- a file whose end 1 is at the right, or pick 1 at the top (librocade's
+  -- files for AdaCAD say so): drawn as the cloth, end 1 at the left and
+  -- pick 1 at the bottom
+  local mirror = (tostring(get("PRIVATE LIBROCADE ORIENTATION", "END 1") or ""):lower() == "right")
+  local flip = (tostring(get("PRIVATE LIBROCADE ORIENTATION", "PICK 1") or ""):lower() == "top")
   local rising = truth(get("WEAVING", "RISING SHED"), true)
   local raised = {}
   local liftplan = truth(get("CONTENTS", "LIFTPLAN"), false) or (data["LIFTPLAN"] ~= nil
@@ -10570,6 +10611,16 @@ function M.drawdown(path, o)
       end
     end
     raised[p] = set
+  end
+  if mirror then
+    local t, c = {}, {}
+    for g = 1, ends do t[g], c[g] = thread[ends - g + 1], warpcol[ends - g + 1] end
+    thread, warpcol = t, c
+  end
+  if flip then
+    local r, c = {}, {}
+    for p = 1, npicks do r[p], c[p] = raised[npicks - p + 1], weftcol[npicks - p + 1] end
+    raised, weftcol = r, c
   end
   local e0 = max(1, floor(o.e0 or 1)); local e1 = floor(o.e1 or 0)
   if e1 <= 0 or e1 > ends then e1 = ends end

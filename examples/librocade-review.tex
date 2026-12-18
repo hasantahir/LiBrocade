@@ -11,10 +11,9 @@
 \documentclass[a4paper]{article}
 \usepackage[a4paper, margin=15mm]{geometry}
 \usepackage{librocade}
-% A demonstration of the review sheet, not a design for weaving: its panels are
-% left as they were, and the design check (version 3.6) only reports
-% their issues in the log instead of stopping them.
-\lisetup{design-check=warn}
+% A demonstration of the review sheet. Its panels were reworked to pass
+% the design check (version 3.6), and it is compiled in strict mode.
+\lisetup{design-check=strict}
 \lisetup{language=english}
 \pagestyle{empty}
 \newcommand\cloth{seed=3, lattice=pinzi, width=10cm, height=12cm, palette=neon}

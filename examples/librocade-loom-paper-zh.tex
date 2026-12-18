@@ -8,10 +8,9 @@
 \documentclass[a4paper]{ctexart}
 \usepackage[a4paper, margin=12mm]{geometry}
 \usepackage{librocade}
-% A demonstration of the paper for the loom, not a design for weaving: its panels are
-% left as they were, and the design check (version 3.6) only reports
-% their issues in the log instead of stopping them.
-\lisetup{design-check=warn}
+% A demonstration of the paper for the loom. Its panels were reworked to pass
+% the design check (version 3.6), and it is compiled in strict mode.
+\lisetup{design-check=strict}
 \lisetup{language=chinese}
 \DeclareLiChartFigure[lattice=pinzi]{hookdiamond}{
   ....a....,
@@ -25,7 +24,8 @@
 \lisymmetry[symmetry-cell=6mm]{hookdiamond}
 \bigskip
 \begin{center}
-\librocade[seed=3, lattice=pinzi, width=8cm, height=10cm, palette=hainan-neon]
+\librocade[seed=3, lattice=pinzi, width=8cm, height=10cm, palette=hainan-neon,
+  figures=2, figure-scale=1.4]
 \end{center}
 \clearpage
 \libooklet

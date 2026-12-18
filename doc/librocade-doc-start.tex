@@ -163,4 +163,89 @@ Seeds & \key{seed} and per-part seeds (\key{pane-seed}, \key{lower-band-seed}, \
 \caption{Summary of \lrc{} design options.}\label{tab:axes}
 \end{table}
 
+\section{Maxing out a cloth}\label{sec:maxing-out}
+
+To \emph{max out} a cloth is to turn every element of a panel to full
+strength at once: the composition of the pane, the edges, the yarn and
+the light. The examples \file{examples/librocade-heritage-maxed.tex},
+\file{librocade-heritage-maxed1.tex}, \file{maxed.tex} and
+\file{librocade-pinzi-maxed.tex} do so. The keys fall into four groups,
+and only the first two change the design; the last two change how the
+woven cloth is drawn, not its stitches.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}p{0.15\linewidth}>{\raggedright\arraybackslash}p{0.43\linewidth}X@{}}
+\toprule
+Group & Keys at full strength & What they add \\
+\midrule
+Composition & \texttt{heritage composition}, \keyv{dialect}{ha},
+  \key{heritage-figures}, \key{heritage-bands} or \key{bands},
+  \keyv{density}{rich}, \keyv{chain-rows}{both}, \keyv{pane-edge}{teeth},
+  \keyv{separator}{diamonds}, \key{figure-sequence} with \key{mirror} or
+  \keyv{symmetry}{both} & the motifs and bands of a dialect, the seed
+  lattice, rows of chain between the bands, toothed edge rows inside the
+  pane, separators between the cells \\
+Edges & \keyv{selvedge}{hainan}, \keyv{border}{braid},
+  \keyv{twined-cord}{true}, \keyv{assembly}{sewn}, \keyv{fringe}{both},
+  \keyv{fringe-mode}{warp}, \keyv{fringe-style}{dense},
+  \key{fringe-bending-length} & the woven selvedge, the heading braid and
+  the twined cord, the seams of a sewn cloth, a fringe of the warp ends \\
+Yarn & \keyv{yarn-detail}{fibre}, \keyv{fibres}{true},
+  \keyv{fibre-density}{2.5}, \keyv{grid-threads}{1-3},
+  \key{yarn-finish}, \keyv{twist}{Z}, \key{twist-style}, \key{plies},
+  \keyv{thread-contrast}{1.3}, \keyv{dye-variation}{15} & the plies and
+  fibres of every thread, bundled pattern picks, the sheen and the uneven
+  dye of hand-dyed yarn \\
+Light & \keyv{relief}{true}, \keyv{relief-depth}{1}, \keyv{relief-height}{1},
+  \keyv{relief-samples}{64}, \keyv{light-angle}{135},
+  \keyv{light-elevation}{25} & the raised floats of the single face in a
+  raking light \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\emph{Room for the motifs.} Everything in the first group takes rows or
+columns from the pane: the bands and the chain rows make it lower, the
+edge rows take five rows at the top and five at the bottom, and the
+separators take columns between the cells. A motif is about fifteen units
+tall, and with toothed edge rows the pane needs about $15u+14$ rows for
+motifs of $u$ stitches a unit (the edge rows, and a clear row on each side
+of them, are kept). Where the pane is too low or the cells too narrow,
+the motifs are fitted to the room that is left
+(Section~\ref{sec:shapes}, \key{line-weight}): separators may be left
+out and motifs drawn smaller, and the design check reports it. On a cloth
+of 12 by 8\,cm at \keyv{grid}{coarse} with all of the first group, the
+pane keeps 17 rows, of which the edge rows take 14: no motif fits, and
+the motifs overlap the teeth. The same panel 10\,cm tall
+(\file{librocade-heritage-maxed1.tex}) has room for them.
+
+\emph{An order that works.} Choose the size and the grid first; then the
+composition and the edges; then look at the design check
+(\keyv{design-check}{strict}, or \cs{lidesigncheck}) with
+\keyv{look}{chart}, which is quick; and only then switch on the yarn and
+the light, which change neither the stitches nor the check (nor any
+exported file). On the panel below, the chart takes about 3\,s and
+64\,kB; the woven look with \keyv{yarn-detail}{high} 4\,s and 0.6\,MB;
+with fibres 7\,s and 3.5\,MB; with the relief 8\,s. For drafts, set
+\keyv{fibres}{false} and \keyv{yarn-detail}{high}.
+
+\begin{codeexample}[wide]
+\librocade[seed=8, palette=traditional, width=9cm, height=10cm,
+  grid=coarse, dialect=ha, heritage composition, mirror,
+  heritage-figures, bands=diamondchain,
+  figure-sequence={sun, star, moon}, figures=3,
+  density=rich, chain-rows=both, pane-edge=teeth, separator=diamonds,
+  selvedge=hainan, border=braid, twined-cord=true, fringe=sides,
+  fringe-style=dense, fringe-bending-length=0.35cm,
+  yarn-detail=fibre, fibres=true, fibre-density=2.5, grid-threads=1-3,
+  yarn-finish=matte, twist=Z, thread-contrast=1.3, dye-variation=15,
+  relief=true, relief-depth=1, relief-height=1, relief-samples=64,
+  light-angle=135, light-elevation=25, design-check=strict,
+  fit-width=0.6\linewidth]
+\end{codeexample}
+
+On the pinzi lattice a motif loses up to a stitch a unit to the bricks,
+so a maxed pinzi cloth wants a little more width
+(\file{librocade-pinzi-maxed.tex} is 14\,cm wide; Section~\ref{sec:pinzi-loom}).
+
 \label{sec:tut-weaver}\label{sec:errors}

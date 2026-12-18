@@ -902,6 +902,8 @@ title=\meta{text} & 织谱的标题（初始值 \texttt{librocade cloth}） \\
 author=\meta{text} & 作者（初始为空） \\
 max float=\meta{n} & 正面与背面的最长浮线，以针为单位；\texttt{0}（初始值）取织物的
   \key{max-float}，若其为 0 则取 5 \\
+for=standard & 标准的 WIF 1.1，适用于所有程序和织机（初始值） \\
+for=adacad & AdaCAD 能按织造原样读入的 WIF（3.6 版；见下文） \\
 \bottomrule
 \end{tabularx}
 \end{center}
@@ -918,6 +920,19 @@ picks (\liwifvalue{patternpicks} of pattern), and needs
 \liwifvalue{shafts} shafts with compact threading.
 \end{codeexample}
 \end{cmddef}
+
+\emph{用于 AdaCAD 的文件}（3.6 版）。AdaCAD~5 在提综图或踏板顺序的每一行只读取等号后的第一个数字
+（纹板图的一行中，后面每个综框也只读一位数字），并且通过纹板图来画提综图；文件中没有纹板图时，它的纹板图是空的。
+因此像 \cs{liwif} 所写的标准提综图，在 AdaCAD 中打开后只有纬线条纹，组织图是空的。
+使用 \keyv{for}{adacad} 时，文件给出直接纹板（每片综框一块踏板），并把一纬提起的每片综框各写在一行（重复纬号），
+让 AdaCAD 把它们合在一起；经纱从右数、纬纱从上数，这样 AdaCAD（经纱 1 在右、纬纱 1 在上）显示的织物与 \lrc{} 所画的相同；
+经纬密度写成每厘米的根数，这是 AdaCAD 读取的方式。重复纬号的写法不是标准的 WIF：其他程序和织机请使用标准文件。
+\cs{liexportall} 两个都写出，第二个为 \file{\meta{prefix}-adacad.wif}；\cs{lidrawdown} 对两者画法相同。
+
+\begin{codeonly}
+\liwif[title={Road band}]{road}                % 用于所有程序和织机
+\liwif[title={Road band}, for=adacad]{road-adacad}  % 在 AdaCAD 中打开
+\end{codeonly}
 
 \begin{cmddef}{liwifvalue}{\marg{key}}
 最后写出的 WIF 中的一个数字：\texttt{ends}、\texttt{picks}、\texttt{patternpicks}、

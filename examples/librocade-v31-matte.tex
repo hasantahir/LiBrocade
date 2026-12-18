@@ -4,10 +4,9 @@
 \documentclass[10pt]{article}
 \usepackage[a4paper, margin=1.4cm]{geometry}
 \usepackage{librocade}
-% A demonstration of yarn finishes and fringes, not a design for weaving: its panels are
-% left as they were, and the design check (version 3.6) only reports
-% their issues in the log instead of stopping them.
-\lisetup{design-check=warn}
+% A demonstration of yarn finishes and fringes. Its panels were reworked to pass
+% the design check (version 3.6), and it is compiled in strict mode.
+\lisetup{design-check=strict}
 \pagestyle{empty}
 
 \begin{document}
@@ -24,7 +23,7 @@
     selvedge=hainan, border=twined,
     fringe=both, stitch-size=0.06cm,
     symmetry=both,
-    figure-sequence={bird, deer, bird},
+    figure-sequence={bird, deer, bird}, figure-scale=1.2,
     fit-width=\linewidth]%
   \liexportall[Hainan Indigo Matte (v3.1)]{hainan-matte-v31}
 \end{minipage}\hfill
@@ -36,7 +35,7 @@
     selvedge=stripes, border=braid,
     fringe=both, stitch-size=0.06cm,
     symmetry=both,
-    figure-sequence={bird, deer, bird},
+    figure-sequence={bird, deer, bird}, figure-scale=1.2,
     fit-width=\linewidth]
 \end{minipage}
 
@@ -48,7 +47,7 @@
   \librocade[seed=18, palette=hainan-festival,
     selvedge=hainan, twined-cord=true,
     fringe=sides, stitch-size=0.06cm,
-    figure-sequence={peacock, ancestors, peacock},
+    figure-sequence={peacock, ancestors, peacock}, figure-scale=1.2,
     fit-width=\linewidth]
 \end{minipage}\hfill
 \begin{minipage}[t]{0.48\linewidth}\centering
@@ -59,7 +58,7 @@
     fringe=both, stitch-size=0.12cm,
     width=18cm, height=13cm,
     symmetry=both,
-    figure-sequence={deer, deer},
+    figure-sequence={deer, deer, deer}, figure-scale=1.3,
     fit-width=\linewidth]
 \end{minipage}
 

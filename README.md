@@ -85,9 +85,12 @@ cloth; pdfLaTeX and XeLaTeX draw flat vector shapes.
 - **Design check:** before weaving, every panel is measured against
   rules from the artisans' reviews (motifs large enough for the cloth,
   seeds only an accent, motifs standing apart in their cells, balance,
-  floats and stitches a hand weaver can manage); a panel that breaks one
-  is drawn as a chart under a report with the fixes, and nothing is
-  exported from it (`design-check=strict|warn|off`).
+  floats and stitches a hand weaver can manage); the issues and their
+  fixes go to the log (`design-check=warn`, the initial value), and with
+  `design-check=strict` a panel that breaks a rule is drawn as a chart
+  under a report and nothing is exported from it.
+- **AdaCAD:** `\liexportall` also writes the draft as AdaCAD reads it
+  (`<name>-adacad.wif`, or `\liwif[for=adacad]`).
 - **Bilingual:** `language=english|chinese`; the manual exists in both.
 
 The model is visually plausible, not a mechanical or ethnographic

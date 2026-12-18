@@ -13,6 +13,12 @@
 \uselibrocadelibrary{heritage}
 \pagestyle{empty}
 \directlua{dofile(kpse.find_file("librocade-designcheck.lua", "lua") or "tests/librocade-designcheck.lua")}
+% the initial value is warn (version 3.6, until the artisans agree the
+% limits); these checks run in strict mode
+\makeatletter
+\directlua{dc.initial = "\li@designcheck"}
+\makeatother
+\lisetup{design-check=strict}
 % a cloth that should pass: no error, woven, not blocked
 \newcommand\passes[2]{%
   \librocade[look=chart, #2]%
@@ -21,6 +27,7 @@
     local m = librocade.last.designcheck.metrics
     dc.check("#1 no motif touches", (m.touch or 0) == 0, tostring(m.touch))}\clearpage}
 \begin{document}
+\directlua{dc.check("the initial value of design-check is warn", dc.initial == "warn", dc.initial)}
 % the cloths of the package
 \passes{default seed 1}{seed=1}
 \passes{default seed 7}{seed=7}
