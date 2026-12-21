@@ -542,21 +542,32 @@ def forge_single_lens(
         verbose=True,
     )
 
-    print("  Analyzing STS ultra-precision diamond-turning manufacturability...")
+    print("  Analyzing STS ultra-precision diamond-turning manufacturability & dynamics...")
     mfg, _ = analyze_manufacturability(
         sol,
         tool_radius_mm=args.tool_radius_mm,
         max_slope_limit_deg=args.max_slope_deg,
         wavelength_nm=wavelength_nm,
+        outer_dia_mm=args.outer_dia_mm,
     )
+    dyn = mfg.get("sts_dynamics", {})
     print(
         f"  [STS Mfg] sag={mfg['sag_mm']:.3f} mm | max_slope={mfg['max_slope_deg']:.2f} deg "
         f"(margin +{mfg['slope_margin_deg']:.1f} deg) | 1mm fine-relief={mfg['fine_relief_1mm_pv_um']:.0f} um"
     )
     print(
-        f"  [STS Tool R={mfg['tool_radius_mm']:.2f}mm] max_dev={mfg['tool_max_deviation_um']:.2f} um | "
-        f"area_affected={mfg['tool_area_affected_pct']:.2f}% | "
-        f"IOR±0.006 shift={mfg['ior_shift_median_mm']:.3f} mm (p95 {mfg['ior_shift_p95_mm']:.3f} mm)"
+        f"  [STS Tool R={mfg['tool_radius_mm']:.2f}mm] Direct PMMA max_dev={mfg['tool_max_deviation_um']:.2f} um "
+        f"({mfg['tool_area_affected_pct']:.2f}% area) | Negative NiP Mold max_dev={mfg.get('mold_tool_max_deviation_um', 0.0):.2f} um "
+        f"({mfg.get('mold_tool_area_affected_pct', 0.0):.2f}% area)"
+    )
+    if dyn:
+        print(
+            f"  [STS Cycle @{dyn['max_accel_limit_g']:.0f}g, {dyn['finish_feed_um_rev']:.0f}um/rev] "
+            f"safe RPM={dyn['rpm_const_safe']:.1f} (const) / {dyn['rpm_median_safe']:.1f} (med var) | "
+            f"total={dyn['total_cycle_const_min']:.0f} min (const) -> {dyn['total_cycle_var_min']:.0f} min (var RPM, {dyn['var_rpm_speedup']:.1f}x faster)"
+        )
+    print(
+        f"  [Optical Tol] IOR±0.006 shift={mfg['ior_shift_median_mm']:.3f} mm (p95 {mfg['ior_shift_p95_mm']:.3f} mm)"
     )
     for w_msg in mfg["warnings"]:
         print(f"  [MFG WARNING] {w_msg}")

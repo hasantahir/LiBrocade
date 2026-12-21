@@ -2577,12 +2577,139 @@ def simulate_diamond_tool_envelope(
     return np.maximum(z_cut, z_grid)
 
 
+def analyze_sts_dynamics(
+    ze: np.ndarray,
+    x0: np.ndarray,
+    y0: np.ndarray,
+    clear_ap_mm: float,
+    outer_dia_mm: float | None = None,
+    max_accel_g: float = 3.0,
+    max_vel_mm_s: float = 200.0,
+    max_rpm: float = 300.0,
+    feed_fin_um_rev: float = 5.0,
+    tool_radius_mm: float = 0.5,
+) -> dict:
+    """
+    Compute Slow Tool Servo (STS) diamond-turning kinematics and lathe cycle time:
+      a_z(r, theta) = omega^2 * |d^2 z / d theta^2| <= max_accel_g * g
+      v_z(r, theta) = omega   * |d z / d theta|     <= max_vel_mm_s
+
+    Returns safe constant vs. adaptive variable RPM(r) schedules, machining time
+    estimates (rough + semi-finish + optical finish), kinematic scallop roughness,
+    and compact radial profiles for plotting on Sheet 2 of the engineering drawing.
+    """
+    from scipy.ndimage import gaussian_filter1d, map_coordinates
+
+    r_ap = 0.5 * float(clear_ap_mm)
+    r_out = 0.5 * float(outer_dia_mm) if outer_dia_mm else (r_ap + 3.0)
+    axis = x0[0]
+    a_min = float(axis[0])
+    dx = float(axis[1] - axis[0])
+    n_grid = len(axis)
+
+    nr = 160
+    nth = 720
+    rs = np.linspace(0.5, r_ap, nr)
+    thetas = np.linspace(0.0, 2.0 * math.pi, nth, endpoint=False)
+    dth = 2.0 * math.pi / nth
+    RR, TT = np.meshgrid(rs, thetas, indexing="ij")
+    Xp = RR * np.cos(TT)
+    Yp = RR * np.sin(TT)
+    ix = np.clip((Xp - a_min) / dx, 0.0, n_grid - 1.0)
+    iy = np.clip((Yp - a_min) / dx, 0.0, n_grid - 1.0)
+    Zp = map_coordinates(ze, np.vstack([iy.ravel(), ix.ravel()]), order=1, mode="nearest").reshape(nr, nth)
+
+    # Physical contact-footprint angular filter (~0.20 mm arc length) removes grid quantization
+    # jitter while preserving real optical V-valley angular curvature along each ring.
+    max_dz_dth = np.zeros(nr, dtype=np.float64)
+    max_d2z_dth2 = np.zeros(nr, dtype=np.float64)
+    az_pv_mm = np.ptp(Zp, axis=1)
+
+    for i in range(nr):
+        arc_step_mm = max(rs[i] * dth, 1e-4)
+        sigma_bins = max(1.0, min(12.0, 0.20 / arc_step_mm))
+        z_ring = gaussian_filter1d(Zp[i], sigma=sigma_bins, mode="wrap")
+        dz = (np.roll(z_ring, -1) - np.roll(z_ring, 1)) / (2.0 * dth)
+        d2z = (np.roll(z_ring, -1) - 2.0 * z_ring + np.roll(z_ring, 1)) / (dth * dth)
+        max_dz_dth[i] = float(np.max(np.abs(dz)))
+        max_d2z_dth2[i] = float(np.max(np.abs(d2z)))
+
+    a_max_mm_s2 = float(max_accel_g) * 9806.65
+    v_max_mm_s = float(max_vel_mm_s)
+    omega_max = float(max_rpm) * (2.0 * math.pi / 60.0)
+    omega_min = 5.0 * (2.0 * math.pi / 60.0)
+
+    omega_a = np.sqrt(a_max_mm_s2 / np.maximum(max_d2z_dth2, 1e-9))
+    omega_v = v_max_mm_s / np.maximum(max_dz_dth, 1e-9)
+    omega_safe = np.clip(np.minimum(np.minimum(omega_a, omega_v), omega_max), omega_min, omega_max)
+    rpm_safe = omega_safe * (60.0 / (2.0 * math.pi))
+
+    rpm_const = float(np.min(rpm_safe))
+    rpm_median = float(np.median(rpm_safe))
+    rpm_outer = float(rpm_safe[-1])
+
+    # Peak Z-slide acceleration if run at nominal 60 RPM
+    omega_60 = 60.0 * (2.0 * math.pi / 60.0)
+    peak_accel_60rpm_g = float((omega_60**2) * np.max(max_d2z_dth2) / 9806.65)
+
+    # Exact spiral finishing time (minutes) over [0, r_out]
+    f_fin_mm = float(feed_fin_um_rev) * 1e-3
+    # Constant-RPM pass across entire radius r_out
+    finish_const_min = float((r_out / max(f_fin_mm, 1e-6)) / max(rpm_const, 1e-3))
+    # Adaptive variable-RPM pass: integrate dr / (f_fin * rpm_safe(r)) over CA + flat rim at max_rpm
+    dr = float(rs[1] - rs[0])
+    revs_ca = float(np.sum((dr / f_fin_mm) / np.maximum(rpm_safe, 1e-3)))  # minutes over [0.5, r_ap]
+    revs_core = (0.5 / f_fin_mm) / max(float(rpm_safe[0]), 1e-3)
+    revs_rim = (max(0.0, r_out - r_ap) / f_fin_mm) / max(float(max_rpm), 1e-3)
+    finish_var_min = float(revs_core + revs_ca + revs_rim)
+    speedup = finish_const_min / max(finish_var_min, 1e-6)
+
+    # Roughing (0.15 mm DOC, 50 um/rev) + semi-finishing (25 um/rev)
+    sag_est = float(np.ptp(Zp))
+    n_rough = max(1, int(math.ceil(sag_est / 0.15)))
+    # Roughing uses smoothed contours -> runs comfortably at min(max_rpm, 2 * rpm_median)
+    rpm_rough = min(float(max_rpm), max(60.0, 2.0 * rpm_median))
+    rough_min = float(n_rough * (r_out / 0.050) / rpm_rough)
+    semi_min = float((r_out / 0.025) / max(rpm_median, 10.0))
+
+    # Kinematic turning scallop roughness: R_t = f^2 / (8 R), R_a ~ R_t / 4
+    rt_nm = ((f_fin_mm * f_fin_mm) / max(8.0 * float(tool_radius_mm), 1e-6)) * 1e6
+    ra_nm = rt_nm / 4.0
+
+    # Compact 40-point profile for JSON manifest & drawing plot
+    idx40 = np.linspace(0, nr - 1, 40).astype(int)
+    return {
+        "max_accel_limit_g": round(float(max_accel_g), 2),
+        "max_vel_limit_mm_s": round(float(max_vel_mm_s), 1),
+        "max_rpm_limit": round(float(max_rpm), 1),
+        "finish_feed_um_rev": round(float(feed_fin_um_rev), 2),
+        "kinematic_scallop_ra_nm": round(ra_nm, 2),
+        "rpm_const_safe": round(rpm_const, 1),
+        "rpm_median_safe": round(rpm_median, 1),
+        "rpm_outer_safe": round(rpm_outer, 1),
+        "peak_z_accel_at_60rpm_g": round(peak_accel_60rpm_g, 2),
+        "max_azimuthal_pv_mm": round(float(np.max(az_pv_mm)), 3),
+        "max_d2z_dtheta2_mm_rad2": round(float(np.max(max_d2z_dth2)), 2),
+        "finish_pass_const_rpm_min": round(finish_const_min, 1),
+        "finish_pass_var_rpm_min": round(finish_var_min, 1),
+        "var_rpm_speedup": round(speedup, 2),
+        "rough_and_semi_min": round(rough_min + semi_min, 1),
+        "total_cycle_const_min": round(rough_min + semi_min + finish_const_min, 1),
+        "total_cycle_var_min": round(rough_min + semi_min + finish_var_min, 1),
+        "r_mm_profile": [round(float(v), 2) for v in rs[idx40]],
+        "rpm_safe_profile": [round(float(v), 1) for v in rpm_safe[idx40]],
+        "az_pv_mm_profile": [round(float(v), 3) for v in az_pv_mm[idx40]],
+    }
+
+
 def analyze_manufacturability(
     sol: dict,
     tool_radius_mm: float = 0.5,
     max_slope_limit_deg: float = 15.0,
     wavelength_nm: float = 532.0,
     ior_variation: float = 0.006,
+    outer_dia_mm: float | None = None,
+    max_accel_g: float = 3.0,
 ) -> dict:
     """
     Comprehensive nanomachining & optical tolerance report for Slow Tool Servo (STS)
@@ -2660,6 +2787,35 @@ def analyze_manufacturability(
     tool_rms_err_um = float(np.sqrt(np.mean(diff_um * diff_um)))
     tool_area_affected_pct = max(float(np.mean(diff_um > 0.25) * 100.0), fillet_area_pct)
 
+    # 3) Negative NiP Master Mold comparison: inverting z_mold = max_z - ze turns every
+    #    sharp concave caustic V-valley into a sharp CONVEX ridge (zero tool-nose fillet!),
+    #    while smooth convex domes become shallow concave bowls (R_curv >> R_tool).
+    z_mold_neg = max_z_mm - ze
+    z_mold_cut = simulate_diamond_tool_envelope(z_mold_neg, dx_mm, tool_radius_mm=tool_radius_mm)
+    mold_diff_um = (z_mold_cut - z_mold_neg)[in_ap] * 1000.0
+    # Convex creases on ze (n1.x < n2.x) become concave on z_mold_neg
+    conv_h = (n_vec[:, :-1, 0] < n_vec[:, 1:, 0]) & in_ap[:, :-1] & in_ap[:, 1:]
+    conv_v = (n_vec[:-1, :, 1] < n_vec[1:, :, 1]) & in_ap[:-1, :] & in_ap[1:, :]
+    max_mold_conc_rad = float(
+        max(
+            np.max(ang_h[conv_h]) if np.any(conv_h) else 0.0,
+            np.max(ang_v[conv_v]) if np.any(conv_v) else 0.0,
+        )
+    )
+    mold_subgrid_um = float(tool_radius_mm * (1.0 / max(math.cos(0.5 * max_mold_conc_rad), 1e-6) - 1.0) * 1000.0)
+    mold_tool_max_err_um = max(float(np.max(mold_diff_um)), mold_subgrid_um)
+    mold_tool_rms_err_um = float(np.sqrt(np.mean(mold_diff_um * mold_diff_um)))
+    mold_tool_area_pct = float(np.mean(mold_diff_um > 0.25) * 100.0)
+
+    # 4) STS Dynamic Kinematics & Lathe Cycle-Time Analysis (RPM(r), acceleration, time)
+    sts_dyn = analyze_sts_dynamics(
+        ze, x0, y0,
+        clear_ap_mm=float(sol["clear_ap_mm"]),
+        outer_dia_mm=outer_dia_mm,
+        max_accel_g=max_accel_g,
+        tool_radius_mm=tool_radius_mm,
+    )
+
     # Slope sensitivity du / d(alpha) [mm / mrad]
     slope_sens_mm_per_mrad = (ior - 1.0) * D * 1e-3
 
@@ -2724,6 +2880,10 @@ def analyze_manufacturability(
         "tool_max_deviation_um": round(tool_max_err_um, 2),
         "tool_rms_deviation_um": round(tool_rms_err_um, 3),
         "tool_area_affected_pct": round(tool_area_affected_pct, 3),
+        "mold_tool_max_deviation_um": round(mold_tool_max_err_um, 2),
+        "mold_tool_rms_deviation_um": round(mold_tool_rms_err_um, 3),
+        "mold_tool_area_affected_pct": round(mold_tool_area_pct, 3),
+        "sts_dynamics": sts_dyn,
         "slope_sensitivity_mm_per_mrad": round(slope_sens_mm_per_mrad, 4),
         "ior_variation_tested": ior_variation,
         "ior_shift_median_mm": round(ior_shift_med_mm, 4),

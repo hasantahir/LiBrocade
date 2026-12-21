@@ -46,7 +46,7 @@ FRAMES        ?= 120
 RES_X         ?= $(RES)
 RES_Y         ?= $(RES)
 
-.PHONY: lens stl verify trace chromatic-check mfg-pack rgb-mfg-pack \
+.PHONY: lens stl verify trace chromatic-check mfg-pack rgb-mfg-pack mold-pack rgb-mold-pack \
 	white-render white-hq-still white-video \
 	color-render color-video \
 	rgb-lasers rgb-trace rgb-render rgb-video \
@@ -79,13 +79,29 @@ chromatic-check: lens
 	$(PYTHON) trace_check.py "$(BUILD_DIR)/$(STEM)_scene.json" --chromatic-check
 
 # Supplier-ready manufacturing package: 2-sheet A3 ISO-10110 drawing PDF + STEP AP214 + IGES 5.3 + STS Polar/Cartesian CSV + STL + ZIP
-NURBS_GRID    ?= 161
-MFG_FLAGS     ?=
+NURBS_GRID     ?= 161
+SHRINKAGE_PCT  ?= 0.6
+MOLD_DRAFT_DEG ?= 3.0
+MAX_ACCEL_G    ?= 3.0
+MFG_FLAGS      ?=
 mfg-pack: lens
-	$(PYTHON) export_mfg_pack.py "$(BUILD_DIR)/$(STEM)_scene.json" --nurbs-grid $(NURBS_GRID) $(MFG_FLAGS)
+	$(PYTHON) export_mfg_pack.py "$(BUILD_DIR)/$(STEM)_scene.json" \
+		--nurbs-grid $(NURBS_GRID) --max-accel-g $(MAX_ACCEL_G) $(MFG_FLAGS)
 
 rgb-mfg-pack: rgb-lasers
-	$(PYTHON) export_mfg_pack.py "$(BUILD_DIR)/$(STEM)_rgb_scene.json" --nurbs-grid $(NURBS_GRID) $(MFG_FLAGS)
+	$(PYTHON) export_mfg_pack.py "$(BUILD_DIR)/$(STEM)_rgb_scene.json" \
+		--nurbs-grid $(NURBS_GRID) --max-accel-g $(MAX_ACCEL_G) $(MFG_FLAGS)
+
+# Zero-fillet convex-ridge Negative NiP Master Mold Insert package (handedness-flipped + shrinkage-compensated)
+mold-pack: lens
+	$(PYTHON) export_mfg_pack.py "$(BUILD_DIR)/$(STEM)_scene.json" \
+		--mold-negative --shrinkage-pct $(SHRINKAGE_PCT) --mold-draft-deg $(MOLD_DRAFT_DEG) \
+		--nurbs-grid $(NURBS_GRID) --max-accel-g $(MAX_ACCEL_G) $(MFG_FLAGS)
+
+rgb-mold-pack: rgb-lasers
+	$(PYTHON) export_mfg_pack.py "$(BUILD_DIR)/$(STEM)_rgb_scene.json" \
+		--mold-negative --shrinkage-pct $(SHRINKAGE_PCT) --mold-draft-deg $(MOLD_DRAFT_DEG) \
+		--nurbs-grid $(NURBS_GRID) --max-accel-g $(MAX_ACCEL_G) $(MFG_FLAGS)
 
 # =============================================================================
 # TRACK 1: Single Bright White LED + Colorless Cast PMMA (Realistic Physics)

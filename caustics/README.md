@@ -67,14 +67,18 @@ exported OBJ mesh against three quantitative gates:
   `caustic_forge.py`) to override defaults, and `--target-res 0` to auto-select
   a resolution that resolves every brick row and half-brick offset cleanly
   (or `--target-res 280`/`370` for smooth, zero-stipple 0.8 mm pinhole renders).
-- **STS diamond turning & supplier CAD pack**: every solve reports sag, max
-  slope vs. relief-angle margin, 1 mm high-pass fine-relief stroke (STS vs.
-  FTS), `R = 0.5 mm` diamond tool nose-radius fillet deviation, and cast-PMMA
-  refractive index sensitivity (`+/- 0.006` — measure your actual PMMA sheet
-  and pass `--ior`). Run `make mfg-pack` to generate a ready-to-email supplier
-  ZIP containing a 2-sheet A3 ISO-10110 dimensioned engineering drawing PDF,
+- **STS diamond turning, dynamic cycle-time & negative NiP master mold pack**:
+  every solve reports sag, max slope vs. relief-angle margin, 1 mm high-pass
+  fine-relief stroke (STS vs. FTS), `R = 0.5 mm` tool nose-radius fillet
+  deviation for **both direct PMMA cutting and negative NiP master molding**
+  (where concave V-valleys invert to sharp convex ridges with near-zero fillet
+  error), STS Z-slide dynamic `RPM(r)` & lathe cycle-time estimates (`3g`), and
+  cast-PMMA refractive index sensitivity (`+/- 0.006`). Run `make mfg-pack`
+  (positive PMMA lens) or `make mold-pack` (shrinkage-compensated,
+  handedness-flipped negative NiP master mold insert) to generate a
+  ready-to-email supplier ZIP containing a 2-sheet A3 ISO-10110 drawing PDF,
   mm-unit AP214 STEP and IGES 5.3 NURBS CAD files, exact Cartesian and STS
-  polar heightfield CSV tables, binary STL, and a supplier cover sheet.
+  polar heightfield CSV tables, binary STL, and supplier cover sheet.
 
 ## Quick Start
 
@@ -89,6 +93,10 @@ make verify PATTERN=patterns/li_pinzi_star_caustic.tex
 # Export complete supplier manufacturing package (2D ISO drawing PDF + STEP + IGES + STS CSV + STL -> ZIP)
 make mfg-pack PATTERN=patterns/hainan_deer_caustic.tex
 make rgb-mfg-pack PATTERN=patterns/hainan_deer_caustic.tex BEAM_WAIST_MM=45.0
+
+# Export zero-fillet Negative NiP Master Mold Insert pack (handedness-flipped + shrinkage-compensated)
+make mold-pack PATTERN=patterns/hainan_deer_caustic.tex SHRINKAGE_PCT=0.6
+make rgb-mold-pack PATTERN=patterns/hainan_deer_caustic.tex BEAM_WAIST_MM=45.0 SHRINKAGE_PCT=0.6
 
 # Track 1: Realistic single White LED + colorless PMMA (phosphor-white SPD, PMMA dispersion, diamond-turned finish)
 make white-render PATTERN=patterns/hainan_deer_caustic.tex FORGE_FLAGS="--target-res 280"
