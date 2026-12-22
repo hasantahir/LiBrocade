@@ -104,8 +104,9 @@ every float of the row is a small bundle of threads, each with its own
 ply twist. The count belongs to the row and not to the float, since all
 the floats of a row are woven in the same shed. \val{1-3} (synonyms
 \val{mixed} and \val{auto}) chooses the count of each row from the seed:
-about one row in five has one thread and the others two or three, as a
-weaver who lays one to three threads to a pattern unit might. The count
+about one row in five has one thread and the others two or three. These
+shares are illustrative: no source is recorded for them, and they are
+still to be agreed with the artisans. The count
 is recorded in every export: the WIF file gives each bundled pick a weft
 thickness (section \texttt{[WEFT THICKNESS]}), the text and CSV charts and
 the drafting chart of \cs{lichartsvg} mark the row with \texttt{x2} or
@@ -342,10 +343,8 @@ running perpendicular to the pattern floats; \val{horizontal} and
 A model of the loom, set as a whole. \val{physical} sets
 \keyv{lattice}{square}, \keyv{ground-direction}{parallel},
 \keyv{max-float}{3}, \keyv{tie-pattern}{twill},
-\keyv{float-direction}{horizontal}, \keyv{fringe-mode}{warp} and
-\keyv{assembly}{auto}. \val{free} sets \keyv{max-float}{0},
-\keyv{float-direction}{vertical}, \keyv{fringe-mode}{knotted} and
-\keyv{assembly}{free}: the free colouring of the lattice of version~1.1,
+\keyv{float-direction}{horizontal} and \keyv{assembly}{auto}. \val{free} sets \keyv{max-float}{0},
+\keyv{float-direction}{vertical} and \keyv{assembly}{free}: the free colouring of the lattice of version~1.1,
 in which every stitch is woven as a separate square and stripes and
 selvedges are drawn rather than warped. Before version~3.1,
 \val{physical} set \keyv{max-float}{5}; versions~2.9--3.1.3 set

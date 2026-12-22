@@ -74,7 +74,7 @@
 同一纬行的梭口中并排铺入的花纬纱线根数（3.3 版）。\val{1} 每行铺一根纱线，与此前版本相同；
 \val{2} 与 \val{3} 并排铺入两根或三根较细的纱线，使该行的每段浮线都成为一小束纱线，每根各有其合股捻向。
 根数属于纬行而非单段浮线，因为同一行的所有浮线都在同一梭口中织入。\val{1-3}（同义词 \val{mixed}、\val{auto}）
-按种子为每行选取根数：约五行中有一行为单根，其余为两根或三根，正如织者在一个纹样单位中铺入一至三根纱线。
+按种子为每行选取根数：约五行中有一行为单根，其余为两根或三根。这一比例仅为示意：没有记录其来源，尚待与工艺传承人商定。
 根数记录在所有导出文件中：WIF 文件为每个成束的纬行给出纬纱粗细（\texttt{[WEFT THICKNESS]} 段），
 文本与 CSV 图谱以及 \cs{lichartsvg} 图纸在该行标注 \texttt{x2} 或 \texttt{x3}，
 JSON 文件列出 \texttt{row\_threads}，\cs{lisvg} 与 \cs{lipng} 绘出各根纱线。
@@ -267,9 +267,9 @@ JSON 文件列出 \texttt{row\_threads}，\cs{lisvg} 与 \cs{lipng} 绘出各根
   \val{physical}}
 整体设定的织机模型。\val{physical} 设定 \keyv{lattice}{square}、\keyv{ground-direction}{parallel}、
 \keyv{max-float}{3}（3.1 版以前为 5）、\keyv{tie-pattern}{twill}、
-\keyv{float-direction}{horizontal}、\keyv{fringe-mode}{warp} 与 \keyv{assembly}{auto}。
-\val{free} 设定 \keyv{max-float}{0}、\keyv{float-direction}{vertical}、
-\keyv{fringe-mode}{knotted} 与 \keyv{assembly}{free}：即 1.1 版点阵的自由着色，
+\keyv{float-direction}{horizontal} 与 \keyv{assembly}{auto}。
+\val{free} 设定 \keyv{max-float}{0}、\keyv{float-direction}{vertical}
+与 \keyv{assembly}{free}：即 1.1 版点阵的自由着色，
 其中每一针都织成单独的方块，条纹与布边是画出来的而不是由经纱构成的。
 
 \begin{valuegrid}{3}{loom-model}{free,physical}

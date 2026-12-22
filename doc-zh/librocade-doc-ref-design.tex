@@ -575,47 +575,37 @@
 \end{valuegrid}
 \end{keydef}
 
-\begin{keydef}{fringe-mode}{\choices{warp|knotted}}{初始值 \val{warp}}
-由经纱端头构成、保持其颜色的流苏（主要是底色，加上布边与经向条纹的颜色），
-或织者事后添加的多色打结流苏。\val{random} 是 \val{knotted} 的同义词。
-\keyv{loom-model}{free} 设定 \val{knotted}。
-
-\begin{valuegrid}{3}{fringe-mode}{warp,knotted}
-\librocade[seed=6, fringe-mode=\V, width=5cm, height=5.6cm,
-  figures=1, separator=stripes, fit-width=\linewidth]
-\end{valuegrid}
-\end{keydef}
-
 \begin{keydef}{fringe-style}{\choices{classic|dense|knotted}}{初始值 \val{classic}}
-流苏的形态。\val{classic} 把散开的纱端画成两股拧成的细绳，每个纱端是一对在织边处拧在一起、向末端略微分开的细绳，
+流苏的形态。无论哪种形态，流苏都是散开的经纱端头，保持经纱本身的颜色：主要是底色，加上布边与经向条纹的颜色。\val{classic} 把散开的纱端画成两股拧成的细绳，每个纱端是一对在织边处拧在一起、向末端略微分开的细绳，
 略带弧度，与照片中的织物一样（3.5 版：带股线捻回的细绳，不再是管状）；\val{knotted} 把纱端每两根分为一组，
 每根分成两根细纱端，在织边下方打一个单结，结的位置足够低，使纱端以不超过 45 度的角度汇向结，如同网状流苏，
 结下的纱端自由垂下成小穗，与筒裙锦面的下摆相同（3.5 版；\val{tassel} 为同义词）；\val{dense} 绘制由细密散开纱端铺成的流苏帘，共三层。
 每根纱端是一根不可伸长的弹性杆，固定在织边中并垂直于织边伸出，带有向末端逐渐增强的自然卷曲，
 相邻纱端以约 4\,mm 为一绺共享卷曲。其形状是自身刚度与自重之间的平衡，即重力弹性线（heavy elastica），
 由能量的极小值求得（3.3 版）。织物视为从上边悬挂，重力沿页面向下：织物下方的流苏下垂且末端卷曲，
-两侧流苏水平伸出后下垂，织物上方的流苏按平放、不受载荷绘制，因为悬垂的纱端会倒向织物正面。
+两侧流苏水平伸出，并在刚度允许的范围内下垂，织物上方的流苏按平放、不受载荷绘制，因为悬垂的纱端会倒向织物正面。
 \key{fringe-bending-length} 设定刚度。纱端按纤维着色（Kajiya 与 Kay 的模型），只分少数几个色阶，以使文件保持较小。
 
-\begin{valuegrid}{3}{fringe-style}{classic,dense}
+\begin{valuegrid}{3}{fringe-style}{classic,knotted,dense}
 \librocade[seed=6, fringe-style=\V, width=5cm, height=5.6cm,
   figures=1, separator=stripes, fit-width=\linewidth]
 \end{valuegrid}
 \end{keydef}
 
-\begin{keydef}{fringe-bending-length}{\meta{dimension}}{初始值 \val{0.25cm}}
+\begin{keydef}{fringe-bending-length}{\meta{dimension}}{初始值 \val{2cm}}
 \keyv{fringe-style}{dense} 散开纱端的弯曲长度 $c=(B/w)^{1/3}$（3.3 版），其中 $B$ 为纱端的弯曲刚度，
 $w$ 为单位长度的重量，与 Peirce 织物悬臂试验中的定义相同。长度为 $L$ 的纱端，其形状只取决于一个数 $(L/c)^3$：
 远短于 $c$ 的纱端保持其卷曲及离开织物时的方向，较长的纱端则竖直下垂。两个长度都是 \key{fit-width} 或 \key{fit-height} 缩放之前织物设计中的长度，
 纱端长度随织物增大，从 5\,cm 宽（或高）的织物上的 3 至 4\,mm 到 12\,cm 的织物上的 6 至 9\,mm。
-初始值使小块织物的两侧流苏明显下垂，使大块织物的两侧流苏垂挂；它是按流苏的外观选取的，并非在黎族纱线上测得。
-下面的示例为两侧流苏。
 
-\begin{valuegrid}{3}{fringe-bending-length}{0.12cm,0.25cm,1cm}
-\librocade[seed=6, fringe-style=dense, fringe=sides,
-  fringe-bending-length=\V, width=5cm, height=5.6cm, figures=1,
-  fit-width=\linewidth]
-\end{valuegrid}
+初始值是棉纤维的弯曲长度，取自已发表的测量值（第~\ref{sec:fringes}~节）。就其重量而言，纱线至少与纺成它的纤维一样硬挺，
+因此纱线的弯曲长度不小于此值，而这里所绘长度的纱端会从织物上挺出。小于 0.8\,cm 的取值会给出警告：没有哪种纺织纤维如此柔软。
+3.5 版以前的初始值为按外观选取的 0.25\,cm，两侧流苏因此像湿丝一样下垂。
+
+\begin{codeexample}[]
+\librocade[seed=6, fringe-style=dense, fringe=sides, width=5cm,
+  height=5.6cm, figures=1, fit-width=4.5cm]
+\end{codeexample}
 \end{keydef}
 
 %% --------------------------------------------------------------------
@@ -627,15 +617,10 @@ $w$ 为单位长度的重量，与 Peirce 织物悬臂试验中的定义相同�
 \begin{keydef}{message}{\marg{text}}{初始为空}
 以曼彻斯特编码的通断键控织入两条边框中间行的文字：每个字符的每一位为两个码片，
 1 为先断后通，0 为先通后断（IEEE~802.3 的约定），从左读起，每个字符八位，最高有效位在前。
-文字重复以填满该行。信息需要边框（\key{border} 不为 \val{none}）；对该行而言过长的信息会被截断并给出警告。在品字格上每个码片是一块砖，因此边框只能容纳一半的位数；本手册中带信息的示例因此织在方形格上。
-\end{keydef}
-
-\begin{keydef}{fringe-coding}{\choices{random|pam4}}{初始值 \val{random}}
-流苏各股的长度：随机，或每股取四种长度之一，以格雷码承载信息的两位（从最短到最长依次为
-00、01、11 与 10），与四电平脉冲幅度调制相同。
+文字重复以填满该行。信息需要织入的边框：\keyv{border}{dotted}、\val{dashed} 或 \val{braid}。取 \val{none} 时没有承载信息的行，取 \val{twined} 时绞绳铺在布面上而不是织入的；这两种情况都会给出警告，对该行而言过长的信息会被截断，同样给出警告。在品字格上每个码片是一块砖，因此边框只能容纳一半的位数；本手册中带信息的示例因此织在方形格上。
 
 \begin{codeexample}[wide]
-\librocade[seed=3018, lattice=square, message={UESTC 3018}, fringe-coding=pam4,
+\librocade[seed=3018, lattice=square, message={UESTC 3018},
   width=14cm, height=6cm, figures=3, density=sparse,
   fit-width=\linewidth]
 \end{codeexample}

@@ -23,7 +23,15 @@ Exploration on the branch `explore-3.6`, not released. The designs differ from 3
 - The demonstration examples (heritage-maxed1, loom, loom-paper EN/ZH, review EN/ZH, v31-matte, weaver-180, yarn) were reworked to pass the design check and are compiled with `design-check=strict`: taller (heritage-maxed1, 10 cm), larger motifs (`figure-scale` 1.2 to 1.4), fewer or more cells, no edge rows or bands on the small fringe panels.
 - `seed-spacing` is 16 stitches (9.1 mm at the standard grid; 10 before), so that the seeds stay an accent.
 
+- **The fringe is always the ends of the warp.** `fringe-bending-length` is `2cm` initially (0.25 cm before, chosen by eye), the bending length of a cotton fibre, the least a cotton yarn can have: c = (r T / g)^(1/3) with the published r = 0.53 mN mm^2/tex^2 and T = 0.145 to 0.177 tex (Li et al., Indian J. Fibre Text. Res. 40, 2015, 288-292). Side fringes stand out from the cloth instead of drooping like wet silk. A value below 0.8 cm gives a warning. The examples use the initial value.
+- `message` with `border=twined` gives a warning: the cord is laid on the cloth, so the message is not woven (`dotted`, `dashed` and `braid` carry it).
+
+### Removed
+- **`fringe-mode=knotted|random`** (tassels in palette colours, drawn without knots) and **`fringe-coding=pam4`** (strand lengths carrying a message): no cloth has such fringes. The keys are still accepted, so older documents compile; a value that was removed gives a warning and the warp ends are drawn. For knotted ends use `fringe-style=knotted`. `loom-model=free` and the course styles (`comms-course`, `c-course`, `nanophotonics`) no longer set them; the messages of the course styles stay in the borders.
+- **Duplicate examples:** `librocade-kids-standalone` (the design, palette and size of `librocade-kids-candy` without its top-bottom symmetry, 1.2 % of the stitches; its exports overwrote those of `librocade-kids`) and `librocade-nano-standalone` (the cloth of `librocade-nano` stitch for stitch, with the same export name).
+
 ### Fixed
+- Knotted tassels hang up to 1.57 strand lengths from the hem, but the picture kept room for one: they ran into the scale bar and past the edge of the picture. The bounding box, the anchors and `fit-width`/`fit-height` now count their true length.
 - The ply strokes of the grains (3.5) slanted as the other twist: an S twist now rises to the right on a horizontal float, as in the manual and on the brick grains.
 
 ### Tests

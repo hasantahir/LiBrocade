@@ -239,9 +239,8 @@ stripe, and two ends of different colours side by side as colours that
 alternate from pick to pick. The selvedges and the dotted stripes of
 \keyv{separator}{stripes} are made in this way, as coloured warp ends, so
 they run through the bands as well as the pane, showing wherever the
-ground shows. The fringe is the same warp ends leaving the cloth, so with
-\keyv{fringe-mode}{warp} its strands take the colours of the ends, mostly
-the ground.
+ground shows. The fringe is the same warp ends leaving the cloth, so its
+strands take the colours of the ends, mostly the ground.
 
 \begin{codeexample}[]
 \librocade[seed=4, stitch-size=0.12cm, width=5cm,
@@ -469,8 +468,7 @@ left plain, twisted or knotted, are its fringe. \lrc{} draws the fringe
 from the layout of the cloth: the strands are spaced on the stitch grid,
 take the colours of the yarns at the edge they leave, and with woven
 rendering are drawn as yarn. The keys are listed in
-Sections~\ref{sec:bands} and~\ref{sec:encoded}; this section explains how
-they work together.
+Section~\ref{sec:bands}; this section explains how they work together.
 
 \paragraph{Where the fringe goes.} The model runs the warp up the page,
 so the fringe of a cloth lies below it (\keyv{fringe}{bottom}, the
@@ -492,26 +490,25 @@ sway of its partner below it, reflected. With left-right symmetry the
 right side fringe repeats the left one in the same way
 (Section~\ref{sec:symmetry}).
 
-\paragraph{Plain warp ends and knotted tassels.}
-\keyv{fringe-mode}{warp} draws the warp ends in their own colours: the
-ground, with the colours of the selvedges and of the warp stripes where
-they reach the edge; a side fringe takes the colour of the yarn at the end
-of each row. \keyv{fringe-mode}{knotted} draws tassels of many colours
-from the palette, which a weaver ties on after the cloth is cut; they are
-drawn as cords in the classic style whatever \key{fringe-style}, and the
-knots themselves are not drawn. \keyv{loom-model}{free} sets
-\val{knotted}.
+\paragraph{The colours of the ends.} The strands are the warp ends in
+their own colours: the ground, with the colours of the selvedges and of
+the warp stripes where they reach the edge; a side fringe takes the colour
+of the yarn at the end of each row. The fringe has no colours of its own,
+because the ends are those the cloth was warped with.
 
-\paragraph{Classic and dense.} In the classic style
-(\keyv{fringe-style}{classic}) each strand is one twisted cord, a cubic
-curve that sways sideways by a random amount. Its length is between 0.72
+\paragraph{Classic, knotted and dense.} In the classic style
+(\keyv{fringe-style}{classic}) each strand is a pair of two-ply cords, a
+cubic curve that sways sideways by a random amount. Its length is between 0.72
 and 1.02 of a base length $b$, which grows with the cloth and is capped:
 \[
   b_{\text{ends}}=\min\bigl(0.88,\ \max(0.38,\ 0.072\,H)\bigr),\qquad
   b_{\text{sides}}=\min\bigl(0.92,\ \max(0.38,\ 0.072\,W)\bigr)
 \]
 in centimetres, for a fringe at the ends of the warp and at the sides of
-a cloth $H$ high and $W$ wide as designed. In the dense style
+a cloth $H$ high and $W$ wide as designed. In the knotted style
+(\keyv{fringe-style}{knotted}) neighbouring strands are tied two and two
+and hang on below the knot as a tassel, up to 1.57 times the length of a
+strand from the hem. In the dense style
 (\keyv{fringe-style}{dense}) the strands become a curtain of fine loose
 ends, three layers deep (back, middle and front of the curtain), with
 about three ends to every two warp ends along the edge, at least 40 and at
@@ -536,33 +533,26 @@ the tip. The single number $G$ decides the shape through the bending
 length $c=(B/w)^{1/3}$ (\key{fringe-bending-length}, as in Peirce's
 cantilever test of cloth): an end much shorter than $c$ keeps its curl
 and the direction in which it leaves the cloth, and an end much longer
-hangs straight down. The cloth is taken to hang from its upper edge, so
+hangs straight down. A yarn is never limper than one of its fibres:
+fibres that slide freely add their stiffness as they add their weight, so
+that a bundle of them has the bending length of one, and twist and plying
+only make it longer. For a fibre of fineness $T$ and specific flexural
+rigidity $r$ (stiffness over the square of the fineness) it is
+$c=(rT/g)^{1/3}$. Published values for cotton are
+$r=0.53$\,mN\,mm$^2$/tex$^2$ and $T=0.145$ to 0.177\,tex (Li, Jiang, Yang
+and Wang, \emph{Indian Journal of Fibre \& Textile Research} 40, 2015,
+288--292, the first after Morton and Hearle, \emph{Physical Properties of
+Textile Fibres}), so $c$ is 2.0 to 2.1\,cm, and the initial value is
+2\,cm. The ends drawn are shorter than 1\,cm, $G$ is at most 0.1, and
+the weight hardly bends them: they stand out from the cloth with the curl
+the yarn was left with. The cloth is taken to hang from its upper edge, so
 the fringe below it hangs with curled tips, side fringes leave the cloth
-horizontally and droop, and a fringe above it is drawn as if laid flat,
+horizontally, and a fringe above it is drawn as if laid flat,
 without load, since a hanging end would fall over the face of the cloth.
 The energy is minimised by damped Newton steps on its tridiagonal
 Hessian, with the load raised in stages so that an end settles into its
 stable shape and never into a looped one; \texttt{tests/librocade-physics.lua}
 checks the solver against beam theory and Peirce's angle.
-
-\paragraph{PAM-4 coding.} With \keyv{fringe-coding}{pam4} and a
-\key{message}, the fringe at the ends of the warp carries the message:
-strand $i$ (from the left) holds bits $2(i-1)$ and $2(i-1)+1$ in Gray code,
-\begin{center}
-\begin{tabular}{@{}lcccc@{}}
-\toprule
-bits & 00 & 01 & 11 & 10\\
-length (cm) & 0.28 & 0.44 & 0.60 & 0.76\\
-\bottomrule
-\end{tabular}
-\end{center}
-so that neighbouring lengths differ in one bit, as in four-level pulse
-amplitude modulation. The message repeats across the fringe. From
-version~3.4 the dense style keeps the length of each strand for every end
-of its bundle when the fringe carries a code, so that the code can be read
-from the curtain as from the cords (without a code the ends of a dense
-fringe are cut to the mean length of the edge, a little unevenly). Side
-fringes are never coded; their lengths stay random.
 
 \paragraph{The twined cord.} \key{twined-cord} lays a cord of two
 colours, the first two thread colours of the palette, along each edge
@@ -589,7 +579,7 @@ beside it (Section~\ref{sec:tikz}).
 
 \paragraph{Fitting.} \key{fit-width} and \key{fit-height} keep room on
 each fringed edge for the longest strand the fringe may have,
-$1.02\,b$ (0.76\,cm for a coded fringe), so the picture is never larger
+$1.02\,b$, or 1.57 times that when the ends are knotted, so the picture is never larger
 than the box it is fitted to; it is smaller by at most $0.3\,b$ on each
 edge when the strands drawn are shorter. Before version~3.4 the room was
 0.85\,cm on every fringed edge whatever the size of the cloth: a cloth
@@ -598,10 +588,11 @@ wider than about 11.6\,cm with side fringes came out wider than
 
 \paragraph{Limits and file size.} The fringe is drawn, not woven: it is
 not part of the stitch grid, the weavability screening or the exported
-drafts and charts, and the knots of a knotted fringe are not drawn. Its
-lengths and the bending length are those of the cloth as designed, before
-\key{fit-width} or \key{fit-height}, and the initial bending length is
-chosen for appearance; it has not been measured on Li yarn. The cost is
+drafts and charts. Its lengths and the bending length are those of the
+cloth as designed, before \key{fit-width} or \key{fit-height}. The bending
+length is that of cotton in general and the curl of the ends is chosen by
+eye; neither has been measured on Li yarn, and the length of the ends has
+not been agreed with the artisans. The cost is
 small in the classic style and bounded in the dense one, which draws at
 most 1500 ends to an edge whatever the size of the cloth. Measured on
 cloths with two or three figures:

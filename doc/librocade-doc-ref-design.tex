@@ -719,20 +719,10 @@ alternating on the face.
 \end{valuegrid}
 \end{keydef}
 
-\begin{keydef}{fringe-mode}{\choices{warp|knotted}}{initially \val{warp}}
-A fringe of the warp ends, in their colours (mostly the ground, with the
-colours of the selvedges and the warp stripes), or knotted tassels of
-many colours, which a weaver would add afterwards. \val{random} is a
-synonym of \val{knotted}. \keyv{loom-model}{free} sets \val{knotted}.
-
-\begin{valuegrid}{3}{fringe-mode}{warp,knotted}
-\librocade[seed=6, fringe-mode=\V, width=5cm, height=5.6cm,
-  figures=1, separator=stripes, fit-width=\linewidth]
-\end{valuegrid}
-\end{keydef}
-
 \begin{keydef}{fringe-style}{\choices{classic|dense|knotted}}{initially \val{classic}}
-The style of the fringe. \val{classic} draws the loose ends as cords of
+The style of the fringe, which in every style is the loose ends of the
+warp in their own colours: mostly the ground, with the colours of the
+selvedges and the warp stripes. \val{classic} draws the loose ends as cords of
 two plies twisted together, each end a pair of cords twisted at the hem
 and splaying a little towards the tips, with a slight bow, as on the
 photographed cloths (version~3.5: thin cords with the turns of their
@@ -750,20 +740,20 @@ about 4\,mm. Its shape is the equilibrium of its stiffness against its
 own weight, the heavy elastica, computed as the minimum of its energy
 (version~3.3). The cloth is taken to hang from its upper edge, so that
 gravity acts down the page: the fringe below the cloth hangs with curled
-tips, side fringes leave the cloth horizontally and droop, and a fringe
-above the cloth is drawn as if laid flat, without load, since a hanging
+tips, side fringes leave the cloth horizontally and droop as far as their
+stiffness lets them, and a fringe above the cloth is drawn as if laid flat, without load, since a hanging
 end would fall over the face of the cloth. \key{fringe-bending-length}
 sets the stiffness. The ends are shaded as fibres (the model of Kajiya
 and Kay), in a few tones so that the file stays small.
 
-\begin{valuegrid}{3}{fringe-style}{classic,dense}
+\begin{valuegrid}{3}{fringe-style}{classic,knotted,dense}
 \librocade[seed=6, fringe-style=\V, width=5cm, height=5.6cm,
   figures=1, separator=stripes, fit-width=\linewidth]
 \end{valuegrid}
 \end{keydef}
 
 \begin{keydef}{fringe-bending-length}{\meta{dimension}}{initially
-  \val{0.25cm}}
+  \val{2cm}}
 The bending length $c=(B/w)^{1/3}$ of the loose ends of
 \keyv{fringe-style}{dense} (version~3.3), with $B$ the bending stiffness of
 an end and $w$ its weight per unit length, as in Peirce's cantilever test
@@ -773,16 +763,19 @@ in which it leaves the cloth, while a longer end hangs straight down.
 Both lengths are those of the cloth as designed, before \key{fit-width}
 or \key{fit-height}, and the ends grow with the cloth, from 3 to 4\,mm on
 a cloth 5\,cm across to 6 to 9\,mm on one 12\,cm across.
-The initial value lets the side fringes of a small cloth droop visibly
-and makes those of a large one hang; it is chosen for the appearance of
-the fringe and has not been measured on Li yarn. The views below have
-side fringes.
 
-\begin{valuegrid}{3}{fringe-bending-length}{0.12cm,0.25cm,1cm}
-\librocade[seed=6, fringe-style=dense, fringe=sides,
-  fringe-bending-length=\V, width=5cm, height=5.6cm, figures=1,
-  fit-width=\linewidth]
-\end{valuegrid}
+The initial value is that of a cotton fibre, from published measurements
+(Section~\ref{sec:fringes}). A yarn is at least as stiff for its weight as
+the fibres it is spun from, so its bending length is this or longer, and
+ends of the lengths drawn here stand out from the cloth. A value below
+0.8\,cm gives a warning: no textile fibre is so limp. Up to version~3.5
+the initial value was 0.25\,cm, chosen by eye, with which side fringes
+drooped like wet silk.
+
+\begin{codeexample}[]
+\librocade[seed=6, fringe-style=dense, fringe=sides, width=5cm,
+  height=5.6cm, figures=1, fit-width=4.5cm]
+\end{codeexample}
 \end{keydef}
 
 %% --------------------------------------------------------------------
@@ -796,21 +789,16 @@ Text woven into the middle row of both borders as on and off keying with
 Manchester coding: each bit of each character is two chips, a 1 being off
 then on and a 0 on then off (the convention of IEEE~802.3), read from the
 left, eight bits to a character with the most significant bit first. The
-text repeats to fill the row. A message needs a border
-(\key{border} other than \val{none}); a message too long for the row is cut
-with a warning. On a pinzi lattice each chip is a brick, so a border holds
+text repeats to fill the row. A message needs a woven border:
+\keyv{border}{dotted}, \val{dashed} or \val{braid}. With \val{none} there
+is no row to carry it, and with \val{twined} the cord is laid on the
+cloth, not woven; both give a warning, as does a message too long for the
+row, which is cut. On a pinzi lattice each chip is a brick, so a border holds
 half as many bits; the examples with messages in this manual are woven on
 the square lattice for that reason.
-\end{keydef}
-
-\begin{keydef}{fringe-coding}{\choices{random|pam4}}{initially \val{random}}
-The lengths of the strands of the fringe: random, or one of four lengths
-for each strand, carrying two bits of the message in Gray code (00, 01,
-11 and 10 from the shortest to the longest), as in four-level pulse
-amplitude modulation.
 
 \begin{codeexample}[wide]
-\librocade[seed=3018, lattice=square, message={UESTC 3018}, fringe-coding=pam4,
+\librocade[seed=3018, lattice=square, message={UESTC 3018},
   width=14cm, height=6cm, figures=3, density=sparse,
   fit-width=\linewidth]
 \end{codeexample}

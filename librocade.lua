@@ -172,8 +172,7 @@ function M.begin(x0, y0, x1, y1, pitch, stitch, grounds, opts)
              fibredensity = tonumber(opts.fibredensity) or 1,
              gridthreads = opts.gridthreads or "1",
              fringestyle = opts.fringestyle or "classic",
-             fringebend = tonumber(opts.fringebend) or 0.25,
-             fringecoded = opts.fringecoded and true or false,
+             fringebend = tonumber(opts.fringebend) or 2,
              stripes = {}, strands = {}, cords = {}}
   -- the transformation of the region (pgf's current transformation: the
   -- warp aspect and any scaling, rotation or shift of the picture, pic or
@@ -3519,7 +3518,13 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
     -- heavy elastica: B (phi' - kappa0)' = w (L - s) cos phi, phi(0) = exit
     -- angle, no moment at the tip), computed by M.hang. In units of L the
     -- problem depends on the gravity number G = w L^3 / B = (L / c)^3, c
-    -- being the bending length of the yarn (fringe bending length).
+    -- being the bending length of the ends (fringe bending length). Fibres
+    -- that slide freely add their stiffness as they add their weight, so a
+    -- yarn is never limper than one of its fibres: c = (r T / g)^(1/3) with r
+    -- the specific flexural rigidity and T the fineness of the fibre. For
+    -- cotton r = 0.53 mN mm^2/tex^2 and T = 0.145 to 0.177 tex (Li et al.,
+    -- Indian J. Fibre Text. Res. 40, 2015, 288-292, after Morton and Hearle)
+    -- give c = 2.0 to 2.1 cm.
     local edges = {}
     for _, sd in ipairs(S.strands) do
       local ek = (sd.axis or "v") .. "|" .. tostring(sd.dir)
@@ -3529,19 +3534,6 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
       end
       edges[ek].len_sum = edges[ek].len_sum + sd.len
       edges[ek].n = edges[ek].n + 1
-      -- the strands along the edge, for a fringe that carries a code
-      local lst = edges[ek].list or {}
-      lst[#lst + 1] = {pos = (sd.axis == "h") and sd.y or sd.x, len = sd.len}
-      edges[ek].list = lst
-    end
-    -- the length of the strand nearest to a position along the edge (cm)
-    local function codedlen(ed, pos)
-      local best, bd = ed.list[1].len, math.huge
-      for _, q in ipairs(ed.list) do
-        local dd = math.abs(q.pos - pos)
-        if dd < bd then best, bd = q.len, dd end
-      end
-      return best
     end
     local sin, cos, pi = math.sin, math.cos, math.pi
     -- Kajiya-Kay shading of a fibre lying in the cloth plane, lit like the cloth
@@ -3550,7 +3542,7 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
     local Hn_f = sqrt(Hx_f * Hx_f + Hy_f * Hy_f + Hz_f * Hz_f)
     Hx_f, Hy_f, Hz_f = Hx_f / Hn_f, Hy_f / Hn_f, Hz_f / Hn_f
     local hsh = M.shaderlib.hash
-    local cbend = max(0.02, tonumber(S.fringebend) or 0.25)  -- cm, in the picture
+    local cbend = max(0.02, tonumber(S.fringebend) or 2)  -- cm, in the picture
     local NSEG = 20
 
     for _, ed in pairs(edges) do
@@ -3593,7 +3585,6 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
           end
           -- the length, cut a little unevenly, and the gravity number
           local Lb = mean_len * (0.94 + 0.10 * hsh(i, pass * 13, S.warpseed + 101))
-          if S.fringecoded then Lb = codedlen(ed, s0 / BP_PER_CM) * BP_PER_CM end
           local G = loaded and (Lb / BP_PER_CM / cbend) ^ 3 or 0
           local u = s_rel / (0.4 * BP_PER_CM)
           local lock = (M.shaderlib.noise(u, pass * 0.37, S.warpseed + 7) - 0.5) * 3.0
@@ -3666,7 +3657,7 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
   -- in two tones, bending gently as it hangs; with fringe style=knotted the
   -- ends are gathered in threes into a knot a little below the hem and hang
   -- on from it as tassels (after the knotted hems of the photographed
-  -- skirt panels). The ends of a coded fringe keep their lengths.
+  -- skirt panels).
   local items = {}
   for si, sd in ipairs(S.strands) do
     local col, tone
@@ -3840,8 +3831,7 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
         local up = {p[1], p[2], p[1] + 0.35 * (kx - p[1]), p[2] + 0.35 * (ky - p[2]),
           p[1] + 0.75 * (kx - p[1]), p[2] + 0.75 * (ky - p[2]), kx, ky}
         -- below the knot the ends hang together, opening only a little
-        -- (a knotted fringe carries no code: its tassels hang a little
-        -- longer than the loose ends would)
+        -- (the tassels hang a little longer than the loose ends would)
         local sd = it.sd
         local ex, ey
         if sd.axis == "h" then

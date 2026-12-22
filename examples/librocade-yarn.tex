@@ -1,8 +1,8 @@
 % librocade-yarn.tex: the yarn options of librocade 3.3. The ply twist on
 % vertical and horizontal floats, pattern picks bundled from one to three
 % threads (grid-threads), the spun fibre texture with float ends tucked
-% under the binding warp (fibres), and the heavy-elastica fringe at three
-% bending lengths (fringe-style=dense, fringe-bending-length).
+% under the binding warp (fibres), and the three styles of the fringe
+% (fringe-style), the dense one drawn as heavy elasticae.
 % Writes yarn-bundles.wif, .svg, -chart.svg, .png, .txt, .csv and .json.
 \documentclass[10pt]{article}
 \usepackage[a4paper, margin=1.4cm]{geometry}
@@ -71,32 +71,24 @@ warp. The texture is drawn in the PDF only.
   fit-width=\linewidth]{lattice}}
 
 \medskip
-\textbf{4. Heavy-elastica fringe.} Each loose end balances its stiffness
-against its weight. Short of its bending length an end keeps its curl and
-the direction in which it leaves the cloth; beyond it, the end hangs down.
+\textbf{4. The fringe.} The loose ends of the warp, in their own colours:
+two-ply cords, cords knotted two and two, or a curtain of fine ends. In the
+dense style each end balances its stiffness against its weight. Its bending
+length is that of cotton, 2\,cm (\texttt{fringe-bending-length}), and the
+ends are shorter, so they stand out from the cloth and keep their curl.
 
 \smallskip
-\panel{0.32}{\texttt{fringe-bending-length=0.12cm}}{\librocade[seed=6,
-  fringe-style=dense, fringe=sides, fringe-bending-length=0.12cm,
-  width=5cm, height=5.6cm, figures=2, pane-edge=none,
-  fit-width=\linewidth]}\hfill
-\panel{0.32}{\texttt{0.25cm} (initial)}{\librocade[seed=6,
-  fringe-style=dense, fringe=sides, fringe-bending-length=0.25cm,
-  width=5cm, height=5.6cm, figures=2, pane-edge=none,
-  fit-width=\linewidth]}\hfill
-\panel{0.32}{\texttt{1cm}}{\librocade[seed=6,
-  fringe-style=dense, fringe=sides, fringe-bending-length=1cm,
-  width=5cm, height=5.6cm, figures=2, pane-edge=none,
-  fit-width=\linewidth]}
-
-\medskip
-\panel{0.49}{\texttt{fringe-style=classic}}{\librocade[seed=6,
+\panel{0.32}{\texttt{fringe-style=classic}}{\librocade[seed=6,
   fringe-style=classic, width=6cm, height=5cm, figures=2,
   lower-band=none, upper-band=none,
-  separator=stripes, fit-width=0.8\linewidth]}\hfill
-\panel{0.49}{\texttt{fringe-style=dense}}{\librocade[seed=6,
+  separator=stripes, fit-width=\linewidth]}\hfill
+\panel{0.32}{\texttt{fringe-style=knotted}}{\librocade[seed=6,
+  fringe-style=knotted, width=6cm, height=5cm, figures=2,
+  lower-band=none, upper-band=none,
+  separator=stripes, fit-width=\linewidth]}\hfill
+\panel{0.32}{\texttt{fringe-style=dense}}{\librocade[seed=6,
   fringe-style=dense, width=6cm, height=5cm, figures=2,
   lower-band=none, upper-band=none,
-  separator=stripes, fit-width=0.8\linewidth]}
+  separator=stripes, fit-width=\linewidth]}
 
 \end{document}

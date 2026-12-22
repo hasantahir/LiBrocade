@@ -900,16 +900,22 @@
   fringe direction/auto/.code       = {\def\li@fringedir{0}},
   fringe direction/vertical/.code   = {\def\li@fringedir{1}},
   fringe direction/horizontal/.code = {\def\li@fringedir{2}},
-  fringe coding/.is choice,
-  fringe coding/random/.code = {\def\li@fringecoding{0}},
-  fringe coding/pam4/.code  = {\def\li@fringecoding{1}},
+  % (removed in version 3.6: strands whose lengths carried a message, which
+  % no cloth has; the key is accepted so that older documents still compile)
+  fringe coding/.code       = {\li@fringegone{fringe-coding}{#1}{random}},
   fringe style/.is choice,
   fringe style/classic/.code = {\def\li@fringestyle{classic}},
   fringe style/dense/.code   = {\def\li@fringestyle{dense}},
   fringe style/knotted/.code = {\def\li@fringestyle{knotted}},
   fringe style/tassel/.code  = {\def\li@fringestyle{knotted}},
-  % the bending length of the yarn of a dense fringe (illustrative default)
-  fringe bending length/.code = {\pgfmathsetmacro\li@fringebend{(#1)/28.45274}},
+  % the bending length of the loose ends of a dense fringe; initially that
+  % of a cotton fibre, the least a cotton yarn can have
+  fringe bending length/.code = {\pgfmathsetmacro\li@fringebend{(#1)/28.45274}%
+    \ifdim\li@fringebend pt<0.795pt
+      \PackageWarning{librocade}{fringe-bending-length=#1 is limper than any
+        textile\MessageBreak fibre (cotton: about 2cm); the fringe will look
+        unreal}%
+    \fi},
   message/.store in         = \li@message,
   code text/.store in       = \li@codetext,
   % --- threads and rendering ---
@@ -948,9 +954,9 @@
   loom model/.is choice,
   loom model/physical/.code = {\pgfqkeys{/li brocade}{max float=3,
     tie pattern=twill, float direction=horizontal, ground direction=parallel,
-    fringe mode=warp, assembly=auto, lattice=square}},
+    assembly=auto, lattice=square}},
   loom model/free/.code     = {\pgfqkeys{/li brocade}{max float=0,
-    float direction=vertical, ground direction=parallel, fringe mode=random,
+    float direction=vertical, ground direction=parallel,
     assembly=free, lattice=square}},
   lattice/.is choice,
   lattice/square/.code      = {\def\li@lattice{square}},
@@ -1066,10 +1072,9 @@
   tie symmetry/mirror/.code = {\def\li@tiesym{mirror}},
   tie symmetry/none/.code   = {\def\li@tiesym{none}},
   warp aspect/.store in     = \li@aspect,
-  fringe mode/.is choice,
-  fringe mode/warp/.code    = {\def\li@fringemode{0}},
-  fringe mode/knotted/.code = {\def\li@fringemode{1}},
-  fringe mode/random/.code  = {\def\li@fringemode{1}},
+  % (removed in version 3.6: tassels of palette colours, drawn without
+  % their knots; the fringe is always the ends of the warp)
+  fringe mode/.code         = {\li@fringegone{fringe-mode}{#1}{warp}},
   assembly/.is choice,
   assembly/free/.code       = {\def\li@assembly{0}},
   assembly/auto/.code       = {\def\li@assembly{1}},
@@ -1387,7 +1392,6 @@
      gridthreads = "\li@gridthreads",
      fringestyle = "\li@fringestyle",
      fringebend = \li@fringebend,
-     fringecoded = \ifnum\li@fringecoding=1 \ifx\li@message\@empty false\else true\fi\else false\fi,
      \li@loom@extra})}}
 
 %% \li@loom@begin{<x0>}{<y0>}{<x1>}{<y1>}: open a loom region (cm).
@@ -1650,17 +1654,20 @@
 %% 6. Fringe, borders and dividers
 %% ---------------------------------------------------------------------
 %% \li@drawfringe{<edge y>}{<+1 up | -1 down>}
-%%   Loose warp ends of random length with a slight sway. With threads on,
-%%   a fine dash pattern suggests the twist of a plied yarn.
-%%   With fringe coding=pam4 and a message, thread i (from the left) has
-%%   one of four lengths carrying message bits 2(i-1) and 2(i-1)+1, Gray
-%%   coded: 00 -> 0.28 cm, 01 -> 0.44, 11 -> 0.60, 10 -> 0.76. The message
-%%   repeats across the fringe.
+%%   The loose ends of the warp, in their own colours, of random length
+%%   with a slight sway. With threads on, a fine dash pattern suggests the
+%%   twist of a plied yarn.
 %%   Strands are the ends of the warp: each is one stitch column wide and
 %%   centred on it, one strand about every 0.1 cm (every second column
 %%   at the default stitch size).
+\newcommand\li@fringegone[3]{% key, value given, the value that still holds
+  \edef\li@tmp{#2}\edef\li@tmpb{#3}%
+  \ifx\li@tmp\li@tmpb\else
+    \PackageWarning{librocade}{#1=\li@tmp\space was removed in version 3.6:
+      the\MessageBreak fringe is drawn as the loose ends of the warp.\MessageBreak
+      For knotted ends use fringe-style=knotted}%
+  \fi}
 \newcommand\li@drawfringe[2]{%
-  \pgfmathtruncatemacro\offset{random(0,3)}%
   \pgfmathtruncatemacro\fringeStep{3}%
   \pgfmathsetmacro\fringePitch{\fringeStep*\li@stc}%
   \pgfmathtruncatemacro\nStrands{max(1,floor(\li@width/\fringePitch+0.001))}%
@@ -1668,8 +1675,6 @@
   \pgfmathsetmacro\strandWidth{(0.34+0.22*\li@gnorm)*\fringePitch}%
   \pgfmathsetmacro\li@fbase{min(0.88,max(0.38,0.072*(\li@top-\li@bottom)))}%
   \foreach \i in {1,...,\nStrands} {
-    \li@fold\k{\i}{\nStrands+1}%
-    \LiPickColour\strand{\offset+\k+random(0,1)}%
     \ifli@bandcentre
       % (version 3.6) the strands centred on the axis of the cloth
       \pgfmathsetmacro\xEnd{0.5*(\li@width-\nStrands*\fringePitch)+(\i-0.5)*\fringePitch}%
@@ -1680,35 +1685,22 @@
     % (the sideways sway is narrower in stitches on a pinzi lattice, whose
     % columns are \li@figx stitches wide, so that it is the same on the page)
     \pgfmathsetmacro\sway{(0.8+0.6*\li@gnorm)*\li@stc*(rnd-0.5)*4.0/\li@figx}%
-    \ifnum\li@fringecoding=1 \ifx\li@message\@empty\else
-      \pgfmathtruncatemacro\nHi{mod(2*(\i-1),\li@nbits)}%
-      \pgfmathtruncatemacro\nLo{mod(2*(\i-1)+1,\li@nbits)}%
-      \pgfmathtruncatemacro\bitHi{\csname li@bit@\nHi\endcsname}%
-      \pgfmathtruncatemacro\bitLo{\csname li@bit@\nLo\endcsname}%
-      \pgfmathtruncatemacro\level{2*\bitHi+mod(\bitHi+\bitLo,2)}% Gray code
-      \pgfmathsetmacro\len{0.28+0.16*\level}%
-    \fi\fi
     \li@fringeextent{#2}%
     \def\strandpath{(\xEnd,#1)
       .. controls ({\xEnd+0.35*\sway},{#1+0.38*(#2)*\len})
       and ({\xEnd+0.85*\sway},{#1+0.74*(#2)*\len})
       .. ({\xEnd+\sway},{#1+(#2)*\len})}%
-    \ifnum\li@fringemode=0
-      \ifli@loomopen
-        \directlua{librocade.strand(\xEnd, #1, 0#2, \len, \sway, \strandWidth, "v")}%
-        \path \strandpath;
-      \else
-        \li@drawstrand{LiGround}%
-      \fi
+    \ifli@loomopen
+      \directlua{librocade.strand(\xEnd, #1, 0#2, \len, \sway, \strandWidth, "v")}%
+      \path \strandpath;
     \else
-      \li@drawstrand{\strand}%
+      \li@drawstrand{LiGround}%
     \fi
   }}
 %% \li@drawsidefringe{<edge x>}{<+1 right | -1 left>}
 %%   Horizontal twisted fringes exiting left/right edges along row threads,
 %%   scaling with stitch size and inheriting row edge yarn colours.
 \newcommand\li@drawsidefringe[2]{%
-  \pgfmathtruncatemacro\offset{random(0,3)}%
   \pgfmathtruncatemacro\fringeStep{3}%
   \pgfmathsetmacro\fringePitch{\fringeStep*\li@stc}%
   \pgfmathsetmacro\li@clothH{\li@top-\li@bottom}%
@@ -1717,8 +1709,6 @@
   \pgfmathsetmacro\strandWidth{(0.34+0.22*\li@gnorm)*\fringePitch}%
   \pgfmathsetmacro\li@fbase{min(0.92,max(0.38,0.072*\li@width))}%
   \foreach \i in {1,...,\nStrands} {
-    \li@fold\k{\i}{\nStrands+1}%
-    \LiPickColour\strand{\offset+\k+random(0,1)}%
     \pgfmathsetmacro\yEnd{\li@bottom+(\i-1)*\fringePitch+0.42*\fringePitch}%
     \pgfmathsetmacro\len{\li@fbase*(0.72+0.30*rnd)}%
     \pgfmathsetmacro\sway{-(0.6+0.4*\li@gnorm)*\li@stc+(0.8+0.6*\li@gnorm)*\li@stc*(rnd-0.5)*3.4}%
@@ -1727,30 +1717,46 @@
       .. controls ({#1+0.38*(#2)*\len},{\yEnd+0.35*\sway})
       and ({#1+0.74*(#2)*\len},{\yEnd+0.85*\sway})
       .. ({#1+(#2)*\len},{\yEnd+\sway})}%
-    \ifnum\li@fringemode=0
-      \ifli@loomopen
-        \directlua{librocade.strand(#1, \yEnd, 0#2, \len, \sway, \strandWidth, "h")}%
-        \path \strandpath;
-      \else
-        \li@drawstrand{LiGround}%
-      \fi
+    \ifli@loomopen
+      \directlua{librocade.strand(#1, \yEnd, 0#2, \len, \sway, \strandWidth, "h")}%
+      \path \strandpath;
     \else
-      \li@drawstrand{\strand}%
+      \li@drawstrand{LiGround}%
     \fi
   }}
 %% the longest strand below, above, left and right of the cloth, for the bounding box
 \def\li@fringelo{0}\def\li@fringehi{0}\def\li@fringewest{0}\def\li@fringeeast{0}
+%% \li@fringereach: how far a strand hangs, in lengths of the strand. A
+%% knotted tassel hangs on below its knot, up to 1.57 lengths from the hem
+%% (0.9 of the way from the knot to the tip further; the knot is at least
+%% 0.44 of the way down, and the two ends tied may differ in length).
+\def\li@knottedword{knotted}
+\newcommand\li@setfringereach{%
+  \def\li@fringereach{1}%
+  \ifli@loomavailable\ifli@loom
+    \ifx\li@fringestyle\li@knottedword \def\li@fringereach{1.57}\fi
+  \fi\fi}
 \newcommand\li@fringeextent[1]{%
+  \li@setfringereach
+  \ifdim\li@fringereach pt>1pt
+    \path (\xEnd,{(#1<0 ? \li@bottom : \li@top)+(#1)*\li@fringereach*\len});%
+    \pgfmathsetmacro\li@reach{\li@fringereach*\len}%
+  \else \let\li@reach\len \fi
   \ifnum#1<0
-    \pgfmathsetmacro\li@tmp{max(\li@fringelo,\len)}\xdef\li@fringelo{\li@tmp}%
+    \pgfmathsetmacro\li@tmp{max(\li@fringelo,\li@reach)}\xdef\li@fringelo{\li@tmp}%
   \else
-    \pgfmathsetmacro\li@tmp{max(\li@fringehi,\len)}\xdef\li@fringehi{\li@tmp}%
+    \pgfmathsetmacro\li@tmp{max(\li@fringehi,\li@reach)}\xdef\li@fringehi{\li@tmp}%
   \fi}
 \newcommand\li@sidefringeextent[1]{%
+  \li@setfringereach
+  \ifdim\li@fringereach pt>1pt
+    \path ({(#1<0 ? 0 : \li@width)+(#1)*\li@fringereach*\len},\yEnd);%
+    \pgfmathsetmacro\li@reach{\li@fringereach*\len}%
+  \else \let\li@reach\len \fi
   \ifnum#1<0
-    \pgfmathsetmacro\li@tmp{max(\li@fringewest,\len)}\xdef\li@fringewest{\li@tmp}%
+    \pgfmathsetmacro\li@tmp{max(\li@fringewest,\li@reach)}\xdef\li@fringewest{\li@tmp}%
   \else
-    \pgfmathsetmacro\li@tmp{max(\li@fringeeast,\len)}\xdef\li@fringeeast{\li@tmp}%
+    \pgfmathsetmacro\li@tmp{max(\li@fringeeast,\li@reach)}\xdef\li@fringeeast{\li@tmp}%
   \fi}
 \newcommand\li@drawstrand[1]{%
   \draw[color=#1, line width=\strandWidth cm, line cap=round] \strandpath;
@@ -1788,6 +1794,10 @@
 \newcommand\li@border[1]{%
   \pgfmathtruncatemacro\offset{random(0,3)}%
   \ifnum\li@borderstyle=3
+    \ifx\li@message\@empty\else
+      \PackageWarning{librocade}{With border=twined the message is not woven:
+        the\MessageBreak cord is laid on the cloth. Use dotted, dashed or braid}%
+    \fi
     \LiPickColour\strand{\offset}%
     \LiPickColour\strandB{\offset+1}%
     \li@twinedcord{#1+2*\li@stc}{\li@xs}{\li@width-\li@xs}{h}{\strand}{\strandB}%
@@ -4303,7 +4313,7 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
   density=medium, seed spacing=16, dividers=true, separator=diamonds,
   lower band=random, upper band=random,
   band pool={wave, lattice, road, mountain, frogs},
-  border=dotted, twined cord=false, selvedge=stripes, fringe=bottom, fringe direction=auto, fringe coding=random,
+  border=dotted, twined cord=false, selvedge=stripes, fringe=bottom, fringe direction=auto,
   message={}, code text={Hello, world!},
   loom=true, threads=true, stitch=2, thread contrast=1,
   float direction=vertical, relief=true, relief depth=0.45, relief height=0.6,
@@ -4329,7 +4339,7 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
   yarn detail=auto, yarn finish=matte, twist=S, weft colour=auto,
   twist style=ply, twist angle=32, plies=2,
   fibres=false, fibre density=1, grid threads=1, fringe style=classic,
-  fringe bending length=0.25cm,
+  fringe bending length=2cm,
   side=face, back carry=12, technique=brocade, embroidery stitch=3,
   language=english,
   colormap samples=5, colormap range={0.3:1}, colormap ground=0,
@@ -4410,14 +4420,14 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
 %% \li@fitscale: \li@s, the scale that fits the cloth (and its fringe) to
 %% fit width and fit height (1 if neither is given). The room kept for a
 %% fringe is the longest strand it can have: 1.02 times the base length
-%% of that edge (\li@drawfringe, \li@drawsidefringe), or 0.76 cm for a
-%% fringe of the ends that carries a message in PAM-4. The picture is then
+%% of that edge (\li@drawfringe, \li@drawsidefringe), and \li@fringereach
+%% times that when the ends are knotted. The picture is then
 %% never wider than fit width, and at most 0.3 of a base length narrower.
 \newcommand\li@fitscale{%
   \def\li@s{1}%
-  \pgfmathsetmacro\li@fringeV{1.02*min(0.88,max(0.38,0.072*(\li@top-\li@bottom)))}%
-  \ifnum\li@fringecoding=1 \ifx\li@message\@empty\else \def\li@fringeV{0.76}\fi\fi
-  \pgfmathsetmacro\li@fringeH{1.02*min(0.92,max(0.38,0.072*\li@width))}%
+  \li@setfringereach
+  \pgfmathsetmacro\li@fringeV{\li@fringereach*1.02*min(0.88,max(0.38,0.072*(\li@top-\li@bottom)))}%
+  \pgfmathsetmacro\li@fringeH{\li@fringereach*1.02*min(0.92,max(0.38,0.072*\li@width))}%
   \def\li@sideL{0}\def\li@sideR{0}\def\li@vertB{0}\def\li@vertT{0}%
   \ifnum\li@fringe=3 \let\li@sideL\li@fringeH \let\li@sideR\li@fringeH
   \else\ifnum\li@fringe=4 \let\li@sideL\li@fringeH
@@ -5016,8 +5026,7 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
     \fi
     % Fringes hang outside the panel; their roots are covered by the ground.
     % Woven warp fringes are drawn by the loom, in the colours of the ends.
-    \ifli@loom \ifnum\li@fringemode=0 \else \li@fringes \fi
-    \else \li@fringes \fi
+    \ifli@loom\else \li@fringes \fi
     \begin{scope}
       % top-bottom symmetry on the loom: symmetric binding points, and the
       % rows folded where every stitch is reflected (the whole panel with
@@ -5036,7 +5045,7 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
         \li@stream[\li@seed@weave]{10}%
         \pgfmathtruncatemacro\li@loom@seed{random(1,999999)}%
         \li@loom@begin{0}{\li@bottom}{\li@width}{\li@top}%
-        \ifnum\li@fringemode=0 \li@fringes \fi
+        \li@fringes
       \else\ifli@paneseeds\ifli@loomavailable
         \li@shadow@begin{0}{\li@bottom}{\li@width}{\li@top}%
       \fi\fi\fi
@@ -5154,15 +5163,14 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
     % the belt is one ground: figures that cut holes in the pane ground
     % cut them in this one
     \colorlet{LiCentre}{LiGround}%
-    \ifli@loom \ifnum\li@fringemode=0 \else \li@fringes \fi
-    \else \li@fringes \fi
+    \ifli@loom\else \li@fringes \fi
     \begin{scope}
       \def\li@loom@sym{}%
       \ifli@loom
         \li@stream[\li@seed@weave]{10}%
         \pgfmathtruncatemacro\li@loom@seed{random(1,999999)}%
         \li@loom@begin{0}{\li@bottom}{\li@width}{\li@top}%
-        \ifnum\li@fringemode=0 \li@fringes \fi
+        \li@fringes
       \else\ifli@paneseeds\ifli@loomavailable
         \li@shadow@begin{0}{\li@bottom}{\li@width}{\li@top}%
       \fi\fi\fi
@@ -5589,28 +5597,17 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
     \endgroup
     % --- fringes ---
     \pgfmathsetmacro\yCursor{\yLo-0.55}%
-    \li@cathead{\yCursor}{\li@t{fringes}}{fringe=none|bottom|both, fringe-coding, fringe-mode}%
-    \foreach \catCoding/\catMode/\catText [count=\catIndex from 0] in
-        {0/0/{fringe-coding=random}, 1/0/{fringe-coding=pam4, message=\{UESTC 3018\}},
-         0/1/{fringe-mode=knotted}} {
+    \li@cathead{\yCursor}{\li@t{fringes}}{fringe=none|bottom|both, fringe-style=<name>}%
+    \foreach \catText [count=\catIndex from 0] in {classic, knotted, dense} {
       \pgfmathsetmacro\yLabel{\yCursor-0.65-1.45*\catIndex}%
       \pgfmathsetmacro\yEdge{\yLabel-0.4}%
       \pgfmathsetmacro\yTop{\yEdge+0.22}%
-      \node[li cat label] at (0,\yLabel) {\catText};
-      \edef\li@fringecoding{\catCoding}%
-      \edef\li@fringemode{\catMode}%
-      \def\li@message{UESTC 3018}\li@messagebits{\li@message}%
+      \node[li cat label] at (0,\yLabel) {fringe-style=\catText};
+      \edef\li@fringestyle{\catText}%
       \pgfmathtruncatemacro\li@loom@seed{7+\catIndex}%
-      \ifnum\catMode=0
-        \li@woven{0}{\yEdge}{\li@width}{\yTop}{%
-          \fill[LiGround] (0,\yEdge) rectangle (\li@width,\yTop);
-          \li@stream{1}\li@drawfringe{\yEdge}{-1}}%
-      \else
-        % knotted tassels hang outside the cloth: drawn before it
-        \li@stream{1}\li@drawfringe{\yEdge}{-1}%
-        \li@woven{0}{\yEdge}{\li@width}{\yTop}{%
-          \fill[LiGround] (0,\yEdge) rectangle (\li@width,\yTop);}%
-      \fi
+      \li@woven{0}{\yEdge}{\li@width}{\yTop}{%
+        \fill[LiGround] (0,\yEdge) rectangle (\li@width,\yTop);
+        \li@stream{1}\li@drawfringe{\yEdge}{-1}}%
     }
     % --- separators ---
     \pgfmathsetmacro\yCursor{\yCursor-5.3}%
