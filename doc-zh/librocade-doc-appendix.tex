@@ -208,6 +208,10 @@
 \chapter{版本历史}\label{app:history}
 
 \begin{description}[font=\normalfont\itshape, before=\raggedright]
+  \item[3.6.0 (2026-12-22)] 边带以织物中线为中心（\key{band-alignment}），图案线条加粗（\key{line-weight}），图案与格子相适应，
+    点纹间距加大（\key{seed-spacing}），画出纱线的各股（\key{twist-style}），并有设计检查（\key{design-check}），对不好织的锦面给出警告。
+    用于 AdaCAD 的 WIF 文件。流苏一律为经纱的纱端：彩色流苏穗与携带信息的流苏已移除，\key{fringe-bending-length} 取棉纱的数值。
+    修正：选项列表可以换行开头；织物可以放在表格的单元格中。
   \item[3.5.0 (2026-12-15)] 织物外观按照片标定，设计保持精确。纱粒织入布中，而非贴在布上：只在纱粒中部下方有柔和的接触阴影，
     两端潜入固结经纱之下；带 \key{fibres} 时有纺纱的细纹与少数散出的毛羽；两股的色调与染批。\key{hand} 绘出手织织物的变化
     （纱粒长短、胖瘦、行的位置、打纬带、布边的鼓出），\key{material} 只提供经过测量的预设（第~\ref{sec:calibration}~节）；

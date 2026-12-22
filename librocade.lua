@@ -5,11 +5,6 @@
 
 -- librocade.lua: woven rendering for the librocade LaTeX package.
 --
--- Copyright (C) 2026 Hasan T Abbas, 符桂英 (Guiying (Sarah) Fu), 王芳 (Wang Fang) and 杨美娇 (Yang Meijiao)
--- This work may be distributed and/or modified under the conditions of
--- the LaTeX Project Public License, either version 1.3c of this license
--- or (at your option) any later version.
---
 -- Loaded by librocade.sty under LuaLaTeX.
 -- While a loom region is open, every TikZ path is captured instead of
 -- drawn, and stitch shaders write their stitches directly. When the
@@ -6415,7 +6410,7 @@ end
 -- shaft; "straight": a shaft per end), plan ("liftplan" for a dobby or
 -- Jacquard loom; "treadles": a tie-up and a treadling, one treadle per
 -- distinct shed), title, author, maxfloat (0: that of the cloth).
-M.version = "3.5.0"
+M.version = "3.6.0"
 local function key255(c)
   return string.format("%d,%d,%d", floor(clamp(c[1]) * 255 + 0.5),
     floor(clamp(c[2]) * 255 + 0.5), floor(clamp(c[3]) * 255 + 0.5))

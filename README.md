@@ -3,11 +3,64 @@
 Procedural Li brocade for LaTeX. `librocade` weaves panels, bands and
 figures in the idiom of Li brocade, the textile of the Li people of
 Hainan: every motif is counted stitch by stitch and woven by a small
-model of the loom in LuaLaTeX. Version 3.5.0. Chinese: [README-zh.md](README-zh.md).
+model of the loom in LuaLaTeX. Version 3.6.0. Chinese: [README-zh.md](README-zh.md).
 
 ![Three cloths woven by librocade: a Ha skirt panel, a nanophotonics cloth and a cloth for children](doc/images/readme-cloths.jpg)
 
 ![One Ha skirt panel shown three ways with `\liviews`: whole with a scale bar, a close-up four times enlarged, and hanging in folds](doc/images/readme-views.jpg)
+
+## Foreword
+
+I grew up in Multan, Pakistan, a city known at home for its blue pottery,
+although Central Asia has its own claim to the origins of that craft. The
+patterns were everywhere: on mosques, on postcards, in shops. I simply lived
+among them, and they trained my eye. I have looked for the design in carpets
+and textiles ever since.
+
+In the autumn of 2023 I came to Lingshui, Hainan, to teach for Glasgow
+College UESTC, and found another place that wears its patterns in public.
+The geometry of Li brocade (黎锦) looked out from road signs and local cafés,
+and it caught my eye at once. I soon learned that the traditional Li
+techniques of spinning, dyeing, weaving and embroidering are inscribed by
+UNESCO as Intangible Cultural Heritage. My Chinese was limited and I had no
+background in textiles. What I did have was LaTeX, TikZ and a set of
+lectures on communication systems and programming. So I began to draw the
+motifs in code and put them on my slides, in the hope of drawing my students
+in.
+
+By 2026 the experiment had outgrown the slides. Drawing the patterns was no
+longer enough; I wanted to understand the craft. So, without an
+introduction, I began to contact Li artisans around Lingshui. To them I was
+a foreigner and a stranger from the internet. They could easily have ignored
+me. Instead they opened their doors, and first meetings held through
+translation apps became conversations that lasted for hours.
+
+Their input has driven the evolution of this work. They have suggested
+fixes, shown me how they draw and read their charts, and told me when a
+design would not weave well. Above all, they have made sure that the essence
+of the technique comes through, and not only the look of the cloth. Much of
+what `LiBrocade` gets right, it gets right because of them, and I am deeply
+grateful.
+
+I also draw inspiration from my friend Guo, who documents Chinese traditions
+that are little known and seldom seen in the mainstream media, and who
+answers my many questions with great generosity.
+
+I want to be open about the tools as well. This project would not have been
+possible without the groundbreaking advances in generative AI, which are
+changing not only education but also how we see computers and work with
+them.
+
+`LiBrocade` is a grateful homage to the hospitality of Hainan's people,
+built to share their craft and to help preserve it methodically. I would
+like to keep developing it, in the hope that it serves the artisans as a
+companion tool for designing and, at the same time, helps to popularise the
+technique.
+
+Hasan T Abbas  
+December 2026
+
+*This foreword is a personal note from Hasan T Abbas and does not speak for the other authors.*
 
 ## TL;DR
 
@@ -128,6 +181,7 @@ example has three yarn settings: `yarn light` opens anywhere,
   `texlua tests/librocade-symmetry.lua`, `texlua tests/librocade-recipe.lua`,
   `texlua tests/librocade-topology.lua`, `texlua tests/librocade-loomside.lua`,
   `lualatex tests/librocade-geometry.tex`,
+  `lualatex tests/librocade-options.tex`,
   `lualatex tests/librocade-topology.tex`, `lualatex tests/librocade-designcheck.tex`,
   `python3 tests/librocade-joints.py` and
   `python3 tests/librocade-grains.py`.

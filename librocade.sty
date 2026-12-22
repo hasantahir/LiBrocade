@@ -25,7 +25,7 @@
 %% Woven rendering needs LuaLaTeX and librocade.lua; with any other
 %% engine the same designs are drawn as smooth vector shapes.
 \NeedsTeXFormat{LaTeX2e}[2020/10/01]
-\ProvidesPackage{librocade}[2026/12/15 v3.5.0 Procedural Li brocade patterns]
+\ProvidesPackage{librocade}[2026/12/22 v3.6.0 Procedural Li brocade patterns]
 \RequirePackage{tikz}
 \RequirePackage{pgfopts}
 \RequirePackage{graphicx}
@@ -410,7 +410,7 @@
   \ifdefined\pgfplotscolormapaccess
     \begingroup
       \li@withgroundfalse
-      \pgfqkeys{/li brocade}{palette=#2, #1}%
+      \pgfqkeys{/li brocade}{palette=#2,#1}%
       \li@resolvecolours
       \xglobal\colorlet{li-#2-ground}{LiGround}%
       \def\li@cmspec{}\def\li@clspec{}%
@@ -3135,7 +3135,7 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
       \pgfmathsetmacro\sy{\li@j*\li@su}%
       \pgfmathtruncatemacro\li@in{#5}%
       \ifnum\li@in=1
-        \pgfmathtruncatemacro\li@par{mod(abs((\li@i<0 && \li@sh>0 ? -\li@i-1 : \li@i)+\li@j),2)}%
+        \pgfmathtruncatemacro\li@par{mod(abs((and(\li@i<0,\li@sh>0) ? -\li@i-1 : \li@i)+\li@j),2)}%
         \ifnum\li@par=0
           \def\li@col{#6}%
         \else
@@ -4360,7 +4360,15 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
 
 %% The random state of PGF is restored after each picture, so the
 %% pictures leave random numbers elsewhere in the document unchanged.
+%% Between the two macros TeX's count of braces is one higher (version
+%% 3.6), so that a cloth may stand in a cell of a table: a test such as
+%% \sx>0 && \sy>0 in a figure would otherwise end the cell at its &.
+\def\li@begingroupkeeprandom{%
+  \begingroup
+  \iffalse{\fi\ifnum0=`}\fi
+  \edef\li@savedrnd{\pgfmath@rnd@z}}
 \def\li@endgroupkeeprandom{%
+  \ifnum0=`{\fi\iffalse}\fi
   \expandafter\endgroup\expandafter\gdef\expandafter\pgfmath@rnd@z
   \expandafter{\li@savedrnd}}
 
@@ -4633,9 +4641,8 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
 %% coordinate system, under its transformation.
 \newif\ifli@envinpicture
 \newenvironment{brocade}[1][]{%
-  \begingroup
-    \edef\li@savedrnd{\pgfmath@rnd@z}%
-    \pgfqkeys{/li brocade}{every panel, #1}%
+  \li@begingroupkeeprandom
+    \pgfqkeys{/li brocade}{every panel,#1}%
     \li@recipe@keep{#1}%
     \li@haspanetrue
     \li@prepare
@@ -4660,7 +4667,7 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
 \def\li@picoptions{}
 \tikzset{
   li/.code = {\expandafter\def\expandafter\li@picoptions\expandafter{\li@picoptions,#1}},
-  pics/li panel/.style = {code = {\li@pic{every panel, #1}{\li@haspanetrue\li@prepare}{}{\li@panel@draw}}},
+  pics/li panel/.style = {code = {\li@pic{every panel,#1}{\li@haspanetrue\li@prepare}{}{\li@panel@draw}}},
   pics/li figure/.style = {code = {\li@pic{every figure}{\li@setcentreground\li@setstitch
     \li@figurecolours\li@figuretile@size}{}{\li@figuretile@draw{#1}}}},
   pics/li band/.style = {code = {\li@pic{every band}{\li@haspanefalse\li@prepare\def\li@xs{0}%
@@ -4671,8 +4678,7 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
 %% \li@pic{<options>}{<prepare>}{<unused>}{<draw>}: the cloth centred on
 %% the origin of the pic
 \newcommand\li@pic[4]{%
-  \begingroup
-    \edef\li@savedrnd{\pgfmath@rnd@z}%
+  \li@begingroupkeeprandom
     \def\li@tikzoptions{}%
     \pgfqkeys{/li brocade}{#1}%
     \def\li@tmp{\pgfqkeys{/li brocade}}\expandafter\li@tmp\expandafter{\li@picoptions}%
@@ -4689,9 +4695,8 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
 
 %% \librocade[<options>]: a whole panel.
 \newcommand\librocade[1][]{%
-  \begingroup
-    \edef\li@savedrnd{\pgfmath@rnd@z}%
-    \pgfqkeys{/li brocade}{every panel, #1}%
+  \li@begingroupkeeprandom
+    \pgfqkeys{/li brocade}{every panel,#1}%
     \li@recipe@keep{#1}%
     \li@haspanetrue
     \li@prepare
@@ -4729,7 +4734,7 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
 \newcommand\liactualsize[1][]{%
   \begingroup
     \begingroup
-      \pgfqkeys{/li brocade}{every panel, #1}%
+      \pgfqkeys{/li brocade}{every panel,#1}%
       \xdef\li@tmpw{\li@aswindow}%
       \xdef\li@tmpss{\li@stitchsize}%
       \xdef\li@tmplang{\li@language}%
@@ -4868,7 +4873,7 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
 \newcommand\lireviewsheet[1][]{%
   \par\begingroup
     \begingroup
-      \pgfqkeys{/li brocade}{every panel, #1}%
+      \pgfqkeys{/li brocade}{every panel,#1}%
       \xdef\li@tmplang{\li@language}\xdef\li@tmpw{\li@aswindow}%
       \xdef\li@tmplat{\li@lattice}%
     \endgroup
@@ -4919,7 +4924,7 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
   \endgroup}
 \newcommand\lireview[2][]{%
   \begingroup
-    \pgfqkeys{/li brocade}{every panel, #1}%
+    \pgfqkeys{/li brocade}{every panel,#1}%
     \def\li@tmp{#2}%
     \ifx\li@tmp\@empty
       % kept beside the last recipe: <recipe>-review.json
@@ -5332,10 +5337,9 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
 %% ground, tile size wide (3 cm by default), on the same stitch grid.
 %% The seed (or pane seed) chooses its colours.
 \newcommand\lifigure[2][]{%
-  \begingroup
+  \li@begingroupkeeprandom
     \gdef\li@recipe@opts{}% a recipe is that of a panel
-    \edef\li@savedrnd{\pgfmath@rnd@z}%
-    \pgfqkeys{/li brocade}{every figure, #1}%
+    \pgfqkeys{/li brocade}{every figure,#1}%
     \li@setcentreground
     \li@setstitch
     \li@figurecolours
@@ -5390,10 +5394,9 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
 %% \liband[<options>]{<band>}: one side band (or random) as a strip of the
 %% panel width and 17 stitch rows, on the ground colour.
 \newcommand\liband[2][]{%
-  \begingroup
+  \li@begingroupkeeprandom
     \gdef\li@recipe@opts{}% a recipe is that of a panel
-    \edef\li@savedrnd{\pgfmath@rnd@z}%
-    \pgfqkeys{/li brocade}{every band, #1}%
+    \pgfqkeys{/li brocade}{every band,#1}%
     \li@haspanefalse
     \li@prepare
     \def\li@xs{0}%
@@ -5433,9 +5436,8 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
 %% at its centre, in the thread colours of the palette on its ground
 %% (LuaLaTeX).
 \newcommand\lishader[2][]{%
-  \begingroup
-    \edef\li@savedrnd{\pgfmath@rnd@z}%
-    \pgfqkeys{/li brocade}{every swatch, #1}%
+  \li@begingroupkeeprandom
+    \pgfqkeys{/li brocade}{every swatch,#1}%
     \li@setcentreground
     \li@setstitch
     \ifli@loomavailable

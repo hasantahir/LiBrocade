@@ -1,0 +1,62 @@
+% Checks how the drawing commands read their options and where a cloth may
+% stand (version 3.6): an option list may begin with a line break or a
+% space, and a cloth may stand in a cell of a table, also with a figure
+% whose test holds an &. An option that is not recognised is an error, so
+% every sheet that compiles has passed; the counts below catch the rest.
+%
+%   lualatex -halt-on-error tests/librocade-options.tex
+%                                  (from the root of the repository)
+\documentclass{article}
+\usepackage[margin=1cm]{geometry}
+\usepackage{librocade}
+\lisetup{design-check=off, relief=false, width=4cm, height=4cm}
+\DeclareLiFigure{ampersand}{%
+  \LiStitchFill{-6}{6}{-6}{6}{(\sx>-5) && (\sy>-5)}{\fA}{\fB}}
+\newcount\passed \newcount\failed
+\makeatletter
+\newcommand\passif[2]{% <condition as 1 or 0>, <what>
+  \ifnum#1=1 \global\advance\passed 1
+  \else \global\advance\failed 1 \typeout{FAILED: #2}\fi}
+\newsavebox\one \newsavebox\two
+\newcommand\samesize[1]{%
+  \passif{\ifdim\wd\one=\wd\two 1\else 0\fi}{#1}}
+\makeatother
+\begin{document}
+% 1. the first key after a line break, a space or neither
+\sbox\one{\librocade[width=5cm, seed=3]}
+\sbox\two{\librocade[
+  width=5cm, seed=3]}\samesize{librocade, line break}
+\sbox\two{\librocade[ width=5cm, seed=3]}\samesize{librocade, space}
+\sbox\one{\lifigure[tile-size=2cm]{frog}}
+\sbox\two{\lifigure[
+  tile-size=2cm]{frog}}\samesize{lifigure}
+\sbox\one{\liband[width=5cm]{hui}}
+\sbox\two{\liband[
+  width=5cm]{hui}}\samesize{liband}
+\sbox\one{\lishader[swatch-width=2cm]{field:diamonds}}
+\sbox\two{\lishader[
+  swatch-width=2cm]{field:diamonds}}\samesize{lishader}
+\sbox\one{\begin{brocade}[width=5cm]\end{brocade}}
+\sbox\two{\begin{brocade}[
+  width=5cm]\end{brocade}}\samesize{brocade}
+\sbox\one{\liactualsize[actual-size-window=2cm]}
+\sbox\two{\liactualsize[
+  actual-size-window=2cm]}\samesize{liactualsize}
+
+% 2. a cloth in a cell: the next cell is still the next cell, and the
+%    random numbers of the document go on as before
+\newcommand\cellcheck[2]{%
+  \global\let\seen\relax
+  \sbox\two{\begin{tabular}{@{}l@{}l@{}}#1&\gdef\seen{1}x\end{tabular}}%
+  \passif{\ifx\seen\relax 0\else 1\fi}{#2 in a table}}
+\cellcheck{\librocade[figure-sequence={frog}]}{librocade}
+\cellcheck{\lifigure{ampersand}}{a figure with an ampersand}
+\cellcheck{\librocade[figure-sequence={ampersand}, figures=1]}{a panel of that figure}
+\cellcheck{\liband{hui}}{liband}
+\cellcheck{\lishader{field:diamonds}}{lishader}
+\cellcheck{\begin{brocade}\end{brocade}}{brocade}
+\cellcheck{\tikz\pic{li figure=ampersand};}{the pic li figure}
+\typeout{librocade-options: \the\passed\space checks passed, \the\failed\space failed}
+\ifnum\failed>0 \errmessage{checks failed}\fi
+passed: \the\passed
+\end{document}

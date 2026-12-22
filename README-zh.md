@@ -1,11 +1,32 @@
 # librocade
 
 适用于 LaTeX 的程序化黎锦。`librocade` 以海南黎族织锦的风格织出锦面、边带与纹样：
-每个纹样都逐针计数，并在 LuaLaTeX 中由一个小型织机模型织出。当前版本 3.5.0。English: [README.md](README.md)。
+每个纹样都逐针计数，并在 LuaLaTeX 中由一个小型织机模型织出。当前版本 3.6.0。English: [README.md](README.md)。
 
 ![librocade 织出的三块织物：哈方言筒裙面、纳米光子学纹样织物与儿童纹样织物](doc/images/readme-cloths.jpg)
 
 ![用 `\liviews` 以三种方式显示的一块哈方言筒裙面：带比例尺的整块锦面、放大四倍的局部，以及悬垂的褶皱](doc/images/readme-views.jpg)
+
+## 前言
+
+我在巴基斯坦的木尔坦长大。那座城市在当地以蓝陶闻名，尽管中亚也自有理由主张这门手艺的起源。蓝陶的花纹随处可见：清真寺上、明信片上、店铺里。我就生活在这些花纹中间，是它们训练了我的眼睛。从那以后，看到地毯和织物，我总会留意其中的设计。
+
+2023 年秋天，我来到海南陵水，为电子科技大学格拉斯哥学院授课，又遇到了一个让花纹走上街头的地方。黎锦的几何纹样出现在路牌上，也出现在当地的咖啡馆里，一眼就吸引了我。不久我了解到，黎族传统的纺、染、织、绣技艺已被联合国教科文组织列为非物质文化遗产。我的中文很有限，也没有纺织方面的背景。我手边有的是 LaTeX、TikZ，以及通信系统与程序设计课程的讲稿。于是我开始用代码绘制这些纹样，放进幻灯片里，希望借此吸引学生。
+
+到了 2026 年，这个尝试早已不限于幻灯片。只把花纹画出来已经不够，我想弄懂这门手艺。于是，在无人引荐的情况下，我开始主动联系陵水一带的黎锦手艺人。对他们来说，我是个外国人，也是网上来的陌生人。他们完全可以不理会我，却向我敞开了大门。最初的见面全靠翻译软件，却变成了长达数小时的交谈。
+
+这个项目能一步步走到今天，靠的是他们的意见。他们提出修改建议，让我看到他们怎样画图稿、怎样读图稿，也会告诉我哪些设计不好织。更重要的是，他们始终让这门技艺的精髓得以体现，而不只是织物的外观。`LiBrocade` 做得对的地方，很多都要归功于他们，我由衷感谢。
+
+我也从朋友 Guo 那里得到许多启发。这位朋友记录那些鲜为人知、在主流媒体上很少见到的中国传统，并总是慷慨地解答我的许多问题。
+
+关于所用的工具，我也想坦诚说明。没有生成式人工智能的突破性进展，就不会有这个项目。这些进展改变的不只是教育，还有我们看待和使用计算机的方式。
+
+`LiBrocade` 是一份感激的致敬，献给热情好客的海南人民。它为分享他们的手艺而作，也希望有条理地帮助这门手艺保存下去。我愿意继续完善它，希望它能成为手艺人设计时的辅助工具，同时也为推广这门技艺出一份力。
+
+Hasan T Abbas  
+2026 年 12 月
+
+*本前言为 Hasan T Abbas 的个人文字，不代表其他作者。*
 
 ## 速览
 
@@ -83,7 +104,7 @@ LuaLaTeX 织出织物；pdfLaTeX 与 XeLaTeX 则绘制平面矢量图形。
 - 更新记录：[CHANGELOG.md](CHANGELOG.md)（自 2.9 版起）；手册附录载有每个版本的历史。
 - 检验（在仓库根目录下运行）：`texlua tests/librocade-physics.lua`、`texlua tests/librocade-symmetry.lua`、
   `texlua tests/librocade-recipe.lua`、`texlua tests/librocade-topology.lua`、`texlua tests/librocade-loomside.lua`、
-  `lualatex tests/librocade-geometry.tex`、
+  `lualatex tests/librocade-geometry.tex`、`lualatex tests/librocade-options.tex`、
   `lualatex tests/librocade-topology.tex`、`lualatex tests/librocade-designcheck.tex`、`python3 tests/librocade-joints.py` 与 `python3 tests/librocade-grains.py`。
 
 ## 作者
