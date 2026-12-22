@@ -106,8 +106,8 @@ example has three yarn settings: `yarn light` opens anywhere,
 | Example | Shows |
 | --- | --- |
 | `librocade-heritage` | a Ha skirt panel: facing peacocks, heritage bands and edges |
-| `librocade-kids`, `-kids-candy` | T. rexes and a dinosaur egg, crayon and candy palettes |
-| `librocade-kids-belt`, `-kids-belt-candy` | a 32 cm belt of dinosaurs |
+| `librocade-kids` | T. rexes and a dinosaur egg in the crayon palette (or `palette=candy`) |
+| `librocade-kids-belt` | a 32 cm belt of dinosaurs |
 | `librocade-nano` | antennas, a sunflower and a zone plate in a cosine palette |
 | `librocade-yarn` | the yarn options of 3.3 |
 | `librocade-pinzi`, `-loom`, `-weaver-180` | lattices, drafts and the 180-column weaver's chart |

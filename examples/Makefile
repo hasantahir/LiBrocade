@@ -29,8 +29,8 @@ png: $(PNGS)
 %.pdf: %.tex $(PACKAGE)
 	$(LUALATEX) $<
 
-# the belts are long and thin: more pixels along their length
-librocade-kids-belt.png librocade-kids-belt-candy.png: PNGSIZE := 4000
+# the belt is long and thin: more pixels along its length
+librocade-kids-belt.png: PNGSIZE := 4000
 
 %.png: %.pdf
 	pdftoppm -png -scale-to $(PNGSIZE) -singlefile $< $*

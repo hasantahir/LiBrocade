@@ -65,8 +65,8 @@ LuaLaTeX 织出织物；pdfLaTeX 与 XeLaTeX 则绘制平面矢量图形。
 | 示例 | 内容 |
 | --- | --- |
 | `librocade-heritage` | 哈方言筒裙面：相对的孔雀、传统边带与边缘工艺 |
-| `librocade-kids`、`-kids-candy` | 霸王龙与恐龙蛋，crayon 与 candy 两种配色 |
-| `librocade-kids-belt`、`-kids-belt-candy` | 32 厘米长的恐龙腰带 |
+| `librocade-kids` | 霸王龙与恐龙蛋，crayon 配色（也可用 `palette=candy`） |
+| `librocade-kids-belt` | 32 厘米长的恐龙腰带 |
 | `librocade-nano` | 天线、向日葵与波带片，余弦配色 |
 | `librocade-yarn` | 3.3 版的纱线选项 |
 | `librocade-pinzi`、`-loom`、`-weaver-180` | 格子、织谱与 180 格织锦图纸 |
