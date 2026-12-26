@@ -637,6 +637,8 @@
   {为作者提供指导的黎族工艺传承人的挑花图与照片}
 \li@deftext{prov-weavers}{the freer forms that weavers add, as a general idea}
   {织者自由添加的图形，仅取其大意}
+\li@deftext{prov-charts}{motif charts and photographs of Li cloths, as a general idea}
+  {纹样图谱与黎锦照片，仅取其大意}
 \li@deftext{prov-authors}{none: a design of the authors}{无：作者自己的设计}
 \li@deftext{closeup}{Close-up, enlarged $\times$}{局部放大 $\times$}
 \li@deftext{closeupruler}{The ruler is in centimetres of the cloth.}{标尺单位为布面上的厘米。}
@@ -778,7 +780,19 @@
   centre/figures/.code      = {\def\li@centre{0}},
   centre/medallions/.code   = {\def\li@centre{1}},
   centre/field/.code        = {\def\li@centre{2}},
+  centre/interlock/.code    = {\def\li@centre{3}},
   field/.store in           = \li@field,
+  % the interlocking pane: half the height of a cell in rows (auto, or a
+  % number of at least 12), and what grows from the outline of a cell
+  % towards its motif
+  interlock cell/.code      = {%
+    \def\li@tmp{#1}%
+    \ifx\li@tmp\li@lwautoword \def\li@ilcell{0}%
+    \else \pgfmathtruncatemacro\li@ilcell{max(12,round(#1))}\fi},
+  interlock edge/.is choice,
+  interlock edge/hooks/.code = {\def\li@iledge{hooks}},
+  interlock edge/teeth/.code = {\def\li@iledge{teeth}},
+  interlock edge/lines/.code = {\def\li@iledge{lines}},
   line weight/.estore in    = \li@lineweight,
   figure fit/.is if         = li@figfit,
   center/.forward to        = /li brocade/centre,
@@ -2976,8 +2990,8 @@
   creator/.code  = {\expandafter\gdef\csname li@figcreator@\li@finame\endcsname{#1}},
   % provenance (version 3.5): how the figure relates to its source
   % (transcription, abstraction, geometric rule or new composition), the
-  % source (museum, photographs, artisans, weavers, authors or a text of
-  % one's own) and whose guidance informed it
+  % source (museum, photographs, artisans, weavers, charts, authors or a
+  % text of one's own) and whose guidance informed it
   relation/.code = {\expandafter\gdef\csname li@figrelation@\li@finame\endcsname{#1}},
   source/.code   = {\expandafter\gdef\csname li@figsource@\li@finame\endcsname{#1}},
   guidance/.code = {\expandafter\gdef\csname li@figguidance@\li@finame\endcsname{#1}},
@@ -3082,6 +3096,8 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
 \li@setprov{pine,spiralfrog,twindiamond,sun,moon,roads}{new composition}{weavers}{}
 \li@setprov{goat,hill,elk,peacock,duck,kingfisher,sapling,star,saltire}
   {abstraction}{photographs}{}
+\li@setprov{strengthgod,person,lozengefrog,lozengebirds,lozengecrab,lozengeturtle}
+  {new composition}{charts}{}
 \li@setprov{coconut}{new composition}{authors}{}
 \li@setprov{brickdiamond}{geometric rule}{artisans}{artisans}
 %% \li@provtext{<relation or source>}: the words for a recorded value, in
@@ -3525,6 +3541,40 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
 \DeclareLiFigure{brickdiamond}{\LiGeometry[size=10, spacing=2,
   symbols=ab]{diamond}}
 
+%% \LiHook[<options>]{<x>}{<y>}{<direction>}: inside a figure, a hand or a
+%% foot as Li weavers often end a limb: a palm across the end of the limb
+%% at (x, y) and short fingers that go on in its direction, a compass
+%% point (n, ne, e, se, s, sw, w, nw). Options, in figure units along the
+%% grid: teeth (fingers, initially 3), spread (from one to the next,
+%% initially 1), length (initially 1), style (initially li thread).
+\pgfqkeys{/li hook}{
+  teeth/.store in = \li@hkteeth, spread/.store in = \li@hkspread,
+  length/.store in = \li@hklength, style/.store in = \li@hkstyle,
+  n/.code = {\def\li@hkx{0}\def\li@hky{1}},   ne/.code = {\def\li@hkx{1}\def\li@hky{1}},
+  e/.code = {\def\li@hkx{1}\def\li@hky{0}},   se/.code = {\def\li@hkx{1}\def\li@hky{-1}},
+  s/.code = {\def\li@hkx{0}\def\li@hky{-1}},  sw/.code = {\def\li@hkx{-1}\def\li@hky{-1}},
+  w/.code = {\def\li@hkx{-1}\def\li@hky{0}},  nw/.code = {\def\li@hkx{-1}\def\li@hky{1}},
+}
+\newcommand\LiHook[4][]{%
+  \begingroup
+    \pgfqkeys{/li hook}{teeth=3, spread=1, length=1, style=li thread, #1, #4}%
+    \pgfmathtruncatemacro\li@hklast{max(2,\li@hkteeth)-1}%
+    \foreach \li@hki in {0,...,\li@hklast} {%
+      \pgfmathsetmacro\li@hko{(\li@hki-\li@hklast/2)*\li@hkspread}%
+      \ifnum\li@hki=0
+        % the palm and its two outer fingers in one line
+        \expandafter\draw\expandafter[\li@hkstyle]
+          ({#2-\li@hko*\li@hky+\li@hklength*\li@hkx},{#3+\li@hko*\li@hkx+\li@hklength*\li@hky})
+          -- ({#2-\li@hko*\li@hky},{#3+\li@hko*\li@hkx})
+          -- ({#2+\li@hko*\li@hky},{#3-\li@hko*\li@hkx})
+          -- ({#2+\li@hko*\li@hky+\li@hklength*\li@hkx},{#3-\li@hko*\li@hkx+\li@hklength*\li@hky});
+      \else\ifnum\li@hki<\li@hklast
+        \expandafter\draw\expandafter[\li@hkstyle]
+          ({#2-\li@hko*\li@hky},{#3+\li@hko*\li@hkx})
+          -- ({#2-\li@hko*\li@hky+\li@hklength*\li@hkx},{#3+\li@hko*\li@hkx+\li@hklength*\li@hky});
+      \fi\fi}%
+  \endgroup}
+
 % Human: diamond head, raised arms, bent legs
 \DeclareLiFigure{human}{%
   \LiLozenge[li thread]{0}{6.3}{1.3}%                         head
@@ -3624,8 +3674,8 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
                      (1.9,5.9) -- (1.4,6.4);%                        ear
   \end{scope}}
 
-% Bird: the Gangong bird of Li legend, which fed the Li Mother grain;
-% its spread wings are a pair of braces around its body
+% Bird: the Gangong bird of Li legend; its spread wings are a pair of
+% braces around its body
 \DeclareLiFigure{bird}{%
   \LiLozenge[li thread]{0}{5.8}{1}%                              head
   \LiLozenge[li accent]{0}{5.8}{0.35}%
@@ -4092,6 +4142,128 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
   \fi
   \ifli@paneseeds \li@paneseedlattice \fi}
 
+%% ---------------------------------------------------------------------
+%% 8b. Central pane: interlocking motifs (centre=interlock)
+%% ---------------------------------------------------------------------
+%% Li cloths often fill the pane with one design in which every motif
+%% shares its outline with its neighbours, each row half a repeat beside
+%% the last and the colours changing from row to row. The pane is laid out
+%% in lozenge cells by the loom (librocade.interlock...): each cell has
+%% the shared outline, one or more outlines of its own, hooks that grow
+%% from them where there is room, and a motif at the largest whole unit
+%% that keeps clear of them. The motifs follow figure sequence from the
+%% middle row outwards, repeated, or are two motifs of the pool chosen by
+%% the seed; blank leaves a row of cells without a motif. The edge rows
+%% and the seeds of the pane are not woven: the pattern runs to its edges.
+\newcommand\li@interlockpane{%
+  \ifli@loomavailable \expandafter\li@interlockpane@lua
+  \else
+    \PackageWarning{librocade}{centre=interlock needs LuaLaTeX; a row of
+      figures is drawn}%
+    \expandafter\li@figurepane
+  \fi}
+\newcommand\li@interlockpane@lua{%
+  \li@figurecolours
+  \def\LiSlope{1}%
+  \pgfmathtruncatemacro\offset{random(0,9)}%
+  \def\li@ilkeys{}%
+  \ifnum\li@nsequence>0
+    \pgfmathtruncatemacro\li@illast{\li@nsequence-1}%
+    \foreach \i in {0,...,\li@illast} {%
+      \edef\li@fn{\csname li@seq@\i\endcsname}%
+      \ifx\li@fn\li@blankword \def\li@fn{}\fi
+      \xdef\li@ilkeys{\li@ilkeys"\luaescapestring{\li@fn}",}}%
+  \else
+    % two motifs of the pool, different if it has two
+    \pgfmathtruncatemacro\li@ila{random(0,\li@npool-1)}%
+    \pgfmathtruncatemacro\li@ilb{random(1,max(1,\li@npool-1))}%
+    \pgfmathtruncatemacro\li@ilb{mod(\li@ila+\li@ilb,\li@npool)}%
+    \edef\li@ilkeys{"\luaescapestring{\csname li@pool@\li@ila\endcsname}",%
+      "\luaescapestring{\csname li@pool@\li@ilb\endcsname}",}%
+  \fi
+  % the colours: the shared outline, those of the even and the odd rows,
+  % and a fourth for figures of more colours
+  \LiPickFigureColour\li@ilcL{\offset}%
+  \LiPickFigureColour\li@ilcA{\offset+1}%
+  \LiPickFigureColour\li@ilcB{\offset+2}%
+  \ifnum\li@nfigcolours<3 \let\li@ilcB\li@ilcL\fi
+  \pgfmathsetmacro\li@ilxb{\li@width-\li@xs}%
+  \pgfmathsetmacro\li@shox{(floor(\li@width/(2*\li@stc))+0.5)*\li@stc}%
+  % (the middle row of the pane, the lower one of two)
+  \pgfmathsetmacro\li@shoy{\li@bottom+(ceil((\li@yCentre-\li@bottom)/\li@stc-0.01)-0.5)*\li@stc}%
+  \directlua{librocade.interlockbegin({\li@ilkeys}, \li@ilcell, \li@xs, \li@yPaneLow,
+    \li@ilxb, \li@yPaneHigh, \li@shox, \li@shoy, \li@bottom, \li@stc, \li@figx,
+    "\li@lattice", "\li@iledge", \li@figurescale)}%
+  \edef\li@fitrnd{\pgfmath@rnd@z}%
+  \li@fitgotrue
+  \loop
+    \edef\li@ilw{\directlua{librocade.interlockwant()}}%
+    \ifx\li@ilw\@empty \li@fitgofalse
+    \else \expandafter\li@ilmeasure\li@ilw\@nil \fi
+  \ifli@fitgo\repeat
+  \xdef\pgfmath@rnd@z{\li@fitrnd}%
+  \edef\li@ilcells{\directlua{librocade.interlocklayout(\ifli@mirror true\else false\fi)}}%
+  \li@shade{pane:interlock}{\li@xs}{\li@yPaneLow}{\li@ilxb}{\li@yPaneHigh}%
+    {\li@shox}{\li@shoy}{\li@ilcL,\li@ilcA,\li@ilcB}%
+    {foldy = \li@yCentre, foldx = \ifli@mirror true\else false\fi, xs = \li@figx}%
+  \gdef\li@ncells{0}%
+  \ifx\li@ilcells\@empty
+    \PackageWarning{librocade}{centre=interlock: the pane has no room for a
+      whole motif;\MessageBreak make it larger or interlock-cell smaller}%
+  \else
+    \foreach \li@ilx/\li@ily/\figureName/\li@ilp/\li@ilu/\flip in \li@ilcells {%
+      \ifnum\li@ilp=0 \let\fA\li@ilcA \let\fB\li@ilcB
+      \else \let\fA\li@ilcB \let\fB\li@ilcA \fi
+      \edef\li@fCindex{\offset}%
+      \pgfmathsetmacro\unit{\li@ilu*\li@stc}%
+      \pgfmathsetmacro\li@su{\li@stc/\unit}%
+      \edef\li@loom@centre{\li@ilx,\li@ily}%
+      \li@figureinfo{\figureName}%
+      \li@figshadecontext{\li@ilx}{\li@ily}{\unit}{\flip}%
+      \li@ilweight{\li@ilu}\li@autolinewidth
+      \begin{scope}[shift={(\li@ilx,\li@ily)}, x=\unit cm, y=\unit cm,
+                    xscale=\flip/\li@figx]
+        \csname li@fig@\figureName\endcsname
+      \end{scope}}%
+  \fi
+  \gdef\li@dcellw{0}\gdef\li@dunit{0}%
+  \li@designpane{interlock}}
+%% \li@ilweight{<unit in stitches>}: with line weight=auto, the lines of a
+%% motif are two stitches wide from a unit of two, as the outlines are
+\newcommand\li@ilweight[1]{%
+  \ifx\li@lineweight\li@lwautoword
+    \pgfmathtruncatemacro\li@lwfit{#1<2 ? 1 : max(2,round(0.6*#1))}%
+  \fi}
+%% \li@ilmeasure<number>,<unit>\@nil: draws a motif at the centre of the
+%% pane into a scratch region of the loom, and measures it (without an
+%% open loom, in smooth rendering, its extent is taken as 10 units)
+\def\li@ilmeasure#1,#2\@nil{%
+  \begingroup
+    \edef\li@fn{\directlua{librocade.interlockkey(#1)}}%
+    \ifcsname li@fig@\li@fn\endcsname\else
+      \PackageError{librocade}{Unknown figure `\li@fn'}%
+        {Declare it first with \string\DeclareLiFigure.}%
+    \fi
+    \ifli@loomopen
+      \pgfmathsetmacro\unit{#2*\li@stc}%
+      \pgfmathsetmacro\li@su{\li@stc/\unit}%
+      \li@fillsfalse
+      \def\fA{black}\def\fB{black}\def\fC{black}\def\fD{black}\def\li@fCindex{0}%
+      \def\flip{1}%
+      \edef\li@loom@centre{\li@shox,\li@shoy}%
+      \li@figshadecontext{\li@shox}{\li@shoy}{\unit}{1}%
+      \li@ilweight{#2}\li@autolinewidth
+      \directlua{librocade.measurebegin()}%
+      \begin{scope}[shift={(\li@shox,\li@shoy)}, x=\unit cm, y=\unit cm,
+                    xscale=1/\li@figx]
+        \csname li@fig@\li@fn\endcsname
+      \end{scope}%
+      \directlua{librocade.interlockraster()}%
+    \else
+      \directlua{librocade.interlockguess()}%
+    \fi
+  \endgroup}
+
 %% \li@designpane{<kind>}: hands the pane (and, for figures, the axes and
 %% width of its cells) to the loom for the design check (version 3.6)
 \newcommand\li@designpane[1]{%
@@ -4123,8 +4295,8 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
 %% \lidesigncheck: the design check of the last cloth, as text: its
 %% measures and its issues with their fixes (version 3.6).
 %% \lidesigncheckvalue{<key>}: errors, notes, issues (their names), or a
-%% measure: fill, height, accent, seedmm, balance, sizes, spill, sheds,
-%% passes, floatmm, grainmm.
+%% measure: fill, height, cover, accent, seedmm, balance, sizes, spill,
+%% sheds, passes, floatmm, grainmm.
 \newcommand\lidesigncheck{\directlua{librocade.designchecktext()}}
 \newcommand\lidesigncheckvalue[1]{\directlua{librocade.designcheckvalue("#1")}}
 
@@ -4318,7 +4490,8 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
   loom=true, threads=true, stitch=2, thread contrast=1,
   float direction=vertical, relief=true, relief depth=0.45, relief height=0.6,
   relief samples=8, light angle=135, light elevation=35, line weight=auto,
-  field=lozenges, swatch width={}, swatch height={}, swatch colours=0,
+  field=lozenges, interlock cell=auto, interlock edge=hooks,
+  swatch width={}, swatch height={}, swatch colours=0,
   shader parameters={},
   stitch size=0.0571429, width=12cm, height=8cm,
   fit width={}, fit height={},
@@ -5040,11 +5213,14 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
       \ifli@tb
         \ifnum\li@tbmode=1
           \edef\li@loom@sym{tb = true, fold = {\li@bottom, \li@top}}%
-        \else\ifnum\li@centre>0
-          \edef\li@loom@sym{tb = true, fold = {\li@yPaneLow, \li@yPaneHigh}}%
         \else
+          % (an interlocking pane is laid out symmetric, with its motifs
+          % upright, as a pane of figures is)
           \def\li@loom@sym{tb = true}%
-        \fi\fi
+          \ifnum\li@centre>0 \ifnum\li@centre<3
+            \edef\li@loom@sym{tb = true, fold = {\li@yPaneLow, \li@yPaneHigh}}%
+          \fi\fi
+        \fi
       \fi
       \ifli@loom
         \li@stream[\li@seed@weave]{10}%
@@ -5330,7 +5506,8 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
 \newcommand\li@panecontent{%
   \ifcase\li@centre\relax \li@figurepane\li@designpane{figures}%
   \or \li@medallionpane\li@designpane{medallions}%
-  \or \li@fieldpane\li@designpane{field}\fi}
+  \or \li@fieldpane\li@designpane{field}%
+  \or \li@interlockpane\fi}
 \def\li@figuresword{figures}
 
 %% \lifigure[<options>]{<figure>}: one figure on a square tile of the pane

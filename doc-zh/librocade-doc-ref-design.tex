@@ -303,10 +303,11 @@
 \end{codeexample}
 \end{keydef}
 
-\begin{keydef}[center]{centre}{\choices{figures|medallions|field}}{初始值
+\begin{keydef}[center]{centre}{\choices{figures|medallions|field|interlock}}{初始值
   \val{figures}}
-中央图框的内容：疏朗的图案、一行密集的菱形纹章，或满地纹，即整个中央图框由针迹着色器织出
-（\LuaLaTeX；其他引擎退回为图案）。\key{center} 是同义词。
+中央图框的内容：疏朗的图案；一行密集的菱形纹章；满地纹，即整个中央图框由针迹着色器织出；
+或共用轮廓线的连锁图案（下一版本，见第~\ref{sec:interlock}~节）。
+后两种需要 \LuaLaTeX；其他引擎退回为图案。\key{center} 是同义词。
 
 \begin{codeexample}[wide]
 \librocade[seed=12, centre=medallions, fit-width=0.49\linewidth]\hfill
@@ -373,6 +374,63 @@
 \begin{valuegrid}{4}{tile-size}{1.5cm,3cm,5cm}
 \lifigure[seed=2, tile-size=\V, fit-height=2.4cm]{bird}
 \end{valuegrid}
+\end{keydef}
+
+%% --------------------------------------------------------------------
+\section{连锁图案}\label{sec:interlock}
+
+许多黎锦上的图案并不各自孤立在空地上：少数几个图案成行重复，每一行比上一行错开半步，
+每个图案与相邻的图案共用轮廓线，轮廓线层层相套，直到布满地子。
+\keyv{centre}{interlock}（下一版本）按这种方式布置中央图框。
+
+\begin{codeexample}[wide]
+% \uselibrocadelibrary{heritage}
+\librocade[seed=11, centre=interlock, fit-width=0.49\linewidth,
+  figure-sequence={lozengefrog, lozengebirds}]\hfill
+\librocade[seed=5, centre=interlock, palette=ember, fit-width=0.49\linewidth,
+  figure-sequence={lozengeturtle, lozengecrab}]
+\end{codeexample}
+
+图框是由菱形格子组成的错半步的网格。每个格子由外向内依次为：与四个相邻格子共用的轮廓线；
+一条属于自己的轮廓线，用本行的颜色；还有空间时，更多的轮廓线；图案留出空地之处，从最内一条轮廓线向内伸出的短钩；
+以及正中的图案。颜色逐行更换。被图框边缘切到、放不下完整图案的格子，用轮廓线一直填到中心：
+花样越过边缘延续，但没有图案被切断。
+
+图案取自 \key{figure-sequence}，每行格子一个，从中间一行向外依次取用，用完再从头开始；\fig{blank} 使一行只有轮廓线。
+没有给出序列时，由种子从 \key{figure-pool} 中选两个图案。任何图案都可以使用：每个图案先在草稿区域织一次并测量，
+然后取能与轮廓线保持两针（品字格上为一块砖）距离的最大整数单位来画。这样，花纹约占图框针数的 35\,\% 至 55\,\%，随图案而异；
+初始设置下各自分开的图案约占 20\,\%（\cs{lidesigncheckvalue}\verb|{cover}|）。本身就是菱形的图案最能填满格子，
+库 \lib{heritage} 为此提供了四个（第~\ref{sec:lib-heritage}~节）。\key{figure-scale} 小于 1 时图案画得更小；
+\key{figures}、\key{pane-edge}、\key{separator} 与点纹在此不起作用。图案始终直立，\keyv{symmetry}{both} 时也是如此，
+除非用 \keyv{top-bottom}{literal} 让上半部逐针反射。
+
+\begin{keydef}{interlock-cell}{\val{auto}|\meta{rows}}{初始值 \val{auto}}
+格子高度的一半，即从中心到尖端的行数（至少 12；在品字格上奇数加一）。\val{auto} 取约 24 行并加以调整，
+使第一行和最后一行格子中的图案完整。格子越大，图案越大：高 15 个单位的 \fig{strengthgod}
+需要 30 行或更多，才能以每单位两针画出。
+
+\begin{codeexample}[wide]
+\librocade[seed=11, centre=interlock, interlock-cell=36, height=11cm,
+  bands=none, separator=none, figure-sequence={strengthgod, person},
+  fit-width=0.7\linewidth]
+\end{codeexample}
+\end{keydef}
+
+\begin{keydef}{interlock-edge}{\choices{hooks|teeth|lines}}{初始值 \val{hooks}}
+从格子最内一条轮廓线向图案伸出的部分：带脚的短条（\val{hooks}）、只有短条（\val{teeth}），或没有（\val{lines}）。
+只在不碰到图案的地方织出，因此填满格子的图案周围很少或没有。
+
+\begin{codeexample}[wide]
+\librocade[seed=4, centre=interlock, interlock-edge=hooks, interlock-cell=36,
+  width=7cm, height=7cm, bands=none, figure-sequence={person},
+  fit-width=0.32\linewidth]\hfill
+\librocade[seed=4, centre=interlock, interlock-edge=teeth, interlock-cell=36,
+  width=7cm, height=7cm, bands=none, figure-sequence={person},
+  fit-width=0.32\linewidth]\hfill
+\librocade[seed=4, centre=interlock, interlock-edge=lines, interlock-cell=36,
+  width=7cm, height=7cm, bands=none, figure-sequence={person},
+  fit-width=0.32\linewidth]
+\end{codeexample}
 \end{keydef}
 
 %% --------------------------------------------------------------------
@@ -693,7 +751,7 @@ $w$ 为单位长度的重量，与 Peirce 织物悬臂试验中的定义相同�
 \midrule
 图案大小 & 图框中不含任何图案针脚的最大正方形（点纹和分隔不计）与中位图案高度之比；该高度与图框高度之比；图案外框占其格子的比例 &
   至多 1.45；至少 25\,\%；至少 12\,\%\\
-接触 & 图案针脚紧挨分隔、图框边缘、边带或其他图案 & 不允许\\
+接触 & 图案针脚紧挨分隔、图框边缘、边带或其他图案；在连锁图案的图框中，紧挨所在格子的轮廓线 & 不允许\\
 调整（提示） & 适应格子时所做的改变：图案缩小、省去分隔 & \\
 点缀 & 点纹在图框花纹中所占比例；点纹的间距 & 至多 35\,\%；至少 8\,毫米\\
 网格 & 图案超出其格子的针脚比例 & 至多 5\,\%\\
@@ -730,7 +788,7 @@ $w$ 为单位长度的重量，与 Peirce 织物悬臂试验中的定义相同�
 \begin{cmddef}{lidesigncheckvalue}{\marg{key}}
 上一次设计检查的某个值：\val{errors}（会拦下锦面的问题数）、\val{notes}、\val{issues}
 （问题名称：scale、touch、fit、accent、spill、balance、float、stitch、lattice），或某项测量值：
-\val{gap}、\val{gapcm}、\val{fill}、\val{height}、\val{accent}、\val{seedmm}、\val{balance}、
+\val{gap}、\val{gapcm}、\val{fill}、\val{height}、\val{cover}（图框中织有花纹的针数所占的比例，下一版本）、\val{accent}、\val{seedmm}、\val{balance}、
 \val{sizes}、\val{spill}、\val{touch}、\val{floatmm}、\val{stitchmm}、\val{sheds}、\val{passes}。
 \end{cmddef}
 

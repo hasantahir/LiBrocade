@@ -373,12 +373,13 @@ the bottom of the panel.
 \end{codeexample}
 \end{keydef}
 
-\begin{keydef}[center]{centre}{\choices{figures|medallions|field}}{initially
+\begin{keydef}[center]{centre}{\choices{figures|medallions|field|interlock}}{initially
   \val{figures}}
 The contents of the pane: sparse figures, a dense row of lozenge
-medallions, or a field, the whole pane woven by a stitch shader
-(\LuaLaTeX; other engines fall back to figures). \key{center} is a
-synonym.
+medallions, a field, the whole pane woven by a stitch shader, or
+interlocking motifs that share their outlines (next version,
+Section~\ref{sec:interlock}; the last two need \LuaLaTeX, other engines
+fall back to figures). \key{center} is a synonym.
 
 \begin{codeexample}[wide]
 \librocade[seed=12, centre=medallions, fit-width=0.49\linewidth]\hfill
@@ -470,6 +471,82 @@ grid gives a larger figure unit, and so a figure with more stitches.
 \begin{valuegrid}{4}{tile-size}{1.5cm,3cm,5cm}
 \lifigure[seed=2, tile-size=\V, fit-height=2.4cm]{bird}
 \end{valuegrid}
+\end{keydef}
+
+%% --------------------------------------------------------------------
+\section{Interlocking motifs}\label{sec:interlock}
+
+On many Li cloths the motifs do not stand apart on an empty ground: the
+same few motifs repeat in rows, each row half a step beside the last, every
+motif shares its outline with its neighbours, and the outlines are nested
+until the ground is filled. \keyv{centre}{interlock} (next version)
+composes the pane in this way.
+
+\begin{codeexample}[wide]
+% \uselibrocadelibrary{heritage}
+\librocade[seed=11, centre=interlock, fit-width=0.49\linewidth,
+  figure-sequence={lozengefrog, lozengebirds}]\hfill
+\librocade[seed=5, centre=interlock, palette=ember, fit-width=0.49\linewidth,
+  figure-sequence={lozengeturtle, lozengecrab}]
+\end{codeexample}
+
+The pane is a half-step lattice of lozenge cells. A cell has, from the
+outside in, the outline that it shares with its four neighbours, an outline
+of its own in the colour of its row, more outlines while there is room,
+short hooks that grow from the innermost one where the motif leaves the
+cloth empty, and the motif in the middle. The colours change from one row
+of cells to the next. A cell that the edge of the pane cuts so that its
+motif would not be whole is filled with outlines down to its centre: the
+pattern runs on past the edge, but no motif is cut.
+
+The motifs are those of \key{figure-sequence}, one for each row of cells,
+from the middle row outwards and then again from the first; \fig{blank}
+leaves a row with outlines only. Without a sequence the seed picks two
+motifs from \key{figure-pool}. Any figure can be used: each is woven once
+on a scratch region, measured, and drawn at the largest whole number of
+stitches a unit at which it stays two stitches (on a pinzi lattice one
+brick) clear of the outlines. The pattern then covers some 35 to 55 per
+cent of the stitches of the pane, according to the motif, against about 20
+per cent in a pane of separate figures at the initial settings
+(\cs{lidesigncheckvalue}\verb|{cover}|). A figure that is itself a lozenge fills its
+cell best, and the library \lib{heritage} has four for this purpose
+(Section~\ref{sec:lib-heritage}). \key{figure-scale} below 1 draws the
+motifs smaller; \key{figures}, \key{pane-edge}, \key{separator} and the
+seeds do not apply. The motifs always stand upright, also with
+\keyv{symmetry}{both}, unless \keyv{top-bottom}{literal} reflects the
+upper half stitch for stitch.
+
+\begin{keydef}{interlock-cell}{\val{auto}|\meta{rows}}{initially \val{auto}}
+Half the height of a cell, from its centre to its tip, in rows (at least
+12; on a pinzi lattice an odd number is raised by one). \val{auto} takes
+about 24 and adjusts it so that whole motifs stand in the first and the
+last row of cells. A larger cell holds a larger motif: \fig{strengthgod}, 15
+units tall, needs 30 rows or more to be drawn at two stitches a unit.
+
+\begin{codeexample}[wide]
+\librocade[seed=11, centre=interlock, interlock-cell=36, height=11cm,
+  bands=none, separator=none, figure-sequence={strengthgod, person},
+  fit-width=0.7\linewidth]
+\end{codeexample}
+\end{keydef}
+
+\begin{keydef}{interlock-edge}{\choices{hooks|teeth|lines}}{initially \val{hooks}}
+What grows from the innermost outline of a cell towards its motif: bars
+with a foot (\val{hooks}), bars alone (\val{teeth}), or nothing
+(\val{lines}). They are woven only where they stay clear of the motif, so
+a motif that fills its cell has few or none.
+
+\begin{codeexample}[wide]
+\librocade[seed=4, centre=interlock, interlock-edge=hooks, interlock-cell=36,
+  width=7cm, height=7cm, bands=none, figure-sequence={person},
+  fit-width=0.32\linewidth]\hfill
+\librocade[seed=4, centre=interlock, interlock-edge=teeth, interlock-cell=36,
+  width=7cm, height=7cm, bands=none, figure-sequence={person},
+  fit-width=0.32\linewidth]\hfill
+\librocade[seed=4, centre=interlock, interlock-edge=lines, interlock-cell=36,
+  width=7cm, height=7cm, bands=none, figure-sequence={person},
+  fit-width=0.32\linewidth]
+\end{codeexample}
 \end{keydef}
 
 %% --------------------------------------------------------------------
@@ -892,7 +969,8 @@ motif scale & the largest square of the pane without a stitch of a
   motif; that height over the pane's; the motif's box over its cell &
   at most 1.45; at least 25\,\%; at least 12\,\%\\
 contact & a motif's stitches next to a separator, the edge of the pane, a
-  band or another motif & none\\
+  band or another motif; in an interlocking pane, next to the outlines of
+  its cell & none\\
 fit (note) & what the fit changed: motifs drawn smaller, separators left
   out & \\
 accent & the seeds' share of the pattern of the pane; the pitch of the
@@ -945,9 +1023,10 @@ works in every mode but \val{off}.
 A value of the last design check: \val{errors} (the issues that stop a
 panel), \val{notes}, \val{issues} (their names: scale, touch, fit, accent,
 spill, balance, float, stitch, lattice), or a measure: \val{gap}, \val{gapcm},
-\val{fill}, \val{height}, \val{accent}, \val{seedmm}, \val{balance},
-\val{sizes}, \val{spill}, \val{touch}, \val{floatmm}, \val{stitchmm},
-\val{sheds}, \val{passes}.
+\val{fill}, \val{height}, \val{cover} (the share of the pane's stitches
+that carry pattern, next version), \val{accent}, \val{seedmm},
+\val{balance}, \val{sizes}, \val{spill}, \val{touch}, \val{floatmm},
+\val{stitchmm}, \val{sheds}, \val{passes}.
 \end{cmddef}
 
 A limit can be changed for a document, for example

@@ -311,8 +311,9 @@ function M.seeds(x0, y0, x1, y1, spacing, margin, size, ground, colours, centre)
 end
 
 -- The design check (version 3.6): the pane of the cloth, as the TeX side
--- composed it: its box (cm), its kind (figures, medallions or field) and,
--- for figures, the axes of the cells (cm) and their width (cm).
+-- composed it: its box (cm), its kind (figures, medallions, field or
+-- interlock) and, for figures, the axes of the cells (cm) and their
+-- width (cm).
 function M.designpane(x0, y0, x1, y1, kind, cells, cellw, scale, unit)
   if not state then return end
   state.design = state.design or {}
@@ -2407,9 +2408,9 @@ local function designcheck(S, grid, isground, nc, nr, A, lang)
     local c0, c1 = max(0, col(D.box[1])), min(nc - 1, col(D.box[3] - 1e-6))
     local r0, r1 = max(0, row(D.box[2])), min(nr - 1, row(D.box[4] - 1e-6))
     local W, H = c1 - c0 + 1, r1 - r0 + 1
-    metrics.pane = {W = W, H = H, kind = D.kind}
+    metrics.pane = {W = W, H = H, c0 = c0, r0 = r0, kind = D.kind}
     -- the stitches of each motif and of the seeds
-    local figs, nseed, nfig = {}, 0, 0
+    local figs, nseed, nfig, npat = {}, 0, 0, 0
     local key = {}
     for k, cx in ipairs(D.cells) do key[k] = cx end
     local function whose(tag)
@@ -2427,6 +2428,7 @@ local function designcheck(S, grid, isground, nc, nr, A, lang)
         local pat = v and not isground[v]
         m[#m + 1] = pat and "1" or "0"
         if pat then
+          npat = npat + 1
           local t = km[i]
           if t == "seed" then
             nseed = nseed + 1
@@ -2448,6 +2450,8 @@ local function designcheck(S, grid, isground, nc, nr, A, lang)
     local nsheds = 0
     for _ in pairs(sheds) do nsheds = nsheds + 1 end
     metrics.sheds = nsheds
+    -- the share of the pane that carries pattern
+    metrics.cover = npat / (W * H)
     -- (version 3.6) motifs that touch what is not theirs: a stitch of a
     -- motif next to (or under) a stitch of a separator, a band, the edge
     -- of the pane or another motif, or on the first or last column of the
@@ -2460,8 +2464,9 @@ local function designcheck(S, grid, isground, nc, nr, A, lang)
       for r = max(r0, st.r0), min(r1, st.r1) do stripe[st.c * nr + r] = true end
     end
     for i, t in pairs(km) do
-      -- (only the motifs of a figure pane: medallions are meant to touch)
-      if type(t) == "number" and D.kind == "figures" then
+      -- (the motifs of a figure pane and of an interlocking pane, which
+      -- keep clear of its outlines: medallions are meant to touch)
+      if type(t) == "number" and (D.kind == "figures" or D.kind == "interlock") then
         local v = grid[i]
         if v and not isground[v] then
           local c, r = i // nr, i % nr
@@ -2474,7 +2479,12 @@ local function designcheck(S, grid, isground, nc, nr, A, lang)
           end
           for dc = -1, 1 do
             for dr = -1, 1 do
-              if (dc ~= 0 or dr ~= 0) and not hit then
+              -- (in an interlocking pane on a pinzi lattice only the
+              -- bricks that do adjoin count: of the three nearest above
+              -- and below, two)
+              local far = pinzi and D.kind == "interlock" and dr ~= 0
+                and abs(dc + roff(S.lattice, r + dr) - roff(S.lattice, r)) > 0.75
+              if (dc ~= 0 or dr ~= 0) and not hit and not far then
                 local cc, rr = c + dc, r + dr
                 if cc >= 0 and cc < nc and rr >= 0 and rr < nr then
                   local j = cc * nr + rr
@@ -2510,6 +2520,14 @@ local function designcheck(S, grid, isground, nc, nr, A, lang)
       end
     end
     metrics.figures, metrics.seeds = nfig, nseed
+    if D.kind == "interlock" and touch > 0 then
+      issue("error", "touch",
+        string.format("A motif touches the outlines of its cell or the edge of the pane (%d stitches): "
+          .. "the weaver would read them as one shape.", touch),
+        string.format("有图案碰到所在格子的轮廓线或图框边缘（%d 针）：织工会把它们看成一个形状。", touch),
+        "use larger cells (interlock-cell), a simpler motif, or line-weight=1",
+        "用更大的格子（interlock-cell）、更简单的图案，或 line-weight=1")
+    end
     if D.kind == "figures" and #D.cells > 0 then
       local cellW = D.cellw / P
       local fills, heights, widths, minh, maxh, worstspill = {}, {}, {}, math.huge, 0, 0
@@ -2859,7 +2877,8 @@ function M.designchecktext()
   tex.sprint(table.concat(t, " "))
 end
 -- \lidesigncheckvalue{<key>}: errors, notes, or a measure (fill, height,
--- accent, seedmm, balance, sizes, spill, sheds, passes, floatmm, grainmm)
+-- cover, accent, seedmm, balance, sizes, spill, sheds, passes, floatmm,
+-- grainmm)
 function M.designcheckvalue(key)
   local DC = M.last and M.last.designcheck
   if not DC then tex.sprint("") return end
@@ -10940,6 +10959,7 @@ function M.shade(name, x0, y0, x1, y1, ox, oy, gx, gy, s, names, rgbs,
   for r = r0, r1 do
     local rr = r
     if foldsum and r > foldsum - r then rr = foldsum - r end
+    P.folded = rr ~= r
     local y = (rr - orr) * flipy
     local off = roff(lat, r)
     local run, ca = nil, nil
@@ -10991,6 +11011,325 @@ function M.shade(name, x0, y0, x1, y1, ox, oy, gx, gy, s, names, rgbs,
   out[#out + 1] = "\\end{scope}"
   tex.sprint(table.concat(out, " "))
 end
+
+------------------------------------------------------------------------
+-- The interlocking pane (centre=interlock)
+------------------------------------------------------------------------
+-- Cells in a half-step (centred) lattice: lozenges H rows from the centre
+-- to the tip, the Voronoi cells of their centres in the L1 metric, so
+-- that every cell shares each of its four sides with a neighbour. From
+-- the outside in a cell has the shared outline, an outline of its own in
+-- the colour of its row, more outlines while there is room, hooks that
+-- grow from the innermost one where the motif leaves the cloth empty, and
+-- the motif, at the largest whole unit that keeps clear of the outlines.
+-- A cell cut by the edge of the pane, or left blank, is filled with
+-- outlines down to its centre.
+--   The motifs are measured on the loom (measurebegin), as the fit of a
+-- figure pane measures them, so any declared figure can be used.
+-- Coordinates in a cell: u across and v up in rows of the page (on a
+-- pinzi lattice a brick is xs = 2 wide and rows lie half a brick apart),
+-- d = |u| + |v|. Every line is two levels of d wide: two stitches on the
+-- square lattice, one brick on the pinzi lattice, whatever the parity of
+-- the row.
+local I = nil
+local IL_PITCH = 4        -- levels of d from one outline to the next
+local IL_CLEAR = 2        -- levels kept clear between outline and motif: one
+                          -- more on a pinzi lattice, where two are a brick
+-- keys: the motif of each row of cells, from the middle row outwards,
+-- repeated ("" for a blank row); half: the half height of a cell in rows,
+-- or 0 to choose it; box: the pane (cm); xs: width of a column over its
+-- height on the page; edge: hooks, teeth or lines; scale: figure scale
+function M.interlockbegin(keys, half, x0, y0, x1, y1, ox, oy, gy, s, xs, lat, edge, scale)
+  local rows = floor((y1 - y0) / s + 0.5)
+  I = {keys = keys, x0 = x0, y0 = y0, x1 = x1, y1 = y1, s = s, xs = xs, lat = lat,
+       edge = edge, scale = scale or 1, gy = gy, list = {}, fit = {}}
+  I.oc = floor(ox / s)
+  I.orr = floor((oy - gy) / s)
+  I.foldsum = floor((y0 + y1 - 2 * gy) / s + 0.5) - 1
+  local H = floor((half or 0) + 0.5)
+  if H <= 0 then
+    -- about 24 rows, and such that the edge of the pane cuts a row of
+    -- cells half way between its centre and its tip: the motifs of that
+    -- row are whole, and the pattern runs on past the edge
+    local k = max(0, floor(rows / 2 / 24 + 1e-6))
+    H = floor(rows / 2 / (k + 0.5) + 0.5)
+    if k > 0 and H > 36 then H = floor(rows / 2 / (k + 1.5) + 0.5) end
+  end
+  H = max(12, H)
+  if xs > 1 and H % 2 == 1 then H = H + 1 end
+  I.H = H
+  for _, k in ipairs(keys) do
+    if k ~= "" and not I.fit[k] then
+      I.fit[k] = {u = 1, tried = {}}
+      I.list[#I.list + 1] = k
+    end
+  end
+  I.clear = IL_CLEAR + (xs > 1 and 1 or 0)
+  I.room = H - IL_PITCH - 1 - I.clear    -- the largest extent of a motif
+end
+-- the next motif to measure and the unit to draw it at: "<key number>,<unit>"
+function M.interlockwant()
+  if not I then return end
+  for i, k in ipairs(I.list) do
+    if not I.fit[k].done then
+      I.now = k
+      tex.sprint(i .. "," .. I.fit[k].u)
+      return
+    end
+  end
+end
+function M.interlockkey(i) tex.sprint(I.list[i]) end
+-- the motif measured: its stitches about the centre of the cell, and the
+-- shift (up to three units) that lets the cell have the most outlines
+-- round it, the smallest such shift; or, where the motif has no room, the
+-- one that brings it nearest to having it
+function M.interlockraster()
+  local T = state
+  if not (T and T.measuring) then return end
+  pop()
+  local grid, _, _, isground, _, nr = weave(T)
+  local set = {}
+  for i, v in pairs(grid) do
+    if not isground[v] then
+      local c, r = i // nr, i % nr
+      set[#set + 1] = {(c + roff(I.lat, r) - I.oc) * I.xs, r - I.orr}
+    end
+  end
+  local f = I.fit[I.now]
+  local ext, dx, dy = 0, 0, 0
+  if #set > 0 then
+    -- the extents along the two diagonals and on the axes
+    local a, b, c, d = -math.huge, -math.huge, -math.huge, -math.huge
+    for _, q in ipairs(set) do
+      a = max(a, q[1] + q[2]); b = max(b, -q[1] - q[2])
+      c = max(c, q[1] - q[2]); d = max(d, q[2] - q[1])
+    end
+    ext = math.huge
+    local n, best = 3 * f.u, -math.huge
+    for sy = -n, n do
+      for k = -n, n do
+        local sx = k * I.xs
+        local e = max(a + sx + sy, b - sx - sy, c + sx - sy, d - sx + sy)
+        local more = (e <= I.room) and floor((I.room - e) / IL_PITCH) or I.room - e
+        local by = abs(sx) + abs(sy) - abs(dx) - abs(dy)
+        if more > best or (more == best and (by < 0 or (by == 0 and e < ext))) then
+          ext, dx, dy, best = e, sx, sy, more
+        end
+      end
+    end
+  end
+  f.tried[f.u] = {ext = ext, dx = dx, dy = dy, set = set}
+  if f.u == 1 and not f.top then
+    f.top = max(1, floor(I.room / max(ext, 1) * 1.15 + 0.5))
+    if f.top > 1 then f.u = f.top; return end
+  end
+  if ext <= I.room or f.u == 1 then
+    -- figure scale below 1 draws the motif smaller than the cell allows
+    local u = f.scaled and f.u or max(1, floor(f.u * min(1, I.scale) + 0.5))
+    f.scaled = true
+    if u ~= f.u then
+      f.u = u
+      if not f.tried[u] then return end
+    end
+    f.done = true
+  else
+    f.u = f.u - 1
+    f.done = f.tried[f.u] ~= nil
+  end
+end
+
+-- without an open loom: the extent of a motif is taken as ten units
+function M.interlockguess()
+  local f = I.fit[I.now]
+  f.u = max(1, floor(I.room / 10 * min(1, I.scale)))
+  f.tried[f.u] = {ext = 10 * f.u, dx = 0, dy = 0, set = {{0, 7.5 * f.u}, {6 * f.u, 0}}}
+  f.done = true
+end
+
+-- the pattern of a cell as a function of (|u|, |v|): 0 the ground, 1 the
+-- shared outline, 2 the colour of the row of cells, 3 the colour of the
+-- other rows. The part above the centre (up = 1) and the part below it
+-- (up = -1) are made apart, since a motif seldom fills both alike; the
+-- left and the right part are always the same.
+local function interlockcell(f, up)
+  local H = I.H
+  local free = -1
+  local mask, both = {}, {}
+  if f then
+    local t = f.tried[f.u]
+    free = t.ext + I.clear
+    for _, q in ipairs(t.set) do
+      local a, b = floor(abs(q[1] + t.dx) + 0.5), floor(abs(q[2] + t.dy) + 0.5)
+      for da = -2, 2 do
+        -- (one row more below a stitch: where the pane has an even number
+        -- of rows, the lattice above the middle lies one row higher
+        -- against the motifs of the middle row)
+        for db = -2, 1 do
+          local i = (a + da) * 1024 + b + db
+          both[i] = true
+          if (q[2] + t.dy) * up >= -1 then mask[i] = true end
+        end
+      end
+    end
+  end
+  local cell = {}
+  -- the number of outlines after the shared one (none where even the
+  -- smallest drawing of a motif leaves no room for it)
+  local inner = (not f or H - IL_PITCH - 1 > free) and 1 or 0
+  while H - IL_PITCH * (inner + 1) - 1 > free do inner = inner + 1 end
+  local last = H - IL_PITCH * inner - 1        -- the inside of the last outline
+  if not f then last = -1 end
+  for a = 0, H do
+    for b = 0, H - a do
+      local d = a + b
+      local k = 0
+      if d >= H - 1 then k = 1
+      elseif d >= last then
+        local n = (H - d) // IL_PITCH
+        if n >= 1 and (H - d) % IL_PITCH <= 1 and d >= 0 then k = 2 + (n - 1) % 2 end
+      end
+      if k > 0 then cell[a * 1024 + b] = k end
+    end
+  end
+  if not f then
+    -- the centre of a cell without a motif: a small lozenge
+    for a = 0, 2 do for b = 0, 2 - a do
+      if (cell[(a + 1) * 1024 + b] or 0) == 0 or H % IL_PITCH <= 1 then cell[a * 1024 + b] = 3 end
+    end end
+    return cell
+  end
+  -- chevrons: the outlines go on into the four corners of the cell as
+  -- far as the motif leaves room for them, each from the corner outwards
+  local taken = {}
+  for n = inner + 1, H // IL_PITCH do
+    local D = H - IL_PITCH * n
+    for side = 0, 1 do
+      local here = side == 0 and both or mask
+      local pts, j = {}, 0
+      while j <= D / 2 do
+        local cs = {}
+        for w = 0, 1 do
+          local p, q = D - w - j, j
+          if p < 0 then break end
+          local a, b = p, q
+          if side == 1 then a, b = q, p end
+          if here[a * 1024 + b] then cs = nil break end
+          cs[#cs + 1] = a * 1024 + b
+        end
+        if not cs then break end
+        pts[#pts + 1] = cs
+        j = j + 1
+      end
+      -- (a chevron at least four rows across, two rows clear of the motif)
+      local m = min(#pts - 2, D // 3)
+      if m >= 4 then
+        for q = 1, m do
+          for _, c in ipairs(pts[q]) do
+            cell[c] = 2 + (n - 1) % 2
+            local a, b = c // 1024, c % 1024
+            for da = -2, 2 do for db = -2, 2 do
+              if a + da >= 0 and b + db >= 0 then taken[(a + da) * 1024 + b + db] = true end
+            end end
+          end
+        end
+      end
+    end
+  end
+  if I.edge == "lines" then return cell end
+  -- hooks: a bar of <len> levels inwards from the last outline and, for
+  -- hooks, a foot along the outline towards the nearer corner; each is
+  -- woven only where it keeps clear of the motif and of the axes
+  local colour = 2 + (inner - 1) % 2
+  local e = 3
+  while e < last do
+    for sg = -1, 1, 2 do
+      for _, len in ipairs({7, 5, 4}) do
+        local pts, ok = {}, true
+        local function add(ee, d)
+          local a, b = (d + sg * ee) / 2, (d - sg * ee) / 2
+          if a == floor(a) and b == floor(b) then
+            a, b = floor(a), floor(b)
+            if a < 1 or b < 1 then return false end
+            if mask[a * 1024 + b] or taken[a * 1024 + b] then return false end
+            pts[#pts + 1] = a * 1024 + b
+          end
+          return true
+        end
+        local foot = (I.edge == "hooks") and 3 or 0
+        for d = last - 1, last - len, -1 do
+          for w = 0, 1 do ok = ok and add(e + w, d) end
+        end
+        for d = last - len, last - len + 1 do
+          for w = 0, 1 + foot do ok = ok and add(e + w, d) end
+        end
+        if ok then
+          for _, p in ipairs(pts) do cell[p] = colour end
+          break
+        end
+      end
+    end
+    e = e + 8
+  end
+  return cell
+end
+
+-- (the lattice is folded about the middle of the pane, the motifs and
+-- what surrounds them are not: they all stand upright)
+shaders["pane:interlock"] = function(x, y, _, _, P)
+  local H = I.H
+  if P.folded then y = -y end
+  local u1, v1 = L.rep(x, 2 * H), L.rep(y, 2 * H)
+  local u2, v2 = L.rep(x - H, 2 * H), L.rep(y - H, 2 * H)
+  local u, v = u1, v1
+  if abs(u2) + abs(v2) < abs(u1) + abs(v1) then u, v = u2, v2 end
+  local m, n = floor((x - u) / H + 0.5), floor((y - v) / H + 0.5)
+  local cells = I.cells[m .. "," .. n]
+  local cell = cells and cells[v < 0 and 2 or 1] or I.blankcell
+  local k = cell[floor(abs(u) + 0.5) * 1024 + floor(abs(v) + 0.5)] or 0
+  if k >= 2 and n % 2 == 1 then k = 5 - k end
+  return k
+end
+
+-- lays out the cells; prints, for each motif to draw, "x/y/key/parity/
+-- unit/flip" (the centre in cm, with the shift of the motif)
+function M.interlocklayout(mirror)
+  local H, s, xs = I.H, I.s, I.xs
+  I.blankcell = interlockcell(nil, 1)
+  I.cells = {}
+  local made = {}
+  local out = {}
+  local W = (I.x1 - I.x0) / 2 / s * xs       -- half width of the pane, in rows
+  local R = (I.y1 - I.y0) / 2 / s
+  local nn, mm = ceil(R / H), ceil(W / H)
+  local count = 0
+  for n = -nn, nn do
+    local k = I.keys[abs(n) % #I.keys + 1]
+    local f = (k ~= "") and I.fit[k]
+    if f then
+      local t = f.tried[f.u]
+      local ex, ey = 0, 0
+      for _, q in ipairs(t.set) do
+        ex, ey = max(ex, abs(q[1] + t.dx)), max(ey, abs(q[2] + t.dy))
+      end
+      for m = -mm, mm do
+        if (m + n) % 2 == 0 and abs(m) * H + ex <= W - 1 and abs(n) * H + ey <= R - 0.5 then
+          made[k] = made[k] or {interlockcell(f, 1), interlockcell(f, -1)}
+          I.cells[m .. "," .. n] = made[k]
+          local r = I.orr - abs(n) * H
+          if n > 0 then r = I.foldsum - r end
+          local flip = (mirror and m > 0) and -1 or 1
+          count = count + 1
+          out[#out + 1] = string.format("%.6f/%.6f/%s/%d/%d/%d",
+            (I.oc + 0.5 + (m * H + flip * t.dx) / xs) * s,
+            I.gy + (r + 0.5 + t.dy) * s, k, n % 2, f.u, flip)
+        end
+      end
+    end
+  end
+  I.count = count
+  tex.sprint(table.concat(out, ","))
+end
+function M.interlockhalf() tex.sprint(tostring(I and I.H or 0)) end
 
 -- The ikat slip of the warp end under the stitch (i, j) of the shader
 -- being evaluated: -1, 0 or 1 stitch, fixed for each end of each strip of

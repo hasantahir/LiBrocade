@@ -107,6 +107,13 @@ cloth; pdfLaTeX and XeLaTeX draw flat vector shapes.
 - **Heritage:** figures, bands and dialects after documented Li cloths,
   with sources in the manual; symmetric composition after artisan
   guidance.
+- **Interlocking motifs (next version):** `centre=interlock` fills the pane
+  as many Li cloths do: the motifs repeat half a step beside each other,
+  share their outlines and change colour from row to row, each drawn as
+  large as its cell allows without touching the outline. The `heritage`
+  library has figures for it: the Great Strength God and a person with
+  hooked hands and feet, and a frog, birds, a crab and a turtle reduced to
+  lozenges.
 - **Libraries:** `heritage`, `kids`, `nano`, `comms`, `computing`,
   `shaders` (motifs written as formulas) and `courses`.
 - **For the loom:** WIF drafts, SVG, PNG, counted charts and JSON
@@ -159,6 +166,7 @@ example has three yarn settings: `yarn light` opens anywhere,
 | Example | Shows |
 | --- | --- |
 | `librocade-heritage` | a Ha skirt panel: facing peacocks, heritage bands and edges |
+| `librocade-interlock` | interlocking motifs: the Great Strength God, lozenge birds and frogs in cells that share their outlines |
 | `librocade-kids` | T. rexes and a dinosaur egg in the crayon palette (or `palette=candy`) |
 | `librocade-kids-belt` | a 32 cm belt of dinosaurs |
 | `librocade-nano` | antennas, a sunflower and a zone plate in a cosine palette |
@@ -181,7 +189,7 @@ example has three yarn settings: `yarn light` opens anywhere,
   `texlua tests/librocade-symmetry.lua`, `texlua tests/librocade-recipe.lua`,
   `texlua tests/librocade-topology.lua`, `texlua tests/librocade-loomside.lua`,
   `lualatex tests/librocade-geometry.tex`,
-  `lualatex tests/librocade-options.tex`,
+  `lualatex tests/librocade-options.tex`, `lualatex tests/librocade-interlock.tex`,
   `lualatex tests/librocade-topology.tex`, `lualatex tests/librocade-designcheck.tex`,
   `python3 tests/librocade-joints.py` and
   `python3 tests/librocade-grains.py`.

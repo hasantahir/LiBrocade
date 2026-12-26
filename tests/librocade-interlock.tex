@@ -1,0 +1,60 @@
+% Checks the interlocking pane (centre=interlock) and the hooked and
+% lozenge figures of the heritage library: on both lattices every motif
+% stands clear of the outlines around it, the pattern covers the pane, the
+% lattice of outlines is symmetric about the middle of the pane, and the
+% layout does not depend on the seed.
+%   lualatex tests/librocade-interlock.tex   (from the root of the repository)
+% It ends with "all N interlock checks passed", or lists the failures.
+\documentclass{article}
+\usepackage[paperwidth=24cm,paperheight=20cm,margin=1cm]{geometry}
+\usepackage{librocade}
+\uselibrocadelibrary{heritage}
+\pagestyle{empty}
+\directlua{dofile(kpse.find_file("librocade-interlock.lua", "lua") or "tests/librocade-interlock.lua")}
+\lisetup{look=chart, centre=interlock, design-check=warn}
+\newcommand\cloth[2]{\setbox0\hbox{\librocade[#2]}\directlua{il.cloth("#1")}}
+\begin{document}
+\foreach \lat in {square, pinzi} {%
+  \foreach \fig in {strengthgod, person, lozengefrog, lozengebirds,
+      lozengecrab, lozengeturtle, human, frog, deer, peacock} {%
+    \expandafter\cloth\expandafter{\expanded{\fig, \lat}}{%
+      figure-sequence/.expanded={{\fig}}, lattice/.expanded=\lat}}%
+  \cloth{two motifs, tall}{lattice/.expanded=\lat, height=14.3cm, bands=none,
+    figure-sequence={lozengefrog, lozengebirds}, symmetry=both}%
+  \cloth{large cells}{lattice/.expanded=\lat, interlock-cell=40, height=13cm,
+    figure-sequence={strengthgod, person}, interlock-edge=teeth}%
+  \cloth{small cells, a blank row}{lattice/.expanded=\lat, interlock-cell=18,
+    figure-sequence={lozengefrog, blank}, interlock-edge=lines}%
+  \cloth{from the pool}{lattice/.expanded=\lat, seed=9, lozenge figures}%
+  % the outlines alone: symmetric about both middles of the pane (across,
+  % on the square lattice; the rows of a pinzi lattice lie half a brick
+  % apart)
+  \foreach \h in {8, 8.06, 11} {%
+    \setbox0\hbox{\librocade[lattice/.expanded=\lat, height/.expanded=\h cm,
+      figure-sequence={blank}, symmetry=both]}%
+    \directlua{il.symmetric("outlines, \lat, \h\space cm", "\lat" == "square")}}%
+}
+% the same shapes whatever the seed: only the colours change
+\setbox0\hbox{\librocade[seed=1, figure-sequence={lozengecrab, person}]}\directlua{il.keep()}
+\setbox0\hbox{\librocade[seed=8, figure-sequence={lozengecrab, person}]}\directlua{il.same("another seed")}
+% a cell too small for the motif: the design check says so
+\setbox0\hbox{\librocade[interlock-cell=12, figure-sequence={human}]}%
+\directlua{il.check("a motif too large for its cell is reported",
+  librocade.last.designcheck.metrics.touch > 0 or librocade.last.designcheck.metrics.figures == 0)}
+% every direction of \LiHook draws the same number of stitches as the
+% opposite one
+\foreach \d/\e in {n/s, e/w, ne/sw, nw/se} {%
+  \DeclareLiFigure{hooktest}{\LiHook{0}{0}{\d}}%
+  \setbox0\hbox{\lifigure[look=chart, tile-size=3cm]{hooktest}}\directlua{il.count()}%
+  \DeclareLiFigure{hooktest}{\LiHook{0}{0}{\e}}%
+  \setbox0\hbox{\lifigure[look=chart, tile-size=3cm]{hooktest}}\directlua{il.counted("hook \d/\e")}}
+% the records of the figures
+\foreach \fig/\cat in {strengthgod/figures, person/figures, lozengefrog/animal,
+    lozengebirds/animal, lozengecrab/animal, lozengeturtle/animal} {%
+  \directlua{il.check("record of \fig",
+    "\lifigureinfo{\fig}{category}" == "\cat" and
+    "\lifigureinfo{\fig}{relation}" == "new composition" and
+    "\lifigureinfo{\fig}{source}" == "charts")}}
+\directlua{il.finish()}
+done
+\end{document}

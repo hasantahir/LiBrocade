@@ -5,6 +5,28 @@ Licensed under `AGPL-3.0-or-later OR LicenseRef-Commercial`.
 
 ---
 
+## [Unreleased]: Interlocking motifs, hooked and lozenge figures
+
+After a comparison of the package's motifs with published motif charts and photographs of Li cloths (26 Dec 2026). The new layout and figures are compositions of the package from geometric ideas; no chart or cloth is copied. Existing cloths do not change: the 65 cloths of the examples and their WIF, JSON and CSV files are the same as in 3.6.0.
+
+### Added
+- **Interlocking motifs (`centre=interlock`, LuaLaTeX):** the pane is a half-step lattice of lozenge cells that share their outlines, with nested outlines inside them, hooks that grow from the innermost one where the motif leaves the cloth empty, and the motifs of `figure-sequence` (one per row of cells, from the middle outwards; `blank` for outlines only) or two motifs of the pool chosen by the seed. The colours change from row to row. Each motif is measured on the loom and drawn at the largest whole unit that keeps clear of the outlines; motifs always stand upright and are never cut by the edge of the pane. The pattern covers some 35 to 55 % of the pane, against about 20 % with separate figures at the initial settings. Works on square and pinzi lattices.
+- **`interlock-cell=auto|<rows>`** (half the height of a cell, at least 12) and **`interlock-edge=hooks|teeth|lines`**.
+- **Figures in the `heritage` library:** `strengthgod` (the Great Strength God, with people inside the body), `person`, `lozengefrog`, `lozengebirds`, `lozengecrab` and `lozengeturtle`; the styles `hooked figures` and `lozenge figures` make them the figure pool. The pools `heritage figures` and the initial `figure-pool` are as before.
+- **`\LiHook[<options>]{<x>}{<y>}{<direction>}`**: a hand or foot of short fingers at the end of a limb, for figures of one's own.
+- **Design check:** `\lidesigncheckvalue{cover}`, the share of the pane's stitches that carry pattern; the contact rule also covers an interlocking pane.
+- The provenance source `charts` (motif charts and photographs of Li cloths, as a general idea), and a source card in the appendix of both manuals.
+- `examples/librocade-interlock.tex`.
+
+### Fixed
+- The manuals described the figure `human` as the Great Strength God; it is a standing figure with raised arms. `strengthgod` is the god.
+- A comment on the figure `bird` tied it to a legend for which no source was found.
+
+### Tests
+- `tests/librocade-interlock.tex` (132 checks): ten figures and several cell sizes on both lattices, no motif touching its outlines, the cover, the symmetry of the outlines, the same shapes for every seed, the eight directions of `\LiHook` and the records of the new figures.
+
+---
+
 ## [3.6.0] - 2026-12-22: Balance, bolder motifs, plied yarn, the design check
 
 The designs differ from 3.5.0 (bands centred, figure lines bolder, seeds further apart), and so does the woven look of the grains (plies, twist slant). Panels are measured by the design check, which only warns unless `design-check=strict`.

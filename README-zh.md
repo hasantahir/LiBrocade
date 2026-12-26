@@ -59,6 +59,8 @@ LuaLaTeX 织出织物；pdfLaTeX 与 XeLaTeX 则绘制平面矢量图形。
 - **与工艺传承人合作（3.5 版）**：参考照片的请求（`\lireferencerequest`）；评审表把原大的渲染图放在织好的试样旁，附需勾选的问题（`\lireviewsheet`）；
   评审保存在配方旁并转换为设置（`\lireview`、`\lireviewsuggest`）；被接受的设置冻结为预设（`\lireviewaccept`、`preset=`）。
 - **传统参照**：依据有文献记载的黎族织物的纹样、边带与方言预设，来源见手册；依据工艺传承人指导的对称构图。
+- **连锁图案（下一版本）**：`centre=interlock` 按许多黎锦的方式布满中央图框：图案逐行错开半步重复，共用轮廓线，颜色逐行更换；
+  每个图案在不碰到轮廓线的前提下画到最大。`heritage` 库为此提供了图案：手脚带钩的大力神与人，以及简化成菱形的蛙、鸟、蟹、龟。
 - **库**：`heritage`、`kids`、`nano`、`comms`、`computing`、`shaders`（以公式写成的纹样）与 `courses`。
 - **供织机使用**：WIF 织谱、SVG、PNG、计数图谱与 JSON（`\liexportall`），织者的织谱（`\lidraft`）
   及可织性筛查。
@@ -86,6 +88,7 @@ LuaLaTeX 织出织物；pdfLaTeX 与 XeLaTeX 则绘制平面矢量图形。
 | 示例 | 内容 |
 | --- | --- |
 | `librocade-heritage` | 哈方言筒裙面：相对的孔雀、传统边带与边缘工艺 |
+| `librocade-interlock` | 连锁图案：大力神、菱形的鸟与蛙，各在共用轮廓线的格子中 |
 | `librocade-kids` | 霸王龙与恐龙蛋，crayon 配色（也可用 `palette=candy`） |
 | `librocade-kids-belt` | 32 厘米长的恐龙腰带 |
 | `librocade-nano` | 天线、向日葵与波带片，余弦配色 |
@@ -104,7 +107,7 @@ LuaLaTeX 织出织物；pdfLaTeX 与 XeLaTeX 则绘制平面矢量图形。
 - 更新记录：[CHANGELOG.md](CHANGELOG.md)（自 2.9 版起）；手册附录载有每个版本的历史。
 - 检验（在仓库根目录下运行）：`texlua tests/librocade-physics.lua`、`texlua tests/librocade-symmetry.lua`、
   `texlua tests/librocade-recipe.lua`、`texlua tests/librocade-topology.lua`、`texlua tests/librocade-loomside.lua`、
-  `lualatex tests/librocade-geometry.tex`、`lualatex tests/librocade-options.tex`、
+  `lualatex tests/librocade-geometry.tex`、`lualatex tests/librocade-options.tex`、`lualatex tests/librocade-interlock.tex`、
   `lualatex tests/librocade-topology.tex`、`lualatex tests/librocade-designcheck.tex`、`python3 tests/librocade-joints.py` 与 `python3 tests/librocade-grains.py`。
 
 ## 作者

@@ -82,6 +82,17 @@
   \cs{LiGeometry} 的形状与图案 \fig{brickdiamond}；调色板 \pal{hainan-neon} 与示例调色板 \val{loom-belt} 的颜色。}
 \end{sourcecard}
 
+\begin{sourcecard}{纹样图谱与黎锦照片}
+\srcfield{来源}{作者收集的十五张图片：社交媒体上发布的单个纹样图谱；《黎锦纹样艺术设计》一书的一个对开页（第 44、45 页），
+  其作者与出版社在此尚未记录；以及织物照片。}
+\srcfield{来源类型}{计数图谱（印刷与数字图稿）；织物的照片。}
+\srcfield{日期}{2026 年 12 月 26 日。}
+\srcfield{许可}{仅供研究。未转载任何图谱、书页或照片，也未从中复制或描摹任何设计。}
+\srcfield{观察内容}{图案如何共用轮廓线，并逐行错开半步重复，直到布满地子，颜色逐行更换；层层相套的轮廓线；
+  由短指构成的手和脚；大人形中的小人；简化成带钩肢体的菱形动物。图谱所附的寓意未予采用。}
+\srcfield{用途}{\keyv{centre}{interlock}、\cs{LiHook}，以及库 \lib{heritage} 中的钩形图案与菱形图案。}
+\end{sourcecard}
+
 \section{逐项说明}
 
 \begin{center}\small
@@ -107,6 +118,9 @@
   & 一块靛蓝筒裙锦面（第~\ref{sec:validation}~节）与一条翠绿织带的照片 & 抽象 \\
 图案 \fig{elk}、\fig{peacock}、\fig{duck}、\fig{kingfisher}、\fig{sapling}
   & 一块夜蓝锦面、一条翠绿织带与一条蓝绿色围巾的照片 & 抽象 \\
+图案 \fig{strengthgod}、\fig{person}、\fig{lozengefrog}、
+  \fig{lozengebirds}、\fig{lozengecrab}、\fig{lozengeturtle}；\keyv{centre}{interlock}、\cs{LiHook}
+  & 纹样图谱与黎锦照片，仅取其大意：带钩的手脚、人形中的小人、菱形动物、共用轮廓线的图案 & 新构图 \\
 图案 \fig{star}、\fig{saltire}；满地纹 \val{diamonds}、\val{crosses}
   & 格纹织物与黑底织物的照片；在 \val{diamonds} 中，织物上的卍字符号以星形代替
   （第~\ref{sec:lib-heritage}~节） & 抽象 \\
@@ -208,6 +222,9 @@
 \chapter{版本历史}\label{app:history}
 
 \begin{description}[font=\normalfont\itshape, before=\raggedright]
+  \item[下一版本] 共用轮廓线、布满图框的连锁图案（\keyv{centre}{interlock}，及 \key{interlock-cell} 与 \key{interlock-edge}）；
+    库 \lib{heritage} 新增手脚带钩的图案（\cs{LiHook}）、大力神与菱形动物；设计检查可测量图框中花纹所占的比例。
+    更正：图案 \fig{human} 曾被说明为大力神。已有的织物不变。
   \item[3.6.0 (2026-12-22)] 边带以织物中线为中心（\key{band-alignment}），图案线条加粗（\key{line-weight}），图案与格子相适应，
     点纹间距加大（\key{seed-spacing}），画出纱线的各股（\key{twist-style}），并有设计检查（\key{design-check}），对不好织的锦面给出警告。
     用于 AdaCAD 的 WIF 文件。流苏一律为经纱的纱端：彩色流苏穗与携带信息的流苏已移除，\key{fringe-bending-length} 取棉纱的数值。

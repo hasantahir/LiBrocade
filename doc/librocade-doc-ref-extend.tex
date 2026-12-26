@@ -514,6 +514,27 @@ An open V with its apex at $(x,y)$ and arms of half-width $r$ that rise
 \end{codeexample}
 \end{cmddef}
 
+\begin{cmddef}{LiHook}{\oarg{options}\marg{x}\marg{y}\marg{direction}}
+A hooked hand or foot (next version): a palm across the end of a limb at
+$(x,y)$ and short fingers that go on in its direction, \val{n}, \val{ne},
+\val{e}, \val{se}, \val{s}, \val{sw}, \val{w} or \val{nw}. The options are
+\texttt{teeth} (the number of fingers, initially 3), \texttt{spread} (from
+one finger to the next, initially 1), \texttt{length} (of a finger,
+initially 1), both in figure units along the grid, and \texttt{style}
+(initially \texttt{li thread}).
+
+\begin{codeexample}[]
+\DeclareLiFigure{limbs}{%
+  \LiLozenge[li thread]{0}{0}{2.5}
+  \foreach \side/\up/\down in {-1/nw/sw, 1/ne/se} {
+    \draw[li thread] (1.2*\side,1.2) -- (4*\side,4)
+                     (1.2*\side,-1.2) -- (4*\side,-4);
+    \LiHook[spread=1.4]{4*\side}{4}{\up}
+    \LiHook[spread=1.4]{4*\side}{-4}{\down}}}
+\lifigure[seed=2, fit-height=2.4cm]{limbs}
+\end{codeexample}
+\end{cmddef}
+
 \begin{cmddef}{LiStitchFill}{\marg{x0}\marg{x1}\marg{y0}\marg{y1}\marg{test}\marg{colour A}\marg{colour B}}
 Fills a region stitch by stitch in a checkerboard of two colours, as Li
 weavers fill a motif. Every stitch whose centre $(\cs{sx},\cs{sy})$ lies in

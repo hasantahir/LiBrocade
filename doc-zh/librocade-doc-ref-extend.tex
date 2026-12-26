@@ -458,6 +458,24 @@ li light & 以 \cs{fC} 绘制点线（在 \cs{LiUseThirdColour} 之后） \\
 \end{codeexample}
 \end{cmddef}
 
+\begin{cmddef}{LiHook}{\oarg{options}\marg{x}\marg{y}\marg{direction}}
+钩状的手或脚（下一版本）：在肢体末端 $(x,y)$ 处横放的掌，以及沿肢体方向继续伸出的短指；方向为
+\val{n}、\val{ne}、\val{e}、\val{se}、\val{s}、\val{sw}、\val{w} 或 \val{nw}（北、东北、东……）。选项有
+\texttt{teeth}（指数，初始为 3）、\texttt{spread}（相邻两指的间距，初始为 1）、\texttt{length}（指长，初始为 1），
+后两者以图案单位沿格子计；以及 \texttt{style}（初始为 \texttt{li thread}）。
+
+\begin{codeexample}[]
+\DeclareLiFigure{limbs}{%
+  \LiLozenge[li thread]{0}{0}{2.5}
+  \foreach \side/\up/\down in {-1/nw/sw, 1/ne/se} {
+    \draw[li thread] (1.2*\side,1.2) -- (4*\side,4)
+                     (1.2*\side,-1.2) -- (4*\side,-4);
+    \LiHook[spread=1.4]{4*\side}{4}{\up}
+    \LiHook[spread=1.4]{4*\side}{-4}{\down}}}
+\lifigure[seed=2, fit-height=2.4cm]{limbs}
+\end{codeexample}
+\end{cmddef}
+
 \begin{cmddef}{LiStitchFill}{\marg{x0}\marg{x1}\marg{y0}\marg{y1}\marg{test}\marg{colour A}\marg{colour B}}
 以两色棋盘格逐针填充一个区域，与黎族织者填充纹样的方式相同。中心 $(\cs{sx},\cs{sy})$ 位于框
 $[x_0,x_1]\times[y_0,y_1]$（图案单位）之内并满足 \texttt{pgfmath} 条件 \meta{test}

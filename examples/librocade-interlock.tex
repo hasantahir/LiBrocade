@@ -1,0 +1,31 @@
+% librocade-interlock.tex: one Li brocade as a standalone page cropped to
+% the cloth, with interlocking motifs (centre=interlock): the Great
+% Strength God in the middle row, then lozenge birds and frogs, each in a
+% cell that shares its outline with its neighbours, each row half a step
+% beside the last. The motifs are compositions of the package from
+% geometric ideas; no chart or cloth is copied.
+%
+% Compile with LuaLaTeX. Choose the yarn detail with one of the two
+% styles below. A PNG for sharing on a phone, 3000 px on its long side:
+%   make librocade-interlock.png
+%
+\documentclass[border=4mm]{standalone}
+\usepackage{librocade}   % loads every library, the heritage library included
+
+\DeclareLiStyle{yarn light}{yarn-detail=high, fibres=false,
+  relief-samples=16}
+\DeclareLiStyle{yarn showcase}{yarn-detail=fibre, fibres=true,
+  fibre-density=2.5, relief-samples=64}
+
+\begin{document}
+\librocade[seed=11, palette=ember, width=14cm, height=17cm,
+  % the interlocking pane: cells of 34 rows from the centre to the tip
+  centre=interlock, interlock-cell=34, interlock-edge=hooks,
+  figure-sequence={strengthgod, lozengebirds, lozengefrog},
+  symmetry=both, design-check=strict,
+  % bands and edges
+  heritage-bands, selvedge=hainan, border=braid,
+  fringe=both, fringe-style=dense,
+  yarn light, yarn-finish=matte]%
+\liexportall[Interlocking motifs, librocade]{interlock}
+\end{document}

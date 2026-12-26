@@ -15,7 +15,9 @@
 %% same cloths (olive, cotton, cobalt, jade, gilt, peacock, ember, orchid,
 %% neon, porcelain, vermilion, terracotta) are in the core, and the twined
 %% heading cord is border=braid. Version 2.4 adds structural presets: the
-%% keys structure and dialect (at the end of this file).
+%% keys structure and dialect (at the end of this file). The next version
+%% adds figures with hooked hands and feet and lozenge animals, which also
+%% fill the cells of centre=interlock.
 \uselibrocadelibrary{shaders}
 
 %% ---------------------------------------------------------------------
@@ -173,6 +175,118 @@
   \LiLozenge[fill=\fC]{0}{0.4}{0.6}}
 
 %% ---------------------------------------------------------------------
+%% Hooked and lozenge figures: new compositions from geometric ideas that
+%% recur on Li cloths and in published motif charts: limbs that end in
+%% hands and feet of short fingers (\LiHook), small people inside a large
+%% figure, and animals reduced to a lozenge. No chart or cloth is copied.
+%% The lozenge figures keep within |x| + |y| < 8, so that they fill the
+%% cells of centre=interlock.
+%% ---------------------------------------------------------------------
+
+% a small person at (#1, #2), 3.6 units tall, in the style #3
+\newcommand\li@smallperson[3]{%
+  \LiLozenge[li accent]{#1}{#2+1.5}{0.6}%
+  \draw[#3] ({#1},{#2+1.2}) -- ({#1},{#2-0.6})
+            ({#1-1.2},{#2-0.4}) -- ({#1},{#2+0.8}) -- ({#1+1.2},{#2-0.4})
+            ({#1-1},{#2-1.6}) -- ({#1},{#2-0.6}) -- ({#1+1},{#2-1.6});}
+
+% Great Strength God: broad shoulders, hanging arms and standing legs
+% with hooked hands and feet, and people within the body
+\DeclareLiFigure{strengthgod}{%
+  \LiLozenge[li thread]{0}{6.1}{1.2}%                              head
+  \LiLozenge[li accent]{0}{6.1}{0.4}%
+  \draw[li thread] (-2.5,-1) -- (-2.5,4.5) -- (2.5,4.5) -- (2.5,-1);% chest
+  \li@smallperson{0}{1.7}{li thread accent}%
+  \draw[li thread] (-2.5,-7) -- (-2.5,-4) -- (0,-1.5) -- (2.5,-4) -- (2.5,-7);
+  \draw[li thread accent] (-1.5,-5) -- (0,-3.5) -- (1.5,-5);
+  \LiLozenge[li accent]{0}{-6}{0.8}%
+  \foreach \side in {-1,1} {
+    \begin{scope}[xscale=\side]
+      \draw[li thread] (2.5,4.5) -- (6,1) -- (6,-0.5)%               arm
+                       (2.5,-1) -- (5.5,-4) -- (5.5,-5.8);%          leg
+      \LiHook[length=1.2]{6}{-0.5}{s}%
+      \LiHook[length=1.2]{5.5}{-5.8}{s}%
+      \LiLozenge[li accent]{4}{0.8}{0.6}%
+    \end{scope}
+  }}
+
+% Person: a solid body with a belt, hanging arms and bent legs that end
+% in hooked hands and feet
+\DeclareLiFigure{person}{%
+  \LiLozenge[fill=\fA]{0}{6}{1.4}%                                 head
+  \fill[\fA] (-0.4,3.8) rectangle (0.4,5);
+  \fill[\fA] (-1.5,4) -- (1.5,4) -- (2.5,3) -- (1,1.5) -- (1,0) -- (2.7,-1.7)
+             -- (-2.7,-1.7) -- (-1,0) -- (-1,1.5) -- (-2.5,3) -- cycle;
+  \fill[\fB] (-1,0.35) rectangle (1,1.15);%                        belt
+  \foreach \side in {-1,1} {
+    \begin{scope}[xscale=\side]
+      \draw[li thread] (1.8,3.7) -- (4.5,1) -- (4.5,0.2)
+                       (1.4,-1.7) -- (1.4,-3) -- (3.2,-4.8) -- (3.2,-5.8);
+      \LiHook{4.5}{0.2}{s}%
+      \LiHook{3.2}{-5.8}{s}%
+    \end{scope}
+  }}
+
+% Lozenge frog: the body a lozenge, the hind legs folded into a second
+% one below it, hooked forefeet, and spawn
+\DeclareLiFigure{lozengefrog}{%
+  \LiLozenge[li thread]{0}{0.5}{3.4}\LiLozenge[li thread]{0}{0.5}{2.9}%
+  \LiLozenge[li accent]{0}{0.5}{1.4}%
+  \LiLozenge[li accent]{0}{-4}{0.8}%
+  \foreach \side in {-1,1} {
+    \begin{scope}[xscale=\side]
+      \draw[li thread] (1.7,2.2) -- (2.6,3.1)
+                       (1.7,-1.2) -- (3.6,-3.1) -- (2.1,-4.6);
+      \LiHook[teeth=2, spread=1.8, length=0.8]{2.6}{3.1}{ne}%
+      \LiLozenge[li accent]{0.7}{4.4}{0.5}%                         eyes
+    \end{scope}
+  }}
+
+% Lozenge birds: a pair of birds beak to beak, their tails hooked, above
+% nested chevrons
+\DeclareLiFigure{lozengebirds}{%
+  \draw[li thread] (-3.2,-1.8) -- (0,-5) -- (3.2,-1.8);
+  \draw[li thread accent] (-1.6,-1.3) -- (0,-2.9) -- (1.6,-1.3);
+  \foreach \side in {-1,1} {
+    \begin{scope}[xscale=\side]
+      \draw[li thread] (0.5,3.3) -- (1.5,3.3)%                       beak
+                       (2.3,4.2) -- (2.3,4.8)%                       crest
+                       (2.8,2.6) -- (2.8,1.8);%                      neck
+      \LiLozenge[li thread]{2.3}{3.3}{0.9}\LiLozenge[li accent]{2.3}{3.3}{0.35}%
+      \LiLozenge[li thread]{2.8}{0.2}{1.8}\LiLozenge[li accent]{2.8}{0.2}{0.9}%
+      \draw[li thread] (4.6,0.2) -- (5.2,0.2);
+      \LiHook{5.2}{0.2}{e}%                                           tail
+    \end{scope}
+  }}
+
+% Lozenge crab: a lozenge shell, two open pincers and hooked legs
+\DeclareLiFigure{lozengecrab}{%
+  \LiLozenge[li thread]{0}{0}{3}\LiLozenge[li thread]{0}{0}{2.5}%
+  \LiLozenge[li accent]{0}{0}{1.2}%
+  \LiLozenge[li accent]{0}{4.2}{0.8}\LiLozenge[li accent]{0}{-4.2}{0.8}%
+  \foreach \side in {-1,1} {
+    \begin{scope}[xscale=\side]
+      \draw[li thread] (1.5,1.5) -- (3.1,3.1)
+                       (1.8,5) -- (1.8,4.2) -- (4.2,1.8) -- (5,1.8)%  pincer
+                       (1.5,-1.5) -- (2.4,-2.4);
+      \LiHook[spread=1.2]{2.4}{-2.4}{se}%
+    \end{scope}
+  }}
+
+% Lozenge turtle: nested lozenges with four hooked legs
+\DeclareLiFigure{lozengeturtle}{%
+  \LiLozenge[li thread]{0}{0}{3.4}%
+  \LiLozenge[li thread accent]{0}{0}{1.8}%
+  \LiLozenge[fill=\fA]{0}{0}{0.5}%
+  \draw[li thread] (0,3.4) -- (0,4)  (0,-3.4) -- (0,-5.4);
+  \LiLozenge[fill=\fA]{0}{4.5}{1}%
+  \foreach \sx in {-1,1} { \foreach \sy in {-1,1} {
+    \begin{scope}[xscale=\sx, yscale=\sy]
+      \draw[li thread] (1.7,1.7) -- (2.6,2.6);
+      \LiHook[teeth=3, spread=1.2]{2.6}{2.6}{ne}%
+    \end{scope}}}}
+
+%% ---------------------------------------------------------------------
 %% Bands
 %% ---------------------------------------------------------------------
 
@@ -319,6 +433,11 @@
 %% ---------------------------------------------------------------------
 \DeclareLiStyle{heritage figures}{figure pool={goat, elk, peacock, duck,
   kingfisher, hill, star, saltire, sapling, coconut}}
+%% the lozenge animals and the two hooked figures: the pool for
+%% centre=interlock
+\DeclareLiStyle{lozenge figures}{figure pool={lozengefrog, lozengebirds,
+  lozengecrab, lozengeturtle}}
+\DeclareLiStyle{hooked figures}{figure pool={strengthgod, person}}
 \DeclareLiStyle{heritage bands}{band pool={diamondchain, crosses, zigzag,
   flowers, chevrons}}
 %% A panel composed symmetrically from top to bottom and from left to
@@ -328,9 +447,11 @@
 \DeclareLiStyle{heritage composition}{symmetry=both, top-bottom=structural}
 
 % the categories of the figures of this library
-\@for\li@fn:={goat,elk,peacock,duck,kingfisher}\do
+\@for\li@fn:={goat,elk,peacock,duck,kingfisher,lozengefrog,lozengebirds,%
+  lozengecrab,lozengeturtle}\do
   {\LiSetFigureInfo{\li@fn}{category=traditional/animal}}
 \@for\li@fn:={sapling,coconut}\do{\LiSetFigureInfo{\li@fn}{category=traditional/plant}}
+\@for\li@fn:={strengthgod,person}\do{\LiSetFigureInfo{\li@fn}{category=traditional/figures}}
 \LiSetFigureInfo{star}{category=traditional/auspicious}
 \@for\li@fn:={hill,saltire}\do{\LiSetFigureInfo{\li@fn}{category=traditional/symbols}}
 
