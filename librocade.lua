@@ -11301,7 +11301,6 @@ function M.interlocklayout(mirror)
   local W = (I.x1 - I.x0) / 2 / s * xs       -- half width of the pane, in rows
   local R = (I.y1 - I.y0) / 2 / s
   local nn, mm = ceil(R / H), ceil(W / H)
-  local count = 0
   for n = -nn, nn do
     local k = I.keys[abs(n) % #I.keys + 1]
     local f = (k ~= "") and I.fit[k]
@@ -11318,7 +11317,6 @@ function M.interlocklayout(mirror)
           local r = I.orr - abs(n) * H
           if n > 0 then r = I.foldsum - r end
           local flip = (mirror and m > 0) and -1 or 1
-          count = count + 1
           out[#out + 1] = string.format("%.6f/%.6f/%s/%d/%d/%d",
             (I.oc + 0.5 + (m * H + flip * t.dx) / xs) * s,
             I.gy + (r + 0.5 + t.dy) * s, k, n % 2, f.u, flip)
@@ -11326,10 +11324,8 @@ function M.interlocklayout(mirror)
       end
     end
   end
-  I.count = count
   tex.sprint(table.concat(out, ","))
 end
-function M.interlockhalf() tex.sprint(tostring(I and I.H or 0)) end
 
 -- The ikat slip of the warp end under the stitch (i, j) of the shader
 -- being evaluated: -1, 0 or 1 stitch, fixed for each end of each strip of
