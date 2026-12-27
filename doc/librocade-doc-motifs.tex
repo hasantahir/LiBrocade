@@ -1,0 +1,322 @@
+% librocade-doc-motifs.tex: what Li brocade is, and what its motifs mean.
+%% ====================================================================
+\chapter{Li brocade and its motifs}\label{ch:motifs}
+
+This chapter introduces the cloth to readers who have not met it before. It
+names the parts of a Li cloth, explains the few weaving terms used later in
+the manual, and gives the published readings of the traditional motifs. The
+names in \texttt{typewriter} type are those used in options.
+
+%% --------------------------------------------------------------------
+\section{Reading a Li cloth}\label{sec:reading}
+
+The best-known Li garment is the tube skirt, sewn from woven panels. A panel
+is divided into strips. The tallest strip holds the main motifs, narrower
+strips with repeating patterns run above and below it, and thin borders
+close the edges. The cloths drawn by \lrc{} follow this arrangement, as
+Figure~\ref{fig:parts} shows.
+
+\begin{figure}[ht]\centering
+\begin{brocade}[seed=3, symmetry=both, scale-bar=false, density=medium,
+  figure-sequence={deer, frog, frog, deer}, fit-width=0.55\linewidth]
+  \begin{scope}[every node/.style={font=\small, anchor=west, inner sep=1.5pt},
+    every path/.style={draw=black!75, line width=0.4pt},
+    halo/.style={preaction={draw=white, line width=1.8pt}}]
+    \foreach \r/\y/\t in {
+      136/3.95/{border (\key{border})},
+      121/3.05/{side band (\key{upper-band})},
+      110/2.2/{diamond chain (\key{chain-rows})},
+      103/1.4/{teeth (\key{pane-edge})},
+      70/0/{central pane (\key{centre})},
+      19/-2.6/{side band (\key{lower-band})}}
+      \draw (stitch cs:col=200, row=\r) -- ([xshift=6mm]brocade.east |- 
+        {stitch cs:col=200, row=\r}) node {\t};
+    \draw ([xshift=-40mm]brocade.south) ++(0,-3mm) -- ++(0,-8mm)
+      node[anchor=north] {fringe (\key{fringe})};
+    \draw (stitch cs:col=2, row=70) -- ++(-5mm,0)
+      node[anchor=east, align=right] {selvedge\\(\key{selvedge})};
+    \draw[halo] ([yshift=12mm]brocade.cell 2) --
+      ([yshift=8mm]brocade.north -| brocade.cell 2)
+      node[anchor=south] {motif (\key{figure-sequence})};
+    \draw[halo] ([yshift=-8mm]brocade.pane center) --
+      ([yshift=-11mm]brocade.south)
+      node[anchor=north] {separator (\key{separator})};
+  \end{scope}
+\end{brocade}
+\caption{The parts of a cloth, each with the option that controls it.}
+\label{fig:parts}
+\end{figure}
+
+A motif is planned on squared paper before it is woven. Each cell of the
+chart is one \emph{stitch}, the smallest piece of pattern that the weaver
+can place. The package works in the same way: it takes a line drawing,
+fills the cells that the lines pass through, and weaves the result.
+
+\begin{codeexample}[wide]
+\lifigure[rendering=smooth, threads=false, fit-height=4cm]{deer}\hfill
+\lifigure[tile-size=2cm, fit-height=4cm]{deer}\hfill
+\lidraft[draft-cell=1.05mm]
+\end{codeexample}
+From left to right: the line drawing, the cloth woven from it, and the chart
+of the cloth, as drawn by \cs{lidraft}. The numbers beside the chart are for
+the weaver, and are explained in Section~\ref{sec:ref-screening}.
+
+\subsection*{A few words about weaving}
+
+The following terms are used throughout the manual.
+\begin{description}[style=nextline, leftmargin=1.6em, itemsep=0.4ex]
+  \item[Warp and weft] The \emph{warp} is the set of threads stretched
+    along the loom. The \emph{weft} is the thread passed across them, over
+    some and under others. One warp thread is called an \emph{end}, and one
+    pass of the weft a \emph{pick}.
+  \item[Ground] The plain cloth formed by the warp and the weft, on which
+    the pattern appears.
+  \item[Pattern yarn] An additional coloured yarn that draws the motif. The
+    cloth would hold together without it.
+  \item[Float] A stretch of pattern yarn lying on the surface of the cloth.
+    A long float would catch on things, so the warp ties it down at
+    intervals. Such a point is a \emph{binding point}.
+  \item[Selvedge and fringe] The \emph{selvedges} are the two side edges,
+    where the weft turns back. The \emph{fringe} is made of the loose warp
+    ends at the top or the bottom.
+  \item[Square and brick charts] Li weavers use two kinds of paper. On
+    \licjk{田字格} the cells are squares. On \licjk{品字格}, called
+    \val{pinzi} in this package, they are bricks, and every second row is
+    shifted by half a brick. The option \key{lattice} chooses between them.
+\end{description}
+
+%% --------------------------------------------------------------------
+\section{What the motifs mean}\label{sec:core-motifs}\label{sec:meanings}
+
+The motifs of Li brocade are more than ornament. For a people without a
+written language, they were a way to remember ancestors, stories and the
+things on which life depended~\cite{unesco,yan2025ta}. The same motif may
+be read differently from one village or dialect group to another. The
+readings below are those of published studies. They are not the only ones,
+and a weaver may well give another.
+
+\begin{motiflist}
+\motif{frog}{Frog}{蛙纹} The frog is the leading motif of Li brocade. One
+  study counts the frog and its variants as about a fifth of all
+  motifs~\cite{feng2015}. It is read as a sign of fertility and of a growing
+  family, and, because frogs announce the rains, of good weather and a good
+  harvest~\cite{yan2025ta,kong2024}.
+\motif{human}{Human figure}{人形纹} Human figures are most often read as
+  ancestors. One study records several readings, and sees in the figure a
+  sign of reconciliation with the spirits of the ancestors~\cite{feng2015}.
+\motif{ancestors}{Ancestors}{祖先纹} Figures in a row, sometimes holding
+  hands, stand for ancestors who guide and protect their
+  descendants~\cite{yan2025ta}.
+\motif{strengthgod}{Great Strength God}{大力神} A hero of the Li creation
+  story. He shot down six suns and six moons that threatened the people, and
+  piled up sand to make the mountains. He stands for bravery and
+  wisdom~\cite{yan2025ta}. The smaller people inside his body are a feature
+  of the woven motif.
+\motif{bird}{Bird}{鸟纹} Birds are seen as protectors, and as forms taken by
+  the ancestors~\cite{kong2024}. The best known is the Gangong bird
+  (\licjk{甘工鸟}) of legend, which in one telling fed grain to the infant
+  Mother of the Li~\cite{yan2025ta}.
+\motif{deer}{Deer}{鹿纹} In a well-known tale a hunter follows a deer until
+  it turns and becomes a woman. One study reads the deer as an ancestor,
+  since the Li descend from the couple~\cite{yan2025ta}. Another reads the
+  same tale as a story of love~\cite{kong2024}.
+\motif{ox}{Ox}{牛纹} Cattle are held to have souls, as people do. On Cattle
+  Day, the eighth day of the third lunar month, it is forbidden to slaughter
+  them~\cite{yan2025ta}.
+\motif{banyan}{Banyan}{榕树纹} The banyan is a path for the souls of the
+  ancestors. Its roots are often shown in the cloth and stand for their
+  protection~\cite{yan2025ta}.
+\motif{fish}{Fish}{鱼纹} The fish, a creature of the water, stands for
+  peaceful seasons and abundance~\cite{kong2024}.
+\end{motiflist}
+
+The next four animals also appear on Li cloths. We have not found a
+published reading of them as woven motifs, and give none here.
+
+\begin{gallery}{4}
+\gitem{\fig{turtle}}{\lifigure[seed=2, fit-height=2.4cm]{turtle}}
+\gitem{\fig{crab}}{\lifigure[seed=2, fit-height=2.4cm]{crab}}
+\gitem{\fig{lizard}}{\lifigure[seed=2, fit-height=2.4cm]{lizard}}
+\gitem{\fig{butterfly}}{\lifigure[seed=2, fit-height=2.4cm]{butterfly}}
+\end{gallery}
+
+The last six motifs of the core are new compositions of our own, after the
+freer forms with circles, spirals and roads that weavers add. They carry no
+traditional meaning.
+
+\begin{gallery}{6}
+\gitem{\fig{sun}}{\lifigure[seed=2, fit-height=2.1cm]{sun}}
+\gitem{\fig{moon}}{\lifigure[seed=2, fit-height=2.1cm]{moon}}
+\gitem{\fig{pine}}{\lifigure[seed=2, fit-height=2.1cm]{pine}}
+\gitem{\fig{spiralfrog}}{\lifigure[seed=2, fit-height=2.1cm]{spiralfrog}}
+\gitem{\fig{twindiamond}}{\lifigure[seed=2, fit-height=2.1cm]{twindiamond}}
+\gitem{\fig{roads}}{\lifigure[seed=2, fit-height=2.1cm]{roads}}
+\end{gallery}
+
+All the motifs in this section except \fig{strengthgod}, which belongs to
+the library \lib{heritage}, form the initial \key{figure-pool}: the motifs
+from which a \key{seed} chooses.
+
+%% --------------------------------------------------------------------
+\section{Bands}\label{sec:core-bands}
+
+The narrow strips above and below the main motifs repeat a small geometric
+pattern. The five bands below form the initial \key{band-pool}. Each is 15
+rows tall.
+
+\begin{tcolorbox}[lidoc out, halign=left]
+\small
+\band{wave}: three zigzag strands with diamonds\par
+\liband[seed=2, fit-width=\linewidth]{wave}\par\medskip
+\band{lattice}: open diamonds and stepped wedges\par
+\liband[seed=2, fit-width=\linewidth]{lattice}\par\medskip
+\band{road}: a road with square spirals, the running key\par
+\liband[seed=2, fit-width=\linewidth]{road}\par\medskip
+\band{mountain}: mountains and their reflections\par
+\liband[seed=2, fit-width=\linewidth]{mountain}\par\medskip
+\band{frogs}: a row of frogs, upright and upside down\par
+\liband[seed=2, fit-width=\linewidth]{frogs}
+\end{tcolorbox}
+
+%% --------------------------------------------------------------------
+\section{Motifs from cloths woven today}\label{sec:lib-heritage}
+
+Li brocade is a living craft. The library \lib{heritage} adds motifs, bands
+and fields drawn after photographs of cloths woven in recent
+years~\cite{hainanyouli}, together with the twined heading of
+\keyv{border}{braid}. It is loaded with the package.
+
+\begin{libdef}{heritage}
+\end{libdef}
+
+On these cloths animals often stand in facing pairs beside a central motif.
+The option \key{mirror} arranges a panel in this way. Each motif is shown
+in a palette taken from the cloth it follows.
+
+\begin{gallery}{5}
+\gitem{\fig{goat}}{\lifigure[seed=3, palette=cobalt, fit-height=2.4cm]{goat}}
+\gitem{\fig{elk}}{\lifigure[seed=3, palette=gilt, fit-height=2.4cm]{elk}}
+\gitem{\fig{peacock}}{\lifigure[seed=3, palette=gilt, fit-height=2.4cm]{peacock}}
+\gitem{\fig{duck}}{\lifigure[seed=3, palette=jade, fit-height=2.4cm]{duck}}
+\gitem{\fig{kingfisher}}{\lifigure[seed=3, palette=gilt, fit-height=2.4cm]{kingfisher}}
+\gitem{\fig{hill}}{\lifigure[seed=3, palette=gilt, fit-height=2.4cm]{hill}}
+\gitem{\fig{star}}{\lifigure[seed=3, palette=orchid, fit-height=2.4cm]{star}}
+\gitem{\fig{saltire}}{\lifigure[seed=3, palette=ember, fit-height=2.4cm]{saltire}}
+\gitem{\fig{sapling}}{\lifigure[seed=3, palette=gilt, fit-height=2.4cm]{sapling}}
+\end{gallery}
+
+\begin{description}[font=\normalfont\ttfamily, itemsep=0.1ex]
+  \item[goat] a long-horned goat: a solid body on four legs, the neck
+    rising to a head with a lowered muzzle, and two horns swept back over
+    the neck, as on an indigo skirt panel;
+  \item[elk] a walking deer with its antlers raised in an X above the
+    head and its body chequered in two colours, as in the rows of a
+    night-blue panel;
+  \item[peacock] a fan-tailed bird with a lozenge head, a crest and a
+    chequered body, its tail of long feathers raised behind;
+  \item[duck] the duck of a jade-green belt: a boat-shaped chequered body,
+    a crested head with a broad beak, a raised tail and webbed feet;
+  \item[kingfisher] a small bird with a body of two colours, a long
+    straight beak and a short tail, among flowers;
+  \item[hill] the stepped hill, or house, between facing birds: nested
+    triangles in turn of colour above a row of teeth and a row of beads;
+  \item[star] the eight-pointed star of the lattice cloths and the black
+    cloths in magenta and turquoise;
+  \item[saltire] the stepped X cross of the black cloths in red and
+    yellow, with a hollow lozenge at the crossing;
+  \item[sapling] the small branching trees beside the birds of a
+    night-blue panel.
+\end{description}
+
+Li weavers often end a
+limb in a hand or foot of short, square fingers, put small people inside
+the body of a large one, and reduce an animal to a lozenge with a few
+hooked limbs, so that it fits the cell of a lattice. The six figures below
+are new compositions from these ideas; no chart or cloth is copied. The
+hands and feet are drawn with \cs{LiHook}
+(Section~\ref{sec:extending}). The style \val{hooked figures} makes
+\fig{strengthgod} and \fig{person} the \key{figure-pool}, and
+\val{lozenge figures} the four animals, which fill the cells of
+\keyv{centre}{interlock} (Section~\ref{sec:interlock}).
+
+\begin{gallery}{6}
+\gitem{\fig{strengthgod}}{\lifigure[seed=3, palette=gilt, fit-height=2.2cm]{strengthgod}}
+\gitem{\fig{person}}{\lifigure[seed=3, palette=ember, fit-height=2.2cm]{person}}
+\gitem{\fig{lozengefrog}}{\lifigure[seed=3, palette=gilt, fit-height=2.2cm]{lozengefrog}}
+\gitem{\fig{lozengebirds}}{\lifigure[seed=3, palette=ember, fit-height=2.2cm]{lozengebirds}}
+\gitem{\fig{lozengecrab}}{\lifigure[seed=3, palette=gilt, fit-height=2.2cm]{lozengecrab}}
+\gitem{\fig{lozengeturtle}}{\lifigure[seed=3, palette=ember, fit-height=2.2cm]{lozengeturtle}}
+\end{gallery}
+
+\begin{description}[font=\normalfont\ttfamily, itemsep=0.1ex]
+  \item[strengthgod] the Great Strength God ({\cjkfont 大力神}), the hero of
+    Li legend who shot down the extra suns: broad shoulders, hanging arms
+    and standing legs with hooked hands and feet, and people within the
+    body;
+  \item[person] a person with a solid body and a belt, bent legs, and
+    hooked hands and feet;
+  \item[lozengefrog] a frog: the body a lozenge, the hind legs folded into
+    a second one below it, forefeet of two toes, and spawn;
+  \item[lozengebirds] two birds beak to beak above nested chevrons, their
+    tails hooked;
+  \item[lozengecrab] a crab with a lozenge shell, two open pincers and
+    hooked legs;
+  \item[lozengeturtle] a turtle of nested lozenges with four hooked legs.
+\end{description}
+
+\begin{tcolorbox}[lidoc out, halign=left]
+\small
+\band{diamondchain}: linked lozenges with inner lozenges and beads, after
+a jade-green belt\par
+\liband[seed=2, palette=jade, fit-width=\linewidth]{diamondchain}\par\medskip
+\band{crosses}: thick crosses and small lozenges in a chain of hexagons,
+after an indigo skirt\par
+\liband[seed=2, palette=cobalt, fit-width=\linewidth]{crosses}\par\medskip
+\band{zigzag}: two parallel zigzags with beads in the bays\par
+\liband[seed=2, palette=gilt, fit-width=\linewidth]{zigzag}\par\medskip
+\band{flowers}: small cross-shaped flowers between rows of beads\par
+\liband[seed=2, palette=jade, fit-width=\linewidth]{flowers}\par\medskip
+\band{chevrons}: three stacked zigzags in three colours, after a teal
+scarf\par
+\liband[seed=2, palette=peacock, fit-width=\linewidth]{chevrons}
+\end{tcolorbox}
+
+The three fields, \shader{field:diamonds}, \shader{field:crosses} and
+\shader{field:stripes}, are shown with the key \key{field}
+(Section~\ref{sec:shapes}).
+\begin{itemize}
+  \item \val{diamonds}, after the lattice cloths in indigo on white and
+    gold on red: a centred lattice of lozenge cells, the Voronoi cells of
+    the $L^1$ metric, each bounded by a double line, with a key fret of
+    alternate bars between two rings, an inner ring and an eight-pointed
+    star at the centre. The fret is folded into one quarter of the cell by
+    quarter turns, so that its bars run square to the sides of the
+    lozenge. On the cloths the cells carry the wan symbol
+    ({\cjkfont 卍}); the field places the eight-pointed star of the same
+    cloths there instead, since the symbol is widely misread outside East
+    Asia. It can be added as a figure of one's own.
+  \item \val{crosses}, after the black cloths: columns of nested lozenges
+    along the warp, and thick X crosses between the columns where the
+    lozenges meet.
+  \item \val{stripes}, after the striped cotton and terracotta cloths:
+    warp stripes of one and two ends, a stripe with a zigzag picked up in
+    the warp and a stripe of small lozenges, repeated every 36 ends. It is
+    a shader of the layer \val{warp}, so every stripe is dyed into the
+    warp ends, flush with the ground, as in warp-faced cloth.
+\end{itemize}
+
+\begin{keydef}{heritage-figures}{}{a style of the library \lib{heritage}}
+Sets \key{figure-pool} to the nine figures above.
+\end{keydef}
+
+\begin{keydef}{heritage-bands}{}{a style of the library \lib{heritage}}
+Sets \key{band-pool} to the five bands above.
+
+\begin{codeexample}[]
+\librocade[seed=21, palette=cobalt,
+  heritage-figures, heritage-bands,
+  mirror, border=braid, assembly=single,
+  fit-width=\linewidth]
+\end{codeexample}
+\end{keydef}
+

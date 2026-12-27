@@ -1,0 +1,989 @@
+%% ====================================================================
+\chapter{From the page to the loom}\label{ch:export}\label{ch:weaving}
+
+A design made with \lrc{} can be taken to a loom. This chapter describes the
+checks that tell whether a design can be woven, the charts and booklets
+from which a weaver works, and the files that weaving software reads.
+Readers who only want pictures can skip it.
+
+%% --------------------------------------------------------------------
+\section{The design check}\label{sec:designcheck}
+
+When the artisans reviewed a design of two satellites on a starry field
+(17 December 2026), they found the two motifs too small for the cloth,
+which looked empty; the stars too dense to weave, when they should only
+be an accent; and they advised setting the larger motifs apart on a grid,
+which is easier for beginners, and drawing the chart on brick paper before
+weaving it. From version~3.6 librocade checks every panel against rules
+drawn from that review before weaving it, and writes each issue, its
+measure and a fix to the log (\cs{lidesigncheck} prints them in the
+document). In strict mode a panel that breaks a rule is not woven: it is
+drawn as a flat chart under a report that names each issue, its measure
+and a fix, and nothing is exported from it (\cs{liexportall}, \cs{liwif},
+\cs{lichart}, \cs{lijson}, \cs{lisvg}, \cs{lipng} and \cs{libooklet}
+refuse with an error). The limits are
+starting values, to be agreed with the artisans, like those of the
+weaving plan; they are kept in the Lua table \texttt{librocade.designrules}.
+
+\begin{keydef}{design-check}{\choices{strict|warn|off}}{initially \val{warn}}
+\val{warn} (initially, until the artisans have agreed the limits) weaves
+every panel and writes the issues to the log; \val{strict} stops a panel
+that breaks a rule, as above, and is the setting for a design that is to
+be woven; \val{off} skips the check. Notes
+(such as the lattice) never stop a panel. The measures of every checked
+panel are written to the log.
+\end{keydef}
+
+\begin{center}\small
+\begin{tabular}{@{}p{0.17\linewidth}p{0.47\linewidth}p{0.28\linewidth}@{}}
+\toprule
+Rule & Measure & Limit\\
+\midrule
+motif scale & the largest square of the pane without a stitch of a
+  motif (seeds and separators do not count), over the height of the median
+  motif; that height over the pane's; the motif's box over its cell &
+  at most 1.45; at least 25\,\%; at least 12\,\%\\
+contact & a motif's stitches next to a separator, the edge of the pane, a
+  band or another motif; in an interlocking pane, next to the outlines of
+  its cell & none\\
+fit (note) & what the fit changed: motifs drawn smaller, separators left
+  out & \\
+accent & the seeds' share of the pattern of the pane; the pitch of the
+  seed lattice & at most 35\,\%; at least 8\,mm\\
+grid & the share of a motif's stitches outside its cell & at most 5\,\%\\
+balance (note) & the pattern of the motifs left and right of the axis,
+  $|L-R|/(L+R)$; the tallest motif over the smallest & at most 35\,\%; at
+  most 1.8\\
+float & the longest float on the face & at most 10\,mm\\
+stitch & the stitch (a brick is two) & at least 0.5\,mm\\
+lattice (note) & a chart on the square lattice must be transferred to
+  brick paper before weaving & \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The satellite design measures an empty stretch 1.54 times the height of
+its motifs, which are 32\,\% of the pane's height; seeds make 78\,\% of the
+pane's pattern, every 4.2\,mm, on stitches of 0.42\,mm. The panels of the
+package with four figures, at every density, mirrored, on both lattices
+and with the heritage composition, measure empty stretches of 0.55 to
+1.03 times the height of their motifs, the heritage, pinzi and kids
+examples 0.65 to 1.26; their seeds are at most 17\,\% of the
+pattern, and no motif touches anything.
+Accents on a photographed cloth with birds are about 15\,mm apart, and the
+hand-woven grain measures about 1.1\,mm, a brick of two stitches of
+0.57\,mm. The seed lattice is 16 stitches apart from version~3.6 (9.1\,mm at
+the standard grid; 10 before).
+
+Motifs of mixed sizes are common on woven cloths, and the fit may draw a
+wide motif smaller than its neighbours: the balance is therefore reported
+as a note, not stopped. A design like the satellites is stopped, and its
+report says what to change: enlarge the motifs in place (the report gives the figure scale),
+set them on a grid of more cells, space the seeds out, and use the
+standard grid.
+
+\begin{codeexample}[wide]
+\librocade[seed=33, width=16cm, height=12cm, grid=fine,
+  figure-sequence={deer, frog}, figures=2, density=rich,
+  seed-spacing=10, design-check=warn, fit-width=0.6\linewidth]
+
+\small\lidesigncheck
+\end{codeexample}
+
+\begin{cmddef}{lidesigncheck}{}
+The design check of the last panel as text: its measures, then each issue
+with its fix (or that none was found), in the language of the panel. It
+works in every mode but \val{off}.
+\end{cmddef}
+
+\begin{cmddef}{lidesigncheckvalue}{\marg{key}}
+A value of the last design check: \val{errors} (the issues that stop a
+panel), \val{notes}, \val{issues} (their names: scale, touch, fit, accent,
+spill, balance, float, stitch, lattice), or a measure: \val{gap}, \val{gapcm},
+\val{fill}, \val{height}, \val{cover} (the share of the pane's stitches
+that carry pattern), \val{accent}, \val{seedmm},
+\val{balance}, \val{sizes}, \val{spill}, \val{touch}, \val{floatmm},
+\val{stitchmm}, \val{sheds}, \val{passes}.
+\end{cmddef}
+
+A limit can be changed for a document, for example
+\verb|\directlua{librocade.designrules.gap = 1.5}|; the values agreed with
+the artisans will replace the starting ones.
+
+%% --------------------------------------------------------------------
+\section{The weavability screening and the weaver's draft}\label{sec:ref-screening}
+
+When it closes, the loom estimates what the cloth it has woven would ask
+of a hand weaver: for every pick it counts the pattern colours and the
+bobbin passes, and it records the pattern shed of the pick, with its
+floats, the binding points of the floats and the tie-downs of the back
+floats. These commands report on the last cloth woven in the document so
+far; they need \LuaLaTeX. The numbers are a screening estimate for
+reviewing a design, within the limits of the model
+(Section~\ref{sec:model-limits}), not a certification.
+
+\begin{cmddef}{liweavability}{}
+Typesets the weavability screening of the last woven cloth as a table: the
+warp ends and the ground picks, the pattern picks, the distinct pattern
+sheds (an estimate of the pattern rods), the most yarn colours and the
+most bobbin passes in a pick, the number of floats and of binding points,
+the longest float, the longest gap over which a yarn is carried behind the
+ground, and, for the back of the cloth, the back floats, the longest of
+them, the yarn turns and the cut ends.
+\end{cmddef}
+
+\begin{cmddef}{liweavabilityvalue}{\marg{key}}
+One number of the weavability screening, for use in text. The keys are:
+
+\begin{center}\small
+\begin{tabular}{@{}>{\ttfamily}l l@{}}
+\toprule
+\normalfont Key & Number \\
+\midrule
+ends & warp ends (columns times \key{stitch}) \\
+picks & ground picks (rows times \key{stitch}) \\
+rows & stitch rows \\
+patternrows & stitch rows with pattern stitches \\
+sheds & distinct pattern sheds, with their binding points \\
+colours & the most yarn colours in a pick \\
+passes & the most bobbin passes in a pick \\
+worst & the row of the pick with the most passes \\
+floats & floats \\
+ties & binding points \\
+longest & the longest stretch of a float, in stitches \\
+carried & the longest gap carried behind the ground, in stitches \\
+backfloats & floats carried behind the ground (Section~\ref{sec:back}) \\
+backlongest & the longest stretch of a back float, in stitches \\
+turns & yarn turns from one pick into the next at the edges of motifs \\
+cutends & cut ends of pattern yarn \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Colours that differ only by dye tone (by less than 0.12 in red, green and
+blue together) count as one yarn. A colour is carried across a pick behind
+the ground while its gaps are at most \key{back-carry} stitches (12
+initially); a longer gap needs another bobbin. A pattern shed records, for
+each stitch of the pick, whether it is ground, a float, a binding point or
+a tie-down of a back float, so two picks with the same pattern stitches
+but different binding points count as two sheds.
+
+\begin{codeexample}[]
+\liband[seed=2, width=8cm,
+  fit-width=\linewidth]{road}
+
+The road band has
+\liweavabilityvalue{floats} floats, the longest
+\liweavabilityvalue{longest} stitches, and
+\liweavabilityvalue{sheds} distinct pattern
+sheds.
+\end{codeexample}
+\end{cmddef}
+
+\begin{keydef}{loom-strict}{\choices{off|warn|enforce}}{initially \val{off}}
+With \val{warn}, a warning is written when the busiest pick of a cloth
+needs more pattern colours than \key{pick-colours} or more bobbin passes
+than \key{pick-passes}; this is the setting for reviewing a design. With
+\val{enforce} the cloth is changed: each pick keeps only its
+\key{pick-colours} most used colours, the other stitches taking the
+nearest of them in colour, and a pick that needs more bobbin passes than
+\key{pick-passes} carries its yarns behind the ground over its shortest
+longer gaps as well, tied down like other back floats, until it needs no
+more (or one pass for each yarn). The face of the cloth is unchanged by
+the second step; the back shows the longer floats, and the key
+\texttt{carried} of \cs{liweavabilityvalue} reports the longest. The warning
+is still written if a pick remains above a limit.
+\end{keydef}
+
+\begin{keydef}[pick-colors]{pick-colours}{\meta{number}}{initially \val{4}}
+The most pattern colours in a pick before \key{loom-strict} acts.
+\key{pick-colors} is a synonym.
+\end{keydef}
+
+\begin{keydef}{pick-passes}{\meta{number}}{initially \val{24}}
+The most bobbin passes in a pick before \keyv{loom-strict}{warn} warns.
+
+\end{keydef}
+
+\begin{cmddef}{lidraft}{\oarg{options}}
+Draws the weaver's draft of the last woven cloth: its pattern stitches on
+squared paper, in their yarn colours, and beside each pick the number of
+the pattern rod that stores its shed. The rods are numbered in the order
+in which their sheds first appear, from the bottom of the cloth. The draft
+is a \TikZ{} picture.
+
+\begin{codeexample}[wide]
+\lifigure[seed=2, tile-size=2cm, fit-height=2.6cm]{frog}\quad
+\lidraft[draft-from=1, draft-to=33, draft-start=1, draft-columns=33,
+  draft-cell=0.8mm]\quad
+\lidraft[draft-from=1, draft-to=33, draft-start=1, draft-columns=33,
+  draft-cell=0.8mm, draft-colour=false]
+\end{codeexample}
+\end{cmddef}
+
+\begin{keydef}{draft-from}{\meta{pick}}{initially \val{0}}
+The first stitch row drawn, counted from 0 at the bottom of the cloth.
+\end{keydef}
+\begin{keydef}{draft-to}{\meta{pick}}{initially \val{-1}, the last}
+The last stitch row drawn; a negative value means the last row.
+\end{keydef}
+\begin{keydef}{draft-start}{\meta{column}}{initially \val{0}}
+The first column drawn.
+\end{keydef}
+\begin{keydef}{draft-columns}{\meta{number}}{initially \val{0}}
+The number of columns drawn. From version~3.2, \val{0} (or any non-positive
+value) draws the entire cloth width (supporting 180+ grid-cell weaver charts
+without truncation); pass a positive integer to show a narrower slice.
+\end{keydef}
+\begin{keydef}{draft-guides}{\meta{number}}{initially \val{10}}
+Interval of the bold blue major counting guide lines drawn on both
+\val{square} and \val{pinzi} drafting paper (with finer sub-guides at half
+the interval when even, e.g.\ every 5~cells for \val{10}; \val{0} disables
+them).
+\end{keydef}
+\begin{keydef}{draft-width}{\meta{length}}{initially empty}
+Target total width of the draft (e.g.\ \texttt{draft-width=0.92\string\linewidth}).
+When set, \key{draft-cell} is calculated automatically so wide 180-column
+charts fit cleanly on the page.
+\end{keydef}
+\begin{keydef}{draft-numbers}{\choices{true|false}}{initially \val{true}}
+Typesets column numbers along the bottom axis and pick numbers along the left
+axis at every \key{draft-guides} interval.
+\end{keydef}
+
+\begin{keydef}{draft-cell}{\meta{length}}{initially \val{1.6mm}}
+The side of a square of the draft (overridden when \key{draft-width} is set).
+\end{keydef}
+\begin{keydef}[draft-color]{draft-colour}{\choices{true|false}}{initially
+  \val{true}}
+The yarn colours, or black. \key{draft-color} is a synonym.
+\end{keydef}
+\begin{keydef}{draft-rotate}{\choices{0|90|180|270}}{initially \val{0}}
+Turns the draft by a whole number of quarter turns, \val{90} to the left, so that a weaver can read it the way the cloth lies on the
+loom (Section~\ref{sec:belt}). The numbers stay upright, and the picks
+are still counted from the weaver's end.
+\end{keydef}
+
+%% --------------------------------------------------------------------
+\section{Paper for the loom}\label{sec:ref-loompaper}
+
+Three commands of version~3.4.1 put a design on paper for the loom: blank
+design paper on which a motif is drawn by hand, a weaving booklet that a
+weaver follows row by row, and a report of the symmetry of a design.
+Section~\ref{sec:loom-paper} shows how they fit together. The booklet and
+the report of a woven cloth need \LuaLaTeX; their texts follow
+\key{language}.
+
+\begin{cmddef}{lipaper}{\oarg{options}}
+Typesets blank design paper: brick paper of the pinzi lattice
+(\licjk{品字格纸}) with \keyv{lattice}{pinzi}, squared paper
+(\licjk{田字格纸}) otherwise. Every second row of brick paper, counted
+from the bottom, is shifted half a brick to the right, as on the cloth
+(Section~\ref{sec:pinzi-loom}), and a brick is \key{brick-aspect} times
+as wide as it is tall. A blue counting line is drawn every
+\key{paper-counting} cells, and the counting lines are numbered along the
+bottom and the left edge, the rows from the weaver's end. The paper has
+the size of the last woven cloth unless \key{paper-columns} and
+\key{paper-rows} are given. Its cells shrink from \key{paper-cell} down
+to \key{paper-min-cell} to bring the whole paper onto one page, and paper
+that stands on pages of its own is turned to a landscape page when that
+suits it better (\key{paper-orientation}). Paper that does not fit even
+so is cut over several pages at \key{paper-cell}, at counting lines or
+halfway between two where that leaves much less of a page empty, so that
+the sheets join up on a table; each page says which columns and rows it
+holds.
+
+\begin{codeexample}[wide]
+\lipaper[lattice=pinzi, paper-columns=36, paper-rows=12, paper-cell=4.4mm]
+\end{codeexample}
+\end{cmddef}
+
+\begin{keydef}{paper-columns}{\meta{number}}{initially \val{auto}}
+The number of cells across: \val{auto} takes the width of the last woven
+cloth in stitches, or 40 if no cloth has been woven.
+\end{keydef}
+\begin{keydef}{paper-rows}{\meta{number}}{initially \val{auto}}
+The number of rows: \val{auto} takes the rows of the last woven cloth, or
+60.
+\end{keydef}
+\begin{keydef}{paper-cell}{\meta{length}}{initially \val{6mm}}
+The width of a cell, the largest it is drawn. On brick paper its height is
+the width divided by \key{brick-aspect}.
+\end{keydef}
+\begin{keydef}{paper-min-cell}{\meta{length}}{initially \val{4mm}}
+The smallest width to which cells shrink to bring the paper onto one page.
+\end{keydef}
+\begin{keydef}{paper-orientation}{\choices{auto|portrait|landscape}}{initially \val{auto}}
+\val{auto} turns the paper to a landscape page when that needs fewer
+pages, or as many pages with larger cells; \val{landscape} always turns
+it, \val{portrait} never. The paper is turned only when it stands on pages
+of its own, not inside a box; a turned page is shown in landscape by PDF
+viewers (with the package \pkg{pdflscape}, which \lrc{} loads).
+\end{keydef}
+\begin{keydef}{paper-counting}{\meta{number}}{initially \val{10}}
+The cells between two counting lines.
+\end{keydef}
+
+\begin{cmddef}{libooklet}{\oarg{options}}
+Typesets the last woven cloth as a weaving booklet (\licjk{织造手册}), as
+the artisans read it: the chart is turned a quarter turn, so that each
+column is one pass of the weft, woven in one go. Column~1, the first pass
+at the weaver's end, is on the left, each next pass is the next column to
+the right, and the cells of a column are counted from the top (the left
+edge of the cloth); on brick paper every second column is shifted half a
+brick down. With \keyv{booklet-direction}{rows} the chart stays upright
+and is read row by row from the bottom.
+
+The booklet begins with a page that explains how to read it
+(\key{booklet-guide}, \cs{libookletguide}) and a page ``Before you
+weave'' (\key{booklet-threads}): the size of the cloth, the number of warp
+ends and their spacing, the colours of the warp in order, the ground weft,
+and for each pattern yarn the bricks it covers and a rough length of yarn on
+the face. A legend lists the yarns with their colours. The chart follows,
+in the colours of the yarns or, with \keyv{booklet-print}{mono}, in black
+and white with a symbol for each yarn, for printing on any printer. Its
+cells shrink, down to 1.6\,mm, until a whole column (a whole row, upright)
+fits on a page; a longer cloth is cut into pages at counting lines, from the
+weaver's end. After each part of the chart come the counted instructions of
+its passes, one line for each with a box to tick when it is woven: the runs
+of ground and of each yarn from the chosen end, with their counts. Passes of
+ground only are given as one range, a pass that repeats an earlier one says
+so, and a note in italics gives what else it asks: a shift of half a brick
+on brick paper, a pick of several threads together (\key{grid-threads}) and
+the pattern rod of its shed, numbered as in \cs{lidraft}.
+
+\begin{codeonly}
+\librocade[lattice=pinzi, seed=3, width=8cm, height=10cm]
+\libooklet
+\libooklet[booklet-print=mono, booklet-count-from=bottom,
+  booklet-counts=ends]
+\libooklet[booklet-direction=rows]
+\end{codeonly}
+\end{cmddef}
+
+\begin{keydef}{booklet-direction}{\choices{columns|rows}}{initially \val{columns}}
+\val{columns} turns the chart a quarter turn, so that a column is one
+pass of the weft, column~1 on the left; \val{rows} keeps it upright, a row
+for each pass, row~1 at the bottom.
+\end{keydef}
+
+\begin{keydef}{booklet-cell}{\meta{length}}{initially \val{4mm}}
+The width of a cell of the chart, before it shrinks to fit the page.
+\end{keydef}
+\begin{keydef}[booklet-print=color]{booklet-print}{\choices{colour|mono}}{initially \val{colour}}
+Draws the chart in the colours of the yarns or in black and white, with a
+symbol for each yarn: a filled square, a cross, a dot, a slash, a
+triangle, a plus, a diamond and an open square, in this order.
+\end{keydef}
+\begin{keydef}{booklet-count-from}{\choices{top|bottom|left|right}}{initially \val{top}}
+Where the runs of each pass are counted from: the top or the bottom of a
+column of the turned chart, the left or the right edge of an upright row.
+The top of a column is the left edge of the cloth, so \val{top} and
+\val{left} are the same, and so are \val{bottom} and \val{right}.
+\end{keydef}
+\begin{keydef}{booklet-counts}{\choices{cells|ends}}{initially \val{cells}}
+Counts the runs in cells (stitches, or bricks on brick paper) or in warp
+ends, a cell spanning \key{stitch} ends.
+\end{keydef}
+\begin{keydef}{booklet-guide}{\choices{true|false}}{default \val{true}, initially \val{true}}
+Begins the booklet with a page on how to read it (\cs{libookletguide}).
+\end{keydef}
+\begin{keydef}{booklet-threads}{\choices{true|false}}{default \val{true}, initially \val{true}}
+Adds the page ``Before you weave'': the size of the cloth; the warp, its
+ends, their spacing and colours; the size on the loom and the warp to wind;
+the ground weft; the pattern yarns with their lengths on the face and to
+prepare; the picks of ground and of pattern, the most bobbin passes in a
+pick, the pattern rods and the longest float, with what to check before
+weaving; and where the motifs come from. The allowances
+are the four keys below; they are starting values, to be agreed with the
+weaver after a test piece.
+\end{keydef}
+\begin{keydef}{booklet-swatch}{\choices{true|false}}{default \val{true}, initially \val{true}}
+After ``Before you weave'', a page with the cloth at the size it is woven
+(\cs{liactualsize}, Section~\ref{sec:actualsize}), made again from the
+options of the last panel, to print at 100 per cent and lay beside the
+yarn.
+\end{keydef}
+\begin{keydef}{take-up}{\meta{per cent}}{initially \val{10}}
+How much longer the warp is on the loom than the finished cloth, for the
+crimp of the warp round the weft and the shrinking of the cloth when it
+comes off the loom.
+\end{keydef}
+\begin{keydef}{draw-in}{\meta{per cent}}{initially \val{8}}
+How much wider the warp is spread on the loom than the finished cloth,
+for the weft pulling the edges in.
+\end{keydef}
+\begin{keydef}{loom-waste}{\meta{length}}{initially \val{30cm}}
+The length of each warp end that cannot be woven: the ends held by the
+loom bars and left for the fringe. The warp to wind is the length on the
+loom plus this.
+\end{keydef}
+\begin{keydef}{yarn-allowance}{\meta{factor}}{initially \val{1.5}}
+The pattern yarn to prepare, as a multiple of its length on the face of
+the cloth, for the yarn carried on the back, the turns at the edges of
+the motifs and the ends.
+\end{keydef}
+
+The checks on the page compare the screening of the cloth
+(Section~\ref{sec:ref-screening}) with three limits: floats longer than
+10\,mm, which snag in use; more than 30 pattern rods; and more than six
+bobbin passes in one pick. The limits are rules of thumb of hand weaving,
+not measured on Li looms, and are given in the Lua table
+\texttt{librocade.bookletlimits}, which a document can change before
+\cs{libooklet}.
+
+\begin{cmddef}{libookletguide}{\oarg{options}}
+Typesets, on its own, the page with which a booklet begins: how to read
+it, for a weaver who has not seen one before. A small diamond, two rows of
+ground and seven of pattern in two yarns, is charted and counted exactly
+as the booklet does it, and the page explains the legend, the chart, the
+counted rows with a worked row whose runs are added up to the width, the
+notes (the shift of half a brick, the pattern rod, threads woven
+together) and how to work row by row. It follows \key{lattice},
+\key{language} and the keys \key{booklet-direction}, \key{booklet-print},
+\key{booklet-count-from} and \key{booklet-counts}, so it explains the
+booklet it comes with; inside
+\cs{libooklet} the diamond takes the ground and the first two yarn colours
+of the cloth. On its own it is a one-page leaflet.
+
+\begin{codeonly}
+\libookletguide[lattice=pinzi]
+\libookletguide[lattice=square, booklet-direction=rows,
+  booklet-print=mono, booklet-count-from=right, booklet-counts=ends]
+\end{codeonly}
+\end{cmddef}
+
+\begin{cmddef}{lisymmetry}{\oarg{options}\marg{name}}
+Reports the symmetry of the chart figure \meta{name}
+(\cs{DeclareLiChartFigure}, or a chart imported with \cs{liimport}) or,
+with an empty argument, of the last woven cloth. It tests three
+symmetries: the mirror (left and right), top and bottom, and the half
+turn. For each it gives the axis that comes closest and the number of
+cells that differ from their image, and it lists the differing cells by
+row and column. The chart is drawn in greys with the differing cells
+outlined in red and the mirror axis dashed in green. On brick paper a
+mirror maps rows onto rows of the same shift, so a shifted row is
+symmetric about a point half a brick to the left of the middle of the
+rows that are not shifted (Section~\ref{sec:loom-paper}).
+
+\begin{codeexample}[wide]
+\DeclareLiChartFigure[lattice=pinzi]{hookdiamond}{
+  ....a....,
+  ...aa....,
+  ...aaa...,
+  ..aaba...,
+  ...aaa...,
+  ...aa....,
+  ....a....}
+\lisymmetry[symmetry-cell=5mm]{hookdiamond}
+\end{codeexample}
+\end{cmddef}
+
+\begin{keydef}{symmetry-cell}{\meta{length}}{initially \val{4mm}}
+The width of a cell of the chart in the report; the chart of a whole
+cloth is drawn smaller, to fit the page.
+\end{keydef}
+\begin{keydef}[symmetry-by=color]{symmetry-by}{\choices{colour|shape}}{initially \val{colour}}
+Compares the cells with their images by yarn, or by shape alone, so that
+a design whose colours are placed freely on a symmetric outline passes.
+\end{keydef}
+
+\begin{cmddef}{lisymmetryvalue}{\marg{key}}
+A result of the last \cs{lisymmetry}: \val{mirror}, \val{flip} and
+\val{point} are \val{yes} or \val{no}; \val{differ} is the number of
+cells that differ from their mirror image; \val{axis} is the distance of
+the mirror axis from the left edge, in cells.
+\end{cmddef}
+
+%% --------------------------------------------------------------------
+\section{Actual size and close-ups}\label{sec:actualsize}
+
+A picture of a whole cloth is usually much smaller than the cloth, and the
+grains of yarn, about a millimetre long, cannot be judged in it. Two
+views help: a window of the cloth at the size it is woven,
+to print and lay beside real yarn, and a close-up, enlarged, to look at
+the drawing of the yarn on a screen. Both need \LuaLaTeX.
+
+\begin{cmddef}{liactualsize}{\oarg{options}}
+Draws a square window from the middle of the cloth made with
+\meta{options}, at the size it is woven: a stitch of \key{stitch-size} is
+that size on the page. Rulers in millimetres run along two sides, and a
+square of one centimetre beside the window shows whether the page was
+printed at 100 per cent. The cloth is drawn as \cs{librocade} draws it,
+without fitting (\key{fit-width}) and without its fringe.
+\end{cmddef}
+\begin{keydef}{actual-size-window}{\meta{length}}{initially \val{5cm}}
+The side of the window.
+\end{keydef}
+\begin{keydef}{close-up}{\meta{factor}}{initially \val{1}}
+Enlarges the window by \meta{factor}: the window then shows a smaller
+part of the cloth, and the rulers stay in centimetres of the cloth. With
+a factor above 1 the check square is left out.
+\end{keydef}
+\begin{keydef}{actual-size-at}{\choices{centre|pattern}}{initially \val{centre}}
+Where the window is taken: from the middle of the cloth, or where the
+cloth holds the most pattern stitches.
+\end{keydef}
+\begin{keydef}{actual-size-notes}{\choices{true|false}}{initially \val{true}}
+The notes and the check square beside the window.
+\end{keydef}
+
+\begin{cmddef}{liviews}{\oarg{options}}
+One cloth shown three ways, under the same light and seen square on: the
+whole panel with its scale bar; a close-up enlarged four times, where the
+cloth holds the most pattern, with rulers in centimetres of the cloth;
+and the panel hanging in gentle folds (\key{drape}).
+\end{cmddef}
+
+\begin{codeonly}
+\liactualsize[seed=3, lattice=pinzi, palette=hainan-neon]
+\liactualsize[seed=3, lattice=pinzi, palette=hainan-neon, close-up=3]
+\end{codeonly}
+
+%% --------------------------------------------------------------------
+\section{The artisans' review of a render}\label{sec:review}
+
+The woven look is calibrated on photographs (Section~\ref{sec:calibration});
+the weavers who make the cloth are the ones who can say where it still
+falls short. A review sheet puts a render at its actual size beside an
+empty frame of the same size for a woven swatch, or for a photograph of
+one printed at the same scale, and asks a few concrete questions, one box
+to tick on each line: the bricks too narrow or too wide, too little or
+too much ground between the grains, grains too square or too round, the
+pattern too flat or too raised, the yarn too smooth or too hairy, the
+weave too regular or too uneven, the colours too dull or too bright, the
+fringe too sparse or too dense, and whether it looks like a Li cloth. The
+sheet records the settings of the render and the options that make it, so
+that a correction can be traced to what produced it. Each answer that a
+setting can meet is turned into a change of that setting.
+
+\begin{cmddef}{lireferencerequest}{\oarg{options}}
+Typesets the request to the artisans for reference photographs, in the
+\key{language} of the document: two or three typical cloths and a woven
+test swatch of about 5 by 5\,cm, photographed front and back, straight on,
+in soft light, with a ruler and a grey card, one more in raking light and
+close-ups of the pattern and the fringe; the yarn, the loom and the
+density to write down; a table to record each photograph; and a line for
+permission (for measurement only, naming as the source, or not to be
+reproduced).
+\end{cmddef}
+\begin{cmddef}{lireviewsheet}{\oarg{options}}
+Typesets the review sheet for the cloth made with \meta{options}, in the
+\key{language} of the document.
+\end{cmddef}
+\begin{cmddef}{lireview}{\oarg{options}\marg{file}}
+Writes the review of the last cloth as a JSON file to fill in (format
+\texttt{librocade-review}, version 1): the settings, the options, the
+questions with their answers (\texttt{null} until answered:
+\texttt{"lo"}, \texttt{"ok"} or \texttt{"hi"}), the setting that each
+question changes and by how much, the notes, and the reviewer, cloth,
+loom and yarn compared. The \meta{options} are those of \cs{liactualsize}
+that the settings depend on (\key{relief-depth}, \key{fibre-density},
+\key{brick-aspect}). With an empty \meta{file} the review is kept beside
+the last recipe written by \cs{lirecipe}, as \meta{recipe}\texttt{-review.json},
+and names that recipe.
+\end{cmddef}
+\begin{cmddef}{lireviewaccept}{\marg{review}\marg{preset}}
+Freezes an accepted review as a preset, \meta{preset}\texttt{.json}
+(format \texttt{librocade-preset}, version 1): the settings of the drawing
+(\key{material}, \key{hand}, \key{grain-cover}, \key{grain-roundness},
+\key{relief-depth}, \key{fibre-density}) after the changes the review
+asks for, the version of \lrc{}, the date, the review and its reviewer,
+and a checksum of the settings. A change of \key{brick-aspect} changes the
+chart, so it is recorded in the preset but not applied by it.
+\end{cmddef}
+\begin{keydef}{preset}{\meta{file}}{}
+Applies a frozen preset. If the settings in the file were changed after
+it was frozen, a warning says so.
+\end{keydef}
+\begin{cmddef}{lireviewsuggest}{\oarg{options}\marg{file}}
+Reads a filled review and typesets the settings it asks for, with the
+old values in parentheses, and what is left to do by hand (the palette,
+the fringe). The settings are kept as the style \texttt{review
+suggestions}, so that the next render is
+\cs{librocade}\texttt{[\dots, review suggestions]}. The changes are small steps:
+\key{brick-aspect} by 0.15, \key{grain-cover} by 0.04,
+\key{grain-roundness} by 0.1, \key{hand} by 0.15, \key{relief-depth} and
+\key{fibre-density} by a quarter and a half; a review is meant to be
+repeated until every answer is ``about right''.
+\end{cmddef}
+
+\begin{codeonly}
+\lireviewsheet[seed=3, lattice=pinzi, palette=hainan-neon, language=chinese]
+\lireview{review-neon}
+% after the review: fill in the answers of review-neon.json, then
+\lireviewsuggest{review-neon.json}
+\librocade[seed=3, lattice=pinzi, palette=hainan-neon, review suggestions]
+% when the artisans accept the result
+\lireviewaccept{review-neon.json}{neon-cotton}
+\librocade[seed=3, lattice=pinzi, palette=hainan-neon, preset=neon-cotton.json]
+\end{codeonly}
+
+%% --------------------------------------------------------------------
+\section{Weaving the cloth: WIF files}\label{sec:ref-wif}
+
+The Weaving Information File (WIF, version 1.1) is the format in which
+weaving programs, for example Fiberworks, WeaveIt and AdaCAD, exchange
+drafts, and from which computer-assisted dobby and Jacquard looms are
+driven. \lrc{} writes the last woven cloth as a WIF, and draws the
+drawdown of any WIF. Both commands need \LuaLaTeX; Section~\ref{sec:wif}
+gives the structure of the draft and how it was checked.
+
+\begin{cmddef}{liwif}{\oarg{options}\marg{file}}
+Writes the last woven cloth to \meta{file} (the extension \file{.wif} is
+added when the name has none), in the folder in which \LaTeX{} runs. The
+warp has one end for each thread of each stitch column, in the colour that
+end has most often along the cloth; the weft, from the bottom, has for
+each stitch row its ground picks of warp-faced plain weave and one pattern
+pick for each yarn of the row. The \meta{options} are:
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily}l X@{}}
+\toprule
+\normalfont Option & Meaning \\
+\midrule
+threading=compact & ends that rise and fall together in every pick share
+  a shaft: the fewest shafts that weave the cloth (initially) \\
+threading=straight & one shaft for each end, as on a Jacquard loom \\
+plan=liftplan & a lift plan: for each pick, the shafts raised, for a dobby
+  or Jacquard loom (initially) \\
+plan=treadles & a tie-up and a treadling, one treadle for each distinct
+  shed \\
+title=\meta{text} & the title of the draft (initially \texttt{librocade
+  cloth}) \\
+author=\meta{text} & its author (initially none) \\
+max float=\meta{n} & the longest float on the face and on the back, in
+  stitches; \texttt{0} (initially) takes the \key{max-float} of the cloth,
+  or 5 when it is 0 \\
+for=standard & a standard WIF 1.1, for every program and loom (initially) \\
+for=adacad & a WIF that AdaCAD reads as it is woven (version~3.6; see
+  below) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{codeexample}[wide]
+\liband[seed=2, width=6cm, palette=madder,
+  fit-width=0.44\linewidth]{road}\hfill
+\liwif[title={Road band}]{librocade-doc-road}%
+\lidrawdown[width=0.5\linewidth, ends={1:72},
+  picks={1:36}]{librocade-doc-road}
+
+The draft has \liwifvalue{ends} ends, \liwifvalue{picks}
+picks (\liwifvalue{patternpicks} of pattern), and needs
+\liwifvalue{shafts} shafts with compact threading.
+\end{codeexample}
+\end{cmddef}
+
+\emph{Files for AdaCAD}. AdaCAD~5 reads only the first
+number after the equals sign on a line of a lift plan or a treadling (and
+only one digit of each later shaft on a line of a tie-up), and it draws a
+lift plan through the tie-up, which it leaves empty when the file has
+none. A standard lift plan, such as \cs{liwif} writes, therefore opens in
+AdaCAD as weft stripes only, with an empty drawdown. With
+\keyv{for}{adacad} the file gives a direct tie-up (one treadle to each
+shaft) and each raised shaft of a pick on a line of its own, the pick
+repeated, so that AdaCAD gathers them; it counts the ends from the right
+and the picks from the top, so that AdaCAD, which puts end~1 on the right
+and pick~1 at the top, shows the cloth as \lrc{} draws it; and it gives
+the spacing as ends and picks per centimetre, which is how AdaCAD reads
+it. The lines that repeat a pick are not standard WIF: give other
+programs and looms the standard file. \cs{liexportall} writes both, the
+second as \file{\meta{prefix}-adacad.wif}, and \cs{lidrawdown} draws
+either the same way.
+
+\begin{codeonly}
+\liwif[title={Road band}]{road}                % for every program and loom
+\liwif[title={Road band}, for=adacad]{road-adacad}  % to open in AdaCAD
+\end{codeonly}
+
+\begin{cmddef}{liwifvalue}{\marg{key}}
+One number of the last WIF written: \texttt{ends}, \texttt{picks},
+\texttt{patternpicks}, \texttt{shafts}, \texttt{treadles} (0 for a lift
+plan) or \texttt{colours}.
+\end{cmddef}
+
+\begin{cmddef}{lidrawdown}{\oarg{options}\marg{file}}
+Draws the drawdown of a WIF, written by \cs{liwif} or by any weaving
+program: at each crossing the colour of the warp end if it is raised,
+of the pick otherwise, with pick 1 at the bottom and end 1 at the left. It
+reads the threading, the lift plan or the tie-up and the treadling, the
+colours and the direction of the shed. The drawdown is a \TikZ{} picture.
+The \meta{options} are:
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily}l X@{}}
+\toprule
+\normalfont Option & Meaning \\
+\midrule
+cell=\meta{length} & the width of an end (initially \texttt{1.2mm}) \\
+width=\meta{length} & the width of the drawdown, instead of \texttt{cell} \\
+aspect=\meta{factor} & the width of an end over the height of a pick
+  (initially 1) \\
+ends=\meta{first}:\meta{last} & the ends drawn (initially all) \\
+picks=\meta{first}:\meta{last} & the picks drawn (initially all) \\
+grid & lines between the crossings \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{codeexample}[]
+\lidrawdown[cell=2.4mm, ends={1:24},
+  picks={1:18}, grid]{librocade-doc-road}
+\end{codeexample}
+\end{cmddef}
+
+%% --------------------------------------------------------------------
+\section{Summary of export formats}\label{sec:export-summary}
+
+\begin{table}[ht]\centering\small
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+Command & Format & Best use \\
+\midrule
+\cs{liwif} & \val{.wif} (WIF 1.1) & Weaving software (Fiberworks, WeaveIt, AdaCAD) and dobby/Jacquard looms \\
+\cs{lisvg} & \val{.svg} (Vector) & Realistic woven cloth SVG for web, slides, Inkscape, Illustrator (\val{mode=chart} exports the drafting chart) \\
+\cs{lichartsvg} & \val{-chart.svg} (Vector) & Print-ready downloadable weaver's drafting chart (5/10-cell blue guides, row/column/rod numbers, tie-downs, yarn legend) \\
+\cs{lipng} & \val{.png} (Raster) & Ready-to-share PNG via Lua\TeX's built-in \texttt{zlib} (no \texttt{pdftoppm}) \\
+\cs{lichart} & \val{.txt} / \val{.csv} & Printable ASCII stitch charts with rod numbers; CSV matrices for Python/MATLAB/Excel \\
+\cs{lijson} & \val{.json} & Structured textile record (palette, RLE rows, rods, ground direction, screening) for apps \& archives \\
+\cs{lirecipe} & \val{.json} (recipe) & The choices behind a panel, to weave it again or to edit it elsewhere (Section~\ref{sec:export-recipe}) \\
+\cs{liimport} & \val{.json} (design, read) & A design drawn in the mini program: its motifs, colours and size (Section~\ref{sec:export-import}) \\
+\cs{liexportall} & All 9 files & One-line bundle writing \val{.wif}, \val{-adacad.wif}, \val{.svg}, \val{-chart.svg}, \val{.png}, \val{.txt}, \val{.csv}, \val{.json}, and \val{-recipe.json} \\
+\bottomrule
+\end{tabularx}
+\caption{Native export commands of \lrc{} v3.2 (\LuaLaTeX{}).}\label{tab:exports}
+\end{table}
+
+%% --------------------------------------------------------------------
+\section{Weaving Information Files (\val{.wif}) and drawdowns}\label{sec:export-wif}
+
+\cs{liwif}\oarg{options}\marg{file} (defined in Section~\ref{sec:ref-wif})
+exports a valid WIF~1.1 draft with warp-faced plain-weave ground picks and
+one supplementary pattern pick per yarn colour. Under \keyv{lattice}{pinzi},
+odd pattern rows shift by $\lfloor b/2\rfloor$ warp ends ($1$ end at
+\keyv{stitch}{2}) so weaving software reproduces the staggered brick
+interlacement accurately. \cs{lidrawdown} reads any WIF file back into
+\LaTeX{} to verify the woven structure visually.
+
+\begin{codeexample}[wide]
+\liband[seed=2, palette=cobalt, width=7cm, fit-width=0.45\linewidth]{lattice}\hfill
+\liwif[title={Pinzi lattice band}]{librocade-doc-v3-lattice}%
+\lidrawdown[width=0.5\linewidth, ends={1:84}, picks={1:36}]{librocade-doc-v3-lattice}
+\smallskip\footnotesize
+WIF 1.1: \liwifvalue{ends} ends, \liwifvalue{picks} picks
+(\liwifvalue{patternpicks} pattern picks) on \liwifvalue{shafts} compact shafts.
+\end{codeexample}
+
+%% --------------------------------------------------------------------
+\section{Standalone vector SVG and native PNG}\label{sec:export-img}
+
+\begin{cmddef}{lisvg}{\oarg{options}\marg{file}}
+Writes a standalone vector SVG of the last woven cloth (appending \val{.svg}
+if omitted), preserving \key{lattice}, \key{ground-direction},
+\key{warp-aspect}, parallel ground ribs, matte or glossy floats, binding ends,
+and \keyv{side}{back} mirroring. Options: \val{scale} (pixels per stitch
+height, initially \val{12}), \val{padding} (initially \val{8}), \val{title},
+\val{threads=true|false} (initially \val{true}), and \val{mode=cloth|chart}
+(initially \val{cloth}; \val{chart} delegates to \cs{lichartsvg}).
+\end{cmddef}
+
+\begin{cmddef}{lichartsvg}{\oarg{options}\marg{file}}
+Writes a standalone print-ready vector SVG drafting chart for hand weavers
+(added in version~3.2, supporting 180+ grid cells), with crisp cell borders,
+10-cell bold blue and 5-cell medium counting guides, top/bottom column
+numbers, left pick numbers, right pattern-rod indices, float tie-down dots,
+and a yarn-swatch legend with stitch counts. Options: \val{cell} (pixels per
+grid cell, initially \val{10}), \val{guides} (initially \val{10}),
+\val{title}, \val{numbers=true|false}, \val{rods=true|false},
+\val{ties=true|false}, \val{legend=true|false}, and \val{rotate} (\val{0},
+\val{90}, \val{180} or \val{270} degrees, \val{90} to the left; the grid
+turns, the numbers, title and legend stay upright; version~3.4). Pair with the
+\texttt{draft-180} style preset for 180-column loom designs (see
+\file{examples/librocade-weaver-180.tex}).
+\end{cmddef}
+
+\begin{cmddef}{lipng}{\oarg{options}\marg{file}}
+Writes a compressed 8-bit RGB PNG directly using Lua\TeX's built-in
+\texttt{zlib}, requiring no external tools. Options: \val{scale} (pixels per
+stitch height, initially \val{8}) and \val{threads=true|false} (initially
+\val{true}).
+\end{cmddef}
+
+%% --------------------------------------------------------------------
+\section{Counted stitch charts (\val{.txt}, \val{.csv}) and JSON}\label{sec:export-data}
+
+\begin{cmddef}{lichart}{\oarg{options}\marg{file}}
+Writes the counted stitch grid of the last woven cloth as a plain-text ASCII
+chart (\val{format=txt}, default, with palette hex legend and per-row
+pattern rod numbers) or as a numeric matrix (\val{format=csv}). Options:
+\val{format=txt|csv}, \val{header=true|false} (initially \val{true}),
+\val{rods=true|false} (initially \val{true}), and \val{rotate} (\val{0},
+\val{90}, \val{180} or \val{270}; turned a quarter turn, each line is a
+column of the cloth, and the header says where pick~1 is). Both formats import directly
+into the companion WeChat Mini Program (\licjk{织锦小工坊}).
+\end{cmddef}
+
+\begin{cmddef}{lijson}{\oarg{options}\marg{file}}
+Writes a structured JSON file holding dimensions (\val{w}, \val{h}),
+\val{lattice}, \val{ground\_direction}, \val{weave\_style},
+\val{warp\_aspect}, \val{palette}, run-length-encoded \val{rows}, per-row
+\val{rods}, and the complete \val{screening} metrics. Option: \val{title}.
+\end{cmddef}
+
+\begin{cmddef}{liexportall}{\oarg{title}\marg{prefix}}
+Writes all nine files at once: \file{\meta{prefix}.wif}, the same draft
+for AdaCAD \val{-adacad.wif} (Section~\ref{sec:ref-wif}), \val{.svg},
+\val{-chart.svg}, \val{.png}, \val{.txt}, \val{.csv}, \val{.json}, and,
+after a panel, the recipe \val{-recipe.json} (Section~\ref{sec:export-recipe}).
+\end{cmddef}
+
+\begin{codeonly}
+\librocade[seed=15, draft-180, palette=hainan-indigo, symmetry=both]
+\liexportall[Hainan Weaver 180-Grid]{weaver-180}
+\end{codeonly}
+
+See \file{examples/librocade-weaver-180.tex} for a complete 180-column
+weaver's chart and parallel-ground showcase, \file{examples/librocade-export.tex}
+for all seven export formats, and \file{examples/librocade-v31-matte.tex}
+for the yarn finishes (\key{yarn-finish}), side fringes
+(\keyv{fringe}{sides}), the twined cord (\keyv{border}{twined},
+\key{twined-cord}), \keyv{selvedge}{hainan} and the Hainan palettes.
+
+%% --------------------------------------------------------------------
+\section{Recipes}\label{sec:export-recipe}
+
+A recipe records what was chosen for a cloth, not the cloth itself: the
+options of a panel, and the palettes, styles and charts that the document
+declared and the panel uses. It is a small JSON file that a person can read
+and that another program can write, and \LuaLaTeX{} weaves it back into
+the same cloth, stitch for stitch, with the same version of \lrc{}.
+\cs{lijson}, by contrast, records the woven result.
+
+\begin{cmddef}{lirecipe}{\oarg{options}\marg{file}}
+Writes the recipe of the last panel woven by \cs{librocade} or the
+\envref{brocade} environment, appending \val{.json} if omitted: its options in
+the order given, with those of \cs{lisetup} before them; the palettes,
+styles and charts that the document declared and the panel names or
+weaves; and the libraries that provide the other names it uses. Option:
+\val{title}. An option whose value contains a command other than a length
+(\cs{linewidth}, \cs{textwidth}, \cs{columnwidth}, \cs{paperwidth},
+\cs{paperheight}, \cs{textheight}) is left out, with a warning.
+\end{cmddef}
+
+\begin{keydef}{recipe}{\meta{file}}{no initial value}
+Applies a recipe at the place of the key: its palettes, styles and charts
+are declared, then its options are set in order, so that options after the
+key override it. A recipe written by another version of \lrc{} gives a
+warning, because defaults may have changed between versions (version~3.4
+changed the binding points, for example); a library that the recipe needs
+but the document has not loaded is an error that names it. The key is also
+accepted by \cs{lisetup}.
+\end{keydef}
+
+\begin{codeexample}[wide]
+\librocade[seed=8, palette=jade, width=7cm, height=5.6cm, fringe=none,
+  figure-sequence={frog, turtle}, fit-width=0.45\linewidth]
+\lirecipe[title={Jade frogs}]{librocade-doc-recipe}\hfill
+\librocade[recipe=librocade-doc-recipe.json, palette=hainan-neon]
+\end{codeexample}
+
+The recipe written above:
+
+\lstinputlisting[basicstyle=\ttfamily\footnotesize, frame=none,
+  columns=fullflexible]{librocade-doc-recipe.json}
+
+\paragraph{The format.} \val{format} is \val{"librocade-recipe"} and
+\val{format\_version} is \val{1}; \val{librocade} is the version that wrote
+it and \val{libraries} those it needs. \val{palettes} maps a name to its
+\val{ground} and \val{threads} (colours as \val{RRGGBB}); \val{styles} maps
+a name to its options; \val{charts} maps a name to its \val{lattice},
+\val{colours}, \val{category}, \val{creator} and \val{rows}, as for
+\cs{DeclareLiChartFigure}. \val{options} maps each option to a string, a
+number, \val{true} or \val{false}, a list (for \key{figure-sequence},
+\key{colours} and the like), or \val{null} for a key without a value, such as
+a style. A colour may also be written \val{"\#RRGGBB"} in any option.
+
+\paragraph{Safety.} Recipes are meant to be shared, so a recipe can only
+set options. Its text may not contain \texttt{\%} or \texttt{\#} (except in a
+colour \val{"\#RRGGBB"}), its braces must balance, and the only commands it
+may name are the lengths listed above. A recipe from elsewhere therefore
+cannot run \TeX{} code.
+
+%% --------------------------------------------------------------------
+\section{Designs from the mini program}\label{sec:export-import}
+
+The mini program \licjk{织锦小工坊} lets a person draw a motif on the screen,
+stitch by stitch or brick by brick, choose its colours and the size of the
+cloth, and export the brocade design as a JSON file. The file is a recipe
+(Section~\ref{sec:export-recipe}), so \lrc{} reads it in two ways: the key
+\key{recipe} weaves the design as it was exported, and \cs{liimport}
+declares its palettes and motifs only, so that they can be used by name in
+any cloth, figure, band or belt.
+
+\begin{cmddef}{liimport}{\marg{file}}
+Declares the palettes, styles and charts of a recipe or of a design,
+appending \val{.json} if omitted, without applying its options. The motifs become figures (\cs{DeclareLiChartFigure}) with
+their lattice, colours, category and creator. The checks of a recipe
+apply (\emph{Safety} in Section~\ref{sec:export-recipe}). A motif that is
+nearly mirror-symmetric on its lattice, with two cells or at most one in
+twenty-five differing from their image, is named in a warning that lists
+those cells, since they are often a slip of the finger; \cs{lisymmetry}
+draws them (Section~\ref{sec:loom-paper}).
+\end{cmddef}
+
+\paragraph{What a design contains.} A design carries its geometry, its
+colour scheme and its size, in the fields of a recipe:
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{2.2cm} >{\raggedright}p{4.2cm} X@{}}
+\toprule
+Part & Field & Content \\
+\midrule
+Geometry & \val{charts.}\meta{name}\val{.lattice} & \val{"pinzi"} (brick
+  paper, \licjk{品字格}) or \val{"square"} (\licjk{田字格}) \\
+ & \val{charts.}\meta{name}\val{.rows} & the rows from top to bottom, one
+  character per stitch (a brick on pinzi): \texttt{a}, \texttt{b},
+  \texttt{c}, \texttt{d} for up to four colours, \texttt{.} for an empty
+  stitch; on pinzi the bottom row is not offset and the row above it is
+  offset half a brick to the right, as for \cs{LiChart} \\
+Colour scheme & \val{palettes.}\meta{name}\val{.ground}, \val{.threads}
+  & the ground and the threads, as \val{"\#RRGGBB"} \\
+ & \val{charts.}\meta{name}\val{.colours} & the colour of each symbol: a
+  thread number (\val{1} is the first thread of the palette) or
+  \val{"\#RRGGBB"} \\
+Size & \val{options.width}, \val{options.height} & the cloth, for example
+  \val{"15cm"} \\
+ & \val{options.stitch-size} & one stitch, or the height of a brick, for
+  example \val{"0.12cm"} (or \val{stitches-per-cm}); a motif is woven
+  stitch for stitch, so it measures its rows times the stitch size \\
+Placement & \val{options.figure-sequence} & the motifs in the order of the
+  cloth \\
+ & \val{options.palette}, \val{.lattice}, \val{.layout} & the palette and
+  lattice of the cloth; \val{"panel"} or \val{"belt"} \\
+Credit & \val{charts.}\meta{name}\val{.creator}, \val{.category} & the
+  person who drew the motif; \val{"original"} for a new design \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\val{format} is \val{"librocade-recipe"} and \val{format\_version} is
+\val{1}; \val{librocade} (optional) names the version the design is made
+for. Names of palettes and motifs are best made of letters, digits and
+hyphens. Any option of a panel may be added to \val{options} (for example
+\keyv{bands}{none}, \key{fringe} or \key{seed}), and fields that \lrc{}
+does not know are ignored, so the mini program may record its own, such
+as its name and version. The example below is
+\file{examples/librocade-design.json}, woven in
+\file{examples/librocade-design.tex}:
+
+\lstinputlisting[basicstyle=\ttfamily\footnotesize, frame=none,
+  columns=fullflexible]{examples/librocade-design.json}
+
+\begin{codeexample}[wide]
+\liimport{examples/librocade-design}
+\librocade[recipe=examples/librocade-design.json,
+  fit-width=0.62\linewidth]\hfill
+\lifigure[palette=design-dusk, lattice=pinzi, seed=7,
+  stitch-size=0.12cm, tile-size=4cm, fit-height=3.4cm]{seed-sprouts}
+\end{codeexample}

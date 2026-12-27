@@ -215,3 +215,23 @@ The design of the package, for those who read its source:
     with \texttt{\textbackslash li@deftext} and chosen by \key{language}
     through \texttt{\textbackslash li@t} (Section~\ref{sec:language}).
 \end{itemize}
+
+\subsection{How a cloth is placed in a picture}
+
+\begin{itemize}
+  \item The loom follows the transformation of the region in which the
+    cloth is drawn: it reads the current transformation of PGF when it
+    opens, brings the captured paths back to the coordinates of the design
+    through its inverse, and draws the cloth under the same matrix. This is
+    what lets a pic be rotated, and it also carries the warp aspect.
+  \item Shaders write their stitches straight into the loom, without
+    passing through \TikZ.
+  \item Each picture restores the random state of PGF when it ends, so
+    brocades leave random numbers elsewhere in a document unchanged.
+  \item Colour options (\key{palette}, \key{colours}, \key{ground}) are
+    recorded as they are read and resolved when a picture is drawn, so
+    that their effect follows the order of the options.
+  \item Styles declared with \cs{DeclareLiStyle} are kept in macros of
+    their own and applied by the handler of unknown keys, touching no
+    internals of \pkg{pgfkeys}.
+\end{itemize}

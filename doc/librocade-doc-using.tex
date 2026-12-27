@@ -1,38 +1,44 @@
-% librocade-doc-reference.tex: chapter 4 of the manual (first part).
 %% ====================================================================
-\chapter{The Reference}\label{ch:reference}
+\chapter{Using the package}\label{ch:reference}
 
-This chapter describes every command, environment, pic, coordinate system
-and key of the package. Its first sections cover the document commands
-and the integration with \TikZ; the following sections take the keys
-aspect by aspect, from the size of a panel to the model of the loom; the
-last sections describe stitch shaders and the declarations that extend
-the package.
+This chapter describes the commands that draw cloths, how a cloth is
+combined with other \TikZ{} drawings, and how options are given. Most users
+need only \cs{librocade}, \cs{lifigure} and \cs{lisetup}.
 
 %% --------------------------------------------------------------------
-\section{Documents and engines}\label{sec:ref-dialects}
+\section{Loading the package and choosing an engine}\label{sec:engines}\label{sec:ref-dialects}
 
-\lrc{} is a \LaTeX{} package. A complete document looks like this:
-
+The package is loaded in the usual way, and its options may be given at the
+same time. They then apply to the whole document.
 \begin{codeonly}
-% compile with lualatex for woven rendering
-\documentclass{article}
-\usepackage{librocade}
-\lisetup{palette=indigo}          % settings for the whole document
-
-\begin{document}
-\begin{figure}
-  \centering
-  \librocade[seed=11, fit-width=0.8\linewidth]
-  \caption{A panel of Li brocade.}
-\end{figure}
-\end{document}
+\usepackage[palette=indigo]{librocade}
+\end{codeonly}
+All the motif libraries are loaded as well. To load only some of them, name
+them after \texttt{libraries=none}:
+\begin{codeonly}
+\usepackage[libraries=none]{librocade}
+\uselibrocadelibrary{heritage, shaders}
 \end{codeonly}
 
-The package loads \TikZ, \pkg{pgfopts} and \pkg{graphicx}, and, under
-\LuaLaTeX, the Lua module \file{librocade.lua}. The engine decides how the
-designs are drawn (Section~\ref{sec:engines}): woven under \LuaLaTeX{} and
-smooth with other engines.
+Cloths are drawn thread by thread only by \LuaLaTeX{}, because the weaving is
+computed in Lua. With \pdfLaTeX{} or \XeLaTeX{} the same document compiles,
+but its motifs appear as smooth shapes, and nothing can be exported.
+Table~\ref{tab:engines} compares them.
+
+\begin{table}[ht]\centering
+\caption{What each engine can do.}\label{tab:engines}
+\small
+\begin{tabularx}{\linewidth}{@{}X l l@{}}
+\toprule
+ & \LuaLaTeX & \pdfLaTeX, \XeLaTeX \\
+\midrule
+Drawing of cloths & thread by thread & smooth shapes \\
+Motifs written as formulas & yes & simple substitutes \\
+Back of the cloth, weaver's draft & yes & face, or a note \\
+Export to files & yes & a warning, no file \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 %% --------------------------------------------------------------------
 \section{Document commands}\label{sec:ref-commands}
@@ -142,7 +148,7 @@ borders, fringes and separators, and then every figure, the medallions and
 the fine detail. Each component is labelled with the option that selects
 it, and components declared by the document or by libraries appear
 automatically. The overviews are 12\,cm wide; \key{fit-width} or
-\key{fit-height} scales them. Appendix~\ref{ch:libraries} shows the
+\key{fit-height} scales them. Chapters~\ref{ch:motifs} and~\ref{ch:libraries} show the
 catalogue of this manual.
 
 \begin{codeonly}
@@ -451,26 +457,6 @@ is that of the scaled cloth and its fringe, and anything drawn over the
 cloth in a \envref{brocade} environment keeps the sizes of its lines and
 text.
 
-\subsection{How it works}
-
-\begin{itemize}
-  \item The loom follows the transformation of the region in which the
-    cloth is drawn: it reads the current transformation of PGF when it
-    opens, brings the captured paths back to the coordinates of the design
-    through its inverse, and draws the cloth under the same matrix. This is
-    what lets a pic be rotated, and it also carries the warp aspect.
-  \item Shaders write their stitches straight into the loom, without
-    passing through \TikZ.
-  \item Each picture restores the random state of PGF when it ends, so
-    brocades leave random numbers elsewhere in a document unchanged.
-  \item Colour options (\key{palette}, \key{colours}, \key{ground}) are
-    recorded as they are read and resolved when a picture is drawn, so
-    that their effect follows the order of the options.
-  \item Styles declared with \cs{DeclareLiStyle} are kept in macros of
-    their own and applied by the handler of unknown keys, touching no
-    internals of \pkg{pgfkeys}.
-\end{itemize}
-
 %% --------------------------------------------------------------------
 \section{About options}\label{sec:options-general}
 
@@ -534,7 +520,3 @@ document itself must be able to typeset Chinese, for example with
 \LuaLaTeX{} and \pkg{ctex}; the package loads no Chinese font. The Chinese
 manual sets \code|\lisetup{language=chinese}| in its preamble.
 \end{keydef}
-
-\input{doc/librocade-doc-ref-design}
-\input{doc/librocade-doc-ref-weave}
-\input{doc/librocade-doc-ref-extend}

@@ -23,8 +23,7 @@ question of topology (Section~\ref{sec:math-link}).
 
 The analyses of the traditional bands (their frieze groups, the running
 key, warp ikat) describe heritage material; the motifs built from
-formulas for their own sake, marked \experimentalbadge, are inventions
-of the authors. Every swatch in this chapter is woven by the stated
+formulas for their own sake are inventions of the authors. Every swatch in this chapter is woven by the stated
 formula with \cs{lishader}. The code of the examples is shown in full; the built-in
 shaders are in \file{librocadelibraryshaders.code.tex}.
 
@@ -281,8 +280,7 @@ and are not read here as knots.
 
 \begin{cmddef}{litopology}{}
 Reads the lift plan of the last woven cloth and decides whether the cloth
-hangs together, warning if it does not, and how its threads interlace
-(version~3.4). \cs{litopologyvalue}\marg{key} reports on it:
+hangs together, warning if it does not, and how its threads interlace. \cs{litopologyvalue}\marg{key} reports on it:
 \val{ends}, \val{picks}, \val{crossings}, \val{hangs} (\val{yes} or
 \val{no}), \val{lifted} (the threads that would lift off, \val{0} if
 none), \val{interlacing} (in per cent) and \val{weftfloat},
@@ -340,7 +338,6 @@ layer \val{warp} dyes the warp ends rather than weaving floats.
 %% --------------------------------------------------------------------
 \section{Stones: Voronoi cells}\label{sec:math-voronoi}
 
-\modebadge{\experimentalbadge}
 The \band{pebbles} band and the \shader{field:pebbles} field place one
 jittered point $s_m$ in each cell of a square grid and colour each stitch
 by its nearest point (\fnref{voronoi}). With $d_1$ and $d_2$ the
@@ -365,7 +362,6 @@ the $L^2$ metric their edges take every direction.
 %% --------------------------------------------------------------------
 \section{Shapes by signed distance}\label{sec:math-sdf}
 
-\modebadge{\experimentalbadge}
 Any shape $S$ can be woven from its signed distance $d_S$, negative
 inside: a stitch belongs to the filled shape when $d_S(i,j)\le0$ and to
 its outline, one stitch wide, when $|d_S(i,j)|\le\tfrac12$. Shapes are
@@ -379,7 +375,6 @@ shows them combined.
 %% --------------------------------------------------------------------
 \section{Figures from physics}\label{sec:math-physics}
 
-\modebadge{\experimentalbadge}
 \paragraph{The Fresnel zone plate.} A flat lens of concentric zones whose
 radii are $r_n=\sqrt{n\lambda f}$ for focal length $f$ and wavelength
 $\lambda$ (when $f\gg n\lambda$). Every zone has the same area
@@ -490,7 +485,6 @@ direction of the light.
 %% --------------------------------------------------------------------
 \section{Colour: cosine palettes}\label{sec:math-colour}
 
-\modebadge{\experimentalbadge}
 A cosine palette~\cite{iq-palettes} is the curve
 \[
   \mathbf c(t)=\mathbf a+\mathbf b\cos\bigl(2\pi(\mathbf c\,t+\mathbf d)\bigr)

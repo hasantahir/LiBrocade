@@ -18,6 +18,11 @@ After a comparison of the package's motifs with published motif charts and photo
 - The provenance source `charts` (motif charts and photographs of Li cloths, as a general idea), and a source card in the appendix of both manuals.
 - `examples/librocade-interlock.tex`.
 
+### Documentation
+- **The English manual is being rewritten** for LaTeX users who do not know Li brocade: a new abstract and introduction, a quick start, a labelled picture of a cloth, a few weaving terms, and the published readings of the traditional motifs with their sources. The user guide comes first; the loom model, the mathematics, the stitch shaders and the Lua interface are appendices.
+- The badges at the heads of sections are gone, and option pictures that showed no visible difference were removed or replaced by enlarged swatches.
+- The examples use the initial `lattice=square`, so that copied code gives the cloth shown.
+
 ### Fixed
 - The manuals described the figure `human` as the Great Strength God; it is a standing figure with raised arms. `strengthgod` is the god.
 - A comment on the figure `bird` tied it to a legend for which no source was found.

@@ -1,0 +1,393 @@
+%% ====================================================================
+\chapter{Stitch shaders}\label{ch:shaders}
+
+Some patterns are easier to state as a formula than to draw. This appendix
+describes how a motif is written as a formula, and the functions that are
+available for it.
+
+%% --------------------------------------------------------------------
+\section{Stitch shaders}\label{sec:shaders}
+
+A stitch shader is a motif written as a formula. It is a function of the
+position of a stitch that returns the colour of that stitch, and the loom
+evaluates it at every stitch of a band, a figure, a field or a swatch, as
+a fragment shader is evaluated at every pixel. Shaders are written in Lua
+and need \LuaLaTeX; with other engines the built-in shader motifs fall
+back to traditional bands and to vector drawings, and shaders of one's own
+are left out with a warning.
+
+\subsection{Declaring and using shaders}
+
+\begin{cmddef}{DeclareLiShader}{\oarg{layer}\marg{name}\marg{Lua code}}
+Declares a shader. The code is a Lua expression, or Lua statements that
+end in \texttt{return}, in the variables and functions described below.
+Its stitches are woven as floats of pattern yarn, or, with the layer
+\val{warp}, dyed into the warp ends, flush with the ground, as in warp
+ikat (Section~\ref{sec:warp}).
+
+Because the code is read by \TeX{} and passed to Lua on one line, it may
+not contain \texttt{\%}, \texttt{\#}, backslashes or Lua comments; write
+\texttt{mod(a, b)} for $a \bmod b$. The tilde of \texttt{\textasciitilde=}
+may be used.
+
+\begin{codeexample}[]
+\DeclareLiShader{doc:checks}{
+  (mod(i + j, 2) == 0 and abs(y) <= 9)
+    and 1 + mod(cell(x, 8), 3) or 0
+}
+\lishader[tile-size=2.4cm]{doc:checks}
+\end{codeexample}
+\end{cmddef}
+
+\begin{envdef}{lishadercode}{\oarg{layer}\marg{name}}{\meta{Lua code}}
+Declares a shader whose code is read verbatim, so that it may use any
+Lua: \texttt{\%}, \texttt{\#}, \texttt{//}, strings with backslashes and
+\texttt{-{}-} comments. As other verbatim environments, it cannot be used in
+the argument of a command. Without \LuaLaTeX{} its contents are skipped.
+
+\begin{codeonly}
+\begin{lishadercode}{band:checks}
+-- a checkerboard of three colours, nine stitches high
+if (i + j) % 2 == 0 and math.abs(y) <= 4 then
+  return 1 + (i // 8) % 3
+end
+return 0
+\end{lishadercode}
+\end{codeonly}
+\end{envdef}
+
+\begin{cmddef}{LiShade}{\marg{shader}}
+Inside the code of \cs{DeclareLiFigure} or \cs{DeclareLiBand}, fills
+that figure or band with the shader: a figure over its square of $\pm7.6$
+figure units about its centre, with the origin at the centre; a band over
+its 15 rows, with the origin at the centre of its first column and middle
+row. A field (\keyv{centre}{field}) is filled over the whole pane, with
+the origin at the stitch nearest the middle of the pane. Elsewhere
+\cs{LiShade} is an error.
+\end{cmddef}
+
+\paragraph{Names.} By convention the names of shaders begin with
+\texttt{band:}, \texttt{fig:} or \texttt{field:}, according to where they
+are meant to be used; \keyv{field}{\meta{name}} uses
+\texttt{field:}\meta{name} when it exists.
+
+\paragraph{Variables.} The code sees five variables:
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily}l X@{}}
+\toprule
+\normalfont Variable & Meaning \\
+\midrule
+x, y & the position of the stitch, in stitches from the origin of the
+  motif; stitch centres lie on whole numbers. In a mirrored figure
+  \texttt{x} is negated. \\
+i, j & the same, rounded to whole numbers \\
+P & a table of parameters (below) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily}l X@{}}
+\toprule
+\normalfont Field & Meaning \\
+\midrule
+P.n & the number of colours available \\
+P.W, P.H & the width and height of the region, in stitches \\
+P.u & stitches per figure unit (figures and swatches) \\
+P.flip & \texttt{true} in a figure that faces left (\key{mirror}) \\
+P.mirror & \texttt{true} in a band of a mirrored panel \\
+P.seed & a random number from 1 to 999\,999, drawn from the seed of the
+  part \\
+P.warpseed, P.slipprob & the seed of the warp and \key{slip-probability},
+  used by \fnref{slip} \\
+P.aspect & the \key{warp-aspect} \\
+\meta{name} & the fields given by \key{shader-parameters} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\paragraph{Results.} The shader returns the colour of the stitch:
+\begin{center}\small
+\begin{tabular}{@{}>{\ttfamily}l l@{}}
+\toprule
+\normalfont Value & Colour \\
+\midrule
+0 or nil & no stitch: the ground shows \\
+$k\geq1$ & thread colour $k$, cyclically \\
+-1 & the ground \\
+-2 & the pane ground \\
+\bottomrule
+\end{tabular}
+\end{center}
+Fractional values are rounded down. In a figure the colours are \cs{fA},
+\cs{fB}, \cs{fC} and \cs{fD}; in a band, a field or a swatch the thread
+colours of the palette, from a random offset (from \key{swatch-colours}
+in a swatch).
+
+\subsection{Keys of shaders and swatches}
+
+\begin{keydef}{shader-parameters}{\marg{Lua fields}}{initially empty}
+Extra parameters for every shader, as the fields of a Lua table, for
+example \texttt{\{group="p2mg", k=3\}}; a shader reads them as
+\texttt{P.group} and \texttt{P.k}.
+\end{keydef}
+
+\begin{keydef}{swatch-width}{\meta{length}}{initially the tile size}
+The width of a swatch of \cs{lishader}.
+\end{keydef}
+
+\begin{keydef}{swatch-height}{\meta{length}}{initially the swatch width}
+Its height.
+\end{keydef}
+
+\begin{keydef}{swatch-colours}{\meta{offset}}{initially \val{0}}
+The first thread colour of a swatch: colour 1 of the shader is thread
+colour \meta{offset} of the palette (counted from 0).
+\end{keydef}
+
+\subsection{The library of shader functions}\label{sec:shaderlib}
+
+The following functions are available inside a shader without a prefix,
+besides the whole of Lua (\texttt{math}, \texttt{string}, \texttt{table}).
+Distances are measured in stitches. Most follow the articles of
+I.~Quilez on drawing with formulas~\cite{iq-sdf}.
+
+\subsubsection{Arithmetic}
+
+\texttt{abs}, \texttt{floor}, \texttt{ceil}, \texttt{sqrt}, \texttt{sin},
+\texttt{cos}, \texttt{exp}, \texttt{log}, \texttt{min}, \texttt{max},
+\texttt{pi} and \texttt{huge} are those of the Lua \texttt{math} library.
+
+\begin{fndef}{atan2}{y, x}{an angle in $(-\pi,\pi]$}
+The angle of the point $(x,y)$, with signed zeros made positive, so that
+the origin has the same angle under a half turn.
+\end{fndef}
+\begin{fndef}{tau}{}{a number}
+$2\pi$ (a number, not a function).
+\end{fndef}
+\begin{fndef}{mod}{a, b}{a number in $[0,b)$}
+$a-b\lfloor a/b\rfloor$, the remainder with the sign of $b$.
+\end{fndef}
+\begin{fndef}{fract}{a}{a number in $[0,1)$}
+$a-\lfloor a\rfloor$.
+\end{fndef}
+\begin{fndef}{round}{a}{an integer}
+$\lfloor a+\frac12\rfloor$.
+\end{fndef}
+\begin{fndef}{clamp}{v, a, b}{a number}
+$v$ limited to $[a,b]$.
+\end{fndef}
+\begin{fndef}{mix}{a, b, t}{a number}
+$a+(b-a)\,t$.
+\end{fndef}
+\begin{fndef}{step}{e, x}{0 or 1}
+0 if $x<e$, otherwise 1.
+\end{fndef}
+\begin{fndef}{smoothstep}{a, b, x}{a number in $[0,1]$}
+$t^2(3-2t)$ with $t=\operatorname{clamp}((x-a)/(b-a),0,1)$.
+\end{fndef}
+\begin{fndef}{sign}{x}{$-1$, 0 or 1}
+The sign of $x$.
+\end{fndef}
+\begin{fndef}{odd}{n}{a Boolean}
+True if $\lfloor n\rfloor$ is odd; \fnref{even} is its opposite.
+\end{fndef}
+\begin{fndef}{even}{n}{a Boolean}
+True if $\lfloor n\rfloor$ is even.
+\end{fndef}
+
+\subsubsection{Metrics}
+
+\begin{fndef}{l1}{x, y}{a distance}
+$|x|+|y|$: its discs are lozenges.
+\end{fndef}
+\begin{fndef}{linf}{x, y}{a distance}
+$\max(|x|,|y|)$: its discs are squares.
+\end{fndef}
+\begin{fndef}{l2}{x, y}{a distance}
+$\sqrt{x^2+y^2}$: its discs are circles. \texttt{length} is a synonym.
+\end{fndef}
+\begin{fndef}{norm}{x, y, p}{a distance}
+One of the three, with \texttt{p} equal to \texttt{"l1"} (or 1),
+\texttt{"l2"} (or 2) or \texttt{"linf"} (anything else).
+
+\begin{codeexample}[]
+\DeclareLiShader{doc:discs}{
+  local k = cell(x, 22)
+  local m = ({"l1", "linf", "l2"})[k + 2]
+  if not m then return 0 end
+  return norm(rep(x, 22), y, m) <= 9
+    and k + 2 or 0
+}
+\lishader[swatch-width=3.6cm,
+  swatch-height=1.3cm]{doc:discs}
+\end{codeexample}
+\end{fndef}
+
+\subsubsection{Signed distances}
+
+A signed distance is negative inside a shape, zero on its outline and
+positive outside. A stitch belongs to the filled shape when the distance
+is at most 0, and to its outline, one stitch wide, when its absolute value
+is at most $\frac12$.
+
+\begin{fndef}{sdCircle}{x, y, r}{a distance}
+The circle of radius $r$ about the origin.
+\end{fndef}
+\begin{fndef}{sdBox}{x, y, bx, by}{a distance}
+The rectangle of half-sides $b_x$ and $b_y$.
+\end{fndef}
+\begin{fndef}{sdDiamond}{x, y, r}{a distance}
+The lozenge of half-diagonal $r$.
+\end{fndef}
+\begin{fndef}{sdSegment}{x, y, ax, ay, bx, by}{a distance}
+The distance from the segment from $(a_x,a_y)$ to $(b_x,b_y)$ (never
+negative).
+\end{fndef}
+\begin{fndef}{sdTriangle}{x, y, r}{a distance}
+The equilateral triangle of circumradius about $r$, apex up.
+\end{fndef}
+\begin{fndef}{sdRing}{x, y, r, w}{a distance}
+The ring of radius $r$ and width $w$.
+\end{fndef}
+
+\subsubsection{Operators on distances}
+
+\begin{fndef}{union}{a, b}{a distance}
+$\min(a,b)$.
+\end{fndef}
+\begin{fndef}{intersect}{a, b}{a distance}
+$\max(a,b)$.
+\end{fndef}
+\begin{fndef}{subtract}{a, b}{a distance}
+$\max(a,-b)$: the first shape without the second.
+\end{fndef}
+\begin{fndef}{smin}{a, b, k}{a distance}
+A smooth union, rounded over a width $k$.
+\end{fndef}
+\begin{fndef}{onion}{d, w}{a distance}
+$|d|-w$: a shell of half-width $w$ along the outline.
+\end{fndef}
+\begin{fndef}{inside}{d}{a Boolean}
+True when $d\leq\frac12$, so that a shape is woven to the middle of its
+outline stitches.
+
+\begin{codeexample}[]
+\DeclareLiShader{doc:sdf}{
+  local a = sdBox(x + 4, y, 7, 5)
+  local b = sdCircle(x - 5, y, 7)
+  if inside(onion(subtract(a, b), 0.5))
+    then return 1 end
+  if inside(intersect(a, b)) then
+    return 2 end
+  return 0
+}
+\lishader[tile-size=2.4cm]{doc:sdf}
+\end{codeexample}
+\end{fndef}
+
+\subsubsection{Domain operations}
+
+These return new coordinates, so that a motif written for one cell is
+repeated, turned or folded.
+
+\begin{fndef}{rep}{x, p}{a coordinate}
+The centred repetition $x-p\lfloor x/p+\frac12\rfloor$, in
+$[-p/2,p/2)$.
+\end{fndef}
+\begin{fndef}{cell}{x, p}{an integer}
+The index $\lfloor x/p+\frac12\rfloor$ of that repetition.
+\end{fndef}
+\begin{fndef}{rot90}{x, y, k}{two coordinates}
+$(x,y)$ turned by $k$ quarter turns anticlockwise.
+\end{fndef}
+\begin{fndef}{polar}{x, y, n}{two coordinates}
+The point folded into the sector of angle $2\pi/n$ about the positive
+$x$ axis, so that a motif written for that sector repeats $n$ times
+round the origin.
+
+\begin{codeexample}[]
+\DeclareLiShader{doc:star}{
+  local u, v = polar(x, y, 8)
+  if u > 16 then return 0 end
+  return inside(abs(v) - 0.12 * u)
+    and 1 + mod(round(u / 4), 3) or 0
+}
+\lishader[tile-size=2.4cm, palette=sea]{doc:star}
+\end{codeexample}
+\end{fndef}
+
+\subsubsection{Patterns}
+
+\begin{fndef}{spiral}{x, y, pitch, metric, turn}{0 or 1}
+The Archimedean spiral of the given pitch (initially 2) in a metric
+(initially \texttt{"linf"}): 1 on the spiral line, 0 between. With pitch
+2 in the max metric it is the square spiral of the running key
+(Section~\ref{sec:math-spiral}). \texttt{turn} multiplies the number of
+arms.
+\end{fndef}
+\begin{fndef}{frieze}{x, y, p, g}{two coordinates}
+The point folded into the fundamental cell of the frieze group \texttt{g}
+of period $p$ along $x$: \texttt{"p1"}, \texttt{"p11m"}, \texttt{"p1m1"},
+\texttt{"p2mm"}, \texttt{"p11g"}, \texttt{"p2"} or \texttt{"p2mg"}
+(Section~\ref{sec:math-frieze}).
+\end{fndef}
+\begin{fndef}{wallpaper}{x, y, p, g}{two coordinates}
+The same for the wallpaper groups of the square lattice of period $p$:
+\texttt{"p1"}, \texttt{"p2"}, \texttt{"pm"}, \texttt{"pg"},
+\texttt{"pmm"}, \texttt{"cmm"}, \texttt{"p4"} and \texttt{"p4m"}
+(Section~\ref{sec:math-wallpaper}).
+
+\begin{codeexample}[]
+\DeclareLiShader{doc:hook}{
+  local u, v = wallpaper(x, y, 14, P.g)
+  if u > 0 and u < 6 and v > 0 and v < 2
+    then return 1 end
+  if u > 4 and u < 6 and v > 0 and v < 6
+    then return 2 end
+  return 0
+}
+\lishader[tile-size=2cm,
+  shader-parameters={g="p4"}]{doc:hook}
+\lishader[tile-size=2cm,
+  shader-parameters={g="p4m"}]{doc:hook}
+\end{codeexample}
+\end{fndef}
+\begin{fndef}{hash}{i, j, s}{a number in $[0,1)$}
+A deterministic pseudo-random number for the integer point $(i,j)$ and
+the seed $s$.
+\end{fndef}
+\begin{fndef}{noise}{x, y, s}{a number in $[0,1]$}
+Value noise: the hash of the four surrounding integer points, blended
+smoothly.
+\end{fndef}
+\begin{fndef}{fbm}{x, y, octaves, s}{a number in $[0,1)$}
+Fractional Brownian motion: \texttt{octaves} layers of noise (initially
+4), each of twice the frequency and half the amplitude of the last.
+
+\begin{codeexample}[]
+\DeclareLiShader{doc:clouds}{
+  local v = fbm(x / 9, y / 9, 4, P.seed)
+  return 1 + floor(v * 4)
+}
+\lishader[tile-size=2.4cm, palette=sea,
+  seed=4]{doc:clouds}
+\end{codeexample}
+\end{fndef}
+\begin{fndef}{voronoi}{x, y, p, metric, s}{three numbers}
+The Voronoi cells of one jittered point in each square of side $p$, in a
+metric (initially \texttt{"l1"}): the distance to the nearest point, the
+distance to the second nearest, and an identifier of the cell of the
+nearest point. Where the two distances are close the stitch lies on an
+edge between cells (Section~\ref{sec:math-voronoi}).
+\end{fndef}
+
+\subsubsection{The loom}
+
+\begin{fndef}{slip}{i, j}{$-1$, 0 or 1}
+The ikat slip of the warp end under the stitch $(i,j)$ of the motif being
+woven, fixed for each end of each strip of the cloth, so that one warp end
+slips alike in every band and field it crosses. Shaders of warp ikat
+evaluate their design at $(x, y+\operatorname{slip}(i,j))$.
+\end{fndef}

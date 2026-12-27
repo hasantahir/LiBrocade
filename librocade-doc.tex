@@ -1,6 +1,9 @@
-% librocade-doc.tex: concise manual for the librocade package (v3.4).
+% librocade-doc.tex: manual for the librocade package.
 \documentclass[11pt, twoside, a4paper]{report}
 \input{doc/librocade-doc-preamble}
+% Examples use the initial lattice of the package, so that copied code
+% gives the same cloth.
+\lisetup{lattice=square}
 
 \author{Hasan T Abbas \quad {\cjkfont 符桂英（}Guiying (Sarah) Fu{\cjkfont ）}\\
   {\cjkfont 王芳（}Wang Fang{\cjkfont ）}\quad {\cjkfont 杨美娇（}Yang Meijiao{\cjkfont ）}\\
@@ -18,9 +21,9 @@
 \makeatletter
 \centering
 \vspace*{0cm}
-{\fontsize{24}{30}\selectfont Manual for Package \textsc{librocade}\par}
+{\fontsize{24}{30}\selectfont \textsc{librocade}\par}
 \vspace{0.5cm}
-{\large Procedural Li brocade patterns for \LaTeX, Version \lidocversion\par}
+{\large Drawing Li brocade in \LaTeX\par}
 \vspace{0.8cm}
 {\Large \@author\par}
 \vspace{0.4cm}
@@ -31,17 +34,15 @@
   fit-width=0.72\linewidth]
 \par\vspace{0.7cm}
 \begin{minipage}{0.82\linewidth}
-\centering\textbf{Abstract}\par\smallskip
-\lrc{} weaves patterns in the idiom of Hainan Li brocade with \TikZ{} and
-Lua\TeX. Under \LuaLaTeX{}, motifs are woven onto an aligned whole-cell
-counting grid (\keyv{lattice}{square} by default, or half-staggered
-\keyv{lattice}{pinzi} on request) with ground-weave ribs running parallel to
-the brocade pattern floats (\keyv{ground-direction}{parallel}), bound
-supplementary-weft floats, path-traced relief, back-of-cloth carries,
-full-width numbered weaver's drafts (180+ columns), and weavability
-screening---and exported natively to WIF~1.1, vector SVG (cloth and
-downloadable drafting chart), compressed PNG, counted TXT/CSV charts, and
-JSON. With other engines the same designs render as smooth vector graphics.
+{\centering\textbf{Abstract}\par}\smallskip\noindent
+Li brocade is the patterned cloth of the Li people of Hainan, an island in
+the south of China. Its people, frogs, deer and birds are built by counting
+threads, so every design sits on a grid. The \lrc{} package draws such cloth
+in \LaTeX. One command produces a complete cloth, and options set its
+motifs, colours, size and layout. New motifs can be drawn with \TikZ. With
+\LuaLaTeX{} the cloth is drawn thread by thread, and the design can be
+exported as a chart or as a file for weaving software. No knowledge of
+weaving is needed.
 \end{minipage}
 \makeatother
 \end{titlepage}
@@ -51,13 +52,19 @@ JSON. With other engines the same designs render as smooth vector graphics.
 \tableofcontents
 
 \input{doc/librocade-doc-start}
-\input{doc/librocade-doc-reference}
+\input{doc/librocade-doc-motifs}
+\input{doc/librocade-doc-using}
+\input{doc/librocade-doc-options}
+\input{doc/librocade-doc-making}
+\input{doc/librocade-doc-weaving}
 \input{doc/librocade-doc-libraries}
+\input{doc/librocade-doc-hints}
+\input{doc/librocade-doc-install}
+\appendix
 \input{doc/librocade-doc-loom}
 \input{doc/librocade-doc-math}
-\input{doc/librocade-doc-export}
+\input{doc/librocade-doc-shaders}
 \input{doc/librocade-doc-utilities}
-\appendix
 \input{doc/librocade-doc-appendix}
 
 \printindex

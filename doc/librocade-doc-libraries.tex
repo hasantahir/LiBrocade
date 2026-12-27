@@ -1,334 +1,14 @@
-% librocade-doc-libraries.tex: chapter 5 of the manual.
 %% ====================================================================
-\chapter{Libraries and Motifs}\label{ch:libraries}
+\chapter{Other motif libraries}\label{ch:libraries}
 
-This chapter shows every figure, band and field of the package: first
-those of the core, then those of each library. The figures are shown at
-the same size, each with the seed 2 and the default palette unless stated
-otherwise; their colours follow the seed and the palette
-(Section~\ref{sec:colours}). Every library is loaded with the package by
-default, and \cs{uselibrocadelibrary} loads them one by one
-(Section~\ref{sec:tikz}).
-
-The motifs are of the kinds of Section~\ref{sec:modes}, in that order:
-the motifs of the core and of the library \lib{heritage} are heritage
-references, interpretations of documented Li textiles whose sources are
-given in Appendix~\ref{app:provenance}; the libraries \lib{shaders},
-\lib{comms}, \lib{computing}, \lib{nano}, \lib{courses} and \lib{kids}
-are experimental, motifs of the authors' own invention in the idiom of Li
-brocade, which carry no traditional meaning.
-
-%% --------------------------------------------------------------------
-\section{The motifs of the core}\label{sec:core-motifs}
-
-\subsection{Traditional figures}
-
-\modebadge{\heritagebadge}
-The core holds eighteen figures after Li weaving: the figures of people
-and animals of the old skirts, and the freer forms with circles, spirals
-and roads that weavers add. They form the initial \key{figure-pool}.
-
-\begin{gallery}{6}
-\gitem{\fig{human}}{\lifigure[seed=2, fit-height=2.1cm]{human}}
-\gitem{\fig{crab}}{\lifigure[seed=2, fit-height=2.1cm]{crab}}
-\gitem{\fig{frog}}{\lifigure[seed=2, fit-height=2.1cm]{frog}}
-\gitem{\fig{fish}}{\lifigure[seed=2, fit-height=2.1cm]{fish}}
-\gitem{\fig{turtle}}{\lifigure[seed=2, fit-height=2.1cm]{turtle}}
-\gitem{\fig{deer}}{\lifigure[seed=2, fit-height=2.1cm]{deer}}
-\gitem{\fig{bird}}{\lifigure[seed=2, fit-height=2.1cm]{bird}}
-\gitem{\fig{ox}}{\lifigure[seed=2, fit-height=2.1cm]{ox}}
-\gitem{\fig{banyan}}{\lifigure[seed=2, fit-height=2.1cm]{banyan}}
-\gitem{\fig{ancestors}}{\lifigure[seed=2, fit-height=2.1cm]{ancestors}}
-\gitem{\fig{lizard}}{\lifigure[seed=2, fit-height=2.1cm]{lizard}}
-\gitem{\fig{butterfly}}{\lifigure[seed=2, fit-height=2.1cm]{butterfly}}
-\gitem{\fig{pine}}{\lifigure[seed=2, fit-height=2.1cm]{pine}}
-\gitem{\fig{spiralfrog}}{\lifigure[seed=2, fit-height=2.1cm]{spiralfrog}}
-\gitem{\fig{twindiamond}}{\lifigure[seed=2, fit-height=2.1cm]{twindiamond}}
-\gitem{\fig{sun}}{\lifigure[seed=2, fit-height=2.1cm]{sun}}
-\gitem{\fig{moon}}{\lifigure[seed=2, fit-height=2.1cm]{moon}}
-\gitem{\fig{roads}}{\lifigure[seed=2, fit-height=2.1cm]{roads}}
-\end{gallery}
-
-\begin{description}[font=\normalfont\ttfamily, itemsep=0.1ex]
-  \item[human] a standing figure with raised arms (for the Great Strength
-    God of Li legend see \fig{strengthgod},
-    Section~\ref{sec:lib-heritage});
-  \item[crab, frog, turtle, lizard, butterfly, bird] animals of the old
-    skirts, their bodies filled stitch by stitch in two colours;
-  \item[fish] a pair of fish;
-  \item[deer] a deer looking back;
-  \item[ox] the head of an ox with its horns;
-  \item[banyan] the banyan tree with its aerial roots;
-  \item[ancestors] a row of figures holding hands;
-  \item[pine, spiralfrog, twindiamond, sun, moon, roads] freer forms with
-    circles, spirals and roads.
-\end{description}
-
-\subsection{Traditional bands}
-
-\modebadge{\heritagebadge}
-The five traditional bands form the initial \key{band-pool}. Each is a
-counted pattern of 15 rows, repeated along the band.
-
-\begin{tcolorbox}[lidoc out, halign=left]
-\small
-\band{wave}: three zigzag strands with diamonds\par
-\liband[seed=2, fit-width=\linewidth]{wave}\par\medskip
-\band{lattice}: open diamonds and stepped wedges\par
-\liband[seed=2, fit-width=\linewidth]{lattice}\par\medskip
-\band{road}: a road with square spirals, the running key\par
-\liband[seed=2, fit-width=\linewidth]{road}\par\medskip
-\band{mountain}: mountains and their reflections\par
-\liband[seed=2, fit-width=\linewidth]{mountain}\par\medskip
-\band{frogs}: a row of frogs, upright and upside down\par
-\liband[seed=2, fit-width=\linewidth]{frogs}
-\end{tcolorbox}
-
-\subsection{Medallions, chains and borders}
-
-\modebadge{\heritagebadge}
-The core also weaves the lozenge medallions of \keyv{centre}{medallions},
-the diamond chains of \key{chain-rows}, the teeth of \key{pane-edge}, the
-borders and dividers (\key{border}), the separators (\key{separator}),
-the selvedges and the fringe. They are shown with their keys in
-Chapter~\ref{ch:reference} and together in the catalogue
-(Chapter~\ref{ch:libraries}). The messages and codes that may be woven
-into the borders (Section~\ref{sec:encoded}) are experimental.
-
-%% --------------------------------------------------------------------
-\section{Li cloths of today}\label{sec:lib-heritage}
-
-\modebadge{\heritagebadge}
-\begin{libdef}{heritage}
-Figures, bands and fields after photographs of Li cloths woven
-today~\cite{hainanyouli}: skirt panels, belts and scarves in indigo, dark
-green and night blue; black cloths in strong reds, magentas and acrylic
-colours; lattice cloths in indigo on white and gold on red; and cloths of
-warp stripes. The library loads \lib{shaders}. Its colour schemes are the
-twelve palettes of the core from \pal{olive} to \pal{terracotta}
-(Section~\ref{sec:colours}), and its twined heading cord is
-\keyv{border}{braid}.
-\end{libdef}
-
-The cloths repeat a small number of figures, often in facing pairs about a
-central motif, which \key{mirror} reproduces: a figure on the right of a
-mirrored panel faces left. The figures below are each shown in the palette
-of the cloth they come from.
-
-\begin{gallery}{5}
-\gitem{\fig{goat}}{\lifigure[seed=3, palette=cobalt, fit-height=2.4cm]{goat}}
-\gitem{\fig{elk}}{\lifigure[seed=3, palette=gilt, fit-height=2.4cm]{elk}}
-\gitem{\fig{peacock}}{\lifigure[seed=3, palette=gilt, fit-height=2.4cm]{peacock}}
-\gitem{\fig{duck}}{\lifigure[seed=3, palette=jade, fit-height=2.4cm]{duck}}
-\gitem{\fig{kingfisher}}{\lifigure[seed=3, palette=gilt, fit-height=2.4cm]{kingfisher}}
-\gitem{\fig{hill}}{\lifigure[seed=3, palette=gilt, fit-height=2.4cm]{hill}}
-\gitem{\fig{star}}{\lifigure[seed=3, palette=orchid, fit-height=2.4cm]{star}}
-\gitem{\fig{saltire}}{\lifigure[seed=3, palette=ember, fit-height=2.4cm]{saltire}}
-\gitem{\fig{sapling}}{\lifigure[seed=3, palette=gilt, fit-height=2.4cm]{sapling}}
-\end{gallery}
-
-\begin{description}[font=\normalfont\ttfamily, itemsep=0.1ex]
-  \item[goat] a long-horned goat: a solid body on four legs, the neck
-    rising to a head with a lowered muzzle, and two horns swept back over
-    the neck, as on an indigo skirt panel;
-  \item[elk] a walking deer with its antlers raised in an X above the
-    head and its body chequered in two colours, as in the rows of a
-    night-blue panel;
-  \item[peacock] a fan-tailed bird with a lozenge head, a crest and a
-    chequered body, its tail of long feathers raised behind;
-  \item[duck] the duck of a jade-green belt: a boat-shaped chequered body,
-    a crested head with a broad beak, a raised tail and webbed feet;
-  \item[kingfisher] a small bird with a body of two colours, a long
-    straight beak and a short tail, among flowers;
-  \item[hill] the stepped hill, or house, between facing birds: nested
-    triangles in turn of colour above a row of teeth and a row of beads;
-  \item[star] the eight-pointed star of the lattice cloths and the black
-    cloths in magenta and turquoise;
-  \item[saltire] the stepped X cross of the black cloths in red and
-    yellow, with a hollow lozenge at the crossing;
-  \item[sapling] the small branching trees beside the birds of a
-    night-blue panel.
-\end{description}
-
-\emph{Hooked and lozenge figures} (next version). Li weavers often end a
-limb in a hand or foot of short, square fingers, put small people inside
-the body of a large one, and reduce an animal to a lozenge with a few
-hooked limbs, so that it fits the cell of a lattice. The six figures below
-are new compositions from these ideas; no chart or cloth is copied. The
-hands and feet are drawn with \cs{LiHook}
-(Section~\ref{sec:extending}). The style \val{hooked figures} makes
-\fig{strengthgod} and \fig{person} the \key{figure-pool}, and
-\val{lozenge figures} the four animals, which fill the cells of
-\keyv{centre}{interlock} (Section~\ref{sec:interlock}).
-
-\begin{gallery}{6}
-\gitem{\fig{strengthgod}}{\lifigure[seed=3, palette=gilt, fit-height=2.2cm]{strengthgod}}
-\gitem{\fig{person}}{\lifigure[seed=3, palette=ember, fit-height=2.2cm]{person}}
-\gitem{\fig{lozengefrog}}{\lifigure[seed=3, palette=gilt, fit-height=2.2cm]{lozengefrog}}
-\gitem{\fig{lozengebirds}}{\lifigure[seed=3, palette=ember, fit-height=2.2cm]{lozengebirds}}
-\gitem{\fig{lozengecrab}}{\lifigure[seed=3, palette=gilt, fit-height=2.2cm]{lozengecrab}}
-\gitem{\fig{lozengeturtle}}{\lifigure[seed=3, palette=ember, fit-height=2.2cm]{lozengeturtle}}
-\end{gallery}
-
-\begin{description}[font=\normalfont\ttfamily, itemsep=0.1ex]
-  \item[strengthgod] the Great Strength God ({\cjkfont 大力神}), the hero of
-    Li legend who shot down the extra suns: broad shoulders, hanging arms
-    and standing legs with hooked hands and feet, and people within the
-    body;
-  \item[person] a person with a solid body and a belt, bent legs, and
-    hooked hands and feet;
-  \item[lozengefrog] a frog: the body a lozenge, the hind legs folded into
-    a second one below it, forefeet of two toes, and spawn;
-  \item[lozengebirds] two birds beak to beak above nested chevrons, their
-    tails hooked;
-  \item[lozengecrab] a crab with a lozenge shell, two open pincers and
-    hooked legs;
-  \item[lozengeturtle] a turtle of nested lozenges with four hooked legs.
-\end{description}
-
-\begin{tcolorbox}[lidoc out, halign=left]
-\small
-\band{diamondchain}: linked lozenges with inner lozenges and beads, after
-a jade-green belt\par
-\liband[seed=2, palette=jade, fit-width=\linewidth]{diamondchain}\par\medskip
-\band{crosses}: thick crosses and small lozenges in a chain of hexagons,
-after an indigo skirt\par
-\liband[seed=2, palette=cobalt, fit-width=\linewidth]{crosses}\par\medskip
-\band{zigzag}: two parallel zigzags with beads in the bays\par
-\liband[seed=2, palette=gilt, fit-width=\linewidth]{zigzag}\par\medskip
-\band{flowers}: small cross-shaped flowers between rows of beads\par
-\liband[seed=2, palette=jade, fit-width=\linewidth]{flowers}\par\medskip
-\band{chevrons}: three stacked zigzags in three colours, after a teal
-scarf\par
-\liband[seed=2, palette=peacock, fit-width=\linewidth]{chevrons}
-\end{tcolorbox}
-
-The three fields, \shader{field:diamonds}, \shader{field:crosses} and
-\shader{field:stripes}, are shown with the key \key{field}
-(Section~\ref{sec:shapes}).
-\begin{itemize}
-  \item \val{diamonds}, after the lattice cloths in indigo on white and
-    gold on red: a centred lattice of lozenge cells, the Voronoi cells of
-    the $L^1$ metric, each bounded by a double line, with a key fret of
-    alternate bars between two rings, an inner ring and an eight-pointed
-    star at the centre. The fret is folded into one quarter of the cell by
-    quarter turns, so that its bars run square to the sides of the
-    lozenge. On the cloths the cells carry the wan symbol
-    ({\cjkfont 卍}); the field places the eight-pointed star of the same
-    cloths there instead, since the symbol is widely misread outside East
-    Asia. It can be added as a figure of one's own.
-  \item \val{crosses}, after the black cloths: columns of nested lozenges
-    along the warp, and thick X crosses between the columns where the
-    lozenges meet.
-  \item \val{stripes}, after the striped cotton and terracotta cloths:
-    warp stripes of one and two ends, a stripe with a zigzag picked up in
-    the warp and a stripe of small lozenges, repeated every 36 ends. It is
-    a shader of the layer \val{warp}, so every stripe is dyed into the
-    warp ends, flush with the ground, as in warp-faced cloth.
-\end{itemize}
-
-\begin{keydef}{heritage-figures}{}{a style of the library \lib{heritage}}
-Sets \key{figure-pool} to the nine figures above.
-\end{keydef}
-
-\begin{keydef}{heritage-bands}{}{a style of the library \lib{heritage}}
-Sets \key{band-pool} to the five bands above.
-
-\begin{codeexample}[]
-\librocade[seed=21, palette=cobalt,
-  heritage-figures, heritage-bands,
-  mirror, border=braid, assembly=single,
-  fit-width=\linewidth]
-\end{codeexample}
-\end{keydef}
-
-Chapter~\ref{ch:loom} shows designs that follow each photograph.
-
-\subsection{Structures and dialects}\label{sec:structures}
-
-\modebadge{\studybadge\ \heritagebadge}
-The patterns of Li textiles distinguish the five dialect groups of the Li,
-the Ha, Qi, Run, Meifu and Sai~\cite{unesco,ihchina}, and so do the techniques
-that make them. The national listing of the traditional Li textile
-techniques names warp ikat, double-face embroidery and single-face
-weaving with a supplementary weft~\cite{unesco,ihchina}: warp ikat, tied
-and dyed in the warp before weaving, above all in the Meifu dialect area,
-and double-face embroidery above all among the Run of Baisha, on the
-upper garments of women~\cite{ihchina}. The library gives each technique
-as a structural preset: it sets how the cloth is made, its ground, floats
-and stitches, and leaves its motifs and colours to the other keys. The
-presets are simplifications within the model of the loom
-(Section~\ref{sec:model-limits}), not reconstructions of the techniques,
-which differ in practice from weaver to weaver and from place to place.
-
-\begin{keydef}{structure}{\meta{structure}}{a key of the library \lib{heritage}}
-One of:
-\begin{values}
-  \item[\val{backstrap brocade}] the
-    single-face reverse-woven relief brocade (\licjk{单面织 / 反面织凸纹织法})
-    of the backstrap loom: \keyv{loom-model}{physical},
-    \keyv{technique}{brocade}, \keyv{lattice}{square},
-    \keyv{ground-direction}{parallel}, a warp-faced ground with
-    \keyv{warp-aspect}{0.78} (within the range of 0.75 to 0.80 of a
-    backstrap cloth beaten firmly), and floats of supplementary weft along
-    the picks bound in twill every 3~stitches;
-  \item[\val{single-face relief}] the same on the brick lattice on which
-    Li weavers chart single-face weaving (\keyv{technique}{single-face},
-    \keyv{lattice}{pinzi}, Section~\ref{sec:pinzi-loom}); before
-    version~3.4 a synonym of \val{backstrap brocade};
-  \item[\val{warp ikat}] the same ground, with the pane a field of warp
-    ikat (\keyv{field}{field:ikat}): the pattern is dyed into the ground
-    warp, flush with it;
-  \item[\val{double-face embroidery}] \keyv{technique}{embroidery} with
-    stitches of up to 3, on a ground with \keyv{warp-aspect}{1}, since the
-    stitches are counted on a square grid; the back is the face mirrored
-    (Section~\ref{sec:ref-back}).
-\end{values}
-\end{keydef}
-
-\begin{keydef}{dialect}{\choices{ha|qi|sai|meifu|run}}{a key of the
-  library \lib{heritage}}
-The structure associated with a dialect group: \val{ha}, \val{qi} and
-\val{sai} give \val{backstrap brocade}, \val{meifu} gives \val{warp ikat}
-and \val{run} gives \val{double-face embroidery}. The presets carry
-structure only. The Ha, Qi and Sai share the structure of the backstrap
-loom and differ in motifs, colours and the cut of garments, which these
-presets do not attempt to reproduce.
-
-\begin{valuegrid}{3}{dialect}{ha,meifu,run}
-\librocade[seed=21, dialect=\V, palette=cobalt, figures=3,
-  heritage composition,
-  width=6cm, height=6.4cm, fit-width=\linewidth]
-\end{valuegrid}
-\end{keydef}
-
-\paragraph{Composition.} The structural presets set how a cloth is made,
-not how it is composed. The style \texttt{heritage composition} composes
-a panel symmetrically from top to bottom and from left to right, with the
-figures upright (\keyv{symmetry}{both}, \keyv{top-bottom}{structural};
-Section~\ref{sec:symmetry}), the principle of the artisan guidance
-recorded in Appendix~\ref{app:provenance}. Until the artisans have approved
-the result it is a separate style, to be combined with the presets; it is
-intended to become their default.
-
-\paragraph{Warp ikat lies flush.} A shader of the layer \val{warp}, such as
-\shader{field:ikat}, \shader{band:ikat} or \shader{field:stripes}, dyes its
-stitches into the ground warp instead of weaving them as floats
-(Section~\ref{sec:warp}). The dyed stitches have no height: they cast no
-shadow and receive none of the relief, while floats of supplementary weft
-stand above the ground. The two bands below are lit alike.
-
-\begin{codeexample}[wide]
-\liband[seed=3, relief-depth=0.9, palette=indigo,
-  fit-width=0.49\linewidth]{ikat}\hfill
-\liband[seed=3, relief-depth=0.9, palette=indigo,
-  fit-width=0.49\linewidth]{mountain}
-\end{codeexample}
+The libraries described here carry the idea of a counted motif to other
+subjects: communications, computing, optics and children's themes. Their
+motifs are the authors' own and are not Li designs. All the libraries are
+loaded with the package.
 
 %% --------------------------------------------------------------------
 \section{Communications}\label{sec:lib-comms}
 
-\modebadge{\experimentalbadge}
 \begin{libdef}{comms}
 The bands \band{am} and \band{fm}, twelve figures of communications and
 the style \styleref{comms-figures}. The library loads \lib{shaders}.
@@ -403,7 +83,6 @@ Sets \key{figure-pool} to the twelve figures above and the figure
 %% --------------------------------------------------------------------
 \section{Computing}\label{sec:lib-computing}
 
-\modebadge{\experimentalbadge}
 \begin{libdef}{computing}
 The bands \band{memory} and \band{clock}, eleven figures of programming,
 most of them Li motifs read as programs, and the style
@@ -469,7 +148,6 @@ in all.
 %% --------------------------------------------------------------------
 \section{Antennas, optics and nanofabrication}\label{sec:lib-nano}
 
-\modebadge{\experimentalbadge}
 \begin{libdef}{nano}
 The bands \band{fibre}, \band{crystal}, \band{metasurface} and
 \band{etch}, sixteen figures of antennas, optics, nanophotonics and
@@ -550,7 +228,6 @@ figures drawn by formula of the library \lib{shaders}, nineteen in all.
 %% --------------------------------------------------------------------
 \section{Stitch shaders}\label{sec:lib-shaders}
 
-\modebadge{\experimentalbadge}
 \begin{libdef}{shaders}
 The shader bands \band{hui}, \band{nested}, \band{ikat} and
 \band{pebbles}, the six fields, the figures drawn by formula
@@ -622,7 +299,6 @@ bands.
 %% --------------------------------------------------------------------
 \section{Course presets}\label{sec:lib-courses}
 
-\modebadge{\experimentalbadge}
 \begin{libdef}{courses}
 Styles for the cover slides of three courses. The library loads
 \lib{comms}, \lib{computing}, \lib{nano} and \lib{shaders}.
@@ -659,7 +335,6 @@ sequence \fig{patch}, \fig{lens}, \fig{ringres}, \fig{wafer}.
 %% --------------------------------------------------------------------
 \section{For children: dinosaurs, pets and figurines}\label{sec:lib-kids}
 
-\modebadge{\experimentalbadge}
 \begin{libdef}{kids}
 Twenty-one figures for children: eight dinosaurs, the eight pets most
 often kept in Chinese homes and five child figurines; the bands
@@ -828,3 +503,49 @@ The figures can be chosen in order, and the colours and bands changed:
   fit-width=\linewidth]
 \end{codeexample}
 \end{keydef}
+
+%% --------------------------------------------------------------------
+\section{Styles provided}\label{sec:styles}
+
+The libraries provide sixteen styles, described with their libraries in
+Chapter~\ref{ch:libraries}.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+Style & Library & Settings \\
+\midrule
+\styleref{comms-course} & \lib{courses} & AM and FM bands, arrows, the
+  message UESTC 3018 in the borders and fringe, and four communications
+  figures \\
+\styleref{c-course} & \lib{courses} & memory and clock bands, arrows, the
+  message UESTC 1005 in the borders and fringe, and four programming
+  figures \\
+\styleref{nanophotonics} & \lib{courses} & etch and fibre bands, arrows, a
+  coded fringe, and four nanophotonics figures \\
+\styleref{comms-figures} & \lib{comms} & the pool of the communications
+  figures \\
+\styleref{c-figures} & \lib{computing} & the pool of the programming
+  figures \\
+\styleref{nano-figures} & \lib{nano} & the pool of the antenna, optics and
+  nanofabrication figures \\
+\styleref{shader-bands} & \lib{shaders} & the band pool of the four shader
+  bands \\
+\styleref{all-bands} & \lib{shaders} & the band pool of the five
+  traditional bands and the four shader bands \\
+\styleref{heritage-figures} & \lib{heritage} & the pool of the nine
+  figures after Li cloths of today \\
+\styleref{heritage-bands} & \lib{heritage} & the band pool of its five
+  bands \\
+\styleref{dino-figures} & \lib{kids} & the pool of the eight dinosaurs \\
+\styleref{pet-figures} & \lib{kids} & the pool of the eight pets \\
+\styleref{child-figures} & \lib{kids} & the pool of the five child
+  figurines \\
+\styleref{kids-figures} & \lib{kids} & the pool of all twenty-one figures
+  for children \\
+\styleref{kids-bands} & \lib{kids} & the band pool of its three bands \\
+\styleref{kids-panel} & \lib{kids} & the palette crayon, the pools of the
+  library and a symmetric composition \\
+\bottomrule
+\end{tabularx}
+\end{center}

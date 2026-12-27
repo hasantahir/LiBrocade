@@ -1,250 +1,148 @@
-% librocade-doc-start.tex: Chapter 1 — Quick Start, Pinzi Lattice & Setup.
+% librocade-doc-start.tex: the introduction and the quick start.
 %% ====================================================================
-\chapter{Quick Start and Overview}\label{ch:intro}\label{ch:start}\label{ch:preliminaries}
+\chapter{Introduction}\label{ch:intro}
 
-\lrc{} draws textiles in the idiom of Li brocade (\emph{L\'ij\v{\i}n}), the
-traditional woven cloth of the Li people of Hainan, using \TikZ{} and
-\LuaLaTeX. Under \LuaLaTeX{}, every path drawn by \TikZ{}---or computed by a
-formula---is woven stitch by stitch onto a loom model with a warp-faced plain
-weave ground, merged supplementary-weft floats bound down by the warp,
-fringe, selvedges, path-traced relief, back-of-cloth carries, and rich
-direct export (\val{.wif}, \val{.svg}, \val{.png}, \val{.txt}/\val{.csv},
-and \val{.json}). With \pdfLaTeX{} or \XeLaTeX{}, the same designs render
-as smooth vector shapes.
+Li brocade is the patterned cloth of the Li people of Hainan, an island in
+the south of China. The Li came to the island more than three thousand
+years ago~\cite{yan2025ta}. They had no written language of their own, and
+the patterns that Li women wove into skirts, jackets and blankets carried
+their history, legends and beliefs instead~\cite{unesco,yan2025ta}. The
+skills passed from mother to daughter. UNESCO lists the traditional Li
+techniques of spinning, dyeing, weaving and embroidering as Intangible
+Cultural Heritage~\cite{unesco}.
 
-\section{Counting grid, parallel ground weave, and material badges}\label{sec:modes}
+A weaver builds a motif row by row, passing coloured yarn over a counted
+number of threads. A diagonal is therefore a staircase, and a frog is an
+arrangement of small steps. This makes the cloth a natural subject for a
+program that draws on a grid.
 
-From version 3.2, following feedback from Hainan Li brocade weavers,
-\keyv{loom-model}{physical} defaults to an aligned whole-cell counting grid
-(\keyv{lattice}{square}) with ground-weave ribs running parallel to the
-brocade pattern floats (\keyv{ground-direction}{parallel}), matching
-single-face reverse-woven relief brocade (\licjk{单面织 / 反面织凸纹织法}).
-Every pattern stitch aligns cleanly to whole grid cells with zero half-cell
-gaps, keeping closed diamonds and medallions strictly symmetric while
-retaining twill float tie-downs (\keyv{max-float}{3},
-\keyv{tie-pattern}{twill}). The brick lattice \textbf{pinzi}
-(\licjk{品字格}) on which single-face weaving is charted is selected by
-\keyv{lattice}{pinzi} or \keyv{technique}{single-face}
-(Section~\ref{sec:pinzi-loom}), and vertical ground ribs can be restored with
-\keyv{ground-direction}{perpendicular}.
+The \lrc{} package aims to give \LaTeX{} users a simple way to draw
+patterns in this tradition. The initial settings produce a complete cloth,
+and every part of it can be changed through options: the motifs, the
+colours, the size and the way the yarn is drawn. New motifs are drawn with
+ordinary \TikZ{} commands. A finished design can be used as a picture in a
+document, or taken further, as a counted chart or as a file for weaving
+software.
 
-\paragraph{The pictures of this manual are woven on bricks.} The preamble
-of this manual sets \code|\lisetup{lattice=pinzi}|, so that its
-pictures are woven on the brick lattice \licjk{品字格} on which Li weavers
-chart single-face weaving. A code example that names no lattice therefore
-shows bricks here, while the same code in a document of your own weaves on
-the square lattice, the initial value, unless you add
-\keyv{lattice}{pinzi} (or \keyv{technique}{single-face}) or set it once
-with \cs{lisetup}. The pictures that explain the square lattice, or keys
-that act on it alone (\key{warp-aspect}, \key{max-float},
-\key{tie-pattern}, \key{tie-symmetry}, \key{float-direction}, the loom
-models and embroidery), set \keyv{lattice}{square}, and so does
-\cs{licatalogue}.
+The traditional motifs in the package are our own drawings after
+documented types. They are not copies of any weaver's design.
+Appendix~\ref{app:provenance} records what each of them is based on.
 
-Every section and library in this manual carries a badge distinguishing
-three kinds of material:
-\begin{description}[leftmargin=1.4em, style=nextline, itemsep=0.3ex]
-  \item[\heritagebadge] Interpretations of documented Li textiles (museum
-    collections, published descriptions, and photographs of cloths woven
-    today), with sources recorded in Appendix~\ref{app:provenance}.
-  \item[\studybadge] The simplified loom model: floats, bindings, pinzi
-    staggering, back-of-cloth carries, weavability screening, drafts, and
-    WIF export (Section~\ref{sec:model-limits}).
-  \item[\experimentalbadge] Motifs of the authors' own invention---mathematics,
-    communications, computing, nanophotonics, and children's themes---drawn in
-    the idiom of Li brocade.
-\end{description}
+\section{How to read this manual}
 
-\section{Three cloths in ten lines}\label{sec:first-cloths}
+Chapter~\ref{ch:impatient} is enough to start working.
+Chapter~\ref{ch:motifs} explains the cloth and what its motifs mean, and
+needs no knowledge of weaving. Chapters~\ref{ch:reference}
+to~\ref{ch:making} describe the commands, the options and the making of new
+motifs. Chapter~\ref{ch:export} is for readers who want to weave a design,
+and Chapter~\ref{ch:hints} collects practical advice. The appendices
+explain how the package works: the model of the loom, the mathematics, the
+Lua interface and the sources.
 
-\subsection{A symmetric single-face relief panel}
-\modebadge{\heritagebadge\enspace\studybadge}
+Each example is shown with the code that made it. Copied into a document
+that loads \lrc{} and is compiled with \LuaLaTeX{}, the code gives the same
+cloth. Lengths such as \csx{linewidth} refer to the box that holds the
+example.
 
-{\emergencystretch=4em
-\keyv{symmetry}{both} pairs the upper and lower halves while keeping figures
-upright (\keyv{top-bottom}{structural}); \keyv{structure}{single-face relief}
-weaves the panel single-face on the brick lattice \licjk{品字格}
-(\keyv{lattice}{pinzi}, bricks twice as long as they are tall, each bound at
-its ends), with ground ribs parallel to the floats
-(\keyv{ground-direction}{parallel}).\par}
+%% ====================================================================
+\chapter{\lrc{} for the impatient}\label{ch:impatient}\label{ch:start}
+
+The package provides the user commands:
+\begin{itemize}
+  \item \cs{librocade}\oarg{options} for a whole cloth
+  \item \cs{lifigure}\oarg{options}\marg{figure} for one motif
+  \item \cs{liband}\oarg{options}\marg{band} for a patterned strip
+  \item \cs{lipalette}\oarg{options}\marg{palette} for a colour scheme
+  \item \cs{lisetup}\marg{options} for settings that apply from here on
+\end{itemize}
+plus an environment for drawing on top of a cloth, commands for declaring
+new motifs, and commands for charts and weaving files. A document needs
+only one line in its preamble, and should be compiled with \LuaLaTeX{}.
+
+\begin{codeonly}
+\documentclass{article}
+\usepackage{librocade}
+\begin{document}
+\librocade
+\end{document}
+\end{codeonly}
+
+With no options, \cs{librocade} draws a cloth 12\,cm wide and 8\,cm tall. It
+is scaled to the space available with \key{fit-width}. The \key{seed} is a
+number that selects the motifs and colours, so another seed gives another
+cloth, and the same seed always gives the same one.
 
 \begin{codeexample}[wide]
-\librocade[seed=21, palette=cobalt, structure=single-face relief,
-  heritage composition, assembly=single, border=braid,
-  lower-band=crosses, figure-sequence={coconut, hill, coconut},
-  separator=none, fit-width=\linewidth]
+\librocade[fit-width=0.49\linewidth]\hfill
+\librocade[seed=3, fit-width=0.49\linewidth]
 \end{codeexample}
 
-\subsection{A motif of one's own and a stitch shader}
-\modebadge{\experimentalbadge}
+Motifs are chosen by name, and colours by the name of a palette.
 
-A figure is ordinary \TikZ{} code on a grid of about $\pm 7.5$ units; a
-stitch shader is a Lua formula evaluated at every stitch.
+\begin{codeexample}[wide]
+\librocade[figure-sequence={deer, banyan, deer}, palette=cobalt,
+  symmetry=both, fit-width=0.7\linewidth]
+\end{codeexample}
+
+A single motif or a strip can be used by itself. With a small
+\key{fit-height} a motif sits in a line of text.
+
+\begin{codeexample}[]
+\lifigure[fit-height=2cm]{frog}
+\lifigure[fit-height=2cm, palette=madder]{turtle}
+
+\smallskip
+\liband[fit-width=\linewidth]{wave}
+
+A small \lifigure[fit-height=1em]{fish} in the text.
+\end{codeexample}
+
+A new motif is \TikZ{} code on a square of about 15 by 15 units, centred on
+the origin. The styles \texttt{li thread} and \texttt{li accent} take their
+colours from the palette.
 
 \begin{codeexample}[]
 \DeclareLiFigure{beacon}{%
   \draw[li thread] (0,-6.5) -- (0,3.5)
     (-3.5,0) -- (0,3.5) -- (3.5,0);
   \LiLozenge[li accent]{0}{5.0}{1.2}}
-\lifigure[seed=4, fit-height=2.3cm]{beacon}\quad
-\lishader[seed=2, palette=madder,
-  fit-height=2.3cm]{fig:sunflower}
+\lifigure[fit-height=2.3cm]{beacon}
 \end{codeexample}
 
-\subsection{Weavability screening, numbered weaver's draft and export}
-\modebadge{\studybadge}
+The last cloth can also be drawn as a weaver's chart, in which every cell is
+one stitch, and exported to several formats at once.
 
-Every woven cloth records its weavability screening (\cs{liweavability}),
-its full-width numbered weaver's draft (\cs{lidraft}, supporting 180+ columns),
-and can be exported to seven formats---including a standalone print-ready SVG
-drafting chart (\cs{lichartsvg})---with one command (\cs{liexportall},
-Chapter~\ref{ch:export}).
-
-\begin{codeexample}[wide]
-\liband[seed=2, palette=cobalt, fit-width=\linewidth]{lattice}
-\smallskip
-\lidraft[draft-columns=56, draft-cell=2.0mm, draft-guides=8]
-\smallskip\footnotesize
-\liweavabilityvalue{sheds} pattern sheds for
-\liweavabilityvalue{patternrows} picks; longest float
-\liweavabilityvalue{longest} stitches;
-\liweavabilityvalue{colours} yarns and
-\liweavabilityvalue{passes} bobbin passes in the busiest pick.
+\begin{codeexample}[]
+\lifigure[tile-size=2cm, fit-height=3.4cm]{frog}
+\lidraft[draft-cell=0.9mm]
 \end{codeexample}
-
-\section{Installation, loading and engines}\label{sec:install}\label{sec:engines}
-
-{\emergencystretch=4em
-Place \file{librocade.sty}, \file{librocade.lua}, and the seven library
-files (\file{librocadelibrary\allowbreak\meta{name}.code.tex}) in your document folder
-or in \file{texmf/tex/latex/librocade/}. Requirements: \LaTeX{} 2020-10-01+,
-\TikZ, \pkg{pgfopts}, and \pkg{graphicx}.\par}
-
 \begin{codeonly}
-\usepackage{librocade}                         % core + all libraries
-\usepackage[libraries=none]{librocade}         % core alone
-\uselibrocadelibrary{heritage, shaders}        % load only what you need
+\librocade[seed=3]
+\liexportall{mycloth}      % writes mycloth.svg, mycloth.wif, ...
 \end{codeonly}
 
-\begin{center}\small
-\begin{tabularx}{\linewidth}{@{}l X X@{}}
+Many more options are available to control the composition, the colours and
+the drawing of the yarn. Table~\ref{tab:axes} lists the ones that are used
+most often.
+
+\begin{table}[ht]\centering
+\caption{The options used most often.}\label{tab:axes}
+\small
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
 \toprule
-Feature & \LuaLaTeX & \pdfLaTeX{} / \XeLaTeX \\
+Option & Initial value & Effect \\
 \midrule
-Woven rendering, parallel ground weave, relief & yes & smooth vector fallback \\
-Stitch shaders \& fields & yes & built-in fallbacks \\
-Back of cloth, screening, \cs{lidraft} & yes & face / note fallback \\
-Export (\cs{liwif}, \cs{lisvg}, \cs{lichartsvg}, \cs{lipng}, \cs{lichart}, \cs{lijson}) & yes & warning, no file \\
+\key{seed} & \val{1} & selects one of many possible cloths \\
+\key{width}, \key{height} & \val{12cm}, \val{8cm} & the size of the cloth \\
+\key{fit-width}, \key{fit-height} & & scale the finished picture \\
+\key{palette} & \val{traditional} & the colour scheme \\
+\key{figure-sequence} & & the motifs, from left to right \\
+\key{figures} & \val{4} & the number of motifs, when none are named \\
+\key{bands} & \val{random} & the patterned strips above and below \\
+\key{symmetry} & \val{none} & mirrors the cloth, for instance with \val{both} \\
+\key{density} & \val{medium} & how much fine detail fills the cloth \\
+\key{fringe} & \val{bottom} & where the loose ends hang \\
+\key{look} & \val{woven} & drawn as cloth, or as a \val{chart} \\
 \bottomrule
 \end{tabularx}
-\end{center}
-
-\section{The eight aspects of a design}\label{sec:aspects}\label{sec:conventions}
-
-All settings live under one \pkg{pgfkeys} interface (\cs{lisetup} or
-optional arguments; hyphens and spaces are interchangeable, e.g.\
-\key{figure-scale} or \texttt{figure scale}).
-
-\begin{table}[ht]\centering\small
-\begin{tabularx}{\linewidth}{@{}l X@{}}
-\toprule
-Aspect & Main options \\
-\midrule
-Sparsity & \key{density}, \key{figures}, \key{chain-rows}, \key{pane-edge}, \key{pane-seeds}, \key{dividers}, \key{separator} \\
-Shapes & \key{figure-pool}, \key{figure-sequence}, \key{figure-scale}, \key{fills}, \key{symmetry}, \key{centre}, \key{field} \\
-Colours & \key{palette}, \key{ground}, \key{centre-ground}, \key{colours}, \key{dye-variation} \\
-Motifs & \key{lower-band}, \key{upper-band}, \key{bands}, \key{border}, \key{selvedge}, \key{fringe}, \key{message} \\
-Threads & \key{rendering}, \key{threads}, \key{stitch}, \key{yarn-detail}, \key{relief}, \key{light-angle}, \key{twist} \\
-Loom & \key{lattice}, \key{ground-direction}, \key{loom-model}, \key{max-float}, \key{tie-pattern}, \key{warp-aspect}, \key{side}, \key{technique}, \key{loom-strict} \\
-Size & \key{grid}, \key{stitch-size}, \key{width}, \key{height}, \key{fit-width}, \key{fit-height} \\
-Seeds & \key{seed} and per-part seeds (\key{pane-seed}, \key{lower-band-seed}, \key{weave-seed}, \dots) \\
-\bottomrule
-\end{tabularx}
-\caption{Summary of \lrc{} design options.}\label{tab:axes}
 \end{table}
-
-\section{Maxing out a cloth}\label{sec:maxing-out}
-
-To \emph{max out} a cloth is to turn every element of a panel to full
-strength at once: the composition of the pane, the edges, the yarn and
-the light. The examples \file{examples/librocade-heritage-maxed.tex},
-\file{librocade-heritage-maxed1.tex}, \file{maxed.tex} and
-\file{librocade-pinzi-maxed.tex} do so. The keys fall into four groups,
-and only the first two change the design; the last two change how the
-woven cloth is drawn, not its stitches.
-
-\begin{center}\small
-\begin{tabularx}{\linewidth}{@{}p{0.15\linewidth}>{\raggedright\arraybackslash}p{0.43\linewidth}X@{}}
-\toprule
-Group & Keys at full strength & What they add \\
-\midrule
-Composition & \texttt{heritage composition}, \keyv{dialect}{ha},
-  \key{heritage-figures}, \key{heritage-bands} or \key{bands},
-  \keyv{density}{rich}, \keyv{chain-rows}{both}, \keyv{pane-edge}{teeth},
-  \keyv{separator}{diamonds}, \key{figure-sequence} with \key{mirror} or
-  \keyv{symmetry}{both} & the motifs and bands of a dialect, the seed
-  lattice, rows of chain between the bands, toothed edge rows inside the
-  pane, separators between the cells \\
-Edges & \keyv{selvedge}{hainan}, \keyv{border}{braid},
-  \keyv{twined-cord}{true}, \keyv{assembly}{sewn}, \keyv{fringe}{both},
-  \keyv{fringe-style}{dense} & the woven selvedge, the heading braid and
-  the twined cord, the seams of a sewn cloth, a fringe of the warp ends \\
-Yarn & \keyv{yarn-detail}{fibre}, \keyv{fibres}{true},
-  \keyv{fibre-density}{2.5}, \keyv{grid-threads}{1-3},
-  \key{yarn-finish}, \keyv{twist}{Z}, \key{twist-style}, \key{plies},
-  \keyv{thread-contrast}{1.3}, \keyv{dye-variation}{15} & the plies and
-  fibres of every thread, bundled pattern picks, the sheen and the uneven
-  dye of hand-dyed yarn \\
-Light & \keyv{relief}{true}, \keyv{relief-depth}{1}, \keyv{relief-height}{1},
-  \keyv{relief-samples}{64}, \keyv{light-angle}{135},
-  \keyv{light-elevation}{25} & the raised floats of the single face in a
-  raking light \\
-\bottomrule
-\end{tabularx}
-\end{center}
-
-\emph{Room for the motifs.} Everything in the first group takes rows or
-columns from the pane: the bands and the chain rows make it lower, the
-edge rows take five rows at the top and five at the bottom, and the
-separators take columns between the cells. A motif is about fifteen units
-tall, and with toothed edge rows the pane needs about $15u+14$ rows for
-motifs of $u$ stitches a unit (the edge rows, and a clear row on each side
-of them, are kept). Where the pane is too low or the cells too narrow,
-the motifs are fitted to the room that is left
-(Section~\ref{sec:shapes}, \key{line-weight}): separators may be left
-out and motifs drawn smaller, and the design check reports it. On a cloth
-of 12 by 8\,cm at \keyv{grid}{coarse} with all of the first group, the
-pane keeps 17 rows, of which the edge rows take 14: no motif fits, and
-the motifs overlap the teeth. The same panel 10\,cm tall
-(\file{librocade-heritage-maxed1.tex}) has room for them.
-
-\emph{An order that works.} Choose the size and the grid first; then the
-composition and the edges; then look at the design check
-(\keyv{design-check}{strict}, or \cs{lidesigncheck}) with
-\keyv{look}{chart}, which is quick; and only then switch on the yarn and
-the light, which change neither the stitches nor the check (nor any
-exported file). On the panel below, the chart takes about 3\,s and
-64\,kB; the woven look with \keyv{yarn-detail}{high} 4\,s and 0.6\,MB;
-with fibres 7\,s and 3.5\,MB; with the relief 8\,s. For drafts, set
-\keyv{fibres}{false} and \keyv{yarn-detail}{high}.
-
-\begin{codeexample}[wide]
-\librocade[seed=8, palette=traditional, width=9cm, height=10cm,
-  grid=coarse, dialect=ha, heritage composition, mirror,
-  heritage-figures, bands=diamondchain,
-  figure-sequence={sun, star, moon}, figures=3,
-  density=rich, chain-rows=both, pane-edge=teeth, separator=diamonds,
-  selvedge=hainan, border=braid, twined-cord=true, fringe=both,
-  fringe-style=dense,
-  yarn-detail=fibre, fibres=true, fibre-density=2.5, grid-threads=1-3,
-  yarn-finish=matte, twist=Z, thread-contrast=1.3, dye-variation=15,
-  relief=true, relief-depth=1, relief-height=1, relief-samples=64,
-  light-angle=135, light-elevation=25, design-check=strict,
-  fit-width=0.6\linewidth]
-\end{codeexample}
-
-On the pinzi lattice a motif loses up to a stitch a unit to the bricks,
-so a maxed pinzi cloth wants a little more width
-(\file{librocade-pinzi-maxed.tex} is 14\,cm wide; Section~\ref{sec:pinzi-loom}).
-
-\label{sec:tut-weaver}\label{sec:errors}

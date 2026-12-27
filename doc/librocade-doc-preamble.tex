@@ -497,4 +497,27 @@
   \advance\lidoc@n by 1
   \begin{minipage}[b]{\lidoc@cellw}\centering #2\par\vspace{2pt}
     {\ttfamily\scriptsize #1}\end{minipage}\hspace{3pt}\hspace{3pt}\ignorespaces}
+
+%% \begin{motiflist} \motif{<name>}{<title>}{<Chinese name>} <text> ...
+%% \end{motiflist}: motifs with their meanings, the picture beside the text
+\newlength\lidoc@motifwd \setlength\lidoc@motifwd{2.3cm}
+\newif\iflidoc@inmotif
+\newcommand\lidoc@endmotif{\iflidoc@inmotif\par\end{minipage}\par
+  \addvspace{1.4ex}\lidoc@inmotiffalse\fi}
+\newenvironment{motiflist}
+  {\par\addvspace{1.6ex}\lidoc@inmotiffalse}
+  {\lidoc@endmotif\addvspace{0.6ex}}
+\newcommand\motif[3]{\lidoc@endmotif\noindent
+  \begin{minipage}[c]{\lidoc@motifwd}%
+    \lifigure[seed=2, fit-width=\lidoc@motifwd, fit-height=\lidoc@motifwd]{#1}%
+  \end{minipage}\hspace{1em}%
+  \global\lidoc@inmotiftrue
+  \begin{minipage}[c]{\dimexpr\linewidth-\lidoc@motifwd-1em\relax}%
+  \textbf{#2} (\licjk{#3}), \fig{#1}\par\vspace{0.4ex}\ignorespaces}
 \makeatother
+% a block and a lozenge, for enlarged views of the weave
+\DeclareLiShader{doc:block}{
+  if abs(y) > 6 then return 0 end
+  if abs(x + 5) <= 5 then return 1 end
+  return norm(x - 7, y, "l1") <= 4 and 2 or 0
+}
