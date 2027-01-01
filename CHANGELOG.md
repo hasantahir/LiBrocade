@@ -5,6 +5,22 @@ Licensed under `AGPL-3.0-or-later OR LicenseRef-Commercial`.
 
 ---
 
+## [Unreleased]: Cloths mirrored to the stitch
+
+Small corrections after 4.0.0, found by weaving the same designs with the package and with the WeChat mini program. Proportions, bands and motifs are those of 4.0.0; single stitches, separators and rows of motifs move by a stitch or a row. `compatibility=3.6` is not affected (90 cloths compared, all the same).
+
+### Fixed
+- **Borders and separating rows on bricks:** the right half of an odd row started a brick too early, so that it was not the mirror image of the left half.
+- **Separators** halfway between two stitches went either way by rounding; now both halves of the cloth decide alike. With `symmetry=left-right`, a separator that the figure fit has moved takes its mirror image with it.
+- **Motifs on bricks** stand on an even row of the cloth, where a brick lies on the axis; on an odd one the motif in the middle stood half a brick beside it. The same goes for the motifs and separators of a belt, whose zigzag now starts from the axis.
+- **Seeds** (`pane seeds`, `density=rich`) keep clear of warp stripes, are centred in the height of the pane, and have their mirror image in a mirrored cloth.
+- **Long and fine cloths:** TeX's rounding grows along a cloth. The chain at the far end of a 24 cm belt lost a row at a stitch of 0.04 cm, and the band `mountain` came out uneven on `lattice=square`.
+
+### Tests
+- `tests/librocade-proportions.tex` also checks that mirrored cloths and belts are their own mirror image at five stitch sizes on both lattices.
+
+---
+
 ## [4.0.0] - 2027-01-01: Proportions, the brick lattice, motifs drawn for bricks
 
 Cloths differ from 3.6.0; `compatibility=3.6` draws them as before.

@@ -1783,11 +1783,11 @@ end
 -- A lattice of seed motifs, placed later only where the cloth is still
 -- plain ground (see weave). Box in cm; spacing and margin in stitches;
 -- size 0 = one stitch, 1 = a cross of five stitches.
-function M.seeds(x0, y0, x1, y1, spacing, margin, size, ground, colours, centre)
+function M.seeds(x0, y0, x1, y1, spacing, margin, size, ground, colours, centre, mirror)
   if not state then return end
   state.prims[#state.prims + 1] = {kind = "seeds", box = {x0, y0, x1, y1},
     spacing = spacing, margin = margin, size = size, ground = ground, colours = colours,
-    centred = centre}
+    centred = centre, mirror = mirror}
 end
 
 -- The design check (version 3.6): the pane of the cloth, as the TeX side
@@ -1939,7 +1939,8 @@ local function weave(S, query)
   local function near_centres(s, k, o)
     for _, q in ipairs(s.pts) do
       local u = (q[k] - o) / P - 0.5
-      if abs(u - floor(u + 0.5)) > 0.06 then return false end
+      -- (the rounding of TeX grows along a cloth)
+      if abs(u - floor(u + 0.5)) > max(0.06, 2.5e-4 * abs(u)) then return false end
     end
     return true
   end
@@ -2004,10 +2005,11 @@ local function weave(S, query)
   local pinzi = (S.lattice == "pinzi")
 
   -- a coordinate that is a whole number of half stitches but for the
-  -- rounding of TeX, put back on it
+  -- rounding of TeX, put back on it (the rounding grows along a cloth: about
+  -- a tenth of a stitch after 600 rows)
   local function halves(u)
     local h = floor(2 * u + 0.5) / 2
-    return (abs(u - h) < 0.06) and h or u
+    return (abs(u - h) < max(0.06, 2.5e-4 * abs(u))) and h or u
   end
 
   local function fill(prim, ci)
@@ -2338,7 +2340,10 @@ local function weave(S, query)
 
   -- Seeds on a quincunx lattice, one colour per lattice row, woven only
   -- where every stitch within <margin> of the seed is still the given
-  -- ground, so they fill empty cloth without touching any motif.
+  -- ground, so they fill empty cloth without touching any motif. Version 4:
+  -- the spacing is even and the rows are centred in the pane, on bricks on
+  -- even rows, where a brick lies on the axis; seeds keep clear of the warp
+  -- stripes, and in a mirrored cloth each has its mirror image.
   local function seed_points(prim)
     local pts = {}
     local g = colour_index(prim.ground)
@@ -2347,29 +2352,45 @@ local function weave(S, query)
     local sp, k = prim.spacing, prim.size
     local reach = k + prim.margin
     local half = max(1, floor(sp / 2))
-    local c0 = max(0, ceil((prim.box[1] - S.x0) / P - (S.trim and 0.02 or EPS)))
-    local c1 = min(nc - 1, floor((prim.box[3] - S.x0) / P + (S.trim and 0.02 or EPS)) - 1)
-    local r0 = max(0, ceil((prim.box[2] - S.y0) / P - (S.trim and 0.02 or EPS)))
-    local r1 = min(nr - 1, floor((prim.box[4] - S.y0) / P + (S.trim and 0.02 or EPS)) - 1)
+    local step, striped = half, {}
+    if S.trim then
+      sp = 2 * half
+      if pinzi then step = half + half % 2 end
+      for _, st in ipairs(S.stripes) do striped[st.c] = true end
+    end
+    -- (the box ends between two stitches, but for TeX's rounding)
+    local c0 = max(0, ceil((prim.box[1] - S.x0) / P - (S.trim and 0.1 or EPS)))
+    local c1 = min(nc - 1, floor((prim.box[3] - S.x0) / P + (S.trim and 0.1 or EPS)) - 1)
+    local r0 = max(0, ceil((prim.box[2] - S.y0) / P - (S.trim and 0.1 or EPS)))
+    local r1 = min(nr - 1, floor((prim.box[4] - S.y0) / P + (S.trim and 0.1 or EPS)) - 1)
     local row = 0
     -- (version 3.6) centred: a seed column on the axis of the cloth, so that
     -- the lattice is its own mirror image (odd rows half a spacing aside)
     local axis = prim.centred and ((nc - 1) / 2) or nil
-    for r = r0 + reach, r1 - reach, half do
+    local function room(c, r)
+      for cc = c - reach, c + reach do
+        if striped[cc] then return false end
+        for rr = r - reach, r + reach do
+          if grid[cc * nr + rr] ~= g then return false end
+        end
+      end
+      return true
+    end
+    local first = r0 + reach
+    if S.trim and r1 - reach > first then
+      first = first + floor((r1 - reach - first) % step / 2)
+      if pinzi and first % 2 == 1 then first = first + 1 end
+    end
+    for r = first, r1 - reach, step do
       local start = c0 + reach + ((row % 2 == 1) and half or 0)
       if axis and axis == floor(axis) then
         local a = axis + ((row % 2 == 1) and half or 0)
         start = c0 + reach + ((a - (c0 + reach)) % sp)
       end
       for c = start, c1 - reach, sp do
-        local free = true
-        for cc = c - reach, c + reach do
-          for rr = r - reach, r + reach do
-            if grid[cc * nr + rr] ~= g then free = false break end
-          end
-          if not free then break end
+        if room(c, r) and not (S.trim and prim.mirror and not room(nc - 1 - c, r)) then
+          pts[#pts + 1] = {c = c, r = r, k = row % ncol + 1}
         end
-        if free then pts[#pts + 1] = {c = c, r = r, k = row % ncol + 1} end
       end
       row = row + 1
     end
@@ -2546,28 +2567,32 @@ local F = nil
 -- weight chosen (0.6 of the unit), else wfix; tb: the loom folds the
 -- cloth top to bottom about the axis (top-bottom=literal), so only the
 -- lower half of a motif counts and no motif moves off the axis
-function M.fitbegin(keys, xs, x0, x1, y0, y1, yc, u0, auto, wfix, tb)
+function M.fitbegin(keys, xs, x0, x1, y0, y1, yc, u0, auto, wfix, tb, mirror)
   local S = state
   F = nil
   if not S then return end
   local P = S.P
-  local function col(x) return floor((x - S.x0) / P + (S.trim and 0.02 or 1e-6)) end
-  local function row(y) return floor((y - S.y0) / P + (S.trim and 0.02 or 1e-6)) end
+  local function col(x) return floor((x - S.x0) / P + (S.trim and 0.1 or 1e-6)) end
+  local function row(y) return floor((y - S.y0) / P + (S.trim and 0.1 or 1e-6)) end
   u0 = max(1, floor(u0 + 0.5))
   F = {P = P, x0 = S.x0, y0 = S.y0, nr = floor((S.y1 - S.y0) / P + 0.5),
-       c0 = col(x0), c1 = col(x1 - (S.trim and 0.05 * P or 1e-6)), r0 = row(y0), r1 = row(y1 - (S.trim and 0.05 * P or 1e-6)),
+       c0 = col(x0), c1 = col(x1 - (S.trim and 0.2 * P or 1e-6)), r0 = row(y0), r1 = row(y1 - (S.trim and 0.2 * P or 1e-6)),
        yc = yc, tb = tb, u0 = u0, auto = auto, cells = {}, keys = {}, seps = {},
        edge = {}, want = {}, round = 0, stuck = {}}
   F.axis = (F.c0 + F.c1) / 2
   F.even = S.trim and true or false
+  F.bricks = F.even and S.lattice == "pinzi"
+  F.mirror = F.even and mirror or false
+  F.nc, F.xsum = floor((S.x1 - S.x0) / P + 0.5), S.x0 + S.x1
   F.xaxis = (x0 + x1) / 2
   -- the rows a motif may take (a row clear of the bands), and, for moving
   -- a motif to the middle, those clear of the edge rows
   F.lo, F.hi = F.r0 + 1, F.r1 - 1
   F.elo, F.ehi = F.lo, F.hi
+  local mid = S.trim and 0.1 * P or 1e-6
   for i, k in ipairs(keys) do
     F.cells[i] = {key = k, x = xs[i],
-                  sg = (abs(xs[i] - F.xaxis) > 1e-6) and ((xs[i] < F.xaxis) and 1 or -1) or 0}
+                  sg = (abs(xs[i] - F.xaxis) > mid) and ((xs[i] < F.xaxis) and 1 or -1) or 0}
     if k ~= "" then
       if not F.keys[k] then
         F.keys[k] = {u = u0, w = auto and max(1, floor(0.6 * u0 + 0.5)) or max(1, wfix),
@@ -2619,6 +2644,7 @@ function M.fitraster(id)
   for _, st in ipairs(T.stripes) do
     for r = st.r0, st.r1 do set[#set + 1] = st.c * F.nr + r end
   end
+  if id < 0 then F.seps[-id].striped = #T.stripes > 0 end
   if id > 0 then F.cells[id].ras = set
   elseif id < 0 then F.seps[-id].ras = set
   else
@@ -2781,6 +2807,17 @@ function M.fitstep()
       if not F.tb and not K.centred then
         local d = (above - below) / 2
         dy = (d >= 0) and floor(d) or -floor(-d)
+        -- (version 4: a motif on the axis stays on a row of bricks on
+        -- which one lies on the axis)
+        if F.bricks and dy % 2 ~= 0 then
+          for _, c in ipairs(F.cells) do
+            if c.key == k and c.sg == 0 then
+              local sgn = dy > 0 and 1 or -1
+              dy = dy + ((below + dy + sgn >= 0 and above - dy - sgn >= 0) and sgn or -sgn)
+              break
+            end
+          end
+        end
       end
       if dy ~= 0 and below + dy >= 0 and above - dy >= 0 then
         if not K.centred then
@@ -2941,11 +2978,59 @@ function M.fitstep()
     return fitgrow(nil)
   end
 end
+-- (version 4) the separators of a mirrored cloth: where the fit moved one
+-- but not its mirror image, one takes the place of the other, if it is
+-- clear of the motifs there
+local function fitmirror()
+  local nr, bx = F.nr, F.bricks and 2 or 1
+  local function odd(r) return F.bricks and r % 2 or 0 end
+  local function half(i) return bx * (i // nr) + odd(i % nr) end
+  local function mirrored(s)
+    local t = {}
+    for k, i in ipairs(s.ras) do
+      local c, r = i // nr, i % nr
+      t[k] = (F.nc - 1 - c - (s.striped and 0 or odd(r))) * nr + r
+    end
+    return t
+  end
+  local function clear(j, ras)
+    local rows = {}
+    for _, i in ipairs(ras) do
+      local r = i % nr
+      rows[r] = rows[r] or {}
+      table.insert(rows[r], half(i))
+    end
+    for _, c in ipairs({F.cells[j], F.cells[j + 1]}) do
+      for _, i in ipairs(c.ras or {}) do
+        for r = i % nr - 1, i % nr + 1 do
+          for _, x in ipairs(rows[r] or {}) do
+            if abs(x - half(i)) <= 2 * bx - 1 then return false end
+          end
+        end
+      end
+    end
+    return true
+  end
+  local function move(s, x, ras) s.x, s.ras, s.shift = x, ras, 1 end
+  local n = #F.seps
+  for j = 1, floor(n / 2) do
+    local q = n + 1 - j
+    local a, b = F.seps[j], F.seps[q]
+    a.on = a.on and b.on
+    b.on = a.on
+    if a.on and a.ras and b.ras and abs(a.x + b.x - F.xsum) > 0.1 * F.P then
+      local ra, rb = mirrored(b), mirrored(a)
+      if clear(q, rb) or not clear(q, b.ras) then move(b, F.xsum - a.x, rb)
+      elseif clear(j, ra) or not clear(j, a.ras) then move(a, F.xsum - b.x, ra) end
+    end
+  end
+end
 -- the end of the fit: its result for the drawing of the pane (fitfor,
 -- fitsep) and for the design check
 function M.fitend()
   fitres, fitseps = {}, {}
   if not F then return end
+  if F.mirror then fitmirror() end
   local least = F.u0
   for k, K in pairs(F.keys) do
     fitres[k] = {K.u, K.w, K.dy, K.dx}
@@ -4016,15 +4101,15 @@ local function designcheck(S, grid, isground, nc, nr, A, lang, loom)
     issues[#issues + 1] = {level = level, id = id, text = zh and cn or en,
       fix = zh and fix_zh or fix_en}
   end
-  local function col(x) return floor((x - S.x0) / P + (S.trim and 0.02 or 1e-6)) end
-  local function row(y) return floor((y - S.y0) / P + (S.trim and 0.02 or 1e-6)) end
+  local function col(x) return floor((x - S.x0) / P + (S.trim and 0.1 or 1e-6)) end
+  local function row(y) return floor((y - S.y0) / P + (S.trim and 0.1 or 1e-6)) end
   local pinzi = (S.lattice == "pinzi")
   -- the grain: a stitch, or a brick of two stitches on a pinzi lattice
   local grainmm = P * 10 * (pinzi and 2 or 1)
   metrics.grainmm = grainmm
   for _, D in ipairs(S.design or {}) do
-    local c0, c1 = max(0, col(D.box[1])), min(nc - 1, col(D.box[3] - (S.trim and 0.05 * P or 1e-6)))
-    local r0, r1 = max(0, row(D.box[2])), min(nr - 1, row(D.box[4] - (S.trim and 0.05 * P or 1e-6)))
+    local c0, c1 = max(0, col(D.box[1])), min(nc - 1, col(D.box[3] - (S.trim and 0.2 * P or 1e-6)))
+    local r0, r1 = max(0, row(D.box[2])), min(nr - 1, row(D.box[4] - (S.trim and 0.2 * P or 1e-6)))
     local W, H = c1 - c0 + 1, r1 - r0 + 1
     metrics.pane = {W = W, H = H, c0 = c0, r0 = r0, kind = D.kind}
     -- the stitches of each motif and of the seeds
@@ -4137,7 +4222,7 @@ local function designcheck(S, grid, isground, nc, nr, A, lang, loom)
           -- the motifs of the other rows are theirs)
           local own = true
           for _, E in ipairs(S.design) do
-            if E ~= D and E.kind == "figures" and r >= row(E.box[2]) and r <= row(E.box[4] - 0.05 * P) then
+            if E ~= D and E.kind == "figures" and r >= row(E.box[2]) and r <= row(E.box[4] - 0.2 * P) then
               own = false
             end
           end
@@ -12336,10 +12421,11 @@ end
 -- Smooth (vector) rendering: the paths are drawn as usual and also
 -- captured, so that the seed lattice can still find the empty cloth.
 -- Writes \LiSeedStitch commands (colours LiSeed<k>) for the seeds that fit.
-function M.seedpoints(x0, y0, x1, y1, spacing, margin, size, ground, colours, centre)
+function M.seedpoints(x0, y0, x1, y1, spacing, margin, size, ground, colours, centre, mirror)
   if not state then return end
   local q = {kind = "seeds", box = {x0, y0, x1, y1}, spacing = spacing,
-             margin = margin, size = size, ground = ground, colours = colours, centred = centre}
+             margin = margin, size = size, ground = ground, colours = colours, centred = centre,
+             mirror = mirror}
   local P = state.P
   local out = {}
   for _, pt in ipairs(weave(state, q)) do

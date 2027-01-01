@@ -52,6 +52,38 @@ function pc.belt(what, row)
     pc.check(what .. ": chain in row " .. r, inrow(r) > L.nc / 4, inrow(r))
   end
 end
+-- is there pattern at column c, row r of the last cloth?
+local function pattern(c, r)
+  local L = librocade.last
+  local v = L.grid[c * L.nr + r]
+  return v ~= nil and not L.isground[v]
+end
+-- the stitches of the last cloth between the selvedges that have no mirror
+-- image: on bricks the odd rows lie half a brick to the right, so they have
+-- a brick less, and the selvedges cut them half a brick apart
+function pc.mirror(k)
+  local L = librocade.last
+  local n, first = 0, nil
+  for r = 0, L.nr - 1 do
+    local last = L.nc - 1 - ((L.lattice == "pinzi") and r % 2 or 0)
+    local edge = (L.lattice == "pinzi") and 3 or 5
+    for c = edge, last - edge do
+      if pattern(c, r) ~= pattern(last - c, r) then n = n + 1; first = first or r end
+    end
+  end
+  pc.check(k, n == 0, n .. " stitches, from row " .. tostring(first))
+end
+-- the first and last rows of pattern of a belt lie at its ends, alike
+function pc.ends(k)
+  local L = librocade.last
+  local lo, hi
+  for r = 0, L.nr - 1 do
+    for c = 0, L.nc - 1 do
+      if pattern(c, r) then lo = lo or r; hi = r; break end
+    end
+  end
+  pc.check(k, lo and lo <= 4 and L.nr - 1 - hi == lo, tostring(lo) .. " and " .. tostring(hi and L.nr - 1 - hi))
+end
 function pc.finish()
   if #pc.bad == 0 then
     texio.write_nl("term and log", "all " .. pc.n .. " proportion checks passed")

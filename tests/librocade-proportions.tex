@@ -14,7 +14,8 @@
 \directlua{dofile(kpse.find_file("librocade-proportions.lua", "lua") or "tests/librocade-proportions.lua")}
 \lisetup{look=chart, design-check=warn, figure-sequence={frog, deer, frog, deer}}
 \def\keepbandh{\let\keep\li@picture
-  \def\li@picture##1{\xdef\lastbandh{\li@bandh}\xdef\lastrows{\li@nrows}\keep{##1}}}
+  \def\li@picture##1{\xdef\lastbandh{\li@bandh}\xdef\lastrows{\li@nrows}%
+    \xdef\lastteeth{\li@teeth}\xdef\lastpane{\li@paneLowRow,\li@paneHighRow}\keep{##1}}}
 \keepbandh
 \foreach \l in {pinzi, square} {
   \foreach \g in {standard, coarse, fine} {
@@ -67,5 +68,21 @@
     \directlua{pc.teeth("\l\space\g", \t)}%
     \clearpage\librocade[lattice/.expanded=\l, grid/.expanded=\g, layout=belt, width=5cm, height=11cm]%
     \directlua{pc.belt("belt \l\space\g", math.floor(\r))}}}
+% a mirrored cloth is its own mirror image, to the stitch or brick: borders,
+% bands, teeth, motifs and separators, at every stitch size
+\newcommand\mirrorcase[3]{%
+  \librocade[lattice/.expanded=#1, stitch-size/.expanded=#2, symmetry=left-right,
+    top-bottom=structural, seed=21, separator=diamonds, density=medium,
+    bands=mountain, design-check=off, #3]%
+  \directlua{pc.mirror("mirror: #1 #2 \luaescapestring{\detokenize{#3}}")}\clearpage}
+\foreach \l in {pinzi, square} {
+  \foreach \st in {0.083333cm, 0.057143cm, 0.041667cm, 0.07cm, 0.04cm} {%
+    \mirrorcase{\l}{\st}{figure-sequence={deer, frog, deer}}%
+    \mirrorcase{\l}{\st}{figure-sequence={bird, sun, bird, sun, bird}}%
+    \mirrorcase{\l}{\st}{layout=belt, width=4cm, height=24cm, chain-rows=inner,
+      figure-sequence={frog, human}}%
+    % the chain at each end of the belt stands at its end
+    \directlua{pc.ends("belt ends: \l\space\st")}%
+  }}
 \directlua{pc.finish()}
 \end{document}

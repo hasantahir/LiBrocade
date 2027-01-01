@@ -1702,6 +1702,17 @@
     \pgfmathtruncatemacro\li@nc{round(\li@width/\li@stc)}%
     \pgfmathsetmacro\li@xa{floor(\li@nc/2)*\li@stc}%
     \pgfmathsetmacro\li@xb{ceil(\li@nc/2)*\li@stc}%
+    \ifli@compat\else
+      % the middle lies halfway between two stitch centres: a tenth of a
+      % stitch decides between them. On an odd row of bricks the middle is
+      % a joint: the left half ends there, and the right one is a brick on
+      \pgfmathtruncatemacro\li@xo{\li@bx==2 ?
+        mod(round((#1-\li@bottom)/\li@stc-0.5),2) : 0}%
+      \ifnum\li@xo=1 \let\li@xb\li@xa\fi
+      \pgfmathsetmacro\li@xa{\li@xa+0.1*\li@stc}%
+      \pgfmathsetmacro\li@xb{\li@xb+0.1*\li@stc}%
+      \pgfmathsetmacro\li@dPhase{(#5+\li@xo)*\li@stc}%
+    \fi
     \draw[color=#2, line width=\li@stc cm,
           dash pattern=on \li@dOn cm off \li@dOff cm, dash phase=\li@dPhase cm]
       (\li@xa,#1) -- (\li@width,#1);
@@ -2535,6 +2546,22 @@
       }}%
   }}
 
+%% \li@sepaxis{<x>}: \li@sepx, the axis of the separator at x: the nearest
+%% stitch, or on bricks the nearest brick of the centre row. Halfway
+%% between two stitches both halves of the cloth decide alike, so that the
+%% separators stand mirrored about the axis.
+\newcommand\li@sepaxis[1]{%
+  \ifnum\li@bx=2
+    \pgfmathtruncatemacro\li@se{mod(round((\li@yCentre-\li@bottom)/\li@stc-0.5),2)}%
+    \pgfmathsetmacro\li@sd{2*(#1)/\li@stc-round(\li@width/\li@stc)}%
+    \pgfmathsetmacro\li@sepx{\li@width/2+(\li@sd<0 ? -1 : 1)
+      *(2*floor((abs(\li@sd)-\li@se)/2+0.52)+\li@se)*\li@stc/2}%
+  \else
+    \pgfmathsetmacro\li@sd{(#1)/\li@stc-round(\li@width/\li@stc)/2}%
+    \pgfmathsetmacro\li@se{mod(round(\li@width/\li@stc),2)/2}%
+    \pgfmathsetmacro\li@sepx{\li@width/2+(\li@sd<0 ? -1 : 1)
+      *max(0.5-\li@se,ceil(abs(\li@sd)-\li@se-0.02)-0.5+\li@se)*\li@stc}%
+  \fi}
 %% \li@sepcolumn@new{<x>}{<gap in rows>}: the chain of crosses between two
 %% motifs, with a stitch between them (density medium and rich), reaching
 %% \li@sepreach above and below the centre, or three crosses (sparse). On
@@ -2544,15 +2571,11 @@
   \ifnum\li@bx=2
     \pgfmathtruncatemacro\li@sp{4*max(1,round(2*\li@pq))}%
     \pgfmathtruncatemacro\li@sr{\li@sp>4 ? 2 : 0}%
-    \pgfmathtruncatemacro\li@se{mod(round((\li@yCentre-\li@bottom)/\li@stc-0.5),2)}%
-    \pgfmathsetmacro\li@sd{2*(#1)/\li@stc-round(\li@width/\li@stc)}%
-    \pgfmathsetmacro\xAxis{\li@width/2+(\li@sd<0 ? -1 : 1)
-      *(2*round((abs(\li@sd)-\li@se)/2)+\li@se)*\li@stc/2}%
   \else
     \pgfmathtruncatemacro\li@sp{2*max(2,round(3*\li@pq))}%
     \pgfmathtruncatemacro\li@sr{\li@sp>4 ? 1 : 0}%
-    \pgfmathsetmacro\xAxis{#1}%
   \fi
+  \li@sepaxis{#1}\let\xAxis\li@sepx
   \pgfmathtruncatemacro\li@sn{\li@sepreach/\li@stc+0.001}%
   \pgfmathtruncatemacro\li@sh{\li@sp/2}%
   \ifnum\li@density>0
@@ -3406,10 +3429,12 @@
     \pgfmathsetmacro\li@seedx{\li@width-\li@xs}%
     \ifnum\li@seedmode=1
       \directlua{librocade.seeds(\li@xs, \li@yPaneLow, \li@seedx, \li@yPaneHigh,
-        \li@seedsp, 2, 1, {\li@seedground}, {\li@seedlist}, \ifli@bandcentre true\else false\fi)}%
+        \li@seedsp, 2, 1, {\li@seedground}, {\li@seedlist}, \ifli@bandcentre true\else false\fi,
+        \ifli@mirror true\else false\fi)}%
     \else
       \directlua{librocade.seedpoints(\li@xs, \li@yPaneLow, \li@seedx, \li@yPaneHigh,
-        \li@seedsp, 2, 1, {\li@seedground}, {\li@seedlist}, \ifli@bandcentre true\else false\fi)}%
+        \li@seedsp, 2, 1, {\li@seedground}, {\li@seedlist}, \ifli@bandcentre true\else false\fi,
+        \ifli@mirror true\else false\fi)}%
     \fi
   \else
     \ifli@seedwarned\else
@@ -4373,15 +4398,17 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
   \or
     \ifli@compat \ifnum\li@density>0 \li@sepcolumn{#1}{9*\li@stc}\fi
     \else \ifnum\li@density>0 \li@sepcolumn@new{#1}{9}\fi \fi
+    \ifli@compat \def\li@sepx{#1}\else \li@sepaxis{#1}\fi
     \foreach \dx in {-1,2}
       {\draw[color=\sepColour, line width=\li@stc cm]
-         ({#1+(\dx-2)*\li@stc},{\li@yCentre+2*\li@stc}) -- ({#1+\dx*\li@stc},\li@yCentre)
-         -- ({#1+(\dx-2)*\li@stc},{\li@yCentre-2*\li@stc});}%
+         ({\li@sepx+(\dx-2)*\li@stc},{\li@yCentre+2*\li@stc}) -- ({\li@sepx+\dx*\li@stc},\li@yCentre)
+         -- ({\li@sepx+(\dx-2)*\li@stc},{\li@yCentre-2*\li@stc});}%
   \or
   \or
     % three dotted columns in three colours: coloured warp ends through
     % the whole cloth (or its pane strip, if sewn), or drawn in the pane
     \pgfmathsetmacro\li@sx{(floor((#1)/\li@stc)+0.5)*\li@stc}%
+    \ifli@compat\else \li@sepaxis{#1}\let\li@sx\li@sepx\fi
     \ifli@physical\ifli@loom \li@stripeswarp \else \li@stripesdrawn \fi
     \else \li@stripesdrawn \fi
   \fi}
@@ -4444,7 +4471,8 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
       \pgfmathsetmacro\li@fitright{\li@width-\li@xs}%
       \directlua{librocade.fitbegin({\li@fitkeys}, {\li@fitxs}, \li@xs, \li@fitright,
         \li@yPaneLow, \li@yPaneHigh, \li@yCentre, \li@fitut, \li@fitauto, \li@fitw,
-        \ifli@tb\ifnum\li@tbmode=1 true\else false\fi\else false\fi)}%
+        \ifli@tb\ifnum\li@tbmode=1 true\else false\fi\else false\fi,
+        \ifli@mirror true\else false\fi)}%
       % the edge rows of the pane, as the pane draws them
       \ifnum\li@paneedge>0
         \begingroup
@@ -5900,6 +5928,15 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
     \end{scope}
   \end{scope}}
 
+%% \li@rownear{<macro>}{<y>}: the middle of the row of stitches at y, which
+%% is counted in rows from the lower end. The rows of the upper half mirror
+%% those of the lower one; on bricks the row is an even one, where a brick
+%% lies on the axis.
+\newcommand\li@rownear[2]{%
+  \pgfmathtruncatemacro\li@rn{floor(min(#2,\li@nrows-(#2))+0.02)}%
+  \ifnum\li@bx=2 \ifodd\li@rn \edef\li@rn{\the\numexpr\li@rn+1\relax}\fi\fi
+  \pgfmathsetmacro#1{#2<\li@nrows/2+0.02 ? \li@bottom+(\li@rn+0.5)*\li@stc
+    : \li@top-(\li@rn+0.5)*\li@stc}}
 %% \li@beltcolumn: the figures of a belt and the rows between them. A
 %% figure is about 15.4 units across and along; the unit makes it as wide
 %% as the band between the selvedges, less a stitch at each side (times
@@ -5923,6 +5960,7 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
   \pgfmathsetmacro\li@bslot{15.4*\unit+(\li@bsrows+2)*\li@stc}%
   \pgfmathtruncatemacro\nFigures{max(1,floor((\li@bhi-\li@blo+(\li@bsrows+2)*\li@stc)/\li@bslot))}%
   \pgfmathsetmacro\li@bpitch{(\li@bhi-\li@blo)/\nFigures}%
+  \pgfmathsetmacro\li@brows{(\li@nrows-2*\li@bend)/\nFigures}% (in rows)
   \pgfmathtruncatemacro\lastFigure{\nFigures-1}%
   \pgfmathsetmacro\li@bcx{\li@width/2}%
   \pgfmathtruncatemacro\offset{random(0,9)}%
@@ -5942,6 +5980,7 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
     \LiPickFigureColour\fB{\offset+2*\i+1}%
     \edef\li@fCindex{\offset+2*\i+2}%
     \pgfmathsetmacro\li@bcy{\li@blo+(\i+0.5)*\li@bpitch}%
+    \ifli@compat\else \li@rownear\li@bcy{\li@bend+(\i+0.5)*\li@brows}\fi
     \edef\li@loom@centre{\li@bcx,\li@bcy}%
     \li@figureinfo{\figureName}%
     \li@figshadecontext{\li@bcx}{\li@bcy}{\unit}{1}%
@@ -5957,6 +5996,7 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
   \ifnum\lastFigure>0 \ifnum\li@beltsep<4
     \foreach \i in {1,...,\lastFigure} {
       \pgfmathsetmacro\li@by{\li@blo+\i*\li@bpitch}%
+      \ifli@compat\else \li@rownear\li@by{\li@bend+\i*\li@brows}\fi
       \li@beltseparator{\li@by}%
     }%
   \fi\fi}
@@ -5986,10 +6026,19 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
 %% a 品字格, half a brick per row).
 \newcommand\li@beltzigzag[2]{%
   \pgfmathsetmacro\li@zdx{4*\li@stc/\li@figx}%
-  \pgfmathtruncatemacro\li@zn{ceil(\li@width/\li@zdx)}%
-  \draw[color=#2, line width=\li@stc cm, line join=miter]
-    (0,{#1-2*\li@stc})
-    \foreach \j in {1,...,\li@zn} { -- ({\j*\li@zdx},{#1+(2*mod(\j,2)-1)*2*\li@stc}) };}
+  \ifli@compat
+    \pgfmathtruncatemacro\li@zn{ceil(\li@width/\li@zdx)}%
+    \draw[color=#2, line width=\li@stc cm, line join=miter]
+      (0,{#1-2*\li@stc})
+      \foreach \j in {1,...,\li@zn} { -- ({\j*\li@zdx},{#1+(2*mod(\j,2)-1)*2*\li@stc}) };%
+  \else
+    % (version 4) from a crest on the axis both ways
+    \pgfmathtruncatemacro\li@zn{floor(\li@width/\li@zdx/2)+1}%
+    \def\xAxis{\li@width/2}%
+    \li@bscope{#1}{\draw[color=#2, line join=miter] ({-4*\li@zn},{\ifodd\li@zn -2\else 2\fi})
+      \foreach \j in {1,...,\the\numexpr2*\li@zn\relax}
+        { -- ({4*(\j-\li@zn)},{\ifodd\numexpr\j-\li@zn\relax -2\else 2\fi}) };}%
+  \fi}
 
 %% \li@paneofpanel: the central pane. In smooth rendering, a pane that
 %% top-bottom symmetry reflects (every pane with top-bottom=literal; a
@@ -6023,6 +6072,22 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
   \or \li@interlockpane\fi}
 \def\li@figuresword{figures}
 
+%% \li@evencentre (version 4): on bricks the motifs of a row stand on an
+%% even row of the cloth, where a brick lies on the axis; on an odd one a
+%% motif in the middle would stand half a brick beside it. A row of motifs
+%% above the middle one of the pane (\li@frmid) moves down, the others up. (Not where the loom folds
+%% the rows about the centre.)
+\newcommand\li@evencentre{%
+  \def\li@tmp{0}%
+  \ifli@compat\else\ifnum\li@bx=2
+    \pgfmathtruncatemacro\li@tmp{mod(floor((\li@yCentre-\li@bottom)/\li@stc+0.02),2)}%
+    \ifli@tb\ifnum\li@tbmode=1 \def\li@tmp{0}\fi\fi
+  \fi\fi
+  \if1\li@tmp
+    \pgfmathsetmacro\li@sepreach{max(0,\li@sepreach-\li@stc)}%
+    \pgfmathsetmacro\li@yCentre{\li@yCentre
+      +(\li@yCentre>\li@frmid+0.1*\li@stc ? -1 : 1)*\li@stc}%
+  \fi}
 %% \li@figurerows (version 4): the figures of the pane in as many rows as
 %% the pane has room for, so that a longer cloth repeats its rows of motifs
 %% and keeps their size and distance; one row at the usual height. Each row
@@ -6039,7 +6104,10 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
     \pgfmathtruncatemacro\li@nfigrows{max(1,floor((\li@panerows-2*\li@teeth-4)/\li@frneed))}%
   \fi
   \ifnum\li@nfigrows<2
+    \let\li@frmid\li@yCentre
+    \li@evencentre
     \li@figurepane\li@designpane{figures}%
+    \let\li@yCentre\li@frmid
   \else
     \begingroup
       \pgfmathtruncatemacro\li@frpitch{2*floor((\li@panerows-2*\li@teeth-4)/\li@nfigrows/2)}%
@@ -6054,6 +6122,7 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
         \pgfmathsetmacro\li@yCentre{\li@frmid+(\li@fr-\li@frlast/2)*\li@frpitch*\li@stc}%
         \pgfmathsetmacro\li@yPaneLow{\li@yCentre-0.5*\li@panerows*\li@stc}%
         \pgfmathsetmacro\li@yPaneHigh{\li@yCentre+0.5*\li@panerows*\li@stc}%
+        \li@evencentre
         \li@stream[\li@seed@pane]{\ifnum\li@frk=0 9\else 40+\li@frk\fi}%
         \li@figurepane\li@designpane{figures}}%
     \endgroup
