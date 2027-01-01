@@ -1,0 +1,55 @@
+{
+  "format": "librocade-recipe",
+  "format_version": 1,
+  "title": "Frogs on indigo",
+  "palettes": {
+    "frog-indigo": {"ground": "#20263F",
+      "threads": ["#E9E4D8", "#C8553D", "#E3B23C", "#5BA37F"]}
+  },
+  "charts": {
+    "chart-frog": {
+      "lattice": "pinzi",
+      "category": "animal",
+      "colours": {"a": 1, "b": 2, "c": 3},
+      "rows": [
+        "...........",
+        "a.a.....a.a",
+        ".aa......aa",
+        ".a.......a.",
+        ".a........a",
+        ".a...a...a.",
+        ".a...aa...a",
+        ".a..aba..a.",
+        "..a..aa..a.",
+        "..a..a..a..",
+        "...a.aa.a..",
+        "...aabaa...",
+        "....abba...",
+        "...abcba...",
+        "...abccba..",
+        "..abcccba..",
+        "...abccba..",
+        "...abcba...",
+        "....abba...",
+        "...aabaa...",
+        "...a.aa.a..",
+        "..a..a..a..",
+        "..a......a.",
+        ".a.......a.",
+        ".a........a",
+        ".a.......a.",
+        "..a......a.",
+        "..a.....a..",
+        "..aa....aa.",
+        ".a.a...a.a.",
+        ".a.a....a.a"
+      ]
+    }
+  },
+  "options": {
+    "palette": "frog-indigo", "lattice": "pinzi", "grid": "coarse",
+    "width": "12cm", "height": "8cm", "symmetry": "both",
+    "figure-sequence": ["chart-frog", "chart-frog", "chart-frog", "chart-frog"],
+    "seed": 7
+  }
+}
