@@ -1,0 +1,23 @@
+% Checks the motifs drawn for bricks (version 4): on both lattices and at
+% every size a frontal motif is its own mirror image, no brick stands
+% alone, every brick lies on the lattice, and no motif leaves its square;
+% and in cloths on the three grids no motif touches its neighbours.
+%   lualatex tests/librocade-brickmotifs.tex   (from the root of the repository)
+% It ends with "all N brick motif checks passed", or lists the failures.
+\documentclass{article}
+\usepackage[paperwidth=14cm,paperheight=18cm,margin=5mm]{geometry}
+\usepackage{librocade}
+\uselibrocadelibrary{heritage}
+\pagestyle{empty}
+\begin{document}
+\directlua{dofile(kpse.find_file("librocade-brickmotifs.lua", "lua") or "tests/librocade-brickmotifs.lua")
+  bm.drawings()}
+\lisetup{look=chart, design-check=warn}
+\foreach \g in {standard, coarse, fine} {
+  \foreach \f/\h in {ancestors/person, bird/deer, ox/crab, pine/goat, elk/kingfisher, peacock/duck, coconut/deer} {%
+    \edef\opts{grid=\g, figure-sequence={\f, \h, \f, \h}}%
+    \expandafter\librocade\expandafter[\opts]%
+    \directlua{bm.cloth("\g\space\f\space\h")}%
+    \clearpage}}
+\directlua{bm.finish()}
+\end{document}

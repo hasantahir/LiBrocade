@@ -300,6 +300,380 @@ function M.chartmotif(rows, lattice, centre, flip, cols)
     centre = centre, flip = flip or 1, cols = cols or {}}
 end
 
+-- >>> brick motifs
+------------------------------------------------------------------------
+-- Motifs drawn for bricks (version 4)
+------------------------------------------------------------------------
+-- A motif is a list of shapes in units, about 15 units wide and tall, as
+-- the other figures are; a unit is u rows (2, 3 and 4 on the three grids).
+-- The loom takes the bricks (or stitches) whose centres lie in a shape,
+-- counted from the axis of the motif, which stands on a brick. So the
+-- steps of its slopes are regular, a frontal motif is the mirror image of
+-- itself to the brick, and a line is as many bricks wide all along. The
+-- shapes are weighed for each size, not scaled: a line is one, two or
+-- three bricks wide at two, three and four rows a unit.
+--   Colours: 1 to 4 are \fA to \fD, 0 is the ground. Later shapes lie on
+-- top of the earlier ones.
+local brickmotifs = {}
+M.brickmotifs = brickmotifs
+
+-- the shapes of a motif at u rows a unit: a list of {test, colour}, the
+-- tests in rows from the axis. w: bricks a line (stitches on squares)
+local function brickshapes(name, u, w, pinzi)
+  local list, sym = {}, false
+  local function rows(v) return floor(v * u + 0.5) end
+  local function add(f, c) list[#list + 1] = {f, c or 1} end
+  local D = {u = u}
+  -- a frontal motif: the left half is the mirror image of the right one
+  function D.frontal() sym = true end
+  function D.loz(x, y, r, c, ry)
+    local X, Y = rows(x), rows(y)
+    local a, b = max(1, rows(r)) + 0.01, max(1, rows(ry or r)) + 0.01
+    -- (the centre on a brick, so that the tips are single bricks)
+    if pinzi and (X + Y) % 2 == 1 then
+      if X % 2 == 0 then Y = Y + 1 else X = X + 1 end
+    end
+    add(function(px, py) return abs(px - X) / a + abs(py - Y) / b <= 1 end, c)
+  end
+  -- one brick, or a small diamond from four rows a unit
+  function D.dot(x, y, c) D.loz(x, y, (u >= 4 and 2 or u >= 7 and 4 or 0.5) / u, c) end
+  function D.rect(x0, y0, x1, y1, c)
+    local a, b, e, f = rows(x0), rows(y0), rows(x1), rows(y1)
+    add(function(px, py) return px >= a and px <= e and py >= b and py <= f end, c)
+  end
+  function D.poly(p, c)
+    local q = {}
+    for i = 1, #p, 2 do q[#q + 1] = {rows(p[i]), rows(p[i + 1])} end
+    add(function(px, py)
+      -- inside, or on the outline
+      local inside = false
+      for i = 1, #q do
+        local A, B = q[i], q[i % #q + 1]
+        local dx, dy = B[1] - A[1], B[2] - A[2]
+        local len = sqrt(dx * dx + dy * dy)
+        if len > 0 then
+          local t = ((px - A[1]) * dx + (py - A[2]) * dy) / len
+          if t > -0.1 and t < len + 0.1
+             and abs((px - A[1]) * dy - (py - A[2]) * dx) / len < 0.1 then return true end
+        end
+        if (A[2] > py) ~= (B[2] > py)
+           and px < A[1] + (py - A[2]) * dx / dy then inside = not inside end
+      end
+      return inside
+    end, c)
+  end
+  -- a line along the corners p; less: so many bricks thinner
+  function D.line(p, c, less)
+    local n = max(1, w - (less or 0))
+    local a = pinzi and n or n / 2
+    local b = pinzi and ({0.51, 1.01, 2.01})[min(n, 3)] or n / 2
+    if pinzi and n > 3 then b = n - 1 + 0.01 end
+    for i = 1, #p - 3, 2 do
+      local x0, y0, x1, y1 = rows(p[i]), rows(p[i + 1]), rows(p[i + 2]), rows(p[i + 3])
+      if y0 > y1 then x0, y0, x1, y1 = x1, y1, x0, y0 end
+      -- a line midway between bricks goes outwards, on both sides alike;
+      -- one on the axis is as wide to the left as to the right
+      local onaxis = p[i] == 0 and p[i + 2] == 0
+      local s = onaxis and 0 or 0.2
+      local half = onaxis and (pinzi and a + 0.01 or floor(a) + 0.51) or a
+      if abs(y1 - y0) * 2 >= abs(x1 - x0) and y1 > y0 then
+        local g = (x1 - x0) / (y1 - y0)
+        add(function(px, py)
+          local e = (n > 1) and floor(b) or 0
+          if py < y0 - e or py > y1 + e then return false end
+          local yy = max(y0, min(y1, py))
+          return abs(px - s - (x0 + g * (yy - y0))) < half
+        end, c)
+      else
+        if x0 > x1 then x0, y0, x1, y1 = x1, y1, x0, y0 end
+        local g = (x1 > x0) and (y1 - y0) / (x1 - x0) or 0
+        add(function(px, py)
+          local e = a - 0.5
+          if px < x0 - e or px > x1 + e then return false end
+          local xx = max(x0, min(x1, px))
+          return abs(py - (pinzi and 0 or 0.2) - (y0 + g * (xx - x0))) < b
+        end, c)
+      end
+    end
+  end
+  brickmotifs[name](D)
+  return list, sym
+end
+
+-- the stitches of a motif: cells[dx .. "," .. dy] would do, but the loom
+-- asks in rows: a function of the offsets from the axis (half bricks or
+-- stitches across, rows up), kept for each name, unit, width and lattice
+local brickcache = {}
+local function brickraster(name, u, w, pinzi)
+  local key = name .. "|" .. u .. "|" .. w .. (pinzi and "|p" or "|s")
+  if brickcache[key] then return brickcache[key] end
+  local list, sym = brickshapes(name, u, w, pinzi)
+  local R = 9 * u
+  local cells = {}
+  local function at(x, y) local r = cells[y]; return r and r[x] end
+  for y = -R, R do
+    cells[y] = {}
+    for x = -R, R do
+      if not pinzi or (x + y) % 2 == 0 then
+        local px = sym and abs(x) or x
+        for i = #list, 1, -1 do
+          if list[i][1](px, y) then
+            if list[i][2] > 0 then cells[y][x] = list[i][2] end
+            break
+          end
+        end
+      end
+    end
+  end
+  -- no brick stands alone: one without a neighbour is left out
+  local near = pinzi and {{-2, 0}, {2, 0}, {-1, 1}, {1, 1}, {-1, -1}, {1, -1}}
+    or {{-1, 0}, {1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}}
+  local drop = {}
+  for y = -R, R do
+    for x in pairs(cells[y]) do
+      local n = 0
+      for _, d in ipairs(near) do if at(x + d[1], y + d[2]) then n = n + 1 end end
+      if n == 0 then drop[#drop + 1] = {x, y} end
+    end
+  end
+  for _, d in ipairs(drop) do cells[d[2]][d[1]] = nil end
+  local out = {}
+  for y = -R, R do
+    for x, c in pairs(cells[y]) do out[#out + 1] = {x, y, c} end
+  end
+  table.sort(out, function(p, q) return p[2] < q[2] or (p[2] == q[2] and p[1] < q[1]) end)
+  brickcache[key] = out
+  return out
+end
+M.brickraster = brickraster
+
+-- the width of a line in bricks at u rows a unit; thin: how many stitches
+-- of line weight the fit took from it
+local function brickweight(u, lw, auto, pinzi)
+  if not pinzi then return max(1, lw) end
+  if not auto then return max(1, lw) end
+  local w = (u <= 2) and 1 or max(1, floor(0.7 * u + 0.25))
+  return max(1, w - max(0, floor(0.6 * u + 0.5) - lw))
+end
+
+-- \LiBricks: a motif on the loom, or, without it, as rectangles in the
+-- units of the figure. rot: a quarter turn (the figures of a belt).
+function M.bricks(name, u, lw, auto, centre, flip, cols, rot, lattice, figx)
+  if not brickmotifs[name] then
+    tex.error("librocade: unknown brick motif `" .. name .. "'")
+    return
+  end
+  local pinzi = lattice == "pinzi"
+  u = max(1, floor(u + 0.5))
+  local cells = brickraster(name, u, brickweight(u, lw, auto, pinzi), pinzi)
+  rot = (floor((rot or 0) / 90 + 0.5) % 4)
+  if state and not state.shadow then
+    local S = state
+    S.prims[#S.prims + 1] = {kind = "bricks", cells = cells, centre = centre, flip = flip or 1,
+                             rot = rot, cols = cols}
+    return
+  end
+  local out, bx = {}, pinzi and 2 or 1
+  local names = {"\\fA", "\\fB", "\\fC", "\\fD"}
+  for _, q in ipairs(cells) do
+    local x, y = q[1] / u * figx / bx, q[2] / u
+    out[#out + 1] = string.format("\\fill[%s] (%.4f,%.4f) rectangle (%.4f,%.4f);", names[q[3]],
+      x - 0.5 / u * figx, y - 0.5 / u, x + 0.5 / u * figx, y + 0.5 / u)
+  end
+  tex.sprint(table.concat(out))
+end
+
+-- Ancestors: a row of people holding hands under one roof
+brickmotifs.ancestors = function(D)
+  D.frontal()
+  -- the axes of the people an even number of rows apart: all stand alike
+  local a = floor(2.5 * D.u) * 2 / D.u
+  D.line({0, 7, 5.6, 7, 6.6, 6}, 2)
+  for _, x in ipairs({0, a}) do
+    D.loz(x, 4.4, 1.25)
+    D.poly({x, 3.6, x + 1.7, -1, x - 1.7, -1})
+    D.line({x + 1, -1, x + 1, -3.6})
+    D.line({x - 1, -1, x - 1, -3.6})
+    if x > 0 then D.line({x, 2.4, x - a / 2, 2.4 - a / 2}, 1, 1) end
+  end
+  D.line({0, 2.4, a / 2, 2.4 - a / 2}, 1, 1)
+  D.line({a, 2.4, a + 1.8, 0.6}, 1, 1)
+  for _, x in ipairs({0, a}) do D.loz(x, -5.5, 1, 2) end
+end
+-- Person: a standing figure with a belt, the arms held away from the body
+brickmotifs.person = function(D)
+  D.frontal()
+  D.loz(0, 5.6, 1.5)
+  D.line({0, 4.4, 0, 3})
+  D.poly({0, 3.4, 2, 3.4, 1.1, 0.4, 2.4, -2, 0, -2})
+  D.line({1.6, 2.8, 4.8, -0.4, 4.8, -1.4})
+  D.line({1.4, -2, 1.4, -2.8, 3, -4.4, 3, -6})
+  D.line({3, -6.2, 4.4, -6.2})
+  D.rect(0, 0.2, 1.2, 1, 2)
+  D.dot(0, 5.6, 2)
+end
+-- Bird: the Gangong bird from the front, its wings spread, feathers
+-- hanging from them
+brickmotifs.bird = function(D)
+  D.frontal()
+  D.line({0, 6, 0, 7.4}, 1, 1)
+  D.line({0, 6, 1.4, 7.4}, 1, 1)
+  D.loz(0, 5.2, 1.4)
+  D.dot(0, 5.2, 2)
+  D.loz(0, 1, 3)
+  D.loz(0, 1, 1.4, 2)
+  D.dot(0, 1, 1)
+  D.line({1.6, 1.8, 4, 4.2, 6.4, 1.8})
+  D.line({4, 3.6, 4, -0.8}, 2)
+  D.line({6.2, 1.4, 6.2, -2}, 2)
+  D.line({0, -2, 0, -6.8})
+  D.line({0, -2.6, 3.4, -6})
+  D.loz(3.4, -6.2, 0.8, 2)
+end
+-- the legs of an animal seen from the side
+local function legs(D, xs, top, foot)
+  for _, x in ipairs(xs) do D.line({x, top, x, foot}) end
+end
+-- Deer: a stag that has turned its head
+brickmotifs.deer = function(D)
+  D.poly({-5.4, 0.4, -4.4, 1.4, 2.4, 1.4, 4.2, 0.4, 3.4, -1.4, -4.6, -1.4})
+  legs(D, {-4.2, -1.9, 0.9, 3.2}, -1.2, -6)
+  D.line({-5, 0.6, -6.4, 2})
+  D.poly({1.8, 1, 3.8, 1, 3.8, 5, 2.4, 5})
+  D.poly({3.8, 3.6, 3.8, 5.2, 2.4, 5.6, 0.2, 4.4, 0.2, 3.6})
+  D.line({3.4, 5.2, 3.4, 7.6}, 1, 1)
+  D.line({3.4, 5.6, 5.6, 7.8}, 1, 1)
+  D.line({3.2, 5.4, 1.2, 7.4}, 1, 1)
+  D.dot(2.5, 4.7, 2)
+  for _, x in ipairs({-3.2, -1.2, 0.8}) do D.loz(x, 0, 0.7, 2) end
+end
+-- Ox: the head of a water buffalo with its sweeping horns
+brickmotifs.ox = function(D)
+  D.frontal()
+  D.poly({0, 2.2, 2.8, 2.2, 2.8, -0.6, 1.5, -3.2, 1.5, -5, 0, -5})
+  D.line({0, 1.8, 4, 1.8, 6, 3.8, 6, 5.4, 4.6, 6.8})
+  D.poly({2.6, 0.6, 5, -0.2, 2.6, -1})
+  D.loz(0, 0.8, 1.1, 2)
+  D.dot(1.7, -0.5, 2)
+  D.rect(0, -4.4, 1, -3.6, 2)
+end
+-- Crab: a broad shell with its pincers raised
+brickmotifs.crab = function(D)
+  D.frontal()
+  D.poly({0, 2.2, 2.6, 2.2, 4.6, 0.2, 2.8, -1.6, 0, -1.6})
+  D.loz(0, 0.3, 2.4, 2, 1.3)
+  D.dot(0, 0.3, 1)
+  D.line({1.2, 2.2, 1.2, 3.8}, 1, 1)
+  D.line({2.4, 1.6, 4.8, 4}, 1)
+  D.poly({4.8, 3.4, 6.4, 5, 6.4, 6.8, 5.2, 5.6, 3.6, 7, 3.6, 4.6})
+  D.line({3.6, -0.6, 6.2, -3.2, 6.2, -5}, 1, 1)
+  D.line({2.4, -1.4, 4.2, -3.2, 4.2, -5.6}, 1, 1)
+  D.line({1.2, -1.6, 2, -2.4, 2, -5.2}, 1, 1)
+end
+-- Pine: four tiers of boughs on a trunk, with cones
+brickmotifs.pine = function(D)
+  D.frontal()
+  D.line({0, 7, 0, -7})
+  for i, h in ipairs({2, 3, 4, 5}) do
+    local y = 8.5 - 2.5 * i
+    D.line({0, y, h, y - h})
+    if i > 1 then D.loz(h, y - h, 1, 2) end
+  end
+  D.loz(0, 6.8, 0.9, 2)
+  D.line({0, -7.2, 2.6, -7.2}, 2)
+end
+-- Goat: horns swept back, a beard and a short raised tail
+brickmotifs.goat = function(D)
+  D.poly({-5.2, 1.6, 2.6, 1.6, 3.4, 0.6, 2.8, -1.4, -5, -1.4})
+  legs(D, {-4.5, -2.2, 0.2, 2.5}, -1.2, -6)
+  D.line({-5, 1.4, -6.2, 2.6, -6.2, 3.6}, 1, 1)
+  D.poly({1, 1.2, 3.4, 0.6, 4.8, 3, 4.8, 5, 3, 5})
+  D.poly({3, 3.4, 3, 5.2, 4.8, 5.2, 6.6, 3.4, 6.6, 2.6, 5, 2.8})
+  D.line({5.4, 2.8, 5.4, 1}, 1, 1)
+  D.line({3.6, 5.2, 2.2, 6.6, -0.8, 6.6, -2.2, 5.2})
+  D.dot(4.5, 4.2, 2)
+  for _, x in ipairs({-3.4, -1.4, 0.6}) do D.loz(x, 0, 0.7, 2) end
+end
+-- Elk: a walking deer with branching antlers and a chequered body
+brickmotifs.elk = function(D)
+  D.rect(-5.4, -1.4, 2.8, 1.4)
+  D.loz(-3.4, 0, 1, 2)
+  D.loz(-1.4, 0, 0.5, 2)
+  D.loz(0.6, 0, 1, 2)
+  D.line({-4.4, -1.2, -5.4, -3.4, -5.4, -6})
+  D.line({-3, -1.2, -2.4, -3.4, -2.4, -6})
+  D.line({1, -1.2, 0.4, -3.4, 0.4, -6})
+  D.line({2.2, -1.2, 3.4, -3.4, 3.4, -6})
+  D.line({-5.2, 1.2, -6.4, 2.4}, 1, 1)
+  D.poly({1, 1, 2.8, 1, 4, 3, 2.2, 4.2, 1, 3})
+  D.poly({2, 4.4, 4.2, 4.4, 6.4, 3.2, 6.4, 2.4, 3.4, 2.4})
+  D.line({3, 4.2, 5.8, 7}, 1, 1)
+  D.line({3, 4.2, 0.2, 7}, 1, 1)
+  D.line({1.6, 5.6, -0.6, 5.6}, 1, 1)
+  D.line({4.4, 5.6, 6.6, 5.6}, 1, 1)
+  D.line({2.9, 4.4, 2.9, 7}, 1, 1)
+  D.dot(3.9, 3.6, 2)
+end
+-- Kingfisher: a large head and a long beak, on a branch
+brickmotifs.kingfisher = function(D)
+  D.poly({-4.6, 0, -1.4, 3.2, 2.2, 3.2, 3.6, 1, 1.6, -2.4, -2, -2.4})
+  D.poly({-2.4, -1.6, 1.4, 2.2, 2.9, 1, 1.2, -1.8, -1.8, -1.8}, 2)
+  D.line({-3.6, 0, -6, -2.4})
+  D.line({-4.4, 1, -6.4, -1}, 1, 1)
+  D.loz(2, 4, 2.2)
+  D.dot(2.6, 4.4, 2)
+  D.poly({3, 5, 6.6, 3.8, 6.6, 3.4, 3, 3})
+  D.line({1, 5.8, -0.4, 7.2}, 1, 1)
+  D.line({-0.8, -2.2, -0.8, -4}, 1, 1)
+  D.line({1.6, -2.2, 1.6, -4}, 1, 1)
+  D.line({-5.6, -4.8, 5.8, -4.8}, 2)
+  D.line({3.4, -5, 4.8, -6.4}, 2, 1)
+  D.line({-3.4, -5, -4.8, -6.4}, 2, 1)
+end
+-- Peacock: a raised tail of three feathers with their eyes, and a crest
+brickmotifs.peacock = function(D)
+  D.poly({-3, 0, -1, 2, 2, 2, 3.8, 0, 2, -2.2, -1, -2.2})
+  D.line({-2, -1.5, -6, 2.5})
+  D.line({-0.5, 1, -4.25, 4.75})
+  D.line({1.5, 2, -2.25, 5.75})
+  D.loz(-6, 2.5, 1, 2)
+  D.loz(-4.25, 4.75, 1, 2)
+  D.loz(-2, 6.25, 1, 2)
+  D.poly({1.6, 1.4, 3.8, 0.2, 5, 3.6, 3.4, 4.4})
+  D.loz(4.3, 4.4, 1.3)
+  D.dot(4.4, 4.5, 2)
+  D.line({5.4, 4.2, 6.6, 4.2}, 1, 1)
+  D.line({4.3, 5.4, 4.3, 7.2}, 1, 1)
+  D.line({4.3, 5.4, 5.9, 7}, 1, 1)
+  D.loz(0.6, 0, 1.4, 2)
+  D.line({-0.2, -2, -0.2, -5.8, 1, -5.8}, 1, 1)
+  D.line({2, -2, 2, -5.8, 3.2, -5.8}, 1, 1)
+end
+-- Duck: swimming, with a raised tail, over two ripples
+brickmotifs.duck = function(D)
+  D.poly({-6.4, 2.6, -4.6, 0.8, 2.6, 0.8, 4.4, 0, 3, -2.6, -3.4, -2.6, -5.4, -0.6})
+  D.poly({1.8, 0.4, 4.2, 0.4, 4.4, 4, 2.6, 4})
+  D.loz(3.4, 4.6, 1.7)
+  D.dot(3.7, 4.9, 2)
+  D.poly({4.4, 5, 6.6, 4.4, 6.6, 3.6, 4.4, 3.6})
+  D.line({2.6, 5.6, 1, 7.2}, 1, 1)
+  D.poly({-3.6, -0.2, 1.6, -0.2, 0.2, -1.8, -2.2, -1.8}, 2)
+  D.line({-6, -4.8, -5, -3.8, -3, -5.8, -1, -3.8, 1, -5.8, 3, -3.8, 5, -5.8, 6, -4.8}, 2, 1)
+end
+-- Coconut palm: arching fronds, two nuts and a ringed trunk
+brickmotifs.coconut = function(D)
+  D.frontal()
+  D.line({0, 3, 0, -7})
+  D.line({0, 3.2, 2.6, 5.8, 4.2, 5.8, 6, 4}, 2)
+  D.line({0, 3, 4, 3, 6.2, 0.8}, 2)
+  D.line({1.4, 2.4, 4.2, -0.4, 4.2, -1.8}, 2)
+  D.line({0, 3, 0, 6.8}, 2)
+  D.loz(1.9, -0.5, 1, 3)
+  for _, y in ipairs({-1.6, -3.4, -5.2}) do D.rect(0, y, 0.7, y + 0.1, 2) end
+  D.line({0, -7, 2.4, -7})
+end
+-- <<< brick motifs
+
 -- A lattice of seed motifs, placed later only where the cloth is still
 -- plain ground (see weave). Box in cm; spacing and margin in stitches;
 -- size 0 = one stitch, 1 = a cross of five stitches.
@@ -968,6 +1342,32 @@ local function weave(S, query)
     end
   end
 
+  -- A brick motif (version 4): its axis is put on the nearest brick of its
+  -- centre row (or stitch), the one nearer the middle of the cloth if it
+  -- lies between two, so that mirrored motifs stand mirrored.
+  local function bricks(prim)
+    local ci = {}
+    for i, rgb in ipairs(prim.cols) do ci[i] = colour_index(rgb) end
+    local rc = floor((prim.centre[2] - S.y0) / P + nudge)
+    local bx = pinzi and 2 or 1
+    -- twice the distance to the middle of the cloth, in half bricks
+    local e = (pinzi and (nc + 1 + rc) or (nc - 1)) % 2
+    local d = 2 * (prim.centre[1] - S.x0) / P - nc           -- in half stitches
+    local k = 2 * floor((abs(d) - e) / 2 + 0.5 - 0.02) + e
+    if k < 0 then k = e end
+    local axis = nc + (d < 0 and -k or k)
+    for _, q in ipairs(prim.cells) do
+      local x, y = q[1] * prim.flip, q[2]
+      if prim.rot == 1 then x, y = -y, x
+      elseif prim.rot == 2 then x, y = -x, -y
+      elseif prim.rot == 3 then x, y = y, -x end
+      local r = rc + y
+      -- the column whose centre is at axis + x half bricks
+      local u = pinzi and (axis + x - 1 - (r % 2)) / 2 or (axis - 1) / 2 + x
+      put(floor(u + 0.01), r, ci[q[3]])
+    end
+  end
+
   for _, prim in ipairs(S.prims) do
     -- a motif with an axis is snapped symmetric about the stitch centre
     -- nearest to it (see snapped)
@@ -979,6 +1379,8 @@ local function weave(S, query)
       seeds(prim)
     elseif prim.kind == "chart" then
       chart(prim)
+    elseif prim.kind == "bricks" then
+      bricks(prim)
     elseif prim.kind == "shader" then
       shaded(prim)
     else
@@ -1035,6 +1437,7 @@ function M.fitbegin(keys, xs, x0, x1, y0, y1, yc, u0, auto, wfix, tb)
        yc = yc, tb = tb, u0 = u0, auto = auto, cells = {}, keys = {}, seps = {},
        edge = {}, want = {}, round = 0, stuck = {}}
   F.axis = (F.c0 + F.c1) / 2
+  F.even = S.trim and true or false
   F.xaxis = (x0 + x1) / 2
   -- the rows a motif may take (a row clear of the bands), and, for moving
   -- a motif to the middle, those clear of the edge rows
@@ -1344,6 +1747,8 @@ function M.fitstep()
             local clear = not ((bad[j] and bad[j].figs[j + 1]) or (bad[j + 1] and bad[j + 1].figs[j]))
             if clear then
               s.on = false
+              -- (from version 4 on, the others too: an even row of motifs)
+              if F.even then for _, t in ipairs(F.seps) do t.on = false end end
               changed = true
             else
               -- the larger of the two is made smaller (the motif contact
