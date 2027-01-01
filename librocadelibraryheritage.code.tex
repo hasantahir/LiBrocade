@@ -573,8 +573,16 @@
 %% ---------------------------------------------------------------------
 %% Styles
 %% ---------------------------------------------------------------------
-\DeclareLiStyle{heritage figures}{figure pool={goat, elk, peacock, duck,
-  kingfisher, hill, star, saltire, sapling, coconut}}
+% (until version 3.6 with the coconut palm, a motif of the package)
+\DeclareLiStyle{heritage figures}{}
+\pgfqkeys{/li brocade}{heritage figures/.code={%
+  \ifli@compat
+    \pgfqkeys{/li brocade}{figure pool={goat, elk, peacock, duck,
+      kingfisher, hill, star, saltire, sapling, coconut}}%
+  \else
+    \pgfqkeys{/li brocade}{figure pool={goat, elk, peacock, duck,
+      kingfisher, hill, star, saltire, sapling}}%
+  \fi}}
 %% the lozenge animals and the two hooked figures: the pool for
 %% centre=interlock
 \DeclareLiStyle{lozenge figures}{figure pool={lozengefrog, lozengebirds,

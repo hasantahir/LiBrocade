@@ -889,6 +889,7 @@
   center/.forward to        = /li brocade/centre,
   figures/.store in         = \li@figures,
   figure pool/.code         = {%
+    \def\li@poolinit{0}%
     \li@n=0
     \pgfqkeys{/li brocade/@pool entry}{#1}%
     \edef\li@npool{\the\li@n}},
@@ -1280,8 +1281,8 @@
     \let\li@paneheight\@empty\else\li@tocm\li@paneheight{#1}\fi},
   % the layout and the initial lattice of an earlier version
   compatibility/.is choice,
-  compatibility/3.6/.code   = {\li@compattrue\def\li@lattice{square}},
-  compatibility/4/.code     = {\li@compatfalse\def\li@lattice{pinzi}},
+  compatibility/3.6/.code   = {\li@compattrue\def\li@lattice{square}\li@initialpool},
+  compatibility/4/.code     = {\li@compatfalse\def\li@lattice{pinzi}\li@initialpool},
   % --- output size ---
   fit width/.store in       = \li@fitwidth,
   fit height/.store in      = \li@fitheight,
@@ -4249,7 +4250,7 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
 
 % Spiral frog: a frog whose body is a spiral inside a ring, one of the
 % freer, rounder marks that weavers set beside the strict 45-degree forms
-\DeclareLiFigure{spiralfrog}{%
+\DeclareLiFigure{spiralfrog}{\LiBricks{spiralfrog}{%
   \draw[li thread] plot[domain=0:1000, samples=100, smooth]
     ({(0.35+\x/360)*cos(\x)},{(0.35+\x/360)*sin(\x)});%      body
   \draw[li thread accent] (0,0) circle (3.9);
@@ -4261,11 +4262,11 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
                        (3.7,7.1) -- (4.5,6.3) -- (5.3,7.1);%    fore limb
       \draw[li thread] (2.76,-2.76) -- (5.5,-5.5) -- (3.5,-7.5) -- (2.5,-7.5);% hind limb
     \end{scope}
-  }}
+  }}}
 
 % Twin diamonds: two interlocked lozenges, each with an eye, their
 % overlap filled and their tips curled into hooks
-\DeclareLiFigure{twindiamond}{%
+\DeclareLiFigure{twindiamond}{\LiBricks{twindiamond}{%
   \LiLozenge[li accent]{0}{0}{1.3}%
   \LiLozenge[li thread]{-2.2}{0}{4.4}%
   \LiLozenge[li thread accent]{2.2}{0}{4.4}%
@@ -4275,20 +4276,20 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
       \draw[li thread] ({2.2*\sx},{4.4*\sy}) -- ({2.2*\sx},{5.6*\sy})
         -- ({3.4*\sx},{6.8*\sy}) -- ({4.6*\sx},{5.6*\sy});
     }
-  }}
+  }}}
 
 % Sun: a disc in two rings, with rays at every 45 degrees and small
 % lozenges between them; the sun of the legend of the Great Strength God
-\DeclareLiFigure{sun}{%
+\DeclareLiFigure{sun}{\LiBricks{sun}{%
   \fill[\fB] (0,0) circle (1.6);
   \draw[li thread] (0,0) circle (3);
   \draw[li thread accent] (0,0) circle (4.3);
   \foreach \a in {0,45,...,315} {\draw[li thread] (\a:5.2) -- (\a:6.9);}
   \foreach \a in {22.5,67.5,...,337.5}
-    {\LiLozenge[li accent]{5.6*cos(\a)}{5.6*sin(\a)}{0.4}}}
+    {\LiLozenge[li accent]{5.6*cos(\a)}{5.6*sin(\a)}{0.4}}}}
 
 % Moon: a crescent moon among four stars
-\DeclareLiFigure{moon}{%
+\DeclareLiFigure{moon}{\LiBricks{moon}{%
   \begin{scope}[shift={(-1.6,0)}]
     \path[fill=\fB] (60:4.5) arc[start angle=60, end angle=300, radius=4.5]
       arc[start angle=267.8, end angle=92.2, radius=3.9] -- cycle;
@@ -4298,7 +4299,7 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
   \LiLozenge[li thread]{3.6}{4.8}{0.9}\LiLozenge[li accent]{3.6}{4.8}{0.3}%
   \LiLozenge[li accent]{5.9}{1.4}{0.55}%
   \LiLozenge[li thread]{4.4}{-2.6}{0.7}%
-  \LiLozenge[li accent]{6.2}{-5.6}{0.45}}
+  \LiLozenge[li accent]{6.2}{-5.6}{0.45}}}
 
 % Roads: two roads crossing at the village square (with a well), a house
 % on stilts in the angles above and below, rice fields to the sides and
@@ -4307,7 +4308,7 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
   \draw[li thread accent] (-1.6,#1) -- (-0.9,{#1+0.7}) -- (0.9,{#1+0.7})
                           -- (1.6,#1) -- cycle;
   \draw[li thread] (-1,#1) -- (-1,{#1-0.9})  (1,#1) -- (1,{#1-0.9});}
-\DeclareLiFigure{roads}{%
+\DeclareLiFigure{roads}{\LiBricks{roads}{%
   \draw[li thread] (0,1.4) -- (6.1,7.5)  (1.4,0) -- (7.5,6.1)
                    (0,1.4) -- (-6.1,7.5)  (-1.4,0) -- (-7.5,6.1)
                    (0,-1.4) -- (6.1,-7.5)  (1.4,0) -- (7.5,-6.1)
@@ -4317,7 +4318,7 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
   \foreach \sx in {-1,1}
     {\foreach \dx/\dy in {0/0.9, 0/-0.9, 0.9/0, -0.9/0}
       {\LiLozenge[li accent]{5.2*\sx+\dx}{\dy}{0.35}}}%          fields
-  \foreach \t in {2.6,3.9,5.2} {\LiLozenge[li accent]{\t}{-\t}{0.3}}}% footprints
+  \foreach \t in {2.6,3.9,5.2} {\LiLozenge[li accent]{\t}{-\t}{0.3}}}}% footprints
 
 % The categories of the traditional figures, as Li weavers sort their
 % motifs (animals, plants, people, farming tools, auspicious motifs and
@@ -4942,14 +4943,27 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
 %% ---------------------------------------------------------------------
 %% 11. Defaults, styles and the document commands
 %% ---------------------------------------------------------------------
+%% The initial figure pool: the twelve documented Li motifs; until version
+%% 3.6 also the six general motifs of the package. compatibility chooses
+%% between them as long as no figure pool is given (\li@poolinit 1).
+\def\li@poolinit{1}
+\newcommand\li@initialpool{%
+  \if1\li@poolinit
+    \ifli@compat
+      \pgfqkeys{/li brocade}{figure pool={human, crab, frog, fish, turtle,
+        deer, bird, ox, banyan, ancestors, lizard, butterfly, pine,
+        spiralfrog, twindiamond, sun, moon, roads}}%
+    \else
+      \pgfqkeys{/li brocade}{figure pool={human, crab, frog, fish, turtle,
+        deer, bird, ox, banyan, ancestors, lizard, butterfly}}%
+    \fi
+    \def\li@poolinit{1}%
+  \fi}
 \pgfqkeys{/li brocade}{
   seed=1, fringe seed={}, border seed={}, divider seed={}, chain seed={},
   lower band seed={}, upper band seed={}, pane seed={}, weave seed={},
   palette=traditional, centre ground=auto, dye variation=8,
   centre=figures, figures=4,
-  figure pool={human, crab, frog, fish, turtle, deer, bird, ox, banyan,
-               ancestors, lizard, butterfly, pine, spiralfrog, twindiamond,
-               sun, moon, roads},
   figure sequence={}, figure scale=1, fills=true, symmetry=none,
   top-bottom=structural, tile size=3cm,
   density=medium, seed spacing=auto, dividers=true, separator=diamonds,

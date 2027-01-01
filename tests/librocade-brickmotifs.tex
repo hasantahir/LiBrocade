@@ -15,7 +15,7 @@
 \lisetup{look=chart, design-check=warn}
 \foreach \g in {standard, coarse, fine} {
   \foreach \f/\h in {ancestors/person, bird/deer, ox/crab, pine/goat, elk/kingfisher, peacock/duck, coconut/deer,
-    human/frog, fish/turtle, banyan/lizard, butterfly/hill, star/saltire, sapling/human} {%
+    human/frog, fish/turtle, banyan/lizard, butterfly/hill, star/saltire, sapling/human, spiralfrog/twindiamond, sun/moon, roads/pine} {%
     \edef\opts{grid=\g, figure-sequence={\f, \h, \f, \h}}%
     \expandafter\librocade\expandafter[\opts]%
     \directlua{bm.cloth("\g\space\f\space\h")}%
@@ -27,5 +27,15 @@
       \librocade[lattice/.expanded=\l, grid/.expanded=\g, lower-band/.expanded=\b, upper-band/.expanded=\b]%
       \directlua{bm.cloth("\l\space\g\space\b")}%
       \clearpage}}}
+% the initial figure pool: the twelve Li motifs; 18 with compatibility=3.6;
+% one's own pool is kept
+\makeatletter
+\newcommand\pool[2]{\directlua{bm.check("\luaescapestring{#1}", \li@npool == #2, \li@npool)}}
+\pool{initial pool}{12}
+{\lisetup{compatibility=3.6}\pool{pool of 3.6}{18}\lisetup{compatibility=4}\pool{pool of 4}{12}}
+{\lisetup{figure-pool={sun, moon}}\lisetup{compatibility=3.6}\pool{own pool}{2}}
+{\lisetup{heritage figures}\pool{heritage figures}{9}}
+{\lisetup{compatibility=3.6, heritage figures}\pool{heritage figures of 3.6}{10}}
+\makeatother
 \directlua{bm.finish()}
 \end{document}

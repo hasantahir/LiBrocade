@@ -6,13 +6,13 @@ function bm.check(what, ok, got)
 end
 local frontal = {ancestors = 1, person = 1, bird = 1, ox = 1, crab = 1, pine = 1, coconut = 1,
   human = 1, frog = 1, turtle = 1, banyan = 1, butterfly = 1, hill = 1, star = 1,
-  saltire = 1, sapling = 1}
+  saltire = 1, sapling = 1, sun = 1}
 -- the drawings themselves, at every size from two to eight rows a unit
 function bm.drawings()
   local names = {}
   for k in pairs(librocade.brickmotifs) do names[#names + 1] = k end
   table.sort(names)
-  bm.check("motifs", #names >= 24, #names)
+  bm.check("motifs", #names >= 29, #names)
   for _, k in ipairs(names) do
     for _, lat in ipairs({"pinzi", "square"}) do
       for u = 2, 8 do

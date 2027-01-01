@@ -810,6 +810,74 @@ brickmotifs.sapling = function(D)
   D.loz(0, 6, 1.2, 2)
   D.line({0, -6.8, 2, -6.8})
 end
+-- Spiral frog: a lozenge body with a spiral wound into it
+brickmotifs.spiralfrog = function(D)
+  D.frontal()
+  D.line({1.6, 1.8, 4.2, 4.4, 4.2, 6})
+  D.line({4.2, 6, 3, 7.2}, 1, 1)
+  D.line({4.2, 6, 5.4, 7.2}, 1, 1)
+  D.line({1.6, -1.8, 5, -5.2, 3.2, -7})
+  D.line({3.2, -7, 2, -7})
+  D.line({0, 4.6, 0, 3})
+  D.loz(0, 5.4, 1.4)
+  D.dot(0, 5.4, 2)
+  D.loz(0, 0, 3.8)
+  D.frontal(false)
+  D.line({0, 0, 1, 1, 0, 2, -2, 0, 0, -2, 1.8, -0.2}, 2, 1)
+end
+-- Twin diamond: two linked lozenges, their tips curled into hooks
+brickmotifs.twindiamond = function(D)
+  D.frontal("both")
+  D.line({2.4, 4, 2.4, 5.4, 3.6, 6.6, 5, 5.2})
+  D.frontal(false)
+  D.line({-6.4, 0, -2.4, 4, 1.6, 0, -2.4, -4, -6.4, 0})
+  D.line({6.4, 0, 2.4, 4, -1.6, 0, 2.4, -4, 6.4, 0}, 2)
+  D.loz(0, 0, 0.7, 2)
+  D.loz(-4, 0, 0.7, 2)
+  D.loz(4, 0, 0.7, 1)
+end
+-- Sun: a disc of eight sides with a ray to each and beads between them
+brickmotifs.sun = function(D)
+  D.frontal("both")
+  D.poly({0, 3.6, 1.5, 3.6, 3.6, 1.5, 3.6, 0, 0, 0})
+  D.poly({0, 2.5, 1, 2.5, 2.5, 1, 2.5, 0, 0, 0}, 2)
+  D.loz(0, 0, 1.4)
+  D.line({0, 4.6, 0, 6.6})
+  D.line({4.6, 0, 6.6, 0})
+  D.line({3.6, 3.6, 5, 5})
+  D.loz(2.6, 5.5, 0.7, 2)
+  D.loz(5.5, 2.6, 0.7, 2)
+end
+-- Moon: a crescent among four stars
+brickmotifs.moon = function(D)
+  D.poly({1, 5.2, -2.6, 5.2, -5.6, 2.2, -5.6, -2.2, -2.6, -5.2, 1, -5.2, -2, -2.2, -2, 2.2})
+  D.line({-1.8, 3.9, -3.7, 2, -3.7, -2, -1.8, -3.9}, 2)
+  D.loz(3.4, 4.6, 1.5, 2)
+  D.dot(3.4, 4.6, 1)
+  D.loz(5.8, 1, 1, 2)
+  D.loz(2, 0, 1, 2)
+  D.loz(4, -3.6, 1.5, 2)
+  D.dot(4, -3.6, 1)
+end
+-- Roads: two roads that cross at the well, a house on stilts above and
+-- below, a field to each side and footprints along one road
+brickmotifs.roads = function(D)
+  D.frontal("both")
+  D.line({0, 2.2, 4.4, 6.6})
+  D.line({2.2, 0, 6.6, 4.4})
+  D.loz(5.6, 0, 1.6, 2)
+  D.loz(5.6, 0, 0.7, 1)
+  D.loz(0, 0, D.u <= 2 and 0.5 or 0.7, 2)
+  D.frontal()
+  for _, y in ipairs({5, -6}) do
+    D.poly({0, y + 1.5, 1.5, y, 0, y}, 2)
+    D.line({0.7, y - 0.4, 0.7, y - 0.8}, 1, 2)
+  end
+  D.frontal(false)
+  if D.u > 2 then
+    for _, t in ipairs({2.4, 3.8, 5.2}) do D.loz(t, -t, 0.6, 2) end
+  end
+end
 -- <<< brick motifs
 
 -- A lattice of seed motifs, placed later only where the cloth is still
