@@ -321,16 +321,21 @@ M.brickmotifs = brickmotifs
 -- tests in rows from the axis. w: bricks a line (stitches on squares)
 local function brickshapes(name, u, w, pinzi)
   local list, sym = {}, false
-  local function rows(v) return floor(v * u + 0.5) end
+  local ox, oy, kx, ky = 0, 0, 1, 1
+  local function size(v) return floor(v * u + 0.5) end
+  local function cols(v) return floor((v + ox) * kx * u + 0.5) end
+  local function rows(v) return floor((v + oy) * ky * u + 0.5) end
   local function add(f, c) list[#list + 1] = {f, c or 1, sym} end
   local D = {u = u}
   -- a frontal motif: the left half is the mirror image of the right one
   -- (on = false: no longer, for the shapes that follow; "both": also the
   -- lower half that of the upper one)
   function D.frontal(on) sym = (on == nil) or on end
+  -- the shapes that follow are moved by (x, y) and stretched by sx and sy
+  function D.at(x, y, sx, sy) ox, oy, kx, ky = x or 0, y or 0, sx or 1, sy or 1 end
   function D.loz(x, y, r, c, ry)
-    local X, Y = rows(x), rows(y)
-    local a, b = max(1, rows(r)) + 0.01, max(1, rows(ry or r)) + 0.01
+    local X, Y = cols(x), rows(y)
+    local a, b = max(1, size(r)) + 0.01, max(1, size(ry or r)) + 0.01
     -- (the centre on a brick, so that the tips are single bricks)
     if pinzi and (X + Y) % 2 == 1 then
       if X % 2 == 0 then Y = Y + 1 else X = X + 1 end
@@ -340,12 +345,12 @@ local function brickshapes(name, u, w, pinzi)
   -- one brick, or a small diamond from four rows a unit
   function D.dot(x, y, c) D.loz(x, y, (u >= 4 and 2 or u >= 7 and 4 or 0.5) / u, c) end
   function D.rect(x0, y0, x1, y1, c)
-    local a, b, e, f = rows(x0), rows(y0), rows(x1), rows(y1)
+    local a, b, e, f = cols(x0), rows(y0), cols(x1), rows(y1)
     add(function(px, py) return px >= a and px <= e and py >= b and py <= f end, c)
   end
   function D.poly(p, c)
     local q = {}
-    for i = 1, #p, 2 do q[#q + 1] = {rows(p[i]), rows(p[i + 1])} end
+    for i = 1, #p, 2 do q[#q + 1] = {cols(p[i]), rows(p[i + 1])} end
     add(function(px, py)
       -- inside, or on the outline
       local inside = false
@@ -371,7 +376,7 @@ local function brickshapes(name, u, w, pinzi)
     local b = pinzi and ({0.51, 1.01, 2.01})[min(n, 3)] or n / 2
     if pinzi and n > 3 then b = n - 1 + 0.01 end
     for i = 1, #p - 3, 2 do
-      local x0, y0, x1, y1 = rows(p[i]), rows(p[i + 1]), rows(p[i + 2]), rows(p[i + 3])
+      local x0, y0, x1, y1 = cols(p[i]), rows(p[i + 1]), cols(p[i + 2]), rows(p[i + 3])
       if y0 > y1 then x0, y0, x1, y1 = x1, y1, x0, y0 end
       -- a line midway between bricks goes outwards, on both sides alike;
       -- one on the axis is as wide to the left as to the right
@@ -398,6 +403,37 @@ local function brickshapes(name, u, w, pinzi)
       end
     end
   end
+  -- an eight-sided ring, and the whole of it: its slanting sides have a
+  -- slope of 1, the others are straight
+  local function corners(x, y, r)
+    local R, X, Y = size(r), cols(x), rows(y)
+    if pinzi and (X + Y) % 2 == 1 then X = X + 1 end
+    local e = floor(0.42 * R + 0.5)
+    if (R + e) % 2 == 1 then e = e + 1 end
+    return {X + R, Y + e, X + e, Y + R, X - e, Y + R, X - R, Y + e,
+            X - R, Y - e, X - e, Y - R, X + e, Y - R, X + R, Y - e, X + R, Y + e}
+  end
+  local function inrows(f, p, ...)
+    local o = {ox, oy, kx, ky}
+    ox, oy, kx, ky = 0, 0, 1 / u, 1 / u
+    f(p, ...)
+    ox, oy, kx, ky = o[1], o[2], o[3], o[4]
+  end
+  function D.ring(x, y, r, c, less) inrows(D.line, corners(x, y, r), c, less) end
+  function D.oct(x, y, r, c)
+    local p = corners(x, y, r)
+    p[#p] = nil; p[#p] = nil
+    inrows(D.poly, p, c)
+  end
+  -- the nearest even number of rows: elements so far apart look alike
+  function D.even(v) return 2 * floor(v * u / 2 + 0.5) / u end
+  -- a round disc
+  function D.disc(x, y, r, c)
+    local X, Y, R = cols(x), rows(y), r * u
+    add(function(px, py) return (px - X) ^ 2 + (py - Y) ^ 2 <= R * R + 0.01 end, c)
+  end
+  -- a shape by its formula: f of the offsets in rows gives the colour
+  function D.formula(f) add(f, 0) end
   brickmotifs[name](D)
   return list
 end
@@ -419,8 +455,10 @@ local function brickraster(name, u, w, pinzi)
       if not pinzi or (x + y) % 2 == 0 then
         for i = #list, 1, -1 do
           local sym = list[i][3]
-          if list[i][1](sym and abs(x) or x, sym == "both" and abs(y) or y) then
-            if list[i][2] > 0 then cells[y][x] = list[i][2] end
+          local hit = list[i][1](sym and abs(x) or x, sym == "both" and abs(y) or y)
+          if hit then
+            local c = (hit == true) and list[i][2] or hit
+            if c > 0 then cells[y][x] = c end
             break
           end
         end
@@ -878,6 +916,868 @@ brickmotifs.roads = function(D)
     for _, t in ipairs({2.4, 3.8, 5.2}) do D.loz(t, -t, 0.6, 2) end
   end
 end
+------------------------------------------------------------------------
+-- The motifs of the subject libraries
+------------------------------------------------------------------------
+-- Our own motifs for engineering, computing and children. They are drawn
+-- as the others are: about 14 units tall, lines of one width, no brick
+-- alone; a motif that can face the viewer is its own mirror image.
+
+-- Communications ------------------------------------------------------
+-- Spectrum: the lines of a square wave, odd harmonics k of height 1/k
+brickmotifs.spectrum = function(D)
+  D.frontal()
+  D.rect(0, -7.2, 6.8, -6.4)
+  for _, q in ipairs(D.u <= 2 and {{1.4, 12.2}, {3.9, 4.4}, {6, 2.6}}
+      or {{1.4, 12.2}, {3.2, 4.4}, {5, 2.8}, {6.6, 1.8}}) do
+    D.line({q[1], -6.4, q[1], q[2] - 6.4})
+    D.loz(q[1], q[2] - 6, 0.8, 2)
+  end
+end
+-- Bessel: the spectrum of FM at the first null of the carrier
+brickmotifs.bessel = function(D)
+  D.frontal()
+  D.rect(0, -7.2, 7.4, -6.4)
+  for _, q in ipairs({{2.2, 12}, {4.2, 10}, {6.2, 4.8}}) do
+    D.line({q[1], -6.4, q[1], q[2] - 6.4})
+    D.loz(q[1], q[2] - 6, 1, 2)
+  end
+  D.loz(0, -3.6, 1.4, 3)
+  D.loz(0, -3.6, 0.6, 0)
+end
+-- Aircraft, seen from above
+brickmotifs.aircraft = function(D)
+  D.frontal()
+  D.line({0, 6, 0, -6})
+  D.poly({0, 3.4, 7, -2, 7, -3.6, 0, -1})
+  D.poly({0, -4.4, 3.2, -6.6, 3.2, -7.4, 0, -6.4})
+  D.loz(0, 6.2, 1.2, 2)
+  D.loz(3.6, -1, 0.9, 2)
+  D.rect(0, 0, 0.5, 2.4, 2)
+end
+-- Mast: a lattice tower that radiates to both sides
+brickmotifs.mast = function(D)
+  D.frontal()
+  D.line({0, 1.6, 3, -7})
+  D.line({1, -1.4, 0, -2.8, 1.8, -4.6, 0, -6.4}, 1, 1)
+  D.line({0, 1.6, 0, 4})
+  D.loz(0, 4.8, 1.2, 2)
+  D.line({1.8, 6.8, 3.8, 4.8, 1.8, 2.8}, 2)
+  D.line({4.6, 7.2, 7, 4.8, 4.6, 2.4}, 2)
+end
+-- QPSK: four symbols on a ring of constant envelope
+brickmotifs.qpsk = function(D)
+  D.frontal("both")
+  D.line({0, 0, 0, 6}, 1, 1)
+  D.line({0, 0, 6, 0}, 1, 1)
+  D.line({0, 7, 7, 0}, 2)
+  D.loz(3.5, 3.5, 2, 1)
+  D.loz(3.5, 3.5, 1, 2)
+end
+-- 16-QAM: four by four symbols about the two axes
+brickmotifs.qam16 = function(D)
+  D.frontal("both")
+  D.line({0, 0, 0, 7.2}, 1, 1)
+  D.line({0, 0, 7.2, 0}, 1, 1)
+  for _, x in ipairs({2.1, 5.6}) do for _, y in ipairs({2.1, 5.6}) do
+    D.loz(D.even(x), D.even(y), 1.1, 2)
+  end end
+end
+-- Eye diagram: two levels, their transitions, and the opening between
+brickmotifs.eye = function(D)
+  D.frontal("both")
+  D.at(0, 0, 0.92, 1)
+  D.line({0, 5, 7.2, 5})
+  D.line({0.6, 5, 4.2, 0, 7.2, 4.4})
+  D.line({0, 2.8, 2, 0}, 2, 1)
+  D.loz(0, 0, 0.9, 2)
+  D.line({0, 6.4, 0, 7.4}, 2)
+end
+-- Yagi: reflector, fed dipole and three directors, beaming upwards
+brickmotifs.yagi = function(D)
+  D.frontal()
+  D.line({0, -7, 0, 2})
+  for _, q in ipairs({{-6.8, 6.8}, {-4.6, 6}, {-2.4, 5}, {-0.2, 4.2}, {2, 3.4}}) do
+    D.line({0, q[1], q[2], q[1]})
+  end
+  D.loz(0, -4.6, 1.3, 2)
+  D.line({0, 4.8, 1.4, 3.4}, 2)
+  D.line({0, 7.6, 3.8, 3.8}, 2)
+end
+-- Dish: a reflector facing the sky, its feed held at the focus
+brickmotifs.dish = function(D)
+  D.frontal()
+  D.line({0, 5.8, 4.8, 1}, 2, 1)
+  D.line({0, -2, 3.4, -1, 5.8, 1.6, 6.2, 3.6})
+  D.line({0, -1.6, 0, -6.6})
+  D.line({0, -3.6, 2.8, -6.6})
+  D.rect(0, -7.3, 4, -6.6)
+  D.loz(0, 5.8, 1.5, 2)
+  D.dot(0, 5.8, 1)
+end
+-- Smith chart: circles of resistance 1 and 3, arcs of reactance, a load
+brickmotifs.smith = function(D)
+  local R = 6.6
+  for _, s in ipairs({-1, 1}) do D.line({R, 0, 0, R * s}, 2, 1) end
+  D.line({-R, 0, R, 0}, 1, 1)
+  D.ring(R * 0.5 - 0.3, 0, R * 0.5 - 0.3, 2, 1)
+  D.ring(0, 0, R)
+  D.loz(0, 0, 0.8, 1)
+  D.loz(R * 0.5, R * 0.5, 1.2, 3)
+end
+-- Phasor: a point turns on a circle and its swing is traced in time
+brickmotifs.phasor = function(D)
+  D.ring(0, 3.6, 3.4)
+  D.line({0, 3.6, 2.4, 6}, 2)
+  D.line({2.4, 6, 2.4, -0.8}, 2, 1)
+  D.line({2.4, -0.8, 3.4, -1.8, -2, -7.2})
+  D.loz(2.4, 6, 1, 3)
+  D.loz(2.4, -0.8, 1, 3)
+  D.dot(0, 3.6, 2)
+end
+-- Satellite: its bus, two solar panels, antenna and downlink
+brickmotifs.satellite = function(D)
+  D.frontal()
+  D.line({2, 1, 3.4, 1})
+  D.rect(3.2, -1.6, 7.4, 3.6)
+  for _, y in ipairs({-0.9, 1.6}) do
+    D.rect(4, y, 4.9, y + 1.3, 2)
+    D.rect(5.8, y, 6.7, y + 1.3, 2)
+  end
+  D.loz(0, 1, 2.6)
+  D.loz(0, 1, 1.2, 2)
+  D.line({0, 3.4, 0, 5})
+  D.line({0, 5, 2.2, 7.2})
+  D.line({0, -3, 1.6, -4.6}, 2)
+  D.line({0, -5, 2.4, -7.4}, 2)
+end
+
+-- Computing -----------------------------------------------------------
+-- Pointer: an archer, the arrow, and the sun it points to; two suns have
+-- fallen already
+brickmotifs.pointer = function(D)
+  D.loz(-5, 5.9, 1.4)
+  D.line({-5, 4.6, -5, -1})
+  D.poly({-6.2, 3.8, -3.8, 3.8, -4.4, -1, -5.6, -1})
+  D.line({-5, -0.8, -6.4, -3.4, -6.4, -7})
+  D.line({-5, -0.8, -3.6, -3.4, -3.6, -7})
+  D.line({-5, 3, -2.8, 3})
+  D.line({-2, 7, -0.2, 5, -0.2, 1, -2, -1})
+  D.line({-2, 7, -3, 3, -2, -1}, 2, 1)
+  D.line({-3, 3, 3.4, 3}, 2, 1)
+  D.line({2, 4.4, 3.4, 3, 2, 1.6}, 2, 1)
+  D.loz(5.6, 3, 1.7, 2)
+  D.dot(5.6, 3, 1)
+  D.line({5.6, 5.6, 5.6, 7.2}, 1, 1)
+  D.line({5.6, 0.4, 5.6, -1.2}, 1, 1)
+  D.loz(0.6, -5.6, 1.3, 2)
+  D.loz(4.6, -5.6, 1.3, 2)
+end
+-- String: beads on a thread, from the needle to the knot and the tassel
+brickmotifs.string = function(D)
+  D.line({-6, 6, 3.4, -3.4})
+  D.line({-7, 7, -5.8, 5.8}, 2)
+  for i, t in ipairs({-3.8, -0.9, 2}) do
+    D.loz(t, -t, 1.8, i == 2 and 2 or 1)
+    D.loz(t, -t, 0.8, i == 2 and 1 or 2)
+  end
+  for _, x in ipairs({2.6, 4.2, 5.8}) do D.line({x, -5, x, -7.2}, 2) end
+  D.loz(4.2, -4.2, 1.5, 1)
+  D.rect(2.2, -5.4, 6.2, -5)
+end
+-- Linked list: each fish points to the tail of the next, the last one to
+-- nothing (the sign of an earth)
+brickmotifs.linkedlist = function(D)
+  for i, q in ipairs({{-1.2, 5, 1}, {1.2, 0.2, -1}, {-1.2, -4.6, 1}}) do
+    local x, y, s = q[1], q[2], q[3]
+    D.poly({x - 1.2 * s, y, x - 4.4 * s, y + 2, x - 4.4 * s, y - 2})
+    D.loz(x, y, 2.2)
+    D.loz(x + 0.2 * s, y, 0.9, 2)
+  end
+  D.line({1.6, 5, 7, 5, 7, 0.2, 6, 0.2}, 2, 1)
+  D.line({-1.6, 0.2, -7, 0.2, -7, -4.6, -6, -4.6}, 2, 1)
+  D.line({1.6, -4.6, 4.4, -4.6, 4.4, -5.4}, 2, 1)
+  D.line({2.6, -5.6, 6.2, -5.6}, 2, 1)
+  D.line({3.6, -6.8, 5.2, -6.8}, 2, 1)
+end
+-- Recursion: a turtle on a turtle on a turtle, down from the base case
+brickmotifs.recursion = function(D)
+  for i, q in ipairs({{-5.6, 1.3, 1}, {-1.6, 1, 2}, {1.8, 0.75, 1}}) do
+    local y, s, c = q[1], q[2], q[3]
+    for _, x in ipairs({-2.6, 2.6}) do D.rect(x * s - 0.5, y - 1.4, x * s + 0.5, y, c) end
+    D.poly({-4 * s, y, -2.4 * s, y + 2 * s, 2.4 * s, y + 2 * s, 4 * s, y}, c)
+    D.line({3.6 * s, y + 0.4, 4.6 * s, y + 0.6 * s + 0.4}, c)
+    D.loz(4.7 * s, y + 0.7 * s + 0.4, 0.9 * s, c)
+    D.line({-4 * s, y + 0.2, -5 * s, y - 0.8}, c, 1)
+    D.loz(0, y + 1 * s, 0.7 * s, 3 - c)
+  end
+  D.loz(0, 5.2, 1.7, 3)
+  D.dot(0, 5.2, 1)
+end
+-- Sync: the bamboo-pole dance; the dancer steps while the poles are apart
+brickmotifs.sync = function(D)
+  D.frontal()
+  D.loz(0, 6, 1.4)
+  D.line({0, 4.8, 0, 2})
+  D.line({0, 3.2, 3.6, 6.8})
+  D.poly({0, 3.4, 1.2, 2, 2.2, -1, 0, -1})
+  D.rect(0, 1, 1.4, 1.5, 2)
+  D.line({1, -1, 2.6, -2.6, 2.6, -3.8})
+  D.line({0, -5.2, 7, -5.2}, 2)
+  D.line({0, -7, 7, -7}, 2)
+  if D.u > 2 then
+    D.loz(6.8, -5.2, 0.8, 1)
+    D.loz(6.8, -7, 0.8, 1)
+  end
+end
+-- Chip: the frog as a package with pins along its sides
+brickmotifs.chip = function(D)
+  D.frontal()
+  D.rect(0, -3.4, 3.6, 3.4)
+  D.rect(0, -2.5, 2.7, 2.5, 0)
+  D.loz(0, 0, 2, 2)
+  D.loz(0, 0, 0.8, 1)
+  for _, y in ipairs({-2, 0, 2}) do D.rect(3.6, y - 0.2, 5.4, y + 0.2) end
+  D.line({0, 3.4, 0, 4.2})
+  D.loz(0, 5.4, 1.6)
+  D.dot(0, 5.4, 2)
+  D.line({3.4, 3.4, 5.2, 5.2, 5.2, 7})
+  D.line({3.4, -3.4, 5.4, -5.4, 4, -6.8, 3, -6.8})
+end
+-- LED: a firefly with its light
+brickmotifs.led = function(D)
+  D.frontal()
+  D.line({0.4, 5.8, 2, 7.4}, 1, 1)
+  D.loz(0, 5, 1.3)
+  D.loz(3.8, 3.8, 2.6, 2)
+  D.loz(3.8, 3.8, 1, 1)
+  D.loz(0, 2.8, 1.6)
+  D.loz(0, -1.4, 3.2)
+  D.loz(0, -1.4, 2, 2)
+  D.loz(0, -1.4, 0.8, 3)
+  D.line({0, -5.6, 0, -7.2}, 2)
+  D.line({2.4, -4.6, 4.2, -6.4}, 2)
+  D.line({4.4, -1.4, 6.6, -1.4}, 2)
+end
+-- Loom: warp threads side by side, the shuttle, and the cloth below
+brickmotifs.loom = function(D)
+  D.frontal()
+  for _, x in ipairs({1, 3, 5}) do D.line({x, 6.4, x, -2.4}, 2, 1) end
+  D.rect(0, 6.5, 7, 7.3)
+  D.rect(0, 3.6, 7, 4.2)
+  D.poly({0, 2.2, 4.4, 2.2, 6.6, 0.4, 4.4, -1.4, 0, -1.4}, 0)
+  D.poly({0, 1.6, 4, 1.6, 5.4, 0.4, 4, -0.8, 0, -0.8})
+  D.loz(0, 0.4, 0.9, 2)
+  D.rect(0, -7.3, 6, -2.4)
+  D.loz(0, -4.8, 1.6, 2)
+  D.loz(3.8, -4.8, 1.6, 2)
+end
+-- House: the boat-shaped house, its rooms of three sizes; a pointer leads
+-- out of the last
+brickmotifs.house = function(D)
+  D.at(0, 0, 0.92, 1)
+  D.poly({-7.2, 2, -4.8, 6, -2.6, 7.2, 2.6, 7.2, 4.8, 6, 7.2, 2})
+  for _, x in ipairs({-3.6, 0, 3.6}) do D.loz(x, 4.2, 1.1, 2) end
+  for _, x in ipairs({-6, -1.4, 2.2, 6}) do D.line({x, 2, x, -4}) end
+  D.rect(-6.8, -4.6, 6.8, -3.8)
+  for _, x in ipairs({-5, 0, 5}) do D.line({x, -4.4, x, -7.2}) end
+  D.loz(-3.7, -1, 1.5, 2)
+  D.loz(0.4, 0.2, 0.7, 2)
+  D.loz(0.4, -2.2, 0.7, 2)
+  D.rect(5, -1.9, 7.2, -0.1, 0)
+  D.line({3.6, -1, 7.2, -1}, 2, 1)
+  D.line({6, 0.2, 7.2, -1, 6, -2.2}, 2, 1)
+end
+-- Ring buffer: eight cells, five items; the oldest and the next free
+-- cell are marked
+brickmotifs.ring = function(D)
+  for i = 0, 7 do
+    local a = i * math.pi / 4
+    D.line({3.2 * math.cos(a), 3.2 * math.sin(a), 6.6 * math.cos(a), 6.6 * math.sin(a)}, 1, 1)
+  end
+  D.ring(0, 0, 6.8)
+  D.ring(0, 0, 3)
+  for i = 0, 5 do
+    local a = (i + 0.5) * math.pi / 4
+    D.loz(4.9 * math.cos(a), 4.9 * math.sin(a), 1, (i == 0 or i == 5) and 3 or 2)
+    if i == 5 then D.dot(4.9 * math.cos(a), 4.9 * math.sin(a), 0) end
+  end
+  D.loz(0, 0, 1.3, 2)
+end
+-- Spiral: a road that winds inwards, one turn for each pass
+brickmotifs.spiral = function(D)
+  D.at(0.2, 0, 0.95, 1)
+  D.line({-6.8, -6.6, 6.6, -6.6, 6.6, 6.6, -6.6, 6.6, -6.6, -3.8, 3.8, -3.8,
+          3.8, 3.8, -3.8, 3.8, -3.8, -1, 0.6, -1})
+  D.loz(0.6, 0.6, 1.2, 2)
+  D.loz(-6.4, -6.6, 1.1, 2)
+end
+
+-- Antennas, optics and nanofabrication ---------------------------------
+-- Patch: an inset-fed patch, its fringing fields and its beam
+brickmotifs.patch = function(D)
+  D.frontal()
+  D.rect(0, -2, 4.6, 4.4)
+  D.rect(0, -1, 3.7, 3.5, 2)
+  D.rect(0, -2, 1.6, 0.8, 0)
+  D.line({0, 1, 0, -6})
+  D.loz(0, -6.2, 1.3, 2)
+  D.line({5.2, 5, 6.8, 6.6}, 2)
+  D.line({5.2, -2.6, 6.8, -4.2}, 2)
+  D.line({0, 7.4, 1.8, 5.6}, 3, 1)
+end
+-- Patch array: four patches on a branching feed, and their wavefront
+brickmotifs.patcharray = function(D)
+  D.frontal()
+  for _, x in ipairs({2, 5.8}) do
+    D.rect(x - 1.3, 2.6, x + 1.3, 6)
+    D.rect(x - 0.5, 3.5, x + 0.5, 5.1, 2)
+    D.line({x, 2.6, x, 1})
+  end
+  D.line({2, 0.8, 5.8, 0.8})
+  D.line({3.9, 0.8, 3.9, -1.8, 0, -1.8, 0, -6})
+  D.loz(3.9, 0.8, 1, 3)
+  D.loz(0, -1.8, 1, 3)
+  D.loz(0, -6.1, 1.3, 2)
+  D.line({0, 7.2, 7, 7.2}, 3, 1)
+end
+-- Bowtie: two triangles tip to tip and the hot spot between them
+brickmotifs.bowtie = function(D)
+  D.frontal("both")
+  D.poly({1.2, 0, 7.2, 6, 7.2, 0})
+  D.poly({3.6, 0, 6.3, 2.8, 6.3, 0}, 2)
+  D.loz(0, 0, 0.9, 3)
+  D.line({0, 7, 0, 3}, 2)
+  D.line({0, 2.8, 1.6, 4.4}, 2, 1)
+end
+-- Lens: parallel rays from above, brought to the focus
+brickmotifs.lens = function(D)
+  D.frontal()
+  D.poly({0, 3.8, 3.4, 3.4, 7, 2, 3.4, 0.6, 0, 0.2}, 2)
+  for _, x in ipairs({0, 4.8}) do
+    D.line({x, 7.3, x, 2, 0, -4.4}, 1, 1)
+  end
+  D.line({0, -4.4, 1.4, -7.2}, 1, 1)
+  D.loz(0, -4.4, 1.3, 3)
+end
+-- Prism: a white ray enters and leaves as four colours
+brickmotifs.prism = function(D)
+  for i, y in ipairs({5.2, 2.6, 0, -2.6}) do
+    D.poly({0.6, 0.6, 7.3, y, 7.3, y - 2.6}, i)
+  end
+  D.poly({-6.8, -6.6, -1, 7, 4.8, -6.6})
+  D.poly({-5, -5.5, -1, 4.2, 3, -5.5}, 0)
+  D.line({-7.2, -3, -3.8, 0.4})
+  D.line({-3.6, 0.4, 1.4, 0.4}, 1, 1)
+end
+-- Metalens: pillars that narrow outwards bring the light to a focus
+brickmotifs.metalens = function(D)
+  D.frontal()
+  D.line({6.4, 0.4, 0, 6}, 1, 1)
+  D.line({3, 0.4, 0, 6}, 1, 1)
+  D.loz(0, 6, 1.4, 3)
+  for _, q in ipairs(D.u <= 2 and {{0, 1}, {3, 0.5}, {6, 0.5}}
+      or {{0, 0.9}, {2.6, 0.7}, {4.8, 0.5}, {6.7, 0.34}}) do
+    D.rect(q[1] - q[2], -2.6, q[1] + q[2], -0.2, 2)
+  end
+  D.rect(0, -3.6, 7.3, -2.7)
+  for _, x in ipairs({0, 4.6}) do
+    D.line({x, -7.3, x, -5}, 1, 1)
+    D.line({x + 1.3, -6, x, -4.7}, 1, 1)
+    if x > 0 then D.line({x - 1.3, -6, x, -4.7}, 1, 1) end
+  end
+end
+-- Microscope: specimen, objective, crossing rays, eyepiece and eye
+brickmotifs.microscope = function(D)
+  D.frontal()
+  D.rect(0, -7.3, 4.6, -6.7, 2)
+  D.line({4.4, -3.6, 4.4, 4.4})
+  D.line({0, -5.6, 2.2, -3.2, 0, 1.2, 1.4, 4}, 3, 1)
+  D.poly({0, -2.6, 2.4, -2.6, 3.2, -3.3, 2.4, -4, 0, -4}, 2)
+  D.poly({0, 4.6, 2.2, 4.6, 3, 4, 2.2, 3.4, 0, 3.4}, 2)
+  D.loz(0, -5.6, 0.8, 3)
+  D.poly({0, 7.4, 3, 6.5, 0, 5.6})
+  D.dot(0, 6.5, 2)
+end
+-- Ring resonator: a ring beside a straight guide, and the dip it causes
+brickmotifs.ringres = function(D)
+  D.frontal()
+  D.ring(0, 1.6, 5.4)
+  D.ring(0, 1.6, 4, 2, 1)
+  D.line({0, 0, 1.8, 1.8, 2.8, 1.8}, 3, 1)
+  D.rect(0, -6, 7.3, -5.2)
+  D.rect(0, -7.3, 7.3, -6.9, 2)
+end
+-- Photonic crystal: rows of holes, and light along the row left out
+brickmotifs.phc = function(D)
+  D.frontal()
+  local d = D.u <= 2 and 4 or D.even(3.4)
+  for _, s in ipairs({1, -1}) do
+    for _, x in ipairs({0, d, 2 * d}) do if x < 6.5 then D.loz(x, 3.4 * s, 1, 2) end end
+    for _, x in ipairs({d / 2, 1.5 * d}) do D.loz(x, 6 * s, 1, 3) end
+  end
+  D.line({0, 0.9, 1.8, -0.9, 3.6, 0.9, 5.4, -0.9, 6.6, 0.3})
+end
+-- Split-ring resonator: two rings, split on opposite sides
+brickmotifs.srr = function(D)
+  D.frontal()
+  D.line({1.4, 5.4, 6.8, 0, 0, -6.8})
+  D.line({0, 4, 4, 0, 1.3, -2.7}, 2)
+  D.loz(0, 6.6, 0.9, 3)
+  D.loz(0, 0, 1.3, 3)
+end
+-- Grating coupler: teeth lift the light out of the guide into a fibre
+brickmotifs.grating = function(D)
+  D.rect(-7.2, -7.3, 7.2, -6.2, 3)
+  D.rect(-7.2, -5.4, 7.2, -4.2, 2)
+  for _, x in ipairs({0, 2.6, 5.2}) do D.rect(x - 0.6, -4.2, x + 0.6, -2.6, 2) end
+  D.line({-7, -2, -3.6, -2})
+  D.line({-4.8, -0.6, -3.4, -2, -4.6, -3.2}, 1, 1)
+  D.line({-1, 0, 6, 7})
+  D.line({4, 0, 7, 3})
+  D.line({-1, 0, 4, 0})
+  D.line({1.8, 0.6, 6.8, 5.6}, 4, 1)
+end
+-- Wafer: dies in two colours on a disc with its flat
+brickmotifs.wafer = function(D)
+  D.frontal()
+  D.ring(0, 0.2, 6.8)
+  D.rect(0, -7.4, 7.2, -6, 0)
+  D.rect(0, -6, 3.6, -5.3)
+  local h = D.u <= 2 and 0.5 or 0.8
+  for i, y in ipairs({4.4, 2, -0.4, -2.8}) do
+    for j, x in ipairs({0, 2.4, 4.6}) do
+      if x * x + (y - 0.2) * (y - 0.2) < 29 then
+        D.rect(x - h, y - h, x + h, y + h, (i + j) % 2 == 0 and 2 or 3)
+      end
+    end
+  end
+end
+-- Photolithography: light, a mask with openings, resist and substrate
+brickmotifs.litho = function(D)
+  D.frontal()
+  D.at(0, 0, 0.92, 1)
+  D.rect(0, 6.5, 7.2, 7.3)
+  for _, x in ipairs({0, 4.4}) do
+    D.line({x, 6.4, x, -2}, 3, 1)
+    D.line({x + 1, -0.8, x, -1.9}, 3, 1)
+    if x > 0 then D.line({x - 1, -0.8, x, -1.9}, 3, 1) end
+  end
+  for _, x in ipairs({2.2, 6.4}) do
+    D.line({x, 6.4, x, 3.6}, 3, 1)
+    D.rect(x - 1.2, 1.4, x + 1.2, 2.8)
+    D.rect(x - 1.2, -4.4, x + 1.2, -3, 2)
+  end
+  D.rect(0, 2.8, 7.4, 3.2, 2)
+  D.rect(0, -7.3, 7.4, -5)
+end
+-- Electron-beam lithography: gun, lens, deflector plates and the beam
+brickmotifs.ebeam = function(D)
+  D.frontal()
+  D.line({4.4, -1.6, 4.4, 5, 2.4, 7, 0, 7})
+  D.poly({0, 3.4, 2.4, 3.4, 3, 2.7, 2.4, 2, 0, 2}, 2)
+  D.line({0, 5, 1.6, 2.7, 0, -4}, 3, 1)
+  D.loz(0, 5, 1.1, 3)
+  if D.u > 2 then D.rect(1.9, -1.4, 2.5, 1, 2) end
+  D.rect(0, -5, 7.3, -4.2, 2)
+  D.rect(2.4, -5, 3.4, -4.2)
+  D.rect(5, -5, 6, -4.2)
+  D.rect(0, -7.3, 7.3, -5.8)
+end
+-- Patch grid: four patches on one feed
+brickmotifs.patchgrid = function(D)
+  D.frontal()
+  for _, y in ipairs({3.6, -2.8}) do
+    D.rect(1.8, y, 6.8, y + 3.6, 2)
+    D.rect(2.9, y + 1, 5.7, y + 2.6, 1)
+  end
+  D.line({0, 2.2, 4.3, 2.2})
+  D.line({4.3, 3.6, 4.3, 0.8})
+  D.line({0, 2.2, 0, -6})
+  D.loz(0, 2.2, 1.2, 3)
+  D.loz(0, -6.1, 1.3, 3)
+end
+-- Split-ring grid: four square split rings about their cores
+brickmotifs.srrgrid = function(D)
+  D.frontal("both")
+  D.line({4.9, 6.8, 6.8, 6.8, 6.8, 1.2, 1.2, 1.2, 1.2, 6.8, 2.9, 6.8})
+  D.loz(4, 4, 1.5, 2)
+end
+-- Zone plate: rings of equal area, two zones for each row of a unit
+brickmotifs.zoneplate = function(D)
+  D.frontal("both")
+  local R, n = 7.1, max(4, 2 * min(D.u, 5))
+  D.disc(0, 0, R, 1)
+  for k = n - 1, 1, -1 do
+    D.disc(0, 0, R * sqrt(k / n), k % 2 == 1 and 2 or 0)
+  end
+end
+-- Sunflower: Vogel's seed head, its spirals in turn in two threads
+brickmotifs.sunflower = function(D)
+  local R = 7 * D.u
+  local N = floor((R - 1) * (R - 1) / 6)
+  local c = (R - 1) / sqrt(N)
+  D.formula(function(x, y)
+    local d = sqrt(x * x + y * y)
+    if d > R + 0.5 then return false end
+    if d > R - 1 then return 1 end
+    local n0, w = floor((d / c) * (d / c)), 2 * floor(d / c) + 8
+    local best, bn = 1e9, 1
+    for n = max(1, n0 - w), min(N, n0 + w) do
+      local a, r = n * 2.399963, c * sqrt(n)
+      local q = (x - r * math.cos(a)) ^ 2 + (y - r * math.sin(a)) ^ 2
+      if q < best then best, bn = q, n end
+    end
+    local k = (13 * bn % 21) % 3
+    return (k == 0) and 0 or (k + 1)
+  end)
+end
+-- Beam: the pattern of an array of eight elements along the vertical axis
+brickmotifs.beam = function(D)
+  D.frontal()
+  D.ring(0, 0, 7, 3, 1)
+  D.ring(0, 0, 3.6, 3, 1)
+  local R = 7 * D.u
+  D.formula(function(x, y)
+    local rho = sqrt(x * x + y * y)
+    local psi = math.pi * ((rho > 0 and y / rho or 0) - 0.5)
+    local s = math.sin(psi / 2)
+    local af = abs(s) < 1e-9 and 1 or abs(math.sin(4 * psi) / (8 * s))
+    if rho > R * max(0, 1 + 20 * math.log(max(af, 1e-6), 10) / 30) then return false end
+    return abs(psi - 2 * math.pi * floor(psi / (2 * math.pi) + 0.5)) < math.pi / 4 and 1 or 2
+  end)
+end
+
+
+-- For children ----------------------------------------------------------
+brickmotifs.trex = function(D)
+  D.at(0, 0, 0.92, 1.03)
+  D.poly({-2.6, 0.6, -0.4, 0.6, -0.8, -2.8, -1.4, -2.8, -1.6, -6, -0.2, -6, -0.2, -6.8, -2.8, -6.8, -2.8, -2.6}, 2)
+  D.poly({-7.4, 2.6, -4.8, 3, -2.6, 3.6, -2.2, 0.2, -4.8, 1.4}, 1)
+  D.poly({-2.8, 3.6, 0.6, 4.4, 2.6, 3.8, 2.8, 1, 1.2, -1, -1.6, -1, -2.8, 0.4}, 1)
+  D.poly({1.4, 3.4, 2, 6.2, 3, 7, 6.4, 7, 7.4, 6, 7.4, 5, 4.4, 5, 3.6, 4.4, 3, 2.8}, 1)
+  D.poly({3, 3.6, 6.8, 3.8, 6.6, 4.4, 3.6, 4.4}, 1)
+  D.poly({4.35, 5, 4.8, 4.2, 5.25, 5}, 2)
+  D.poly({5.35, 5, 5.8, 4.2, 6.25, 5}, 2)
+  D.poly({6.35, 5, 6.8, 4.2, 7.25, 5}, 2)
+  D.loz(4.6, 6, 0.5, 2)
+  D.poly({2.4, 2.4, 3.8, 1.2, 4.4, 1.6, 3, 2.8}, 1)
+  D.line({4.4, 1.6, 4.8, 2.2}, 1, 1)
+  D.poly({-0.8, 0.8, 1.4, 0.8, 1.2, -2.6, 0.8, -2.6, 1, -6, 2.6, -6, 2.6, -6.8, -0.2, -6.8, -0.2, -2.4}, 1)
+  D.loz(-3.4, 2.6, 0.45, 2)
+  D.loz(-1.4, 3.4, 0.45, 2)
+  D.loz(0.6, 3.6, 0.45, 2)
+end
+brickmotifs.triceratops = function(D)
+  D.at(-0.1, 0, 0.9, 1.12)
+  D.poly({-6, -1.6, -6, 0.6, -4.2, 2.8, -1, 3.6, 1.8, 2.8, 2.6, 0.8, 2.6, -1.6}, 1)
+  D.poly({-6, 0.4, -7.4, -1, -6, -1.2}, 1)
+  legs(D, {-5, -2.7, 0.3, 2.6}, -1.6, -5.8)
+  D.poly({1.6, -0.4, 0.8, 2.4, 1.4, 4.8, 3.2, 6.4, 5, 5.8, 5.4, 3.6, 4.4, 1}, 2)
+  D.loz(1, 2.4, 0.5, 3)
+  D.loz(1.6, 4.6, 0.5, 3)
+  D.loz(3.2, 5.9, 0.5, 3)
+  D.loz(4.9, 5.3, 0.5, 3)
+  D.poly({2.8, -1.4, 2.8, 1.6, 4.2, 2.8, 5.6, 2.4, 7.4, 0.2, 6.4, -0.8, 5.2, -1.6, 3.6, -1.8}, 1)
+  D.line({5, 2.2, 7.4, 4.3}, 3)
+  D.line({6.9, 0.8, 7.2, 2.2}, 3, 1)
+  D.loz(4.4, 0.8, 0.5, 2)
+end
+brickmotifs.stegosaurus = function(D)
+  D.at(0.1, 0.2, 0.92, 1.35)
+  D.loz(-4, 2, 1, 2)
+  D.loz(-4, 2, 1, 3)
+  D.loz(-2.2, 3.2, 1.3, 2)
+  D.loz(-2.2, 3.2, 1.3, 3)
+  D.loz(-0.2, 3.6, 1.4, 2)
+  D.loz(-0.2, 3.6, 1.4, 3)
+  D.loz(1.8, 3, 1.2, 2)
+  D.loz(1.8, 3, 1.2, 3)
+  D.loz(3.4, 1.8, 0.9, 2)
+  D.loz(3.4, 1.8, 0.9, 3)
+  D.poly({-5, -1.6, -4.4, 1.2, -1.6, 2.8, 1.4, 2.6, 3.4, 1, 4, -1.6}, 1)
+  D.poly({-5, -1.6, -4.4, 0.6, -7.2, 1.6, -7.4, 1}, 1)
+  D.line({-6.8, 1.4, -7.4, 3}, 1, 1)
+  D.line({-6, 1.2, -6.2, 2.8}, 1, 1)
+  D.line({-6.8, 1.2, -7.4, -0.2}, 1, 1)
+  D.poly({3.4, 0.6, 5, -0.2, 7.2, -0.6, 7.2, -1.8, 5, -1.8, 3.8, -1.4}, 1)
+  D.loz(6, -0.9, 0.35, 2)
+  legs(D, {-4, -1.9, 1, 3.1}, -1.6, -5.4)
+end
+brickmotifs.brachiosaurus = function(D)
+  D.at(0, 0, 1, 1.02)
+  D.poly({-4.8, 0.6, -7.4, -2.6, -6.6, -2.8, -4.6, -1.2}, 1)
+  D.poly({-5, -1.4, -4.2, 1.4, -0.8, 2.4, 2, 2.4, 3, 0.6, 2.6, -1.4}, 1)
+  D.poly({0.8, 1.6, 4.2, 6.2, 5.6, 6, 2.8, 0.6}, 1)
+  D.poly({3.8, 5.8, 4.4, 7.2, 6.4, 7.2, 7.4, 6.4, 6.8, 5.6, 5, 5.4}, 1)
+  D.loz(5.6, 6.5, 0.35, 2)
+  legs(D, {-3.9, -1.6, 0.6, 2.7}, -1.4, -6.6)
+  D.loz(-3, 0.4, 0.55, 2)
+  D.loz(-1, 1.2, 0.55, 2)
+  D.loz(1, 0, 0.55, 2)
+  D.loz(-2, -0.8, 0.55, 2)
+end
+brickmotifs.pteranodon = function(D)
+  D.at(0, -0.6, 1, 1.28)
+  D.poly({-0.6, 1.6, -7.4, 3.6, -5, 0.4, -0.6, -1.2}, 1)
+  D.poly({0.6, 1.6, 7.4, 3.6, 5, 0.4, 0.6, -1.2}, 1)
+  D.line({-1, 1.2, -6.4, 2.8}, 2, 1)
+  D.line({1, 1.2, 6.4, 2.8}, 2, 1)
+  D.poly({-1, 2.2, 1, 2.2, 0.6, -3.4, -0.6, -3.4}, 1)
+  D.poly({-0.8, 2, -0.6, 4.6, 0.6, 5, 5.2, 4, 0.8, 3, 0.8, 2}, 1)
+  D.poly({-0.4, 4.4, -3.8, 6.2, -0.6, 3.6}, 1)
+  D.loz(0.2, 4, 0.35, 2)
+  D.line({-0.4, -3.4, -1.2, -5}, 1, 1)
+  D.line({0.4, -3.4, 1.2, -5}, 1, 1)
+end
+brickmotifs.ankylosaurus = function(D)
+  -- a low back under rows of studs, spikes along its edge, and a club for
+  -- a tail
+  legs(D, {-4, -1.8, 1.4, 3.6}, -2, -6.8)
+  for _, x in ipairs({-3.4, -0.6, 2.2}) do D.loz(x, 5, 1.3, 2) end
+  D.line({-4.4, -1.4, -6.4, 0.6})
+  D.loz(-6.3, 1.4, 1.4, 2)
+  D.poly({-5.2, -2.6, -5.2, 1, -2, 4.6, 1, 4.6, 4.6, 1, 4.6, -2.6})
+  D.poly({3.6, 1.6, 6.2, 1.6, 7.4, 0.4, 7.4, -1.6, 3.8, -1.6})
+  D.poly({5, 1.6, 6, 3, 6, 1.6}, 2)
+  D.dot(6, 0.4, 2)
+  for _, x in ipairs({-1.9, 1}) do D.loz(x, 2.6, D.u <= 2 and 0 or 0.8, 2) end
+  for _, x in ipairs({-3.4, -0.5, 2.4}) do D.loz(x, -0.2, D.u <= 2 and 0 or 0.8, 2) end
+end
+brickmotifs.raptor = function(D)
+  D.at(0, 0.4, 1, 1.17)
+  D.poly({0, -2.4, 0.8, -2.4, 1.6, -3.6, 1, -6, 0.2, -6, 0.8, -3.6}, 2)
+  D.rect(0.2, -6.6, 2.2, -6, 2)
+  D.poly({-2.2, 1.4, -7.4, 3, -7.2, 2.2, -1.8, -0.2}, 1)
+  D.poly({-2.4, 1.2, 1.6, 2.2, 2.8, 1.2, 1.6, -0.6, -1.6, -0.8}, 1)
+  D.poly({1.4, 1.8, 2.4, 4.4, 3.4, 4.2, 2.8, 1.2}, 1)
+  D.poly({2.2, 4, 2.8, 5.4, 5.4, 5.4, 7.2, 4.6, 7.2, 4, 3.6, 3.6}, 1)
+  D.loz(4, 4.8, 0.4, 2)
+  D.poly({2.2, 0.8, 3.8, -0.2, 4.4, 0.4, 2.8, 1.4}, 1)
+  D.line({4.4, 0.4, 4.8, -0.4}, 1, 1)
+  D.poly({-1.2, 0, 0.8, 0, 0.6, -2.6, -0.6, -2.6}, 1)
+  D.poly({0, -2.4, 0.8, -2.4, 1.6, -3.6, 1, -6, 0.2, -6, 0.8, -3.6}, 1)
+  D.rect(0.2, -6.6, 2.2, -6, 1)
+  D.line({-1.8, 1, -1, 0}, 2, 1)
+  D.line({-0.4, 1.4, 0.4, 0.2}, 2, 1)
+  D.line({1, 1.8, 1.8, 0.6}, 2, 1)
+end
+brickmotifs.dinoegg = function(D)
+  D.at(0, 0, 1.15, 1.06)
+  D.loz(-1.8, 1.8, 0.55, 3)
+  D.loz(-1.8, 3.2, 0.55, 3)
+  D.loz(-1.2, 4.6, 0.55, 3)
+  D.poly({-1.6, 0.6, -1.6, 3.8, -0.8, 5.2, 1.4, 5.4, 3.6, 4.6, 4.4, 3.6, 4.4, 2.6, 1.2, 2.4, 1.2, 0.6}, 2)
+  D.loz(1, 4.2, 0.6, 1)
+  D.line({2, 3, 3.8, 3}, 1, 1)
+  D.poly({-1, 5, -0.6, 6.6, 0.2, 5.8, 1, 6.6, 1.6, 5.8, 2.2, 5.2}, 1)
+  D.poly({-4, 0.6, -3, 1.6, -2, 0.6, -1, 1.6, 0, 0.6, 1, 1.6, 2, 0.6, 3, 1.6, 4, 0.6, 4.2, -1.8, 3, -4.8, 0, -6.4, -3, -4.8, -4.2, -1.8}, 1)
+  D.loz(-2, -1.4, 0.55, 2)
+  D.loz(1.6, -0.8, 0.55, 2)
+  D.loz(0, -3.4, 0.55, 2)
+  D.loz(-2.4, -3.6, 0.55, 2)
+  D.loz(2.4, -3.4, 0.55, 2)
+end
+brickmotifs.cat = function(D)
+  D.at(-1, 0, 1, 1.05)
+  D.poly({2.8, -6.8, 6.2, -6.8, 7.2, -5.8, 7.2, -1.8, 6.2, -1.8, 6.2, -5.2, 5.6, -5.8, 2.8, -5.8}, 1)
+  D.poly({-3.4, -6.8, 3.4, -6.8, 3, -2.6, 1.8, -0.2, -1.8, -0.2, -3, -2.6}, 1)
+  D.line({-1.6, -2, 0, -3, 1.6, -2}, 2, 1)
+  D.line({-2, -3.8, 0, -4.8, 2, -3.8}, 2, 1)
+  D.poly({-3.4, 3.8, -3, 6.8, -0.8, 4.8}, 1)
+  D.poly({3.4, 3.8, 3, 6.8, 0.8, 4.8}, 1)
+  D.poly({-3.4, 1.2, -3.4, 3.8, -2, 4.8, 2, 4.8, 3.4, 3.8, 3.4, 1.2, 2, -0.2, -2, -0.2}, 1)
+  D.loz(-1.4, 2.6, 0.55, 2)
+  D.loz(1.4, 2.6, 0.55, 2)
+  D.poly({-0.6, 1, 0.6, 1, 0, 1.6}, 2)
+  D.line({-1.2, 0.8, -4.8, 1.6}, 2, 1)
+  D.line({-1.2, 0.4, -4.8, -0.2}, 2, 1)
+  D.line({1.2, 0.8, 4.8, 1.6}, 2, 1)
+  D.line({1.2, 0.4, 4.8, -0.2}, 2, 1)
+  D.line({-1, -6.8, -1, -5.6}, 2, 1)
+  D.line({1, -6.8, 1, -5.6}, 2, 1)
+end
+brickmotifs.kitten = function(D)
+  D.at(0, 0.2, 1, 1.08)
+  D.poly({-4.4, 0, -6.4, 1.6, -6.4, 4.6, -5.4, 4.6, -5.4, 2.2, -4.2, 1.2}, 1)
+  D.poly({-4.6, -2.6, -4.6, 0.4, -3.6, 1.2, 1, 1.2, 2, 0.2, 2, -2.6}, 1)
+  D.rect(-4.2, -5.2, -3.3, -2.6, 1)
+  D.rect(-2.8, -5.2, -1.9, -2.6, 1)
+  D.rect(0, -5.2, 0.9, -2.6, 1)
+  D.poly({1, -0.6, 2, -0.6, 3.8, -2.6, 3.2, -3.2}, 1)
+  D.poly({1.4, 3.6, 1.6, 6.2, 2.8, 4.4}, 1)
+  D.poly({3.4, 4.4, 4.6, 6.2, 4.8, 3.6}, 1)
+  D.poly({1, 1, 1, 3.6, 2, 4.6, 4, 4.6, 5, 3.6, 5, 1.8, 4, 0.8}, 1)
+  D.loz(3.6, 2.9, 0.45, 2)
+  D.loz(5, 2, 0.35, 2)
+  D.disc(5.2, -4.6, 2.0, 3)
+  D.line({3.6, -3.4, 6.8, -5.8}, 2, 1)
+  D.line({4, -5.8, 6.6, -3.2}, 2, 1)
+  D.line({3.4, -6.2, 1, -6.6, -1, -6}, 2, 1)
+end
+brickmotifs.dog = function(D)
+  D.at(-0.3, 1, 0.9, 1.22)
+  D.poly({-4.6, 0.8, -6.8, 3.8, -6, 4.4, -3.8, 1.4}, 1)
+  D.rect(-4.8, -1.8, 2, 1.4, 1)
+  for _, x in ipairs({-4.4, -2.3, 0, 2}) do D.line({x, -1.8, x, -6.6}, 1, 1) end
+  D.poly({1, 0.6, 1.6, 4.2, 4.6, 4.4, 7.2, 2.8, 7.2, 1.8, 4.6, 1.4, 3.4, 0.4}, 1)
+  D.poly({1.8, 4.2, 3.2, 4.2, 2.8, 1.4, 1.6, 1.8}, 2)
+  D.loz(4.4, 3.2, 0.45, 2)
+  D.loz(7, 2.6, 0.55, 2)
+  D.poly({1, 0.2, 1.4, 1.2, 3.4, 0.2, 3, -0.6}, 2)
+  D.loz(2.6, -1.2, 0.5, 2)
+  D.loz(-2.6, 0.2, 1, 2)
+  D.loz(-0.4, 0.6, 0.6, 2)
+end
+brickmotifs.puppy = function(D)
+  D.at(-0.3, 0.7, 0.92, 1.12)
+  D.poly({-4.8, -5.2, -6.8, -3.2, -6.2, -2.6, -4.4, -4.2}, 1)
+  D.poly({-4.8, -6.8, -5.2, -4.4, -4.2, -2, -1.8, 0.2, 0.8, 1.6, 2.6, 1, 2.6, -1.6, 1, -3, 0, -6.8}, 1)
+  D.rect(0.8, -6.8, 1.8, -1.6, 1)
+  D.rect(2, -6.8, 3, -1.6, 1)
+  D.rect(-4.8, -6.8, -0.4, -6, 1)
+  D.rect(0.8, -6.8, 3.6, -6, 1)
+  D.loz(-2.6, -3.4, 1.2, 2)
+  D.poly({1, 1, 0.8, 4, 2, 5.4, 4.4, 5.4, 5.6, 4.2, 7.2, 3.4, 7.2, 2.2, 5.2, 1.8, 4, 0.6}, 1)
+  D.poly({1.6, 5, 3, 5, 2.6, 1.8, 1.2, 2.4}, 2)
+  D.loz(4.2, 3.8, 0.5, 2)
+  D.loz(7, 3, 0.5, 2)
+  D.rect(5.4, 0.6, 6.4, 1.8, 3)
+end
+brickmotifs.rabbit = function(D)
+  D.at(0, -0.3, 1.1, 1)
+  D.poly({-4, -6, -4.8, -3.4, -3.6, -0.6, -0.6, 0.6, 1.8, -0.4, 2.6, -3.4, 2, -6}, 1)
+  D.loz(-4.8, -3.4, 1.1, 3)
+  D.rect(-3.8, -6.8, 0.4, -5.8, 1)
+  D.rect(1.4, -6.8, 2.8, -5.6, 1)
+  D.poly({1.4, 3, 0, 7, 1, 7.2, 2.6, 3.4}, 1)
+  D.poly({2.6, 3.2, 2.6, 7.4, 3.6, 7.4, 3.6, 3.2}, 1)
+  D.line({1.4, 4, 0.6, 6.4}, 2, 1)
+  D.line({3.1, 4, 3.1, 6.6}, 2, 1)
+  D.poly({1, 0, 1, 2.6, 2.2, 3.6, 4.2, 3.6, 5.4, 2.4, 5.4, 1, 4.2, -0.2, 2, -0.4}, 1)
+  D.loz(3.6, 2.2, 0.45, 2)
+  D.loz(5.4, 1.6, 0.35, 2)
+end
+brickmotifs.goldfish = function(D)
+  D.at(0.1, -0.4, 0.9, 1.22)
+  D.poly({-2, 0.4, -6, 4.8, -7.4, 3, -6.6, 0.6}, 2)
+  D.poly({-2, -0.4, -6, -4.8, -7.4, -3, -6.6, -0.6}, 2)
+  D.line({-2.4, 0.6, -6, 3.8}, 1, 1)
+  D.line({-2.4, -0.6, -6, -3.8}, 1, 1)
+  D.poly({0.4, 2.6, 1.4, 5.4, 3.4, 2.8}, 2)
+  D.poly({1.4, -2.6, 0.4, -4.8, 2.8, -2.8}, 2)
+  D.poly({-2.4, 0, -1.4, 2.2, 0.6, 3.2, 3, 3.2, 4.8, 2, 5.6, 0, 4.8, -2, 3, -3.2, 0.6, -3.2, -1.4, -2.2}, 1)
+  D.loz(3.8, 0.8, 0.9, 2)
+  D.loz(4, 0.8, 0.3, 1)
+  D.loz(6.4, 3.4, 0.6, 2)
+  D.loz(6.8, 5.6, 0.8, 2)
+end
+brickmotifs.hamster = function(D)
+  D.at(-0.6, 0.3, 1.08, 1.28)
+  D.loz(1, 4.4, 1, 1)
+  D.loz(1, 4.4, 0.4, 2)
+  D.poly({-5, -1.6, -4.4, 1.6, -2.4, 3.6, 0.6, 4.2, 3, 3.6, 4.8, 2, 5.6, 0, 5, -2.4, 3, -4.4, -2, -4.6, -4.2, -3.6}, 1)
+  D.poly({-2.4, -4.4, 2.8, -4.4, 4.4, -2.8, 5, -1, 2.4, -1.6, -1.8, -2.4}, 2)
+  D.loz(3.4, -0.2, 1.2, 2)
+  D.loz(3, 1.8, 0.5, 2)
+  D.loz(5.6, 0.4, 0.35, 2)
+  D.line({5.4, 0, 7.4, 0.6}, 2, 1)
+  D.line({5.4, -0.4, 7.4, -1}, 2, 1)
+  D.rect(-2.6, -5.4, -1.2, -4.4, 1)
+  D.rect(1, -5.4, 2.4, -4.4, 1)
+  D.loz(5.8, -2.6, 0.8, 3)
+  D.loz(4.8, -2.4, 0.45, 1)
+  D.loz(6.6, -2.4, 0.45, 1)
+end
+brickmotifs.budgie = function(D)
+  D.at(0, 0, 1.1, 1.02)
+  D.poly({-1, -3.6, -3.6, -7.2, -2.4, -7.2, 0.4, -3.6}, 1)
+  D.rect(-6.4, -4.8, 6.4, -4, 3)
+  D.poly({-1.2, -3.8, -2.6, -1.6, -2.6, 1.6, -1.4, 3.4, -1.4, 5.6, -0.2, 6.8, 1.6, 6.8, 2.8, 5.6, 2.8, 3.6, 2.6, 1.6, 2.4, -1.4, 0.8, -3.8}, 1)
+  D.poly({-2.6, 1.6, -0.4, 2, 0.6, -1.6, -1.4, -4.6, -2.6, -1.6}, 2)
+  D.line({-2.2, 0.6, -0.4, 0.8}, 1, 1)
+  D.line({-2.2, -1, -0.2, -0.8}, 1, 1)
+  D.line({-1, 6, 0.4, 6.4, 1.8, 6}, 2, 1)
+  D.line({-1, 5, 0.4, 5.4}, 2, 1)
+  D.poly({2.6, 5.4, 3.8, 4.6, 2.6, 4}, 3)
+  D.loz(1.4, 5, 0.4, 2)
+  D.line({-0.6, -3.8, -0.6, -4.6}, 2, 1)
+  D.line({0.6, -3.8, 0.6, -4.6}, 2, 1)
+end
+-- the children: a boy and a girl about the axis x, feet at y = foot, s:
+-- their scale; the arms are drawn by the motif
+local function boy(D, x, foot, s)
+  local function Y(v) return foot + v * s end
+  local function r(a, b, c, d, e) D.rect(x + a * s, Y(b), x + c * s, Y(d), e) end
+  for _, k in ipairs({-1, 1}) do
+    D.line({x + 1.1 * k * s, Y(3.6), x + 1.1 * k * s, Y(0.6)}, 1)
+    D.line({x + 1.1 * k * s, Y(0.3), x + 2 * k * s, Y(0.3)}, 2)
+  end
+  r(-1.8, 3.4, 1.8, 7.4, 2)
+  r(-1.8, 3.4, 1.8, 4.4, 1)
+  D.loz(x, Y(10.4), 2.9 * s, 1)
+  r(-1.9, 11.2, 1.9, 12, 2)
+end
+local function girl(D, x, foot, s)
+  local function Y(v) return foot + v * s end
+  for _, k in ipairs({-1, 1}) do
+    D.line({x + 1 * k * s, Y(2), x + 1 * k * s, Y(0.3)}, 1)
+    D.loz(x + 2.6 * k * s, Y(12.2), 1.1 * s, 2)
+  end
+  D.poly({x - 1 * s, Y(7.6), x + 1 * s, Y(7.6), x + 3.6 * s, Y(1.9), x - 3.6 * s, Y(1.9)}, 2)
+  D.loz(x, Y(4), 1 * s, 1)
+  D.loz(x, Y(10.4), 2.9 * s, 1)
+end
+brickmotifs.child = function(D)
+  boy(D, 0, -7.2, 1.08)
+  D.line({-1.8, 0, -4.2, -2.4})
+  D.line({1.8, 0, 4.6, 2.8, 4.6, 5})
+  D.loz(-4.4, -2.8, 0.8, 3)
+  D.loz(4.6, 5.6, 0.8, 3)
+end
+brickmotifs.girl = function(D)
+  D.frontal()
+  girl(D, 0, -7.2, 1.08)
+  D.line({1, 0.4, 4.6, 4})
+  D.loz(4.9, 4.4, 0.8, 3)
+end
+brickmotifs.friends = function(D)
+  D.at(0, 0, 0.92, 1)
+  local s = 1
+  boy(D, -4, -6.9, s)
+  girl(D, 4, -6.9, s)
+  D.line({-2.4, 0, -0.2, -2.2})
+  D.line({3, 0, 0.2, -2.2})
+  D.line({-5.6, 0, -7, -1.4})
+  D.line({5, 0, 7, -2})
+  D.loz(0, -2.6, 0.8, 3)
+end
+brickmotifs.kite = function(D)
+  D.at(-0.2, 0, 0.92, 1)
+  boy(D, -3.8, -7.2, 0.84)
+  D.line({-2.4, -1.4, 0.2, 1.2})
+  D.line({-5.2, -1.4, -7, -3.2})
+  D.line({0.2, 1.2, 3, 4}, 1, 1)
+  D.loz(4.6, 4.4, 2.8, 2)
+  D.line({4.6, 1.8, 4.6, 7}, 1, 1)
+  D.line({2, 4.4, 7.2, 4.4}, 1, 1)
+  D.line({4.6, 1.6, 5.8, 0.4, 4.2, -1.2, 5.8, -2.8, 4.2, -4.4, 5.4, -5.6}, 2, 1)
+  for i, q in ipairs({{5.8, 0.4}, {4.2, -1.2}, {5.8, -2.8}, {4.2, -4.4}}) do
+    if D.u > 2 or i % 2 == 1 then D.loz(q[1], q[2], 0.9, 3) end
+  end
+end
+brickmotifs.balloon = function(D)
+  D.at(-0.1, 0, 0.92, 1)
+  girl(D, -3.6, -7.2, 0.84)
+  D.line({-2.6, -1.2, -0.2, 1.2})
+  D.line({-4.6, -1.2, -7, -3.6})
+  D.line({-0.2, 1.2, 1.4, 2.8, 1.4, 4}, 1, 1)
+  D.line({-0.2, 1.2, 1, 0, 3.6, 0}, 1, 1)
+  D.line({1.4, 2.8, 4.4, 5.8}, 1, 1)
+  D.oct(1.2, 5.4, 1.8, 2)
+  D.oct(5.2, 1, 1.9, 3)
+  D.oct(5.4, 5.6, 1.7, 4)
+end
 -- <<< brick motifs
 
 -- A lattice of seed motifs, placed later only where the cloth is still
@@ -1036,6 +1936,14 @@ local function weave(S, query)
     return true
   end
 
+  local function near_centres(s, k, o)
+    for _, q in ipairs(s.pts) do
+      local u = (q[k] - o) / P - 0.5
+      if abs(u - floor(u + 0.5)) > 0.06 then return false end
+    end
+    return true
+  end
+
   -- Snapped subpaths. Strokes: about the figure axis if there is one;
   -- closed stroked shapes (such as open diamonds/medallions) snap about
   -- their own centre so every diamond remains strictly symmetric; open
@@ -1058,10 +1966,18 @@ local function weave(S, query)
         rx, ry = (lx + hx) / 2, (ly + hy) / 2
         rule = isfill and rnd_toward or rnd_away
       end
+      -- (version 4) a band drawn in whole rows: a side whose vertices all
+      -- lie on stitch centres but for the rounding of TeX keeps its
+      -- centres; about the centre of an odd number of rows, a triangle
+      -- came out a row too tall
+      local nx, ny = false, false
+      if prim.exact and S.lattice ~= "pinzi" and not prim.centre then
+        nx, ny = near_centres(s, 1, S.x0), near_centres(s, 2, S.y0)
+      end
       local pts = {}
       for _, q in ipairs(s.pts) do
-        local x = snap(q[1], S.x0, off, rx, rule, prim.centre and prim.axisb and 0 or nil)
-        local y = snap(q[2], S.y0, off, ry, rule)
+        local x = snap(q[1], S.x0, off, not nx and rx or nil, rule, prim.centre and prim.axisb and 0 or nil)
+        local y = snap(q[2], S.y0, off, not ny and ry or nil, rule)
         local last = pts[#pts]
         if not last or last[1] ~= x or last[2] ~= y then pts[#pts + 1] = {x, y} end
       end
@@ -1139,7 +2055,7 @@ local function weave(S, query)
         subs[#subs + 1] = {pts = pts, closed = s.closed}
       end
     else
-      subs = snapped({subs = rest, centre = prim.centre, axisb = prim.axisb}, 0.5, true)
+      subs = snapped({subs = rest, centre = prim.centre, axisb = prim.axisb, exact = prim.exact}, 0.5, true)
     end
     local lo, hi, ylo, yhi = math.huge, -math.huge, math.huge, -math.huge
     local npts = 0
@@ -11662,6 +12578,398 @@ function M.shaderfor(prefix, name)
   tex.sprint(shaders[prefix .. name] and (prefix .. name) or name)
 end
 
+-- >>> brick bands
+------------------------------------------------------------------------
+-- The bands of the subject and shader libraries (version 4)
+------------------------------------------------------------------------
+-- A band is a function of the brick: x in half bricks from its axis (in
+-- stitches on a square lattice), y in rows from its centre row, and B:
+-- B.H, the rows on each side of the centre row (5, 7 and 10 on the three
+-- grids), B.bx, the half bricks of a stitch (2 or 1), B.lx, x from the left
+-- edge, B.total, the whole width. It gives the thread colour or 0. On
+-- bricks x + y is even; a slope of 1 is the diagonal of the bricks.
+local brickbands, banddyed = {}, {ikat = true}
+M.brickbands = brickbands
+
+-- the unit of a band P apart: its index (from the axis, so that the colours
+-- of both halves are alike) and the offset in it
+local function bandunit(B, x, P, shift)
+  local i = floor((x - (shift or 0)) / P + 0.5)
+  return B.mirror and abs(i) or i, x - (shift or 0) - i * P
+end
+-- by the grid: coarse, standard or fine
+local function bygrid(B, a, b, c) return B.H < 7 and a or (B.H < 10 and b or c) end
+-- an upright line: bricks one and two in turn, or a column of stitches
+local function upright(B, dx) return abs(dx) <= B.bx - 1 end
+
+-- amplitude modulation: the strokes of the carrier, and their tips that
+-- draw the envelope
+function brickbands.am(x, y, B)
+  local p, n = B.bx == 2 and 6 or 4, bygrid(B, 6, 8, 10)
+  if B.H >= 10 and B.bx == 2 then p = 8 end
+  local i, dx = bandunit(B, x, p)
+  local w = (B.H >= 10 and B.bx == 2) and 2 or B.bx - 1
+  local E = floor((B.H - 1) * (0.56 + 0.44 * math.cos(2 * math.pi * i / n)) + 0.5) + 1
+  if abs(dx) > w or abs(y) > E then
+    if abs(dx) <= w + 1 and B.bx == 1 and abs(y) == E - 1 then return 2 end
+    return 0
+  end
+  return abs(y) > E - bygrid(B, 1, 2, 3) and 2 or 1
+end
+
+-- frequency modulation: a wave of one height in two strands, its crests
+-- close together and far apart in turn
+function brickbands.fm(x, y, B)
+  local gap = 4
+  local A = floor((2 * B.H - gap) / 2) - (B.H >= 10 and 1 or 0)   -- the swing, in rows / 2
+  local f = B.H >= 10 and {2, 2, 6, 12, 16, 12, 6, 2} or {2, 2, 4, 8, 12, 8, 4, 2}
+  local swing = 2 * A - (2 * A) % 2
+  local lo = -B.H + (2 * B.H - gap - swing) // 2
+  local t, s, k = abs(x), 1, 1
+  local w = f[1] / 2
+  local v
+  while true do
+    if t <= w then v = s > 0 and swing or 0 break end
+    t = t - w
+    if t <= swing then v = s > 0 and swing - t or t break end
+    t, s, k = t - swing, -s, k % #f + 1
+    w = f[k]
+  end
+  v = v + lo
+  if floor(v) == y then return 1 end
+  if floor(v) + gap == y then return 2 end
+  return 0
+end
+
+-- a string in memory: a block for each character, its eight bits set into
+-- it in two rows of four, a pointer above, and the terminator, empty
+function brickbands.memory(_, y, B)
+  local b, q, g = bygrid(B, 1, 2, 3), 2 * B.bx, bygrid(B, 0, 0, 1)
+  if B.H >= 10 then q = 3 * B.bx end
+  local hx, h = 2 * q + B.bx - 1, 2 * b + 1
+  if b == 1 then h = 2 elseif b == 2 then h = 3 else h = 5 end
+  local P = 2 * hx + 2 + 2 * B.bx
+  local n = max(1, floor((B.total - 2 * B.xs) / P))
+  local x = B.lx - B.xs - floor((B.total - 2 * B.xs - n * P) / 4) * 2
+  local i = floor(x / P)
+  if i < 0 or i >= n then return 0 end
+  local dx = x - i * P - P / 2
+  local chars = floor(#B.bits / 8)
+  local ch = i % (chars + 1)
+  local yc = B.H >= 7 and -1 or 0
+  local v = y - yc
+  if abs(v) <= h then
+    if abs(dx) > hx then return 0 end
+    if ch == chars then                        -- the terminator
+      return (abs(v) == h or abs(dx) >= hx - B.bx + 1) and 3 or 0
+    end
+    if v == 0 or abs(v) > b + g then return 1 end
+    for k = 0, 3 do
+      if abs(dx - (k - 1.5) * q) <= (B.H >= 10 and B.bx or B.bx - 1) + 0.01 then
+        return B.bits:sub(8 * ch + k + (v > 0 and 0 or 4) + 1, 8 * ch + k + (v > 0 and 0 or 4) + 1) == "1"
+          and 2 or 1
+      end
+    end
+    return 1
+  end
+  -- the pointers at the first character and seven further on
+  local top = yc + h + 2
+  if (i == 0 or i == 7) and y >= top and abs(dx) <= y - top then return 4 end
+  if y == yc - h - 2 and abs(dx) <= 2 * B.bx then return 1 end
+  return 0
+end
+
+-- a clock above, the bits of the text below, and a mark where the data are
+-- read
+function brickbands.clock(_, y, B)
+  local T = bygrid(B, 5, 7, 10) * B.bx
+  T = T + T % 2
+  if B.bx == 2 then T = T + (4 - T % 4) % 4 end
+  local s = bygrid(B, 3, 4, 7)
+  local n = floor((B.total - 2 * B.xs) / T)
+  local x = B.lx - B.xs - floor((B.total - 2 * B.xs - n * T) / 4) * 2
+  if x < 0 or x > n * T then return 0 end
+  local k = min(n - 1, floor(x / T))
+  local dx = x - k * T
+  local hi, thick = B.H - 1, B.H >= 10 and 1 or 0
+  local lo = hi - s
+  local w = B.bx - 1
+  -- the clock: low, then high
+  if y >= lo and y <= hi then
+    if (y >= hi - thick and dx >= T / 2 - w) or (y <= lo + thick and dx <= T / 2 + w) then return 1 end
+    if y >= hi - thick and dx <= w and k > 0 then return 1 end
+    if (dx <= w and k > 0) or T - dx <= w or abs(dx - T / 2) <= w then return 1 end
+    return 0
+  end
+  local function bit(j)
+    if j < 0 or j >= n then return nil end
+    j = j % #B.bits
+    return B.bits:sub(j + 1, j + 1) == "1"
+  end
+  local b1 = bit(k)
+  local bot = -hi
+  local level = b1 and bot + s or bot
+  local r = bygrid(B, 1, 2, 3)
+  if abs(y - level) <= 1 and abs(dx - T / 2) <= (B.bx == 2 and r or 1)
+     and (B.bx == 2 or abs(y - level) + abs(dx - T / 2) <= 1) then return 3 end
+  if y >= bot and y <= bot + s then
+    if (b1 and y >= level - thick) or (not b1 and y <= level + thick) then return 2 end
+    if dx <= w and bit(k - 1) ~= nil and bit(k - 1) ~= b1 then return 2 end
+    if T - dx <= w and bit(k + 1) ~= nil and bit(k + 1) ~= b1 then return 2 end
+  end
+  return 0
+end
+
+-- an optical fibre: two rays cross between the walls of the core, with a
+-- pulse in each eye
+function brickbands.fibre(x, y, B)
+  local A = bygrid(B, 2, 3, 6)
+  local wall = A + 2
+  if abs(y) == wall or (B.H >= 10 and abs(y) == wall + 1) then return 2 end
+  if abs(y) > wall then
+    return (abs(y) == B.H and B.H >= 7 and x % 6 < 4) and 1 or 0
+  end
+  local F = bygrid(B, 2, 1, 2)                  -- half the flat of a ray at the wall
+  local P = 2 * A + 2 * F
+  local i, dx = bandunit(B, x, P)
+  if abs(y) == min(A, A + F - abs(dx)) then
+    local _, d2 = bandunit({}, x, 2 * P)
+    return ((y > 0) == (abs(d2) <= P / 2)) and 3 or 4
+  end
+  local r = bygrid(B, 2, 2, 4)
+  if B.bx == 1 then r = bygrid(B, 1, 2, 4) end
+  if abs(dx) + abs(y) <= r then return 1 + i % 2 end
+  return 0
+end
+
+-- a photonic crystal: rows of holes, and light along the row left out
+function brickbands.crystal(x, y, B)
+  local r = B.H >= 10 and 2 or 1
+  local P = bygrid(B, 8, 14, 16)
+  local function hole(yh, shift)
+    local _, dx = bandunit({}, x, P, shift)
+    local dy = abs(abs(y) - yh)
+    dx = abs(dx)
+    if r == 1 then return B.bx == 2 and dx <= 1 and dy <= 1 or dx + dy <= 1 end
+    return dx + dy <= 2
+  end
+  local outer, inner = bygrid(B, 4, 6, 8), bygrid(B, 0, 3, 4)
+  if hole(outer, 0) then return 1 end
+  if inner > 0 and hole(inner, P / 2) then return 2 end
+  if B.H < 7 then
+    local _, d = bandunit({}, x, 8)
+    return y == abs(d) - 2 + 0 and abs(y) <= 2 and 3 or (y == 2 and abs(d) >= 4) and 3 or 0
+  end
+  if y == 0 or (B.H >= 10 and abs(y) == 1) then return 3 end
+  return 0
+end
+
+-- a metasurface: split rings about a core, each turned a quarter turn
+function brickbands.metasurface(x, y, B)
+  local R = bygrid(B, 5, 5, 8)
+  if B.H < 7 then R = 4 end
+  if B.H >= 7 and abs(y) == B.H then return x % 6 < 4 and 4 or 0 end
+  local i, dx = bandunit(B, x, 2 * R + 6)
+  local w, t = B.bx - 1, B.H >= 10 and 1 or 0
+  local function ring(q, turn, c)
+    local ax, ay = abs(dx), abs(y)
+    if ay > q or ax > q + w then return nil end
+    if not (ay >= q - t or ax >= q - w - t) then return nil end
+    local g = bygrid(B, 1, 1, 2)
+    if turn == 0 and y > 0 and ax <= g then return 0 end
+    if turn == 2 and y < 0 and ax <= g then return 0 end
+    if turn == 1 and dx > 0 and ay <= g then return 0 end
+    if turn == 3 and dx < 0 and ay <= g then return 0 end
+    return c
+  end
+  local turn = i % 4
+  local c = ring(R, turn, 1 + i % 2)
+  if c then return c end
+  if B.H >= 10 and B.bx == 1 then
+    c = ring(4, (turn + 2) % 4, 3)
+    if c then return c end
+  end
+  if abs(dx) + abs(y) <= (B.H < 10 and 2 or B.bx == 1 and 1 or 4) then return 3 end
+  return 0
+end
+
+-- etched pillars under their masks on a woven substrate, and the ions that
+-- fall between them
+function brickbands.etch(x, y, B)
+  local H, P = B.H, bygrid(B, 14, 16, 24)
+  if B.bx == 1 then P = bygrid(B, 10, 12, 18) end
+  local sub = -H + bygrid(B, 1, 2, 3)
+  local hw = bygrid(B, 2, 2, 4)
+  if B.bx == 1 then hw = bygrid(B, 1, 2, 3) end
+  if y <= sub then
+    return floor((x + (y % 2) * B.bx * 2 + 0.5) / (2 * B.bx)) % 2 + 1
+  end
+  local _, dx = bandunit({}, x, P)
+  local cap = bygrid(B, 2, 3, 5)
+  if abs(dx) <= hw and y <= cap + bygrid(B, 1, 2, 3) then return y >= cap and 4 or 3 end
+  _, dx = bandunit({}, x, P, P / 2)
+  local foot = sub + 2
+  if y >= foot and (upright(B, dx) or (abs(dx) <= bygrid(B, 2, 3, 4) and abs(dx) <= y - foot
+     and y <= foot + bygrid(B, 2, 3, 4))) then return 2 end
+  return 0
+end
+
+-- three-toed footprints, one foot higher than the other
+function brickbands.dinoprints(x, y, B)
+  local t, d, r = bygrid(B, 7, 9, 12), bygrid(B, 2, 2, 4), bygrid(B, 2, 2, 4)
+  local i, dx = bandunit(B, x, bygrid(B, 14, 18, 26))
+  local yh = bygrid(B, -4, -4, -6) + (i % 2) * d
+  local v, c = y - yh, 1 + i % 3
+  if abs(dx) + abs(v) <= r then return c end
+  local w = B.H >= 10 and 1 or 0
+  if v > 0 and v <= t and abs(dx) <= B.bx - 1 + w then return c end
+  local e = bygrid(B, 5, 6, 8)
+  if v > 0 and v <= e and abs(dx) >= v and abs(dx) <= v + w * B.bx then return c end
+  return 0
+end
+
+-- paw prints: a pad and four toes
+function brickbands.pawprints(x, y, B)
+  local d = bygrid(B, 2, 2, 3)
+  local i, dx = bandunit(B, x, bygrid(B, 20, 24, 34))
+  local v, c, ax = y + B.H - (i % 2) * d, 1 + i % 2, abs(dx)
+  local r = B.H >= 10 and 2 or 1
+  local function toe(tx, ty) return max(abs(ax - tx), abs(v - ty)) <= r and abs(ax - tx) + abs(v - ty) <= 3 end
+  if B.H < 7 then
+    if v <= 2 and v >= 0 and ax <= 4 - abs(v - 1) then return c end
+    return (toe(3, 6) or toe(8, 4)) and c or 0
+  elseif B.H < 10 then
+    if v >= 0 and v <= 4 and ax <= 5 - abs(v - 2) then return c end
+    return (toe(3, 9) or toe(8, 6)) and c or 0
+  end
+  if v >= 0 and v <= 6 and ax <= 8 - abs(v - 3) then return c end
+  return (toe(4, 13) or toe(12, 9)) and c or 0
+end
+
+-- children hand in hand, a boy and a girl in turn
+function brickbands.paperdolls(x, y, B)
+  local H = B.H
+  local i, dx = bandunit(B, x, bygrid(B, 12, 16, 22))
+  local c, ax = 1 + i % 3, abs(dx)
+  local r = bygrid(B, 1, 2, 4)
+  local yh = bygrid(B, 4, 4, 6)
+  if r == 1 then if ax <= 1 and abs(y - yh) <= 1 then return c end
+  elseif ax + abs(y - yh) <= r then return c end
+  local arm = yh - r - 1                        -- the arms, and the hands joined
+  local hip = bygrid(B, -2, -3, -4)
+  if y == arm or (H >= 10 and y == arm - 1) then return c end
+  if y < arm and y >= hip then
+    local w = (i % 2 == 0) and bygrid(B, 2, 2, 4) or bygrid(B, 1, 1, 2) + (arm - y)
+    if i % 2 == 1 then w = min(w, bygrid(B, 4, 5, 8)) end
+    return ax <= w and c or 0
+  end
+  local l = bygrid(B, 2, 2, 3)
+  if y < hip and abs(ax - l) <= B.bx - 1 + (H >= 10 and B.bx == 1 and 0.5 or 0) then return c end
+  return 0
+end
+
+-- the running key: square spirals turned by half-turns between two rails
+local huipath = {{-10, -3, 8, -3, 8, 3, -4, 3, -4, 0, 2, 0},
+  {-12, -5, 10, -5, 10, 5, -8, 5, -8, -1, 4, -1, 4, 2, -2, 2},
+  {-20, -8, 16, -8, 16, 8, -14, 8, -14, -4, 10, -4, 10, 4, -8, 4, -8, 0, 4, 0}}
+function brickbands.hui(x, y, B)
+  if abs(y) == B.H then return 3 end
+  if B.mirror and x < 0 then x = -x end
+  local R = bygrid(B, 3, 5, 7)
+  local P = B.bx == 2 and bygrid(B, 22, 28, 42) or 2 * R + 2
+  local i = floor(x / P)
+  local dx, v, c = x - i * P - P / 2, y, 1 + i % 2
+  if i % 2 == 1 then dx, v = -dx, -v end
+  if B.bx == 1 then
+    return max(abs(dx), abs(v)) <= R and M.shaderlib.spiral(dx, v, 2, "linf") == 1 and c or 0
+  end
+  local p = huipath[bygrid(B, 1, 2, 3)]
+  for k = 1, #p - 3, 2 do
+    local x0, x1, y0, y1 = min(p[k], p[k + 2]), max(p[k], p[k + 2]), min(p[k + 1], p[k + 3]), max(p[k + 1], p[k + 3])
+    if dx >= x0 - 1 and dx <= x1 + 1 and v >= y0 and v <= y1 then return c end
+  end
+  return 0
+end
+
+-- nested lozenges, and steps in the gaps between them
+function brickbands.nested(x, y, B)
+  local R = bygrid(B, 4, 6, 10)
+  local P = 2 * R + 4
+  local _, dx = bandunit(B, x, P)
+  local d = abs(dx) + abs(y)
+  if d <= R then
+    if B.bx == 2 then return (R - d) % 4 == 0 and 1 + ((R - d) / 4) % 3 or (d < 2 and 1 + ((R - 2) / 4) % 3) or 0 end
+    return (R - d) % 4 <= 1 and 1 + ((R - d) // 4) % 3 or 0
+  end
+  _, dx = bandunit(B, x, P, P / 2)
+  return abs(dx) + B.H - abs(y) <= bygrid(B, 2, 4, 6) and 4 or 0
+end
+
+-- warp ikat: chevrons whose warp ends each slip by up to one brick
+function brickbands.ikat(x, y, B)
+  local w = y + B.slip
+  if abs(w) > B.H - 1 then return 0 end
+  local h = bygrid(B, 3, 4, 6)
+  local _, dx = bandunit(B, x, bygrid(B, 12, 16, 24))
+  local k = floor((abs(dx) + w + 80 * h) / h) % 4
+  return k == 3 and 0 or 1 + k
+end
+
+-- pebbles: a mosaic of stones, each nearest to one of many scattered points
+function brickbands.pebbles(x, y, B)
+  local d1, d2, id = M.shaderlib.voronoi(x, y, bygrid(B, 7, 8, 11), "l1", B.seed)
+  if d2 - d1 < 2.1 then return 0 end
+  return 1 + id % B.n
+end
+
+-- the bricks of a band, lone ones left out: chart[row][column] = colour
+local function bandchart(name, P, c0, c1, r0, r1, orr, lat, xs, slip)
+  local f, pinzi = brickbands[name], lat == "pinzi"
+  local nc = c1 - c0 + 1
+  local B = {H = P.bh, bx = pinzi and 2 or 1, total = pinzi and 2 * nc or nc, xs = pinzi and 2 * xs or xs,
+             mirror = P.foldany, bits = P.bits or "0", seed = P.seed, n = P.n}
+  local t = {}
+  for r = r0, r1 do
+    t[r] = {}
+    local y = (r - orr) * (P.flipy and -1 or 1)
+    for c = c0, c1 do
+      local x, lx
+      if pinzi then
+        lx = 2 * (c - c0 + roff(lat, r)) + 1
+        x = P.foldx and lx - nc or lx
+        lx = lx - (lx + y) % 2
+        x = x + (x + y) % 2
+      else
+        lx = c - c0
+        x = lx
+        if P.foldx then x = lx - nc // 2; if nc % 2 == 0 and x < 0 then x = x + 1 end end
+      end
+      -- (both halves alike; the bands of text read from left to right)
+      if P.foldx then x = abs(x) end
+      B.lx = lx
+      B.slip = slip(c, r)
+      t[r][c] = floor(f(x, y, B) + 0.5)
+    end
+  end
+  local drop = {}
+  for r = r0, r1 do
+    local e = pinzi and r % 2 or 0
+    for c = c0, c1 do
+      if t[r][c] > 0 then
+        local function at(a, b) return t[a] and (t[a][b] or 0) > 0 end
+        local lone = not (at(r, c - 1) or at(r, c + 1) or at(r + 1, c) or at(r - 1, c)
+          or at(r + 1, c - 1 + 2 * e) or at(r - 1, c - 1 + 2 * e))
+        if lone and not pinzi then lone = not (at(r + 1, c + 1) or at(r - 1, c + 1)) end
+        if lone then drop[#drop + 1] = {r, c} end
+      end
+    end
+  end
+  for _, d in ipairs(drop) do t[d[1]][d[2]] = 0 end
+  return t
+end
+M.bandchart = bandchart
+-- <<< brick bands
+
 -- Evaluate shader <name> on the stitches of the box (cm). The origin (cm)
 -- is moved to the nearest stitch centre of the grid whose corner is
 -- (gx, gy) and stitch s. names, rgbs: the TeX colour names and the rgb
@@ -11672,12 +12980,12 @@ end
 -- colour with a rectangle per run of stitches.
 function M.shade(name, x0, y0, x1, y1, ox, oy, gx, gy, s, names, rgbs,
                  ground, pane, groundrgb, panergb, params)
-  local f = shaders[name]
+  local P = params or {}
+  local f = P.band and brickbands[name] or shaders[name]
   if not f then
     tex.error("librocade: unknown shader `" .. name .. "'")
     return
   end
-  local P = params or {}
   P.n = #names
   if state then gx, gy = state.x0, state.y0 end   -- the loom's own grid
   local c0, c1 = floor((x0 - gx) / s + 0.5), floor((x1 - gx) / s + 0.5) - 1
@@ -11696,6 +13004,8 @@ function M.shade(name, x0, y0, x1, y1, ox, oy, gx, gy, s, names, rgbs,
            prob = P.slipprob or 0.22}
   local lat = (state and state.lattice) or P.lattice or "square"
   local runs = {}
+  local chart = P.band and bandchart(name, P, c0, c1, r0, r1, orr, lat, P.selvedge or 0,
+    function(c, r) return banddyed[name] and L.slip(c - oc, r - orr) or 0 end)
   for r = r0, r1 do
     local rr = r
     if foldsum and r > foldsum - r then rr = foldsum - r end
@@ -11712,7 +13022,16 @@ function M.shade(name, x0, y0, x1, y1, ox, oy, gx, gy, s, names, rgbs,
       -- values of their mirror images left of it)
       local cc = (P.foldx and c > oc) and (2 * oc - c) or c
       local x = (cc + off - oc) * flip * (P.xs or 1) / (P.bf or 1)
-      local ok, k = pcall(f, x, y, floor(x + 0.5), floor(y + 0.5), P)
+      local ok, k
+      if chart then ok, k = true, chart[r][c]
+      else
+        ok, k = pcall(f, x, y, floor(x + 0.5), floor(y + 0.5), P)
+        -- (version 4: a band reckoned in half bricks; a brick takes the
+        -- colour of the half to its right where its own has none)
+        if P.halves and ok and (k or 0) == 0 then
+          ok, k = pcall(f, x + 1, y, floor(x + 1.5), floor(y + 0.5), P)
+        end
+      end
       if not ok then
         shctx = nil
         tex.error("librocade: shader `" .. name .. "' failed", {k})
@@ -11730,7 +13049,7 @@ function M.shade(name, x0, y0, x1, y1, ox, oy, gx, gy, s, names, rgbs,
   if state and not state.shadow then
     state.prims[#state.prims + 1] = {kind = "shader", runs = runs, rgbs = rgbs,
       figx = P.u and ox or nil,
-      groundrgb = groundrgb, panergb = panergb, dye = warpdyed[name]}
+      groundrgb = groundrgb, panergb = panergb, dye = P.band and banddyed[name] or warpdyed[name]}
     return
   end
   local paths = {}

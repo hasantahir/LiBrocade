@@ -7,7 +7,7 @@ Licensed under `AGPL-3.0-or-later OR LicenseRef-Commercial`.
 
 ## [Unreleased, version 4]: Proportions, the brick lattice, motifs drawn for bricks
 
-The first four steps of version 4, on the branch `version-4`. Cloths differ from 3.6.0; `compatibility=3.6` draws them as before.
+The first five steps of version 4, on the branch `version-4`. Cloths differ from 3.6.0; `compatibility=3.6` draws them as before.
 
 ### Changed
 - **The grid and the density no longer change the proportions of a cloth.** Side bands, borders, chains, pane and motifs keep nearly the same size at `grid=coarse`, `standard` and `fine`; the grid sets only how finely they are drawn. The five bands of the package are charted for each grid (11, 15 and 21 rows), with lines one stitch wide. The density changes only chains, teeth and seeds: the rows of a chain that is left out stay plain ground. In 3.6 a band always took 15 rows, so that the motifs were 0.9 to 3.5 times as tall as the bands depending on the options; they are now about 2.6 times as tall throughout.
@@ -17,6 +17,9 @@ The first four steps of version 4, on the branch `version-4`. Cloths differ from
 - **The 21 documented Li motifs, and `pine`, `spiralfrog`, `twindiamond`, `sun`, `moon`, `roads`, `person` and `coconut`, are redrawn brick by brick:** `human`, `frog`, `fish`, `turtle`, `crab`, `deer`, `bird`, `ox`, `banyan`, `ancestors`, `lizard` and `butterfly`, and in the `heritage` library `goat`, `elk`, `kingfisher`, `peacock`, `duck`, `hill`, `star`, `saltire` and `sapling`. Each is drawn for the grid of its cloth instead of being scaled: lines are one, two or three bricks wide at the coarse, standard and fine grid, frontal motifs are mirror images of themselves to the brick, and no brick stands alone. They are new drawings of the package; no chart or cloth is copied. `compatibility=3.6`, and engines other than LuaLaTeX, keep the earlier drawings.
 - **The initial `figure-pool` holds only the twelve documented Li motifs.** `pine`, `spiralfrog`, `twindiamond`, `sun`, `moon` and `roads`, drawings of the package, are woven when they are named; `coconut` has left `heritage figures` likewise. The same seed therefore chooses other motifs than in 3.6. `compatibility=3.6` keeps the former pools.
 - **The five bands of the `heritage` library** (`diamondchain`, `crosses`, `zigzag`, `flowers`, `chevrons`) are charted for each grid, as those of the package are, with diagonals of half a brick a row.
+- **The 63 motifs of the libraries `comms`, `computing`, `nano` and `kids`, and the three figures drawn by formula, are redrawn brick by brick** in the same way, at the height of the Li motifs. Circles have eight sides with slopes of half a brick a row.
+- **The fifteen bands of these libraries** (`am`, `fm`, `memory`, `clock`, `fibre`, `crystal`, `metasurface`, `etch`, `dinoprints`, `pawprints`, `paperdolls`, `hui`, `nested`, `ikat`, `pebbles`) are charted for each grid and lattice. The shader bands are no longer twice as wide on bricks; the same goes for band shaders of one's own.
+- The styles `comms course`, `c course` and `nanophotonics` make a cloth 14 cm wide, with room for the arrows, and the first two weave the messages `3018` and `1005`, which fit the borders on bricks.
 - Where a separator between two motifs finds no room, all separators of the row are left out, not only that one.
 - `seed-spacing` is initially `auto`: 16 stitches at the standard grid, and as far apart on the others.
 
@@ -25,10 +28,10 @@ The first four steps of version 4, on the branch `version-4`. Cloths differ from
 - **`length`**, the length of the cloth along the warp (the same as `height`). A longer cloth repeats its rows of motifs.
 - **`loom-width`**, without an initial value: nothing limits the width of a cloth. If it is given, the design check notes a wider cloth and the number of strips to weave it in, and the booklet says so too.
 - **`compatibility=3.6`**: the layout, the bands and the initial lattice of 3.6.
-- `tests/librocade-proportions.tex` and `tests/librocade-brickmotifs.tex`.
+- `tests/librocade-proportions.tex`, `tests/librocade-brickmotifs.tex` and `tests/librocade-subjects.tex`.
 
 ### Known
-- The bands of the subject libraries and those made with `\DeclareLiBand` follow the grid by scaling. Shader bands (`hui`, `nested`, `ikat`, `pebbles`) are still woven stitch for stitch, twice as wide on bricks.
+- Bands made with `\DeclareLiBand` or as a stitch shader follow the grid by scaling.
 - The Chinese manual and the READMEs still describe 3.6.
 
 ### Documentation
@@ -38,6 +41,9 @@ The first four steps of version 4, on the branch `version-4`. Cloths differ from
 
 ### Fixed
 - The design check reported a fault twice when the pane has two rows of motifs.
+- The teeth along the pane were still the wide ones of 3.6: two macro names were mixed up, so the new ones were never drawn.
+- On a belt the chain at each end was drawn 3.5 cm inside, across a motif, instead of at the end.
+- On the square lattice, rounding made some triangles of the bands and teeth one row too tall.
 
 ---
 

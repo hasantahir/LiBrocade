@@ -78,8 +78,8 @@
   \draw[color=\strandB, line width=\stc cm] \li@pathB;}
 
 
-\li@registerband{am}         {\li@amband}         {amplitude modulation}
-\li@registerband{fm}         {\li@fmband}         {frequency modulation}
+\li@registerband{am}         {\li@brickband{am}{\li@amband}}         {amplitude modulation}
+\li@registerband{fm}         {\li@brickband{fm}{\li@fmband}}         {frequency modulation}
 %% ---- Communications figures ---------------------------------------
 %% \LiStem{<x>}{<height>}: one spectral line rising from the axis at
 %% y = -6 and topped by a small lozenge, as in a stem plot.
@@ -94,22 +94,22 @@
 
 % Spectrum: line spectrum of a square wave, odd harmonics k with
 % amplitude 1/k, on both sides of zero frequency
-\DeclareLiFigure{spectrum}{%
+\DeclareLiFigure{spectrum}{\LiBricks{spectrum}{%
   \draw[li thread] (-7.8,-6) -- (7.8,-6);%                     frequency axis
   \foreach \k/\h in {1/12, 3/4, 5/2.4, 7/1.71}
-    {\LiStem{\k}{\h}\LiStem{-\k}{\h}}}
+    {\LiStem{\k}{\h}\LiStem{-\k}{\h}}}}
 
 % Bessel: FM spectrum at the first carrier null (beta = 2.405). Line n
 % has height proportional to |J_n(beta)|, so the carrier (n = 0, open
 % lozenge) vanishes while the first two sideband pairs dominate.
-\DeclareLiFigure{bessel}{%
+\DeclareLiFigure{bessel}{\LiBricks{bessel}{%
   \draw[li thread] (-7.8,-6) -- (7.8,-6);
   \LiLozenge[li thread accent]{0}{-6}{0.7}%                    suppressed carrier
   \foreach \n/\h in {1/12, 2/9.98, 3/4.6, 4/1.5, 5/0.38}
-    {\LiStem{1.5*\n}{\h}\LiStem{-1.5*\n}{\h}}}
+    {\LiStem{1.5*\n}{\h}\LiStem{-1.5*\n}{\h}}}}
 
 % Aircraft (airband AM): top view with swept wings, engines and tailplane
-\DeclareLiFigure{aircraft}{%
+\DeclareLiFigure{aircraft}{\LiBricks{aircraft}{%
   \draw[li thread] (0,-6.4) -- (0,5.6);%                       fuselage
   \LiLozenge[li accent]{0}{6.3}{0.7}%                          nose
   \foreach \side in {-1,1} {
@@ -119,10 +119,10 @@
       \LiLozenge[li accent]{3.4}{-2.4}{0.6}%                   engine
       \draw[li thread] (0,-4.6) -- (3,-7.6) -- (1.2,-7.6) -- (0,-6.4);% tailplane
     \end{scope}
-  }}
+  }}}
 
 % Mast: lattice transmitter tower radiating wavefronts to both sides
-\DeclareLiFigure{mast}{%
+\DeclareLiFigure{mast}{\LiBricks{mast}{%
   \draw[li thread] (-1,-7) -- (-1,1) -- (0,2) -- (1,1) -- (1,-7);% legs
   \draw[li thread] (-1,-7) -- (1,-5) -- (-1,-3) -- (1,-1) -- (-1,1);% bracing
   \draw[li thread] (1,-7) -- (-1,-5) -- (1,-3) -- (-1,-1) -- (1,1);
@@ -134,31 +134,31 @@
         {\draw[li thread accent] ({\apex-\h},{4+\h}) -- (\apex,4)
                                  -- ({\apex-\h},{4-\h});}
     \end{scope}
-  }}
+  }}}
 
 % QPSK: four symbols at 45 degrees on a constant-envelope ring, each with
 % a few received samples scattered by noise
-\DeclareLiFigure{qpsk}{%
+\DeclareLiFigure{qpsk}{\LiBricks{qpsk}{%
   \li@iqaxes
   \LiLozenge[li thread accent]{0}{0}{6}%
   \foreach \sx/\sy in {1/1, -1/1, -1/-1, 1/-1} {
     \LiLozenge[li accent]{3*\sx}{3*\sy}{0.9}%
     \foreach \dx/\dy in {1.1/1.3, -1.4/0.4, 0.5/-1.4}
       {\LiLozenge[li accent]{3*\sx+\sy*\dx}{3*\sy+\sx*\dy}{0.22}}%
-  }}
+  }}}
 
 % 16-QAM: a 4 x 4 constellation
-\DeclareLiFigure{qam16}{%
+\DeclareLiFigure{qam16}{\LiBricks{qam16}{%
   \li@iqaxes
   \foreach \x in {-4.5,-1.5,1.5,4.5}
     \foreach \y in {-4.5,-1.5,1.5,4.5}
-      {\LiLozenge[li accent]{\x}{\y}{0.65}}}
+      {\LiLozenge[li accent]{\x}{\y}{0.65}}}}
 
 % Eye diagram: overlaid traces between two logic levels with 45-degree
 % transitions. The inner traces (accent colour) have a reduced swing, as
 % intersymbol interference would cause, so the eye opening is the
 % lozenge-shaped gap between them, marked at its sampling instant.
-\DeclareLiFigure{eye}{%
+\DeclareLiFigure{eye}{\LiBricks{eye}{%
   \foreach \a/\style in {3.5/li thread, 2.4/li thread accent} {
     \draw[\style] (-7.5,\a) -- (7.5,\a)  (-7.5,-\a) -- (7.5,-\a);
     \foreach \c in {-4,4}
@@ -166,55 +166,55 @@
                      ({\c-\a},-\a) -- ({\c+\a},\a);}
   }
   \LiLozenge[li accent]{0}{0}{0.6}%                            sampling point
-  \draw[li thread accent] (0,4.6) -- (0,6.6)  (0,-4.6) -- (0,-6.6);}
+  \draw[li thread accent] (0,4.6) -- (0,6.6)  (0,-4.6) -- (0,-6.6);}}
 
 % Yagi-Uda antenna: reflector, driven element (fed) and three directors,
 % beaming to the right
-\DeclareLiFigure{yagi}{%
+\DeclareLiFigure{yagi}{\LiBricks{yagi}{%
   \draw[li thread] (-7,0) -- (3,0);%                           boom
   \foreach \x/\h in {-7/5.5, -4.5/5, -2/4.2, 0.5/3.6, 3/3}
     {\draw[li thread] (\x,{-\h}) -- (\x,\h);}
   \LiLozenge[li accent]{-4.5}{0}{0.7}%                         feed point
   \foreach \apex/\h in {5.2/1.2, 6.9/2.2}
-    {\draw[li thread accent] ({\apex-\h},\h) -- (\apex,0) -- ({\apex-\h},{-\h});}}
+    {\draw[li thread accent] ({\apex-\h},\h) -- (\apex,0) -- ({\apex-\h},{-\h});}}}
 
 % Dish: side view of a prime-focus dish facing right. The reflector
 % profile uses 45-degree and vertical strokes, and two struts at 45
 % degrees meet at the feed on the axis; the mount drops to a pedestal.
-\DeclareLiFigure{dish}{%
+\DeclareLiFigure{dish}{\LiBricks{dish}{%
   \draw[li thread] (0,6) -- (-2,4) -- (-2,-2) -- (0,-4);%      reflector
   \draw[li thread accent] (0,6) -- (5,1) -- (0,-4);%            feed struts
   \LiLozenge[li accent]{5}{1}{0.75}%                            feed
   \draw[li thread] (-2,0) -- (-4,-2) -- (-4,-6.4);%            mount
-  \draw[li thread] (-5.2,-7.6) -- (-4,-6.4) -- (-2.8,-7.6);}%   pedestal
+  \draw[li thread] (-5.2,-7.6) -- (-4,-6.4) -- (-2.8,-7.6);}}%   pedestal
 
 % Smith chart: the reflection-coefficient plane. Circles of constant
 % resistance (r = 1, 3) and arcs of constant reactance (x = +1, -1) all
 % meet at the open circuit; the load z = 1 + j is marked where its
 % circle and arc cross, at Gamma = (1 + 2j)/5, and the centre is the
 % matched point
-\DeclareLiFigure{smith}{%
+\DeclareLiFigure{smith}{\LiBricks{smith}{%
   \draw[li thread] (0,0) circle (6.5)  (-6.5,0) -- (6.5,0);
   \draw[li thread accent] (3.25,0) circle (3.25)  (4.875,0) circle (1.625);
   \draw[li thread accent]
     (0,6.5) arc[start angle=180, end angle=270, radius=6.5]
     (0,-6.5) arc[start angle=180, end angle=90, radius=6.5];
   \LiLozenge[li accent]{1.3}{2.6}{0.6}%                        load
-  \LiLozenge[fill=\fA]{0}{0}{0.5}}%                             match
+  \LiLozenge[fill=\fA]{0}{0}{0.5}}}%                             match
 
 % Phasor: Euler's formula. A point turns on a circle; its height traced
 % against time is the sine wave, starting from the same 45-degree phase
-\DeclareLiFigure{phasor}{%
+\DeclareLiFigure{phasor}{\LiBricks{phasor}{%
   \draw[li thread] (-4.2,0) circle (3.2)  (-7.4,0) -- (7,0)  (0,-3.6) -- (0,3.6);
   \draw[li thread accent] (-4.2,0) -- (-1.937,2.263);%         phasor
   \LiLozenge[li accent]{-1.937}{2.263}{0.5}%
   \draw[li thread accent, dash pattern=on 2pt off 2pt] (-1.3,2.263) -- (0,2.263);
   \draw[li thread] plot[domain=0:7, samples=60, smooth]
     (\x,{3.2*sin(45+360*\x/7)});
-  \LiLozenge[li accent]{0}{2.263}{0.4}}
+  \LiLozenge[li accent]{0}{2.263}{0.4}}}
 
 % Satellite: lozenge bus, two solar panels, antenna and downlink waves
-\DeclareLiFigure{satellite}{%
+\DeclareLiFigure{satellite}{\LiBricks{satellite}{%
   \LiLozenge[li thread]{0}{0}{2}%                              bus
   \LiLozenge[li accent]{0}{0}{0.8}%
   \foreach \side in {-1,1} {
@@ -227,7 +227,7 @@
   \draw[li thread] (0,2) -- (0,3.6);%                          antenna mast
   \LiChevron[li thread]{0}{3.6}{1.5}{+1}%                      antenna dish
   \LiChevron[li thread accent]{0}{-4.4}{1.2}{+1}%              downlink
-  \LiChevron[li thread accent]{0}{-6.2}{2.0}{+1}}
+  \LiChevron[li thread accent]{0}{-6.2}{2.0}{+1}}}
 
 \DeclareLiStyle{comms figures}{figure pool={spectrum, bessel, aircraft, mast,
   qpsk, qam16, eye, yagi, dish, satellite, smith, phasor, beam}}

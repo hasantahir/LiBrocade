@@ -3,6 +3,8 @@
 
 The motifs in this chapter are our own and are not Li designs. Most of them belong to libraries, which carry the idea of a counted motif to engineering, computing and children's themes. All the libraries are loaded with the package.
 
+They are drawn in the same way as the Li motifs: brick by brick, for the grid of the cloth. A motif that faces the viewer is the mirror image of itself. Round shapes have eight sides, because a slope of half a brick a row is the one that bricks weave evenly. The bands are as tall as the other side bands.
+
 %% --------------------------------------------------------------------
 \section{Our own compositions after Li cloths}\label{sec:own-motifs}
 
@@ -41,11 +43,11 @@ the style \styleref{comms-figures}. The library loads \lib{shaders}.
 \end{libdef}
 
 \begin{plate}[caption={The bands of the library \lib{comms}.}]
-\band{am}: amplitude modulation, a triangle carrier whose peaks touch the
+\band{am}: amplitude modulation, the strokes of a carrier whose tips draw the
 envelope $1+\mu\cos\omega_m t$\par
 \liband[seed=2, fit-width=\linewidth]{am}\par\medskip
-\band{fm}: frequency modulation, a carrier whose period follows the
-message\par
+\band{fm}: frequency modulation, two strands of a carrier whose crests stand
+closer together and further apart with the message\par
 \liband[seed=2, fit-width=\linewidth]{fm}
 \end{plate}
 
@@ -68,30 +70,26 @@ message\par
   \item[spectrum] the line spectrum of a square wave: odd harmonics $k$
     with amplitude $1/k$, on both sides of zero frequency;
   \item[bessel] the spectrum of FM at the first null of the carrier,
-    $\beta=2.405$: line $n$ has a height proportional to $|J_n(\beta)|$, so
-    the carrier (an open lozenge) vanishes while the first two pairs of
-    sidebands dominate;
+    $\beta=2.405$: line $n$ has a height proportional to $|J_n(\beta)|$. The
+    first three pairs of sidebands are drawn, and an open lozenge stands for
+    the carrier that is missing between them;
   \item[aircraft] an aircraft of the AM airband, seen from above;
   \item[mast] a lattice transmitter tower radiating wavefronts to both
     sides;
-  \item[qpsk] four symbols at $45^\circ$ on a ring of constant envelope,
-    each with a few received samples scattered by noise;
+  \item[qpsk] four symbols at $45^\circ$ on a ring of constant envelope, which is
+    a diamond here;
   \item[qam16] the $4\times4$ constellation of 16-QAM;
-  \item[eye] an eye diagram: traces between two logic levels with
-    transitions at $45^\circ$; the inner traces have a reduced swing, as
-    intersymbol interference would cause, so the opening of the eye is the
-    lozenge between them;
-  \item[yagi] a Yagi-Uda antenna: reflector, driven element and three
-    directors, beaming to the right;
-  \item[dish] a prime-focus dish facing right, its struts meeting at the
-    feed;
-  \item[smith] the Smith chart: circles of constant resistance ($r=1$,
-    3) and arcs of constant reactance ($x=\pm1$), all meeting at the open
-    circuit, with the load $z=1+j$ marked at $\Gamma=(1+2j)/5$;
-  \item[phasor] Euler's formula: a point turning on a circle and its
-    height traced against time as a sine wave;
-  \item[satellite] a satellite with its solar panels, antenna and downlink
-    waves.
+  \item[eye] an eye diagram: traces cross between two logic levels, and the
+    lozenge in the middle marks the opening of the eye;
+  \item[yagi] a Yagi-Uda antenna: reflector, driven element and three directors, beaming upwards;
+  \item[dish] a prime-focus dish facing the sky, its struts meeting at the feed;
+  \item[smith] the Smith chart: the circle of constant resistance $r=1$ and the arcs of constant
+    reactance $x=\pm1$, which meet at the open circuit, with a load marked
+    in the upper, inductive half;
+  \item[phasor] Euler's formula: a point turning on a circle, and its swing from side to side
+    traced below as time runs down;
+  \item[satellite] a satellite between its solar panels, its antenna above and the
+    downlink waves below.
 \end{description}
 
 \begin{keydef}{comms-figures}{}{a style of the library \lib{comms}}
@@ -138,8 +136,8 @@ of a clock\par
 \end{gallery}
 
 \begin{description}[font=\normalfont\ttfamily, itemsep=0.1ex]
-  \item[pointer] the Great Strength God draws his bow; the arrow is the
-    pointer and the sun it reaches the object it points to;
+  \item[pointer] the Great Strength God draws his bow; the arrow is the pointer, and the sun it reaches is
+    the object it points to. Two suns have already fallen;
   \item[string] beads (the characters) on a thread, entered by a needle
     (the pointer) and ending in a knot and a tassel, the terminating zero;
   \item[linkedlist] fish swimming back and forth as a weft does, each
@@ -185,8 +183,7 @@ internal reflection\par
 \liband[seed=2, fit-width=\linewidth]{fibre}\par\medskip
 \band{crystal}: a photonic crystal waveguide\par
 \liband[seed=2, fit-width=\linewidth]{crystal}\par\medskip
-\band{metasurface}: split rings, each turned a quarter turn from the
-last\par
+\band{metasurface}: split rings, each turned a quarter turn from the last\par
 \liband[seed=2, fit-width=\linewidth]{metasurface}\par\medskip
 \band{etch}: etched nanopillars on a checkered substrate\par
 \liband[seed=2, fit-width=\linewidth]{etch}
@@ -212,9 +209,7 @@ last\par
 \end{gallery}
 
 \begin{description}[font=\normalfont\ttfamily, itemsep=0.1ex]
-  \item[patch] an inset-fed microstrip patch antenna, its copper filled
-    stitch by stitch, with the fringing fields at its radiating edges and
-    its broadside beam;
+  \item[patch] an inset-fed microstrip patch antenna, its copper woven in two threads, with the fringing fields at its corners and its beam above;
   \item[patcharray] four patches fed through a branching corporate network,
     with the plane wavefront they launch;
   \item[bowtie] a bowtie nanoantenna: two gold triangles tip to tip, the
@@ -226,8 +221,8 @@ last\par
     light to a focus;
   \item[microscope] the compound microscope as a ray diagram, from the
     specimen through the objective and the eyepiece to the eye;
-  \item[ringres] a ring resonator beside a bus waveguide, its mode
-    circulating as beads of light, with its transmission spectrum;
+  \item[ringres] a ring resonator beside a bus waveguide, with the dip it causes
+    in the transmission drawn inside the ring;
   \item[phc] a photonic crystal: a triangular lattice of holes with one
     row left out as a waveguide;
   \item[srr] a split-ring resonator, the unit cell of a metamaterial;
@@ -253,11 +248,9 @@ figures drawn by formula of the library \lib{shaders}, nineteen in all.
 
 \begin{libdef}{shaders}
 The shader bands \band{hui}, \band{nested}, \band{ikat} and
-\band{pebbles}, the six fields, the figures drawn by formula
-\fig{zoneplate}, \fig{sunflower} and \fig{beam}, the demonstration shader
+\band{pebbles}, the six fields, the figures drawn by formula \fig{zoneplate}, \fig{sunflower} and \fig{beam}, the demonstration shader
 \shader{band:frieze}, and the styles \styleref{shader-bands} and
-\styleref{all-bands}. Every motif of this library is a stitch shader, and
-needs \LuaLaTeX; with other engines the bands fall back to \band{road},
+\styleref{all-bands}. The bands and figures are charted for bricks by formula, and the fields are stitch shaders. All of them need \LuaLaTeX; with other engines the bands fall back to \band{road},
 \band{lattice}, \band{mountain} and \band{wave}, the fields to figures,
 and the figures to vector drawings.
 \end{libdef}
@@ -295,7 +288,8 @@ and \shader{field:moire}. The figures drawn by formula, whose shaders are
 \begin{description}[font=\normalfont\ttfamily, itemsep=0.1ex]
   \item[zoneplate] a Fresnel zone plate;
   \item[sunflower] Vogel's model of the seed head of a sunflower;
-  \item[beam] the radiation pattern of a steered array of eight elements.
+  \item[beam] the radiation pattern of a steered array of eight elements, which
+    stand one above another.
 \end{description}
 Their mathematics is given in Section~\ref{sec:math-physics}.
 
@@ -329,16 +323,14 @@ Styles for the cover slides of three courses. The library loads
 \begin{keydef}{comms-course}{}{a style of the library \lib{courses}}
 For \emph{Communication Principles and Systems} (UESTC 3018): the bands
 \band{am} and \band{fm}, arrows between the figures
-(\keyv{separator}{arrows}), the message \texttt{UESTC 3018} woven into the
+(\keyv{separator}{arrows}), the message \texttt{3018} woven into the
 borders, and the figure sequence \fig{mast}, \fig{aircraft}, \fig{dish}, \fig{qpsk}.
 \end{keydef}
 
 \begin{keydef}{c-course}{}{a style of the library \lib{courses}}
 For an introductory course of programming in C (UESTC 1005): the bands
-\band{memory} and \band{clock}, arrows, the message \texttt{UESTC 1005} in the borders, and the figure sequence
-\fig{pointer}, \fig{string}, \fig{linkedlist}, \fig{chip}. A message fits
-into the borders of a cloth of the initial width on the square lattice only
-(\key{message}).
+\band{memory} and \band{clock}, arrows, the message \texttt{1005} in the borders, and the figure sequence
+\fig{pointer}, \fig{string}, \fig{linkedlist}, \fig{chip}. The course presets make a cloth 14\,cm wide, which leaves room for the arrows. On bricks its borders hold seven characters (\key{message}).
 \end{keydef}
 
 \begin{keydef}{nanophotonics}{}{a style of the library \lib{courses}}
@@ -347,8 +339,8 @@ bands \band{etch} and \band{fibre}, arrows, and the figure
 sequence \fig{patch}, \fig{lens}, \fig{ringres}, \fig{wafer}.
 
 \begin{codeexample}[wide, caption={The presets for three courses.}]
-\librocade[seed=3018, comms-course, lattice=square, fit-width=0.49\linewidth]\hfill
-\librocade[seed=1005, c-course, palette=pcb, lattice=square,
+\librocade[seed=3018, comms-course, fit-width=0.49\linewidth]\hfill
+\librocade[seed=1005, c-course, palette=pcb,
   fit-width=0.49\linewidth]
 
 \medskip
@@ -386,16 +378,16 @@ These figures were drawn for classrooms and children's books. They are shown her
 \begin{description}[font=\normalfont\ttfamily, itemsep=0.1ex]
   \item[trex] a \emph{Tyrannosaurus rex}: a big head with open jaws and
     teeth, tiny arms, two strong legs and a thick tail;
-  \item[triceratops] a broad frill behind the head, three horns and a
-    beak, on four stumpy legs;
-  \item[stegosaurus] an arched back with a row of plates in two colours,
-    a small low head and a spiked tail;
+  \item[triceratops] a broad studded frill behind the head, a long horn
+    over the eyes and a short one on the nose;
+  \item[stegosaurus] an arched back with a row of plates, a small low head and a
+    spiked tail;
   \item[brachiosaurus] a long neck raised high, a small head and a
     spotted body on four pillar legs;
   \item[pteranodon] the flying reptile of the same age, its wings
     spread, with a long beak and a crest;
-  \item[ankylosaurus] a low armoured body studded in the second colour,
-    with spikes along its side and a club at the end of its tail;
+  \item[ankylosaurus] an armoured body studded in the second colour, with spikes along
+    its back, a horn on its head and a club at the end of its tail;
   \item[raptor] a quick two-legged hunter with a long straight tail,
     small clawed arms and stripes along its back;
   \item[dinoegg] a baby dinosaur hatching, its head out of a spotted egg
@@ -531,9 +523,9 @@ The libraries provide sixteen styles.
 \toprule
 Style & Library & Settings \\
 \midrule
-\styleref{comms-course} & \lib{courses} & AM and FM bands, arrows, the message UESTC 3018 in the borders, and four communications
+\styleref{comms-course} & \lib{courses} & AM and FM bands, arrows, the message 3018 in the borders, and four communications
   figures \\
-\styleref{c-course} & \lib{courses} & memory and clock bands, arrows, the message UESTC 1005 in the borders, and four programming
+\styleref{c-course} & \lib{courses} & memory and clock bands, arrows, the message 1005 in the borders, and four programming
   figures \\
 \styleref{nanophotonics} & \lib{courses} & etch and fibre bands, arrows, and four nanophotonics figures \\
 \styleref{comms-figures} & \lib{comms} & the pool of the communications

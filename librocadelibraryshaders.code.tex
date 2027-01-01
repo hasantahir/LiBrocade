@@ -56,10 +56,10 @@
   if d1 < 0.9 then return 1 + mod(id + 1, P.n) end
   return 1 + mod(id, P.n)
 }
-\li@registerband{hui}    {\li@shaderband[road]{band:hui}}    {the running key of square spirals; shader}
-\li@registerband{nested} {\li@shaderband[lattice]{band:nested}} {nested lozenges, level sets of the L1 norm; shader}
-\li@registerband{ikat}   {\li@shaderband[mountain]{band:ikat}}   {warp ikat chevrons with feathered edges; shader}
-\li@registerband{pebbles}{\li@shaderband[wave]{band:pebbles}}{a mosaic of Voronoi stones; shader}
+\li@registerband{hui}    {\li@brickband{hui}{\li@shaderband[road]{band:hui}}}    {the running key of square spirals; shader}
+\li@registerband{nested} {\li@brickband{nested}{\li@shaderband[lattice]{band:nested}}} {nested lozenges, level sets of the L1 norm; shader}
+\li@registerband{ikat}   {\li@brickband{ikat}{\li@shaderband[mountain]{band:ikat}}}   {warp ikat chevrons with feathered edges; shader}
+\li@registerband{pebbles}{\li@brickband{pebbles}{\li@shaderband[wave]{band:pebbles}}}{a mosaic of Voronoi stones; shader}
 
 % frieze: one asymmetric hook, repeated by the frieze group named by the
 % shader parameter group (p1, p11m, p1m1, p2mm, p11g, p2 or p2mg; p1 by
@@ -161,13 +161,13 @@
   if sqrt(r2) > R - 1 then return 1 end
   return (mod(floor(10 * r2 / (R * R)), 2) == 0) and 2 or 0
 }
-\DeclareLiFigure{zoneplate}{%
+\DeclareLiFigure{zoneplate}{\LiBricks{zoneplate}{%
   \ifli@loomavailable \LiShade{fig:zoneplate}\else
     \foreach \n in {0,2,4,6,8}
       {\fill[\fB, even odd rule] (0,0) circle ({7*sqrt(\n/10)+0.01})
          circle ({7*sqrt((\n+1)/10)});}
     \draw[li thread] (0,0) circle (6.8);
-  \fi}
+  \fi}}
 
 % Sunflower: Vogel's model of a seed head. Seed n lies at the angle n times
 % the golden angle (137.5 degrees) and the radius c sqrt(n); every stitch
@@ -192,7 +192,7 @@
   local k = mod(mod(13 * bn, 21), 3)
   return (k == 0) and 0 or (k + 1)
 }
-\DeclareLiFigure{sunflower}{%
+\DeclareLiFigure{sunflower}{\LiBricks{sunflower}{%
   \ifli@loomavailable \LiShade{fig:sunflower}\else
     \LiUseThirdColour
     \draw[li thread] (0,0) circle (6.8);
@@ -202,7 +202,7 @@
         \ifnum\li@sfk=1 \let\li@sfc\fB\else\let\li@sfc\fC\fi
         \fill[\li@sfc] ({360*(\n*0.381966-floor(\n*0.381966))}:{6.3*sqrt(\n/160)}) circle (0.28);
       \fi}
-  \fi}
+  \fi}}
 
 % Beam: the radiation pattern of a uniform array of eight elements half a
 % wavelength apart, steered to 60 degrees by a progressive phase, in polar
@@ -232,7 +232,7 @@
   end
   return 0
 }
-\DeclareLiFigure{beam}{%
+\DeclareLiFigure{beam}{\LiBricks{beam}{%
   \ifli@loomavailable \LiShade{fig:beam}\else
     \LiUseThirdColour
     \foreach \g in {7,4.667,2.333}
@@ -240,7 +240,7 @@
     \fill[\fA] plot[domain=0.25:359.75, samples=360]
       (\x:{7*max(0,1+20*ln(max(0.001,abs(sin(4*180*(cos(\x)-0.5))
         /(8*sin(90*(cos(\x)-0.5))))))/ln(10)/30)});
-  \fi}
+  \fi}}
 
 \DeclareLiStyle{shader bands}{band pool={hui, nested, ikat, pebbles}}
 \DeclareLiStyle{all bands}{band pool={wave, lattice, road, mountain, frogs,

@@ -27,6 +27,31 @@ function pc.cloth(lat, k, bandh)
   pc.check(k .. ": no motif touches", (m.touch or 0) == 0, m.touch)
   pc.check(k .. ": not empty", not m.gap or m.gap < 1.45, m.gap)
 end
+-- how many bricks of pattern a row of the last cloth has, between columns
+local function inrow(r)
+  local L, n = librocade.last, 0
+  for c = 6, L.nc - 7 do
+    local k = L.grid[c * L.nr + r]
+    if k and not L.isground[k] then n = n + 1 end
+  end
+  return n
+end
+-- the teeth along both edges of the pane: teeth rows tall from the line,
+-- alike at the top and the bottom
+function pc.teeth(what, teeth)
+  local p = librocade.last.designcheck.metrics.pane
+  for k = 1, teeth + 2 do
+    local lo, hi = inrow(p.r0 + k), inrow(p.r0 + p.H - 1 - k)
+    pc.check(what .. ": teeth, row " .. k, (lo > 0) == (k <= teeth + 1) and math.abs(lo - hi) <= 2, lo .. " and " .. hi)
+  end
+end
+-- the chains of a belt stand at its ends
+function pc.belt(what, row)
+  local L = librocade.last
+  for _, r in ipairs({row, L.nr - 1 - row}) do
+    pc.check(what .. ": chain in row " .. r, inrow(r) > L.nc / 4, inrow(r))
+  end
+end
 function pc.finish()
   if #pc.bad == 0 then
     texio.write_nl("term and log", "all " .. pc.n .. " proportion checks passed")

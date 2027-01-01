@@ -12,13 +12,19 @@
 
 \uselibrocadelibrary{comms, computing, nano, shaders}
 
-\DeclareLiStyle{comms course}{lower band=am, upper band=fm, separator=arrows,
-  message={UESTC 3018},
+%% the number of the course in the borders; with compatibility=3.6, on the
+%% narrower stitches of the square lattice, the school as well
+\pgfqkeys{/li brocade}{course message/.code={%
+  \ifli@compat \pgfkeysalso{message={UESTC #1}}\else \pgfkeysalso{message={#1}}\fi},
+%% a cloth wide enough for the arrows between four motifs
+  course width/.code={\ifli@compat\else\pgfkeysalso{width=#1}\fi}}
+\DeclareLiStyle{comms course}{course width=14cm, lower band=am, upper band=fm, separator=arrows,
+  course message=3018,
   figure sequence={mast, aircraft, dish, qpsk}}
-\DeclareLiStyle{c course}{lower band=memory, upper band=clock, separator=arrows,
-  message={UESTC 1005},
+\DeclareLiStyle{c course}{course width=14cm, lower band=memory, upper band=clock, separator=arrows,
+  course message=1005,
   figure sequence={pointer, string, linkedlist, chip}}
-\DeclareLiStyle{nanophotonics}{nano figures, lower band=etch, upper band=fibre,
+\DeclareLiStyle{nanophotonics}{course width=14cm, nano figures, lower band=etch, upper band=fibre,
   separator=arrows,
   figure sequence={patch, lens, ringres, wafer}}
 

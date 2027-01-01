@@ -59,6 +59,13 @@
 \librocade[width=12cm, height=8cm, loom-width=9cm, fringe-direction=horizontal]
 \directlua{
   local D = librocade.last.designcheck
-  pc.check("loom: a turned cloth is measured across its warp", D.metrics.strips == 1, D.metrics.strips)
-  pc.finish()}
+  pc.check("loom: a turned cloth is measured across its warp", D.metrics.strips == 1, D.metrics.strips)}
+% the teeth of the pane and the chains of a belt
+\foreach \l in {pinzi, square} {
+  \foreach \g/\t/\r in {coarse/2/2, standard/3/3, fine/4/4} {%
+    \clearpage\librocade[lattice/.expanded=\l, grid/.expanded=\g, separator=none]%
+    \directlua{pc.teeth("\l\space\g", \t)}%
+    \clearpage\librocade[lattice/.expanded=\l, grid/.expanded=\g, layout=belt, width=5cm, height=11cm]%
+    \directlua{pc.belt("belt \l\space\g", math.floor(\r))}}}
+\directlua{pc.finish()}
 \end{document}

@@ -118,9 +118,7 @@ keeps its shape on the page. A motif can also be given brick by brick with
 \end{codeexample}
 
 Bands, borders and chains are charted for bricks as well, and have the same
-size on both lattices. Shader bands (\band{hui}, \band{nested}, \band{ikat}
-and \band{pebbles}) are still woven one brick for one stitch, so they come out
-twice as wide on bricks.
+size on both lattices. A band shader of your own is evaluated twice for each brick of a pinzi lattice, once for each half, so that it too keeps its size (Section~\ref{sec:lib-shaders}).
 
 \paragraph{Brick paper and drafts.} \cs{lidraft} draws the woven stitches
 of a pinzi cloth on brick paper, each brick as long as the brick aspect,

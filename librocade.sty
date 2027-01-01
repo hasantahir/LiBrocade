@@ -2281,11 +2281,11 @@
 %% corners on bricks. Lines of bricks need two units of ground between
 %% their bricks, that is a distance of four.
 
-%% \li@exactlattice: the paths of this group are drawn in half bricks: the
-%% loom weaves the bricks on which they run.
+%% \li@exactlattice: the paths of this group are drawn in half bricks or whole
+%% stitches: the loom weaves the bricks or stitches on which they run.
 \def\li@loom@exact{}
 \newcommand\li@exactlattice{%
-  \ifli@compat\else\ifx\li@lattice\li@pinziword \def\li@loom@exact{1}\fi\fi}
+  \ifli@compat\else\def\li@loom@exact{1}\fi}
 
 %% \li@bunits{<period>}{<parity>}: the units of a band, an even <period>
 %% apart, centred on the cloth (band alignment=centre) or starting at its
@@ -2316,7 +2316,8 @@
 %% \li@bscope{<centre y>}{<drawing>}: <drawing> in rows about the axis.
 \newcommand\li@bscope[2]{%
   \pgfmathsetmacro\li@bux{\li@stc/\li@bx}%
-  \begin{scope}[shift={(\xAxis,#1)}, x=\li@bux cm, y=\li@stc cm,
+  \pgfmathsetmacro\li@buy{#1}%
+  \begin{scope}[shift={(\xAxis,\li@buy)}, x=\li@bux cm, y=\li@stc cm,
                 line width=\li@stc cm]
     \li@exactlattice
     #2%
@@ -2515,8 +2516,6 @@
 %% \li@paneedgerow@new: the line and the teeth inside each long edge of the
 %% pane: teeth \li@teeth rows tall
 \newcommand\li@paneedgerow@new{%
-  \ifli@compat \li@paneedgerow@old\else \li@paneedgerow@new\fi}
-\newcommand\li@paneedgerow@old@new{%
   \pgfmathtruncatemacro\li@tp{4*\li@teeth+(\li@bx==2 ? 2 : 0)}%
   \pgfmathsetmacro\yLowEdge{\li@yPaneLow+1.5*\li@stc}%
   \pgfmathsetmacro\yHighEdge{\li@yPaneHigh-1.5*\li@stc}%
@@ -3220,7 +3219,8 @@
   \li@palnamesfrom{#2}%
   \def\li@shadecontext##1{%
     \li@shade{##1}{0}{\li@shyA}{\li@width}{\li@shyB}{\li@shox}{\li@shoy}%
-      {\li@palnames}{\ifnum\li@bandh=7 \else bf = \li@bandh/7,\fi mirror = \ifli@mirror true\else false\fi, \li@shfoldx
+      {\li@palnames}{\ifnum\li@bandh=7 \else bf = \li@bandh/7,\fi
+       \ifli@compat\else\ifnum\li@bx=2 xs = 2, halves = true,\fi\fi mirror = \ifli@mirror true\else false\fi, \li@shfoldx
        flipy = \ifli@flipy true\else false\fi, \li@shparams}}}
 \newcommand\li@figshadecontext[4]{% centre x, centre y, unit (cm), flip
   \edef\li@shcx{#1}\edef\li@shcy{#2}\edef\li@shu{#3}\edef\li@shflip{#4}%
@@ -3248,6 +3248,26 @@
   \else
     \csname li@band@#1\endcsname{#3}{#4}%
   \fi}
+
+%% \li@brickband{<name>}{<old code>}{<centre y>}{<colour offset>} (version
+%% 4): a library band charted for the grid and the lattice (the function
+%% brickbands.<name> of librocade.lua); <old code>{<centre y>}{<offset>}
+%% with compatibility=3.6 and without Lua
+\newcommand\li@brickband[4]{%
+  \if1\ifli@compat 0\else\ifli@loomavailable 1\else 0\fi\fi
+    \li@bandshadecontext{#3}{#4}%
+    \def\li@cbits{}%
+    \ifcsname li@ncbits\endcsname \ifnum\li@ncbits>0
+      \pgfmathtruncatemacro\li@tmp{\li@ncbits-1}%
+      \foreach \li@i in {0,...,\li@tmp}
+        {\xdef\li@cbits{\li@cbits\csname li@cbit@\li@i\endcsname}}%
+    \fi\fi
+    \pgfmathtruncatemacro\li@tmp{round(\li@xs/\li@stc)}%
+    \li@shade{#1}{0}{\li@shyA}{\li@width}{\li@shyB}{\li@shox}{\li@shoy}{\li@palnames}%
+      {band = true, bh = \li@bandh, selvedge = \li@tmp, bits = "\li@cbits",
+       foldany = \ifli@foldany true\else false\fi, \li@shfoldx
+       flipy = \ifli@flipy true\else false\fi, \li@shparams}%
+  \else #2{#3}{#4}\fi}
 
 %% \li@fieldpane: the central pane filled by the shader named by field
 %% (field:<name> if that exists), with its origin at the centre of the pane
@@ -3314,6 +3334,8 @@
 %% of the central pane, carrying stepped teeth seven stitches wide and
 %% three tall that point into the pane.
 \newcommand\li@paneedgerow{%
+  \ifli@compat \li@paneedgerow@old\else \li@paneedgerow@new\fi}
+\newcommand\li@paneedgerow@old{%
   \def\LiSlope{1}%
   \pgfmathsetmacro\stc{\li@stc}%
   \ifli@bandcentre
@@ -6177,6 +6199,11 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
     % woven stitch for stitch
     \in@{fig:}{#1}%
     \ifin@ \let\li@swx\li@figx \else \def\li@swx{1}\fi
+    % (version 4: a band in half bricks, as in a cloth)
+    \def\li@swhalves{}%
+    \in@{band:}{#1}%
+    \ifin@\ifli@compat\else\ifnum\li@bx=2
+      \def\li@swx{2}\def\li@swhalves{halves = true,}\fi\fi\fi
     \pgfmathtruncatemacro\li@swu{max(1,round((min(\li@swc*\li@swx,\li@swr)-4)/15.4))}%
     \li@stream[\li@seed@pane]{9}%
     \pgfmathtruncatemacro\li@loom@seed{random(1,999999)}%
@@ -6184,7 +6211,7 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
     \li@woven{0}{0}{\li@width}{\li@top}{%
       \fill[LiGround] (0,0) rectangle (\li@width,\li@top);
       \li@shade{#1}{0}{0}{\li@width}{\li@top}{\li@shox}{\li@shoy}%
-        {\li@palnames}{u = \li@swu, xs = \li@swx, \li@shparams}}%
+        {\li@palnames}{u = \li@swu, xs = \li@swx, \li@swhalves \li@shparams}}%
   \end{scope}}
 
 %% \lipalette[<options>]{<palette>}: the ground and thread colours of a

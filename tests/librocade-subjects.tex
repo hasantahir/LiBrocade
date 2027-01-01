@@ -1,0 +1,38 @@
+% Checks the subject libraries of version 4: in cloths on the three grids
+% no motif touches its neighbours and the design check finds no error; the
+% bands have no lone bricks and are the same on both sides of the axis.
+%   lualatex tests/librocade-subjects.tex   (from the root of the repository)
+% One grid only:  lualatex '\def\grids{fine}\input{tests/librocade-subjects}'
+% It ends with "all N subject checks passed", or lists the failures.
+\documentclass{article}
+\usepackage[paperwidth=14cm,paperheight=18cm,margin=5mm]{geometry}
+\usepackage{librocade}
+\uselibrocadelibrary{courses,kids}
+\pagestyle{empty}
+\providecommand\grids{standard, coarse, fine}
+\begin{document}
+\directlua{dofile(kpse.find_file("librocade-subjects.lua", "lua") or "tests/librocade-subjects.lua")
+  sj.bands()}
+\lisetup{look=chart, design-check=warn}
+\newcommand\cloth[2]{%
+  \def\opts{#2}%
+  \expandafter\librocade\expandafter[\opts]%
+  \directlua{sj.cloth("\luaescapestring{#1}")}\clearpage}
+\foreach \g in \grids {
+  \lisetup{grid/.expanded=\g}%
+  \foreach \f/\h in {spectrum/bessel, aircraft/mast, qpsk/qam16, eye/yagi, dish/smith, phasor/satellite,
+    pointer/string, linkedlist/recursion, sync/chip, led/loom, house/ring, spiral/zoneplate,
+    patch/patcharray, bowtie/lens, prism/metalens, microscope/ringres, phc/srr, grating/wafer,
+    litho/ebeam, patchgrid/srrgrid, sunflower/beam, trex/triceratops, stegosaurus/brachiosaurus,
+    pteranodon/ankylosaurus, raptor/dinoegg, cat/kitten, dog/puppy, rabbit/goldfish, hamster/budgie,
+    child/girl, friends/kite, balloon/cat} {%
+    \edef\next{\noexpand\cloth{\g\space\f\space\h}{figure-sequence={\f, \h, \f, \h}}}\next}%
+  % in a symmetric cloth the motifs have the least room
+  \foreach \f in {eye, house, phc, dog, puppy, goldfish, friends, balloon, kite} {%
+    \edef\next{\noexpand\cloth{\g\space symmetric \f}{symmetry=both, top-bottom=structural,
+      figure-sequence={child, \f, \f, child}}}\next}%
+  \foreach \c in {comms-course, c-course, nanophotonics, kids-panel} {%
+    \edef\next{\noexpand\cloth{\g\space\c}{\c}}\next}%
+}
+\directlua{sj.finish()}
+\end{document}
