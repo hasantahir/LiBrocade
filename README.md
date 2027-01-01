@@ -7,8 +7,9 @@ sits on a grid. The package works in the same way: it places a motif on the
 grid stitch by stitch and draws the cloth thread by thread. No knowledge of
 weaving is needed to use it.
 
-This branch holds version 4, which is not released yet. The version before it
-is 3.6.0. 中文说明：[README-zh.md](README-zh.md).
+The current version is 4.0.0 (1 January 2027); the
+manuals in English and Chinese are on the
+[releases page](https://github.com/hasantahir/LiBrocade/releases). 中文说明：[README-zh.md](README-zh.md).
 
 ![Three cloths drawn by librocade: facing peacocks beside a hill, four figures from optics and antennas, and two dinosaurs with an egg](doc/images/readme-cloths.jpg)
 

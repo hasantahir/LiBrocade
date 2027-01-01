@@ -3,7 +3,7 @@
 `librocade` 在 LaTeX 中绘制黎锦。黎锦是海南黎族的花纹织物，织物上的人、蛙、鹿、鸟都是数着经纬线织出来的，
 所以每个设计都落在格子上。宏包的做法相同：把图案一针一针放到格子上，再逐线画出织物。使用它不需要懂得织造。
 
-本分支是第 4 版，尚未发布；上一个版本是 3.6.0。English: [README.md](README.md)。
+当前版本为 4.0.0（2027 年 1 月 1 日），中英文手册的 PDF 见[发布页面](https://github.com/hasantahir/LiBrocade/releases)。English: [README.md](README.md)。
 
 ![librocade 绘制的三块织物：山形两侧相向的孔雀，光学与天线题材的四个图案，以及两只恐龙和一枚恐龙蛋](doc/images/readme-cloths.jpg)
 

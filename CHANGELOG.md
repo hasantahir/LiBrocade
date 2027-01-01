@@ -5,9 +5,9 @@ Licensed under `AGPL-3.0-or-later OR LicenseRef-Commercial`.
 
 ---
 
-## [Unreleased, version 4]: Proportions, the brick lattice, motifs drawn for bricks
+## [4.0.0] - 2027-01-01: Proportions, the brick lattice, motifs drawn for bricks
 
-Version 4, on the branch `version-4`. Cloths differ from 3.6.0; `compatibility=3.6` draws them as before.
+Cloths differ from 3.6.0; `compatibility=3.6` draws them as before.
 
 ### Changed
 - **The grid and the density no longer change the proportions of a cloth.** Side bands, borders, chains, pane and motifs keep nearly the same size at `grid=coarse`, `standard` and `fine`; the grid sets only how finely they are drawn. The five bands of the package are charted for each grid (11, 15 and 21 rows), with lines one stitch wide. The density changes only chains, teeth and seeds: the rows of a chain that is left out stay plain ground. In 3.6 a band always took 15 rows, so that the motifs were 0.9 to 3.5 times as tall as the bands depending on the options; they are now about 2.6 times as tall throughout.
@@ -47,13 +47,11 @@ Version 4, on the branch `version-4`. Cloths differ from 3.6.0; `compatibility=3
 - On a belt the chain at each end was drawn 3.5 cm inside, across a motif, instead of at the end.
 - On the square lattice, rounding made some triangles of the bands and teeth one row too tall.
 
----
-
-## [Unreleased]: Interlocking motifs, hooked and lozenge figures
+### Interlocking motifs, hooked and lozenge figures
 
 After a comparison of the package's motifs with published motif charts and photographs of Li cloths (26 Dec 2026). The new layout and figures are compositions of the package from geometric ideas; no chart or cloth is copied. Existing cloths do not change: the 65 cloths of the examples and their WIF, JSON and CSV files are the same as in 3.6.0.
 
-### Added
+#### Added
 - **Interlocking motifs (`centre=interlock`, LuaLaTeX):** the pane is a half-step lattice of lozenge cells that share their outlines, with nested outlines inside them, hooks that grow from the innermost one where the motif leaves the cloth empty, and the motifs of `figure-sequence` (one per row of cells, from the middle outwards; `blank` for outlines only) or two motifs of the pool chosen by the seed. The colours change from row to row. Each motif is measured on the loom and drawn at the largest whole unit that keeps clear of the outlines; motifs always stand upright and are never cut by the edge of the pane. The pattern covers some 35 to 55 % of the pane, against about 20 % with separate figures at the initial settings. Works on square and pinzi lattices.
 - **`interlock-cell=auto|<rows>`** (half the height of a cell, at least 12) and **`interlock-edge=hooks|teeth|lines`**.
 - **Figures in the `heritage` library:** `strengthgod` (the Great Strength God, with people inside the body), `person`, `lozengefrog`, `lozengebirds`, `lozengecrab` and `lozengeturtle`; the styles `hooked figures` and `lozenge figures` make them the figure pool. The pools `heritage figures` and the initial `figure-pool` are as before.
@@ -62,16 +60,14 @@ After a comparison of the package's motifs with published motif charts and photo
 - The provenance source `charts` (motif charts and photographs of Li cloths, as a general idea), and a source card in the appendix of both manuals.
 - `examples/librocade-interlock.tex`.
 
-### Documentation
-- **The English manual is being rewritten** for LaTeX users who do not know Li brocade: a new abstract and introduction, a quick start, a labelled picture of a cloth, a few weaving terms, and the published readings of the traditional motifs with their sources. The user guide comes first; the loom model, the mathematics, the stitch shaders and the Lua interface are appendices.
+#### Documentation
 - The badges at the heads of sections are gone, and option pictures that showed no visible difference were removed or replaced by enlarged swatches.
-- The examples use the initial `lattice=square`, so that copied code gives the cloth shown.
 
-### Fixed
+#### Fixed
 - The manuals described the figure `human` as the Great Strength God; it is a standing figure with raised arms. `strengthgod` is the god.
 - A comment on the figure `bird` tied it to a legend for which no source was found.
 
-### Tests
+#### Tests
 - `tests/librocade-interlock.tex` (132 checks): ten figures and several cell sizes on both lattices, no motif touching its outlines, the cover, the symmetry of the outlines, the same shapes for every seed, the eight directions of `\LiHook` and the records of the new figures.
 
 ---
