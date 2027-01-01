@@ -1,5 +1,4 @@
-% librocade-loom.tex: an example of version 2.4 of librocade.
-% A cloth from the face and from the back, its WIF draft for a loom and
+% librocade-loom.tex: a cloth from the face and from the back, its WIF draft for a loom and
 % the drawdown read back from the file, and a plot that shares its
 % colours and points at the cloth. Compile with lualatex.
 \documentclass{article}
@@ -7,8 +6,8 @@
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.18}
 \usepackage{librocade}
-% A demonstration of the loom model: face, back and draft. Its panels were reworked to pass
-% the design check (version 3.6), and it is compiled in strict mode.
+% A demonstration of the loom model: face, back and draft. It is
+% compiled with the strict design check.
 \lisetup{design-check=strict}
 \usetikzlibrary{arrows.meta}
 \lipalettetopgfplots{jade}
@@ -19,9 +18,9 @@
 \section*{Face and back}
 
 \noindent
-\librocade[seed=33, palette=jade, figures=3, width=6cm, height=6cm,
+\librocade[seed=33, palette=jade, figures=2, width=8cm, height=7cm,
   fit-width=0.48\linewidth]\hfill
-\librocade[seed=33, palette=jade, figures=3, width=6cm, height=6cm,
+\librocade[seed=33, palette=jade, figures=2, width=8cm, height=7cm,
   side=back, fit-width=0.48\linewidth]
 
 \medskip
@@ -55,7 +54,7 @@ opens in weaving software that reads WIF files.
     \addplot+[domain=1:10, samples=31] {-2-abs(x-6)};
     \coordinate (peak) at (axis cs:5,0);
   \end{axis}
-  \begin{brocade}[name=b, palette=jade, width=6cm, height=6cm, figures=3,
+  \begin{brocade}[name=b, palette=jade, width=8cm, height=7cm, figures=2,
       shift={(plot.south east)}, xshift=1.2cm]
   \end{brocade}
   \draw[thick, -Stealth] (peak) to[bend left=25] (b.cell 1);

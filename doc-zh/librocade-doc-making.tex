@@ -1,0 +1,328 @@
+% librocade-doc-making.tex（中文版）：自制纹样。
+\chapter{自制纹样}\label{ch:making}
+
+一个图案就是小格子上的一幅画，往往几行 \TikZ{} 代码就够了。也可以照图纸逐针输入。
+本章说明这两种方法，并介绍怎样声明边带、调色板和样式。
+
+%% --------------------------------------------------------------------
+\section{扩展宏包}\label{sec:extending}
+
+新的调色板、图案、边带与样式只需声明一次（通常在导言区），之后的用法与内置的完全相同。
+它们自动出现在 \cs{licatalogue} 中。
+
+\subsection{调色板}
+
+\begin{cmddef}{DeclareLiPalette}{\marg{name}\marg{ground}\marg{colour,
+  colour, \dots}}
+以不带 \texttt{\#} 的 HTML 颜色代码声明调色板：底色与纱线颜色。若颜色以 \pkg{xcolor}
+表达式给出，请改为声明一个含 \key{ground} 与 \key{colours} 的样式。
+
+\begin{codeexample}[caption={用 HTML 颜色代码声明的调色板。}]
+\DeclareLiPalette{saffron}{2B1B17}
+  {F4A300,E8E1D5,9C2C2C,4F7CAC}
+\lifigure[seed=7, palette=saffron,
+  fit-height=2.2cm]{fish}
+\lipalette{saffron}
+\end{codeexample}
+\end{cmddef}
+
+\begin{cmddef}{DeclareLiCosinePalette}{\marg{name}\marg{ground}\marg{a}\marg{b}\marg{c}\marg{d}\marg{n}}
+声明一个含 \meta{n} 种纱线颜色的调色板，这些颜色在 $t=k/n$（$k=0,\dots,n-1$）处从余弦调色板
+$\mathbf a+\mathbf b\cos 2\pi(\mathbf c\,t+\mathbf d)$ 取样（第~\ref{sec:math-colour}~节）。
+\meta{a} 至 \meta{d} 是红、绿、蓝三元组，底色为 HTML 代码。
+
+\begin{codeexample}[caption={由余弦函数得到的五色调色板。}]
+\DeclareLiCosinePalette{lagoon}{0F1D24}
+  {0.5,0.5,0.5}{0.5,0.5,0.5}
+  {1,1,0.5}{0.8,0.9,0.3}{5}
+\lipalette[fit-height=0.8cm]{lagoon}
+
+\liband[seed=21, palette=lagoon,
+  fit-width=\linewidth]{lattice}
+\end{codeexample}
+\end{cmddef}
+
+\subsection{图案}
+
+\begin{cmddef}{DeclareLiFigure}{\oarg{info}\marg{name}\marg{\TikZ{} code}}
+声明一个图案。代码以图案单位绘制在以图案为中心的方形内，各方向约 $\pm7.5$ 单位。
+上机时，每个顶点都对齐到针格，每条线宽为 \key{line-weight} 针。斜率为一的斜线会成为规则的阶梯，
+所以用这种斜线构成的图案效果最好；圆和曲线会变成阶梯状的轮廓。图案朝右绘制，在左右对称的锦面中，
+右侧的图案会翻转。可选的 \meta{info} 用于给图案分类并注明创作者（见下文“类别与创作者”）。
+
+\begin{codeexample}[caption={一面旗子，织出的样子和平滑的样子。}]
+\DeclareLiFigure{flag}{%
+  \draw[li thread] (-4,-7) -- (-4,7);
+  \fill[li accent] (-4,7) -- (5,4) -- (-4,1)
+    -- cycle;
+  \LiLozenge[li thread]{0}{-3}{2}}
+\lifigure[seed=1, fit-height=2.2cm]{flag}
+\lifigure[seed=6, fit-height=2.2cm,
+  rendering=smooth]{flag}
+\end{codeexample}
+\end{cmddef}
+
+以下命令和样式可在图案的代码中使用。
+
+\begin{cmddef}{fA}{}
+为图案选取的第一种颜色，由样式 \texttt{li thread} 使用。第二种颜色 \cs{fB} 由
+\texttt{li thread accent} 与 \texttt{li accent} 使用。两者都是颜色名称。
+\end{cmddef}
+\begin{cmddef}{fB}{}
+图案的第二种颜色。
+\end{cmddef}
+\begin{cmddef}{LiUseThirdColour}{}
+为需要两种以上颜色的图案定义 \cs{fC} 与 \cs{fD}，即其后的两种图案颜色。
+\cs{fC} 由样式 \texttt{li light} 使用。
+\end{cmddef}
+\begin{cmddef}{fC}{}
+第三种颜色，在 \cs{LiUseThirdColour} 之后可用。
+\end{cmddef}
+\begin{cmddef}{fD}{}
+第四种颜色，在 \cs{LiUseThirdColour} 之后可用。
+\end{cmddef}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily}l X@{}}
+\toprule
+\normalfont 样式 & 绘制 \\
+\midrule
+li thread & 以 \cs{fA} 绘制一针宽的线 \\
+li thread accent & 以 \cs{fB} 绘制一针宽的线 \\
+li accent & 以 \cs{fB} 填充 \\
+li light & 以 \cs{fC} 绘制点线（在 \cs{LiUseThirdColour} 之后） \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{cmddef}{LiLozenge}{\oarg{style}\marg{cx}\marg{cy}\marg{r}}
+以 $(c_x,c_y)$ 为中心、半宽为 $r$、半高为 $r$ 乘以 \cs{LiSlope}（在图案中为 1）的菱形。
+参数可以是表达式。
+\end{cmddef}
+\begin{cmddef}{LiTriangle}{\oarg{style}\marg{x}\marg{y}\marg{r}\marg{$\pm1$}}
+顶点在 $(x,y)$、半宽为 $r$ 的等腰三角形，其底边在顶点上方（$+1$）或下方（$-1$）。
+\end{cmddef}
+\begin{cmddef}{LiChevron}{\oarg{style}\marg{x}\marg{y}\marg{r}\marg{$\pm1$}}
+顶点在 $(x,y)$ 的开口 V 形，其两臂半宽为 $r$，离开顶点后上升（$+1$）或下降（$-1$）。
+
+\begin{codeexample}[caption={宏包提供的三种形状。}]
+\DeclareLiFigure{shapes}{%
+  \LiLozenge[li thread]{-3.5}{3.5}{3}
+  \LiTriangle[li accent]{3.5}{1}{3}{1}
+  \LiChevron[li thread]{-3.5}{-6}{3}{1}
+  \LiChevron[li thread accent]{3.5}{-2}{3}{-1}}
+\lifigure[seed=2, fit-height=2.4cm]{shapes}
+\end{codeexample}
+\end{cmddef}
+
+\begin{cmddef}{LiHook}{\oarg{options}\marg{x}\marg{y}\marg{direction}}
+钩状的手或脚：在肢体末端 $(x,y)$ 处横放一段掌，再沿肢体方向伸出短指。方向为
+\val{n}、\val{ne}、\val{e}、\val{se}、\val{s}、\val{sw}、\val{w} 或 \val{nw}（北、东北、东……）。选项有
+\texttt{teeth}（指数，初始为 3）、\texttt{spread}（相邻两指的间距，初始为 1）、
+\texttt{length}（指长，初始为 1），后两者以图案单位沿格子计；以及 \texttt{style}
+（初始为 \texttt{li thread}）。
+
+\begin{codeexample}[caption={末端带 \cs{LiHook} 的肢体。}]
+\DeclareLiFigure{limbs}{%
+  \LiLozenge[li thread]{0}{0}{2.5}
+  \foreach \side/\up/\down in {-1/nw/sw, 1/ne/se} {
+    \draw[li thread] (1.2*\side,1.2) -- (4*\side,4)
+                     (1.2*\side,-1.2) -- (4*\side,-4);
+    \LiHook[spread=1.4]{4*\side}{4}{\up}
+    \LiHook[spread=1.4]{4*\side}{-4}{\down}}}
+\lifigure[seed=2, fit-height=2.4cm]{limbs}
+\end{codeexample}
+\end{cmddef}
+
+\begin{cmddef}{LiStitchFill}{\marg{x0}\marg{x1}\marg{y0}\marg{y1}\marg{test}\marg{colour A}\marg{colour B}}
+以两色棋盘格逐针填充一个区域。凡是中心 $(\cs{sx},\cs{sy})$ 位于框
+$[x_0,x_1]\times[y_0,y_1]$（图案单位）之内、并满足 \texttt{pgfmath} 条件 \meta{test}
+（整个框取 \val{1}）的针都会被填充，颜色 A 与颜色 B 交替。颜色 B 可以为 \val{none}，
+此时每隔一针留空。在 \keyv{fills}{false} 下不作填充。
+
+\begin{codeexample}[caption={逐针填充的圆盘。}]
+\DeclareLiFigure{disc}{%
+  \LiUseThirdColour
+  \draw[li thread] (0,0) circle (6);
+  \LiStitchFill{-5}{5}{-5}{5}
+    {(\sx)^2+(\sy)^2<22}{\fB}{\fC}%
+  \LiStitchFill{-5}{5}{-5}{5}
+    {and((\sx)^2+(\sy)^2>=22,(\sx)^2+(\sy)^2<30)}
+    {\fD}{none}}
+\lifigure[seed=3, fit-height=2.4cm]{disc}
+\end{codeexample}
+\end{cmddef}
+
+\paragraph{图稿。} 图案也可以像织者在纸上绘图那样逐针给出，并按图稿原样织出。
+
+\begin{cmddef}{LiChart}{\oarg{lattice}\marg{rows}}
+在图案内部逐针给出纹样。各行从上到下书写，以逗号或空格分隔；行中每个字符为一针：
+\texttt{a}、\texttt{b}、\texttt{c}、\texttt{d} 分别取颜色 \cs{fA}、\cs{fB}、\cs{fC}、\cs{fD}，
+其他字符（\texttt{.} 或 \texttt{-}）留空。无论图案缩放多少，图稿都以图案为中心。
+在品字格上，每个字符是一块砖：最下面一行不错位，上一行向右错开半块，依次交替。
+因此，中轴上的竖线要交替写成 \texttt{..a..} 与 \texttt{.aa..}：先是一块砖，再是中轴两侧的两块砖。
+\meta{lattice}（\val{pinzi}、\val{square} 或 \val{tianzi}）说明图稿是为哪种格子画的；
+如果织物用的是另一种格子，会给出警告。
+\end{cmddef}
+\begin{cmddef}{DeclareLiChartFigure}{\oarg{info}\marg{name}\marg{rows}}
+作为图稿的图案：即使用 \cs{LiChart} 的 \cs{DeclareLiFigure}。\meta{info} 与 \cs{DeclareLiFigure} 相同，
+另以 \texttt{lattice=}\meta{lattice} 指定图稿的格，以 \texttt{colours=}\{\meta{symbol}\texttt{=}\meta{colour}, \dots\}
+指定各符号的颜色：调色板中的纱线序号（\val{1} 为第一根）或颜色 \val{RRGGBB}，例如 \texttt{colours=\{a=1, b=E8C547\}}。
+未给出的符号取随机种子所选的图案颜色。从小程序导入的设计即以此方式保留其颜色（第~\ref{sec:export-import}~节）。
+
+\begin{codeexample}[caption={以图稿给出的纹样。}]
+\DeclareLiChartFigure[lattice=pinzi,
+  category=auspicious]{stem}{..a.., .aa..,
+  .bab., .aa.., ..a.., .aa.., ..a..}
+\lifigure[seed=4, stitch-size=0.12cm,
+  tile-size=2.2cm, fit-height=2.6cm]{stem}
+\end{codeexample}
+\end{cmddef}
+\begin{cmddef}{LiIfPinzi}{\marg{true}\marg{false}}
+在图案中，品字格上取 \meta{true}，否则取 \meta{false}，用于为每种格各绘一份图稿的图案。
+\end{cmddef}
+
+\paragraph{几何构思。} 照着别人的手绘复制图稿，就是复制其设计。\cs{LiGeometry} 则由几何构思按规则为织物的格生成图稿，
+从而只用其构思，不用其图稿（附录~\ref{app:provenance}）。
+
+\begin{cmddef}{LiGeometry}{\oarg{options}\marg{shape}}
+在图案内部画出 \val{diamond}（菱形）、\val{square}（方形）或 \val{star}（八角星，
+由方形和菱形叠成）的同心轮廓，从外向内，按当前格子成稿。选项：
+\texttt{size=}\meta{rows}，从中心到外端的行数（初始 \val{8}）；
+\texttt{spacing=}\meta{rows}，相邻轮廓的间隔（初始 \val{2}）；
+\texttt{rings=}\meta{number}，轮廓数（初始 \val{0}，即尽量多）；
+\texttt{symbols=}\meta{symbols}，从外向内依次用于各轮廓的字符，循环使用（初始 \val{ab}；
+\texttt{.} 表示略去该轮廓）。在品字格上，尺寸以及菱形和星形的间隔会取为偶数，使斜线通过砖的中心。
+同一图案中可多次调用，它们共用中心，后者织在前者之上。图案 \fig{brickdiamond} 就是
+\texttt{\string\LiGeometry[size=10, spacing=2]\{diamond\}}。
+
+\begin{codeexample}[caption={同一个 \cs{LiGeometry} 纹样在品字格与田字格上的样子。}]
+\DeclareLiFigure{nested}{%
+  \LiGeometry[size=12, spacing=4,
+    symbols=abd]{star}%
+  \LiGeometry[size=0, symbols=c]{diamond}}
+\lifigure[seed=6, stitch-size=0.08cm,
+  tile-size=2.6cm]{nested}
+\lifigure[seed=6, lattice=square,
+  stitch-size=0.1cm, tile-size=2.6cm]{nested}
+\end{codeexample}
+\end{cmddef}
+
+\paragraph{类别与创作者。} 黎族织者把传统图案与创新图案分开：传统图案按题材归类，
+创新图案注明创作者。宏包中的图案带有这一分类和创作者的姓名，\cs{licatalogue} 会显示它们，
+\cs{lijson} 会导出它们。
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily}l l X@{}}
+\toprule
+\normalfont 分类 & \normalfont 大类 & 纹样 \\
+\midrule
+animal & traditional & 动物 \\
+plant & traditional & 植物 \\
+figures & traditional & 人物组合 \\
+tools & traditional & 农具 \\
+auspicious & traditional & 吉祥纹样 \\
+symbols & traditional & 特殊符号（如雷纹） \\
+original & innovative & 原创 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\cs{DeclareLiFigure} 与 \cs{LiSetFigureInfo} 的 \meta{info} 接受键 \texttt{category=}\meta{category}
+（或 \meta{class}\texttt{/}\meta{category}；大类由分类推出）与 \texttt{creator=}\marg{name}。
+未给出分类的图案为创新原创。核心与 \texttt{heritage} 库中的传统图案带有其分类；其他库中的图案是本宏包的原创设计，不注明创作者。
+
+\meta{info} 还记录图案的来源：
+\begin{description}[font=\normalfont\ttfamily, itemsep=0.1ex]
+  \item[relation=\meta{relation}] \raggedright 取 \val{transcription}（转录）、
+    \val{abstraction}（抽象）、\val{geometric rule}（几何规则）或 \val{new composition}（新构图）
+    （附录~\ref{app:provenance}）；
+  \item[source=\marg{source}] 已记录的来源 \val{museum}、\val{photographs}、\val{charts}、
+    \val{artisans}、\val{weavers} 与 \val{authors} 之一，以文档的语言排印；也可以是其他文字；
+  \item[guidance=\marg{name}] 为图案提供指导的人；
+  \item[li name=\marg{name}] 手艺人给出的纹样黎语名称。
+\end{description}
+这份记录随图案进入组件目录、织造手册、JSON 文件和配方。空的字段排印为“未记录”。
+
+\begin{cmddef}{LiSetFigureInfo}{\marg{name}\marg{info}}
+为已声明的图案设定类别、创作者或来源。
+\end{cmddef}
+\begin{cmddef}{lifigureinfo}{\marg{name}\marg{\choices{class|category|creator|relation|source|guidance|liname}}}
+以文本形式给出图案的大类、类别、创作者或来源。
+
+\begin{codeexample}[caption={注明类别与创作者的纹样。}]
+\DeclareLiFigure[category=tools,
+  creator={A. Weaver}]{hoe}{%
+  \draw[li thread] (-5,-6) -- (3,6);
+  \fill[li accent] (3,6) -- (6,3)
+    -- (4,1) -- cycle;}
+\lifigure[seed=5, fit-height=1.6cm]{hoe}
+\lifigureinfo{hoe}{class}/%
+\lifigureinfo{hoe}{category},
+\lifigureinfo{hoe}{creator};
+\lifigureinfo{frog}{class}/%
+\lifigureinfo{frog}{category},
+\lifigureinfo{frog}{relation}
+\end{codeexample}
+\end{cmddef}
+
+\subsection{边带}
+
+\begin{cmddef}{DeclareLiBand}{\oarg{description}\marg{name}\marg{\TikZ{} code}}
+声明一条侧边带。代码以边带坐标绘制：两个方向上的一个单位都是标准针格的一行，$x=0$ 为第一列的中心，
+$y=0$ 为中心行，边带可以使用第 $-7$ 至 $7$ 行。在其他针格上边带会随之缩放，保持原来的大小。
+说明文字出现在组件目录中（初始值 \val{user band}）。以下内容可在代码中使用。
+
+\begin{codeexample}[wide, caption={自制的边带，原样与镜像。}]
+\DeclareLiBand[steps and lozenges]{steps}{%
+  \pgfmathtruncatemacro\last{\LiColumns/12}%
+  \foreach \i in {0,...,\last} {
+    \LiFold\k{\i}{\last}%
+    \LiPickColour\c{\LiOffset+\k}%
+    \draw[li line=\c] (12*\i-6,-5) -- (12*\i-6,-2) -- (12*\i-3,-2)
+      -- (12*\i-3,2) -- (12*\i+3,2) -- (12*\i+3,-2) -- (12*\i+6,-2)
+      -- (12*\i+6,-5);
+    \LiStitch{12*\i}{5}{LiPal2}}}
+\liband[seed=5, fit-width=\linewidth]{steps}
+\liband[seed=5, mirror, fit-width=\linewidth]{steps}
+\end{codeexample}
+\end{cmddef}
+
+\begin{cmddef}{LiColumns}{}
+边带的列数。
+\end{cmddef}
+\begin{cmddef}{LiOffset}{}
+纱线颜色的随机偏移量，由边带的种子决定。
+\end{cmddef}
+\begin{cmddef}{LiPickColour}{\meta{macro}\marg{index}}
+把位于 \meta{index}（对调色板大小取模）处的纱线颜色存入 \meta{macro}，并随机加深，
+最多到 \key{dye-variation}。
+\end{cmddef}
+\begin{cmddef}{LiPickFigureColour}{\meta{macro}\marg{index}}
+作用相同，但取自图案颜色（在中央图框的底色上清楚可辨的那些颜色）。
+\end{cmddef}
+\begin{cmddef}{LiFold}{\meta{macro}\marg{i}\marg{last}}
+在 \key{mirror} 下，把关于 $0,\dots,\meta{last}$ 中点折叠后的序号 \meta{i} 存入 \meta{macro}，
+使颜色与纹样对称重复；否则存入 \meta{i} 本身。
+\end{cmddef}
+\begin{cmddef}{LiStitch}{\marg{x}\marg{y}\marg{colour}}
+以 $(x,y)$ 为中心的一针。
+\end{cmddef}
+
+样式 \texttt{li line=\meta{colour}} 以该颜色绘制一针宽的线，\texttt{LiPal0}、\texttt{LiPal1}
+等以及 \texttt{LiGround} 是调色板的纱线颜色与底色。
+
+\subsection{样式}
+
+\begin{cmddef}{DeclareLiStyle}{\marg{name}\marg{options}}
+声明一组有名称的选项，用法与其他选项相同。样式可以引用其他样式。名称可以含空格，
+此时也可以用连字符书写。样式全局有效。
+
+\begin{codeexample}[caption={用声明的样式绘制的两个图案。}]
+\DeclareLiStyle{night}{palette=ink,
+  ground=black!90, centre-ground=black,
+  relief-depth=0.7}
+\lifigure[seed=2, night, fit-height=2.2cm]{deer}
+\lifigure[seed=3, night, fit-height=2.2cm]{star}
+\end{codeexample}
+\end{cmddef}

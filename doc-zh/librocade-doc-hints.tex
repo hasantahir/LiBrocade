@@ -1,0 +1,124 @@
+% librocade-doc-hints.tex（中文版）：使用建议。
+\chapter{使用建议}\label{ch:hints}\label{ch:performance}
+
+本章给出制作幻灯片、缩短编译时间和解决常见问题的实用建议。
+
+%% --------------------------------------------------------------------
+\section{幻灯片、行内符号与性能}\label{sec:beamer}
+
+\paragraph{封面幻灯片。} 让锦面与幻灯片的宽高比一致，并把中间的图案格设为 \val{blank}，留给标题。
+完整示例见 \file{examples/librocade-cover.tex}。
+
+\begin{codeonly}
+\documentclass[aspectratio=169]{beamer}
+\usepackage{librocade}
+\setbeamertemplate{background}{%
+  \begin{brocade}[seed=3018, comms-course, width=16cm, height=9cm,
+      fringe=none, figure-sequence={mast, blank, blank, qpsk},
+      separator=none, fit-width=\paperwidth, fit-height=\paperheight]
+    \node[white, font=\Large\bfseries, align=center] at (brocade.pane center)
+      {Communication Principles and Systems};
+  \end{brocade}}
+\end{codeonly}
+
+\paragraph{行内图案。} 使用 \key{fit-height} 和 \keyv{baseline}{(brocade.center)}，图案就能排进一行文字或表格中：
+\lifigure[fit-height=1.2em, baseline=(brocade.center), seed=3]{frog}\enspace
+\lifigure[fit-height=1.2em, baseline=(brocade.center), seed=21, palette=cobalt]{turtle}。
+
+\paragraph{速度与 PDF 大小。} 用 \LuaLaTeX{} 编译一块初始尺寸的锦面需要几秒，PDF 增加 60 至 200\,KB。
+写作期间可以用 \keyv{look}{chart} 或 \keyv{relief}{false} 节省时间。织物很多的文档，
+可以用 \TikZ{} 的 \texttt{external} 库把它们保存为单独的文件。
+
+%% --------------------------------------------------------------------
+\section{用上全部功能的织物}\label{sec:maxing-out}
+
+有些读者会想在一块织物上看到宏包能画的一切。示例 \file{examples/librocade-heritage-maxed.tex}、
+\file{librocade-heritage-maxed1.tex}、\file{maxed.tex} 和 \file{librocade-pinzi-maxed.tex} 就是这样做的。
+相关的键分为四组，前两组改变设计，后两组只改变画法。
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}p{0.12\linewidth}>{\raggedright\arraybackslash}p{0.46\linewidth}X@{}}
+\toprule
+组 & 开到最强的键 & 作用 \\
+\midrule
+构图 & \texttt{heritage composition}、\keyv{dialect}{ha}、\key{heritage-figures}、
+  \key{heritage-bands} 或 \key{bands}、\keyv{density}{rich}、\keyv{chain-rows}{both}、
+  \keyv{pane-edge}{teeth}、\keyv{separator}{diamonds}、\key{figure-sequence} 加 \key{mirror} 或
+  \keyv{symmetry}{both} & 方言的图案和边带、点纹、边带之间的链行、图框内带齿的边行、格子之间的分隔 \\
+边缘 & \keyv{selvedge}{hainan}、\keyv{border}{braid}、\keyv{twined-cord}{true}、\keyv{assembly}{sewn}、
+  \keyv{fringe}{both}、\keyv{fringe-style}{dense}
+  & 织边、起头辫子与双色辫子边、拼缝织物的缝线、经纱流苏 \\
+纱线 & \keyv{yarn-detail}{fibre}、\keyv{fibres}{true}、\keyv{fibre-density}{2.5}、\keyv{grid-threads}{1-3}、
+  \key{yarn-finish}、\keyv{twist}{Z}、\key{twist-style}、\key{plies}、\keyv{thread-contrast}{1.3}、
+  \keyv{dye-variation}{15} & 每根纱线的股和纤维、合股的花纬、光泽以及手工染色的不匀 \\
+光照 & \keyv{relief}{true}、\keyv{relief-depth}{1}、\keyv{relief-height}{1}、\keyv{relief-samples}{64}、
+  \keyv{light-angle}{135}、\keyv{light-elevation}{25} & 斜光下单面浮起的浮线 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\emph{给图案留出空间。}边缘的花纹行会从中央图框占去几行，分隔柱会占去格子之间的几列。
+空间不够时，图案会画得小一些，或省去分隔柱（\key{line-weight}），设计检查会报告这一点。
+把织物加高或加宽即可解决。
+
+\emph{合适的步骤。}先定尺寸和针格，再定构图和边缘，然后用速度较快的 \keyv{look}{chart}
+查看设计检查的结果（\keyv{design-check}{strict} 或 \cs{lidesigncheck}）。纱线和光照留到最后再打开。
+它们不改变任何一针，也不改变导出的文件，不过 \keyv{fibres}{true} 会使 PDF 增大数倍。
+
+\begin{codeexample}[wide, caption={打开所有组成部分、纱线与光照的锦面。}]
+\librocade[seed=8, palette=traditional, width=9cm, height=10cm,
+  grid=coarse, dialect=ha, heritage composition, mirror,
+  heritage-figures, bands=diamondchain,
+  figure-sequence={deer, star, deer},
+  density=rich, chain-rows=both, pane-edge=teeth, separator=diamonds,
+  selvedge=hainan, border=braid, twined-cord=true, fringe=both,
+  fringe-style=dense,
+  yarn-detail=fibre, fibres=true, fibre-density=2.5, grid-threads=1-3,
+  yarn-finish=matte, twist=Z, thread-contrast=1.3, dye-variation=15,
+  relief=true, relief-depth=1, relief-height=1, relief-samples=64,
+  light-angle=135, light-elevation=25, design-check=strict,
+  fit-width=0.6\linewidth]
+\end{codeexample}
+
+%% --------------------------------------------------------------------
+\section{常见问题与排查}\label{sec:troubleshooting}
+
+\begin{itemize}
+  \item \textbf{选项被报告为未知。} 检查拼写，并确认它所属的库已经载入
+    （\cs{uselibrocadelibrary}）。
+  \item \textbf{图案是平滑的形状，没有织纹。} 文档是用 \pdfLaTeX{} 或 \XeLaTeX{} 编译的。
+    请改用 \LuaLaTeX。
+  \item \textbf{应当出现织物的地方是一份红色报告。} 设计检查处于严格模式，并发现了问题。
+    报告会说明需要修改什么（第~\ref{sec:designcheck}~节）。
+  \item \textbf{警告说中央图框的行数太少。} 织物的高度容不下它的边带。请增大 \key{height}，
+    或用 \keyv{lower-band}{none} 去掉一条边带。
+  \item \textbf{旧文档的样子变了。} 第 4 版改变了布局、格子和图案。\keyv{compatibility}{3.6}
+    可以恢复以前的画法。
+  \item \textbf{缺少汉字。} 中文手册会在 macOS、Windows 和 \TeX{} Live 自带的字体中寻找中文字体。
+    请安装其中一种，例如 Fandol。
+\end{itemize}
+
+%% --------------------------------------------------------------------
+\section{兼容性}\label{sec:compat}
+
+以下命令和键为旧文档保留。
+
+\begin{cmddef}{LiBrocade}{\oarg{options}}
+\cs{librocade} 的同义词。
+\end{cmddef}
+\begin{cmddef}{LiCatalogue}{\oarg{options}}
+\cs{licatalogue} 的同义词。
+\end{cmddef}
+\begin{cmddef}{LiDefinePalette}{\marg{name}\marg{ground}\marg{colours}}
+\cs{DeclareLiPalette} 的同义词。
+\end{cmddef}
+\begin{cmddef}{LiDefineFigure}{\marg{name}\marg{\TikZ{} code}}
+\cs{DeclareLiFigure} 的同义词。
+\end{cmddef}
+
+\begin{keydef}[weave]{float-length}{\meta{anything}}{忽略}
+接受但忽略，\key{weave} 亦然；浮线的长度现在由织机决定（\key{max-float}）。
+\end{keydef}
+
+每个键都可以用空格代替连字符书写；\key{center}、\key{center-ground}、\key{colors}、
+\key{weft-color}、\key{pick-colors} 与 \key{draft-color} 是英式拼写的同义词。

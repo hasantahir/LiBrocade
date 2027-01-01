@@ -1,21 +1,24 @@
-% librocade-doc-math.tex（中文版）：手册第 6 章。
-%% ====================================================================
+% librocade-doc-math.tex（中文版）：纹样的数学。
 \chapter{纹样的数学}\label{ch:math}
 
-织出的花样是点阵上的函数。以列与行 $(i,j)\in\mathbb{Z}^2$ 为针编号，从纹样的中心算起；
+织出的花样是点阵上的函数。以列与行 $(i,j)\in\mathbb{Z}^2$ 为针编号，从图案的中心算起；
 设计于是成为一种着色
 \[
   c:\mathbb{Z}^2\to\{0,1,\dots,n\},
 \]
-其中 $0$ 为底色，$k\ge1$ 为第 $k$ 种纱线。织者为每一针逐行求一次 $c$ 的值，这正是片元着色器为每个像素
-求一次颜色的方式；因此 I.~Quilez 关于用公式作图的文章~\cite{iq-sdf,iq-palettes,iq-pt}
-是织机纹样的天然来源。本章汇集宏包各纹样背后的公式，从直接源于传统技艺的公式开始。
-提花（附加纬）织锦给出点阵的自由着色，只受计数的约束；织造前对经纱的染色则给出只依赖于列、
-并沿经向错位的函数。着色说明正面呈现什么；纱线如何交叉并连成一体，则是拓扑的问题（第~\ref{sec:math-link}~节）。
+其中 $0$ 为底色，$k\ge1$ 为第 $k$ 种纱线。织者逐行为每一针求一次 $c$ 的值，
+就像片元着色器为每个像素求一次颜色。因此 I.~Quilez 关于用公式作图的文章~\cite{iq-sdf,iq-palettes,iq-pt}
+是织机纹样的好素材。本附录汇集宏包各纹样背后的公式，从源于传统技艺的公式开始。
+提花（附加纬）织锦给出点阵的自由着色，只受计数的约束；织造前对经纱的染色给出只依赖于列、并沿经向错位的函数。
+着色说明正面呈现什么；纱线如何交叉并连成一体，则是拓扑的问题（第~\ref{sec:math-link}~节）。
 
-对传统边带的分析（其饰带群、回纹、经纱扎染）描述的是传统素材；为公式本身而构造、标有
-\experimentalbadge 的纹样是作者的创作。本章的每块色样都由所述公式以 \cs{lishader} 织出。
-示例代码完整给出；内置着色器位于 \file{librocadelibraryshaders.code.tex} 中。
+对传统边带的分析（饰带群、回纹、经纱扎染）描述的是黎族的材料；为公式本身而构造的纹样是作者的创作。
+示例代码完整给出；内置着色器位于 \file{librocadelibraryshaders.code.tex}。公式以田字格表述，
+因此本附录和下一附录都以下面的设置开头：
+\begin{codeonly}
+\lisetup{lattice=square}
+\end{codeonly}
+\lisetup{lattice=square}
 
 %% --------------------------------------------------------------------
 \section{平纹与棋盘格}\label{sec:math-plain}
@@ -40,7 +43,7 @@ $c(i,j)=A$，为奇数的填充 $B$（\cs{LiStitchFill}）。
 而圆（$L^2$）则变成台阶不等的阶梯。只依赖于距离的纹样 $c(p)=f(\|p\|)$ 由该度量的等值集构成；
 当 $f$ 为周期函数时，它们就是下面色样中嵌套的菱形、方框与圆环。
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={三种度量下到一点的距离。}]
 \DeclareLiShader{doc:norms}{
   local k = cell(x, 36)
   if abs(k) > 1 then return 0 end
@@ -68,7 +71,7 @@ $c=f\bigl(\|(\operatorname{rep}(x,14),y)\|_1\bigr)$。
 边带 \band{wave} 与 \band{mountain} 的折线以及每个菱形的斜边都无需任何取整即可织出。
 在下面的色样中，上面一股 $A=3$、$P=12$，因此斜率为一；下面一股 $A=3$、$P=9$，其台阶不等。
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={两种斜率的折线。}]
 \DeclareLiShader{doc:zigzag}{
   local function tri(t) return 4 * abs(t - floor(t + 0.5)) - 1 end
   if round(3 * tri(x / 12)) + 3 == j then return 1 end
@@ -89,7 +92,7 @@ $\theta=\operatorname{atan2}(y,x)$ 与 $\rho=\|p\|_\infty$，螺距为 $2$（一
 螺线每转四分之一周向外移动半针，因此转一整周后向外移动了一针纱线与一针底色。
 把最大值度量换成 $\|p\|_1$ 或 $\|p\|_2$，就得到菱形螺线或圆形螺线（\fnref{spiral}）。
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={同一螺旋，三种度量。}]
 \DeclareLiShader{doc:spirals}{
   local k = cell(x, 36)
   if abs(k) > 1 then return 0 end
@@ -128,7 +131,7 @@ $\theta=\operatorname{atan2}(y,x)$ 与 $\rho=\|p\|_\infty$，螺距为 $2$（一
 内置边带的群是通过把织出的针（其布局，不计颜色）与每一种运算逐一比对而确定的。
 着色器 \shader{band:frieze} 把每个群作用于同一个不对称的钩形，由 \key{shader-parameters} 选择：
 
-\begin{valuerows}{group}{p1,p11m,p1m1,p2mm,p11g,p2,p2mg}
+\begin{valuerows}[caption={七种饰带群作用于同一个钩形。}]{group}{p1,p11m,p1m1,p2mm,p11g,p2,p2mg}
 \lishader[seed=3, swatch-width=\linewidth, swatch-height=0.9cm,
   shader-parameters={group="\V"}]{band:frieze}
 \end{valuerows}
@@ -141,7 +144,7 @@ $\theta=\operatorname{atan2}(y,x)$ 与 $\rho=\|p\|_\infty$，螺距为 $2$（一
 \textsf{pmm}、\textsf{cmm}、\textsf{p4} 与 \textsf{p4m} 折叠平面。基本单元中的同一个钩形，
 由各个群折叠：
 
-\begin{valuegrid}{4}{g}{p1,p2,pm,pg,pmm,cmm,p4,p4m}
+\begin{valuegrid}[caption={八种壁纸群作用于同一个单元。}]{4}{g}{p1,p2,pm,pg,pmm,cmm,p4,p4m}
 \DeclareLiShader{doc:wall}{
   local u, v = wallpaper(x + 0.5, y + 0.5, 12, P.g)
   if u > 1 and u < 5 and v > 0 and v < 2 then return 1 end
@@ -173,7 +176,7 @@ $L^1$ 度量下的 Voronoi 单元；两个子点阵取不同颜色，结果具�
 \begin{figure}[htbp]
 \centering
 \def\drawdown#1#2#3{% #1: size, #2: rows from the top, 1 = warp over; #3: more
-  \begin{tikzpicture}[x=0.5cm, y=0.5cm]
+\begin{tikzpicture}[x=0.5cm, y=0.5cm]
     \foreach \row [count=\r] in {#2} {
       \foreach \c [count=\g] in \row {
         \ifnum\c=1 \fill[black!78] (\g-1, #1-\r) rectangle ++(1, 1);
@@ -220,24 +223,24 @@ Clapham~\cite{clapham-1994} 证明：若 $n\times n$ 织物的每根纱线都至
 这里不把它们当作纽结来解读。
 
 \begin{cmddef}{litopology}{}
-读取最近一块织物的提综图，判断织物是否连成一体（否则给出警告）以及纱线如何交织（3.4 版）。
-\cs{litopologyvalue}\marg{key} 报告其结果：\val{ends}、\val{picks}、\val{crossings}、\val{hangs}（\val{yes} 或 \val{no}）、
-\val{lifted}（可被揭起的纱线数，若无则为 \val{0}）、\val{interlacing}（百分比）以及 \val{weftfloat}、\val{warpfloat}
-（正面最长的浮线，以交叉点计）。背面的浮线不计在内：断开的花纬在提综图中按完整的纬线记录。
+读取最后一块织物的提综图，判断织物是否连成一体（否则给出警告），以及纱线怎样交织。
+\cs{litopologyvalue}\marg{key} 报告：\val{ends}、\val{picks}、\val{crossings}、
+\val{hangs}（\val{yes} 或 \val{no}）、\val{lifted}（会脱落的纱线数，没有则为 \val{0}）、
+\val{interlacing}（百分比），以及 \val{weftfloat}、\val{warpfloat}（正面的最长浮线，以交叉数计）。
+背面的浮线不计在内：断开的花纬在提综图中按连续的一根来处理。
 
-\begin{codeexample}[]
+\begin{codeexample}[caption={一块织物及其 \cs{litopology} 报告。}]
 \librocade[seed=3, width=6cm,
   height=6cm, fit-width=\linewidth]
 \litopology
-\par\small Hangs together:
-\litopologyvalue{hangs}.
-\litopologyvalue{ends} ends,
-\litopologyvalue{picks} picks,
-interlacing
-\litopologyvalue{interlacing}\,\%,
-longest floats on the face
-\litopologyvalue{weftfloat} (weft)
-and \litopologyvalue{warpfloat} (warp).
+\par\small 连成一体：
+\litopologyvalue{hangs}。
+\litopologyvalue{ends} 根经纱，
+\litopologyvalue{picks} 纬，交织率
+\litopologyvalue{interlacing}\,\%，
+正面最长浮线：纬向
+\litopologyvalue{weftfloat}，
+经向 \litopologyvalue{warpfloat}。
 \end{codeexample}
 \end{cmddef}
 
@@ -256,7 +259,7 @@ and \litopologyvalue{warpfloat} (warp).
 在满地纹 \shader{field:ikat} 中，$c_0$ 是群 \textsf{pmm} 的菱形点阵。一根经纱在其穿过的每条边带与满地纹中
 错位相同，与真实的经纱一样（\fnref{slip}）；以层 \val{warp} 声明的着色器染色经纱，而不是织出浮线。
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={染在经纱上的箭头。}]
 \DeclareLiShader[warp]{band:arrows}{
   local yy = y + slip(i, j)
   local d = abs(rep(x, 20)) + yy
@@ -270,13 +273,12 @@ and \litopologyvalue{warpfloat} (warp).
 %% --------------------------------------------------------------------
 \section{卵石：Voronoi 单元}\label{sec:math-voronoi}
 
-\modebadge{\experimentalbadge}
 边带 \band{pebbles} 与满地纹 \shader{field:pebbles} 在正方形网格的每个单元中放置一个抖动点 $s_m$，
 并按最近的点为每一针着色（\fnref{voronoi}）。记 $d_1$ 与 $d_2$ 为到最近点与次近点的距离，
 在 $d_2-d_1<w$ 之处这一针是灰缝（底色），其卵石由最近的点标识。在 $L^1$ 度量下，单元的边都是直的，
 且只取 $0^\circ$、$45^\circ$ 与 $90^\circ$ 三个方向，与织者的画法相同；在 $L^2$ 度量下，其边可取任何方向。
 
-\begin{codeexample}[]
+\begin{codeexample}[caption={$L^1$ 与 $L^2$ 度量下的卵石。}]
 \DeclareLiShader{doc:stones}{
   local d1, d2, id = voronoi(x, y, 9, P.m, 3)
   if d2 - d1 < 1.5 then return 0 end
@@ -291,7 +293,6 @@ and \litopologyvalue{warpfloat} (warp).
 %% --------------------------------------------------------------------
 \section{由有向距离构成的形状}\label{sec:math-sdf}
 
-\modebadge{\experimentalbadge}
 任何形状 $S$ 都可以由其在内部为负的有向距离 $d_S$ 织出：$d_S(i,j)\le0$ 的针属于填充的形状，
 $|d_S(i,j)|\le\tfrac12$ 的针属于其一针宽的轮廓。形状用 $\min(d_1,d_2)$（并）、$\max(d_1,d_2)$（交）
 与 $\max(d_1,-d_2)$（差）组合，用 $d-r$ 倒圆，用 $|d|-w$ 挖空（\cite{iq-sdf} 中的 onion）。
@@ -301,7 +302,6 @@ $|d_S(i,j)|\le\tfrac12$ 的针属于其一针宽的轮廓。形状用 $\min(d_1,
 %% --------------------------------------------------------------------
 \section{源自物理的图案}\label{sec:math-physics}
 
-\modebadge{\experimentalbadge}
 \paragraph{菲涅耳波带片。} 由同心波带组成的平面透镜，对焦距 $f$ 与波长 $\lambda$，
 其半径为 $r_n=\sqrt{n\lambda f}$（当 $f\gg n\lambda$ 时）。每个波带的面积都为 $\pi\lambda f$，
 透过相间波带的光同相到达焦点。图案 \fig{zoneplate} 在半径 $R=r_{10}$ 以内打开
@@ -345,7 +345,7 @@ $r_1-r_2=(m+\tfrac12)\lambda$。
 \]
 拍动，在圆盘中心同步，在星形处失步，与扭转双层石墨烯相同。
 
-\begin{gallery}{5}
+\begin{gallery}[caption={来自物理的图案与满地纹。}]{5}
 \gitem{fig:zoneplate}{\lishader[tile-size=2.6cm, palette=madder, seed=2]{fig:zoneplate}}
 \gitem{fig:sunflower}{\lishader[tile-size=2.6cm, palette=madder, seed=2]{fig:sunflower}}
 \gitem{fig:beam}{\lishader[tile-size=2.6cm, palette=madder, seed=2]{fig:beam}}
@@ -387,7 +387,6 @@ $1-\text{depth}\,(1-B)$ 变暗，以 $1/12$ 为一级（精简线迹为 $1/6$）
 %% --------------------------------------------------------------------
 \section{颜色：余弦调色板}\label{sec:math-colour}
 
-\modebadge{\experimentalbadge}
 余弦调色板~\cite{iq-palettes} 是颜色空间中的曲线
 \[
   \mathbf c(t)=\mathbf a+\mathbf b\cos\bigl(2\pi(\mathbf c\,t+\mathbf d)\bigr),
@@ -398,10 +397,10 @@ $\mathbf d=(0,0.33,0.67)$，是 Quilez 第一个示例的柔和版本；\pal{dus
 $\mathbf a=(0.8,0.5,0.4)$、$\mathbf b=(0.2,0.4,0.2)$、$\mathbf c=(2,1,1)$、
 $\mathbf d=(0,0.25,0.25)$。
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={余弦调色板的两块织物。}]
 \librocade[seed=16, palette=dusk, centre=field, field=moire,
   bands=nested, separator=stripes, fit-width=0.49\linewidth]\hfill
-\librocade[seed=33, palette=rainbow, nano-figures, separator=stripes,
-  figure-sequence={patchgrid, sunflower, srrgrid, zoneplate},
+\librocade[seed=33, palette=rainbow, separator=stripes,
+  figure-sequence={star, sunflower, star, zoneplate},
   fit-width=0.49\linewidth]
 \end{codeexample}

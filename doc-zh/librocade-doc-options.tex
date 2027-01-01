@@ -1,0 +1,1167 @@
+% librocade-doc-options.tex（中文版）：宏包的控制选项。
+\chapter{宏包的控制选项}\label{ch:options}
+
+选项按其作用分组。前面几节涉及设计，从尺寸一直到边缘；后面几节涉及纱线的画法和织机的行为，
+大多数用户可以不去改动。选项可以只给某一条命令，也可以用 \cs{lisetup} 对其后的所有命令生效。
+
+%% --------------------------------------------------------------------
+\section{尺寸与比例}\label{sec:size}
+
+织物的尺寸以厘米给出，针格说明织得多细。两者互不影响：针格更细时，同一块织物用更多的针画出。
+
+\begin{keydef}{width}{\meta{length}}{初始值 \val{12cm}}
+锦面或边带的宽度，取整到整针。纯数字按厘米读取。在织机上，这是受织者双手所及范围限制的方向
+（第~\ref{sec:weaver}~节）。
+\end{keydef}
+
+\begin{keydef}{height}{\meta{length}}{初始值 \val{8cm}}
+锦面不含流苏的高度，取整到整针。织物加高时，图案行会重复，图案大小不变。
+
+\begin{codeexample}[ratio=0.4, caption={更长的织物会重复图案行。}]
+\librocade[seed=21, width=10cm,
+  length=16cm, figures=3, symmetry=both,
+  fit-width=0.8\linewidth]
+\end{codeexample}
+\end{keydef}
+
+\begin{keydef}{length}{\meta{length}}{同 \key{height}}
+织物沿经向的长度。织机对它没有限制。
+\end{keydef}
+
+\begin{keydef}{loom-width}{\meta{length}}{初始为空}
+用来织造这块织物的织机的宽度。如果给出此键而织物更宽，设计检查和织造手册都会说明应把织物分成几条。
+图本身不变。
+\end{keydef}
+
+\begin{keydef}{grid}{\choices{coarse|standard|fine}|\meta{number}}{初始值
+  \val{standard}}
+每厘米的针行数：\val{coarse} 为 12，\val{standard} 为 17.5，\val{fine} 为 24；也可以直接给出数字。
+第~\ref{ch:motifs}~章的图案和边带为每种针格分别绘制了图稿，因此大小和比例保持不变。
+细针格用于作图：它的针比手工织造的更细，严格的设计检查不会放行，所以下例只给出警告。
+
+\begin{valuegrid}[caption={同一设计在三种针格上的样子。}]{3}{grid}{coarse,standard,fine}
+\librocade[seed=5, grid=\V, design-check=warn, fit-width=\linewidth]
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{stitches-per-cm}{\meta{number}}{初始值 \val{17.5}}
+每厘米的针数，以数字给出。
+\end{keydef}
+
+\begin{keydef}{stitch-size}{\meta{length}}{初始值 \val{0.0571429}（cm）}
+一针的边长，以长度或以厘米为单位的纯数字给出。\key{grid}、\key{stitches-per-cm} 与
+\key{stitch-size} 设定同一个量，以最后给出的为准。
+\end{keydef}
+
+\begin{keydef}{thread-spacing}{\meta{length}}{初始为空}
+为与 \file{li-brocade.tex} 兼容而接受：若给出此键，针的尺寸变为 \key{stitch} 乘以该长度。
+\end{keydef}
+
+\begin{keydef}{fit-width}{\meta{length}}{初始为空}
+在图内把织物缩放到此宽度。针数不变。
+\end{keydef}
+
+\begin{keydef}{fit-height}{\meta{length}}{初始为空}
+缩放织物，使织物连同可能的最长流苏达到此高度。同时给出两个键时，织物会缩放到给定宽度与高度的框内。
+
+\begin{codeexample}[caption={缩放到两个框内的织物。}]
+\fbox{\librocade[seed=9, fit-width=4cm,
+  fit-height=2cm]}
+
+\fbox{\librocade[seed=9, fit-width=6cm,
+  fit-height=4cm]}
+\end{codeexample}
+\end{keydef}
+
+\subsection*{比例}\label{sec:proportions}
+
+宏包让图案与侧边带保持固定的比例。图案的高度约为边带的两倍半，\key{grid} 和 \key{density}
+都不改变这一点。织者会自己决定尺寸，用 \keyv{proportions}{free} 也可以这样做。
+
+\begin{keydef}{proportions}{\choices{balanced|free}}{初始值 \val{balanced}}
+取 \val{free} 时，下面三个键设定织物各部分的高度。设计检查（第~\ref{sec:designcheck}~节）
+此时只报告发现的问题，不会拦下织物。
+\end{keydef}
+
+\begin{keydef}{band-height}{\meta{length}}{初始为空}
+取 \keyv{proportions}{free} 时每条侧边带的高度。
+\end{keydef}
+
+\begin{keydef}{motif-height}{\meta{length}}{初始为空}
+取 \keyv{proportions}{free} 时图案的高度。
+\end{keydef}
+
+\begin{keydef}{pane-height}{\meta{length}}{初始为空}
+取 \keyv{proportions}{free} 时中央图框的高度。织物的总高由各部分决定，不使用 \key{height}。
+
+\begin{codeexample}[wide, caption={初始比例，以及自行设定各部分高度的织物。}]
+\librocade[seed=3, symmetry=both, fit-width=0.49\linewidth]\hfill
+\librocade[seed=3, symmetry=both, proportions=free, band-height=1.3cm,
+  motif-height=1.6cm, fit-width=0.49\linewidth]
+\end{codeexample}
+\end{keydef}
+
+\begin{keydef}{compatibility}{\choices{3.6|4}}{初始值 \val{4}}
+取 \val{3.6} 时，为 3.6 版写的文档中的织物按原来的样子绘制，使用当时的布局、图案和田字格。
+\end{keydef}
+
+%% --------------------------------------------------------------------
+\section{锦面的布局}\label{sec:sparsity}
+
+锦面的布局按针行计数，像织者那样从每条长边数向中心。图~\ref{fig:layout} 给出品字格上标准针格的行数。
+在其他针格上，行数会作调整，使各部分的大小几乎不变。
+
+\begin{figure}[ht]\centering
+\begin{tikzpicture}[x=1cm, y=0.15cm, font=\footnotesize]
+  \def\row#1#2#3#4{% bottom, rows, label, colour
+    \fill[#4] (0,#1) rectangle (4,#1+#2);
+    \draw[black!40] (0,#1) rectangle (4,#1+#2);
+    \node[anchor=west] at (4.2,#1+#2/2) {#3};}
+  \row{0}{2}{留边，2 行}{black!8}
+  \row{2}{6}{边框，6 行}{red!25}
+  \row{8}{6}{外侧菱形链纹，6 行}{orange!25}
+  \row{14}{17}{侧边带，15 行，两侧各加 1 行素地}{teal!25}
+  \row{31}{7}{内侧菱形链纹，7 行}{orange!25}
+  \row{38}{3}{分隔行，3 行}{blue!20}
+  \fill[black!70] (0,41) rectangle (4,49);
+  \node[anchor=west] at (4.2,45) {中央图框：剩下的行};
+  \draw[decorate, decoration={brace, amplitude=4pt, mirror}]
+    (-0.15,49) -- (-0.15,0) node[midway, left=5pt, align=right]
+    {从下边缘\\ 起计数};
+\end{tikzpicture}
+\caption{锦面下半部分的各行。}\label{fig:layout}
+\end{figure}
+
+上半部分与下半部分对称。高 8\,cm 的锦面有 141 行，中央图框占 $141-2\times41=59$ 行。
+关闭链纹时，它所占的行留作素地；关闭边框或边带时，它所占的行归入中央图框。
+剩下的行少于 24 时宏包给出警告，少于 12 时中央图框留空。
+
+\begin{keydef}{density}{\choices{sparse|medium|rich}}{初始值 \val{medium}}
+细小花纹的多少。取 \val{medium} 时，每条侧边带内侧有一条菱形链纹，中央图框边缘有阶梯形的齿。
+取 \val{rich} 时再加上外侧链纹，以及图框空白处的小十字。\val{sparse} 把这些全部省去。
+此键设定 \key{chain-rows}、\key{pane-edge} 与 \key{pane-seeds}，其后可以再作调整。
+
+\begin{valuegrid}[caption={三种疏密。}]{3}{density}{sparse,medium,rich}
+\librocade[seed=11, density=\V, fit-width=\linewidth]
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{chain-rows}{\choices{none|inner|both}}{初始值 \val{inner}}
+侧边带旁的菱形链纹：没有、每条边带内侧一条，或两侧各一条。
+
+\end{keydef}
+
+\begin{keydef}{pane-edge}{\choices{none|teeth}}{初始值 \val{teeth}}
+沿中央图框长边的阶梯形齿。
+
+\end{keydef}
+
+\begin{keydef}{pane-seeds}{\choices{true|false}}{默认值 \val{true}，
+  初始值 \val{false}}
+在织完图案之后，于中央图框仍然空白之处织出小十字点阵（仅限 \LuaLaTeX）。
+\end{keydef}
+
+\begin{keydef}{seed-spacing}{\val{auto}|\meta{stitches}}{初始值 \val{auto}}
+点阵的间距，以针为单位。\val{auto} 使小十字在各种针格上都相距约 9\,mm。设计检查要求至少 8\,mm，
+使它们只作点缀（第~\ref{sec:designcheck}~节）。
+
+\begin{codeexample}[caption={图框空白处的小十字。}]
+\librocade[seed=11, density=sparse, pane-seeds,
+  seed-spacing=18, fit-width=\linewidth]
+\end{codeexample}
+\end{keydef}
+
+\begin{keydef}{figures}{\meta{number}}{初始值 \val{4}}
+中央图框中的图案数，每个图案位于等宽的单元中。取 \val{0} 时中央图框留空。
+\key{figure-sequence} 优先于此键。
+
+\begin{codeexample}[wide, caption={宽而矮的织物上的七个图案。}]
+\librocade[seed=13, width=16cm, height=6.5cm, figures=7, density=sparse,
+  fringe=none, fit-width=\linewidth]
+\end{codeexample}
+\end{keydef}
+
+\begin{keydef}{dividers}{\choices{true|false}}{默认值 \val{true}，
+  初始值 \val{true}}
+中央图框两侧各两行针，样式与 \key{border} 相同。
+
+\end{keydef}
+
+\begin{keydef}{separator}{\choices{diamonds|arrows|stripes|none}}{初始值
+  \val{diamonds}}
+图案之间的标记。\val{stripes} 织出三条点状的经向条纹，贯穿整块织物（第~\ref{sec:warp}~节）。
+两个 \val{blank} 格之间不织分隔柱。只要有一处分隔柱在图案旁放不下，整行的分隔柱都会省去。
+
+\begin{valuegrid}[caption={四种分隔柱。}]{4}{separator}{diamonds,arrows,stripes,none}
+\librocade[seed=2, separator=\V, width=7cm, height=5.6cm, figures=2, density=sparse, bands=none, border=none,
+  fringe=none, fit-width=\linewidth]
+\end{valuegrid}
+\end{keydef}
+
+%% --------------------------------------------------------------------
+\section{对称}\label{sec:symmetry}
+
+黎族织者按对称的方式构图：以织物中线为界，上半部分与下半部分的边带、边框一一对应。
+为我们提供指导的手艺人更喜欢这种构图（附录~\ref{app:provenance}），\keyv{symmetry}{both} 即可得到。
+初始值是 \val{none}，这时上下两半各自随机选择。
+
+\begin{keydef}{symmetry}{\choices{none|left-right|top-bottom|both}}{初始值 \val{none}}
+锦面保持哪些反射对称。\val{left-right} 使颜色与图案关于竖直中线重复（键 \key{mirror}）。
+\val{top-bottom} 按 \key{top-bottom} 所述，使锦面的上半部分关于水平中线与下半部分相互呼应。
+\val{both} 两者都保持。
+
+\begin{valuegrid}[caption={同一织物，\key{symmetry} 取各个值。}]{2}{symmetry}{none,left-right,top-bottom,both}
+\librocade[seed=7, symmetry=\V, width=8cm, height=6.4cm,
+  fit-width=\linewidth]
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{top-bottom}{\choices{structural|literal}}{初始值 \val{structural}}
+在 \keyv{symmetry}{top-bottom} 或 \keyv{symmetry}{both} 下，上半部分如何与下半部分呼应。
+\begin{values}
+  \item[\val{structural}] 边带、边框、链纹、分隔行、布边、流苏、分隔柱以及中央图框的边缘
+    成对出现并反射，由菱形纹章或满地纹构成的中央图框关于其中心反射，但中央图框中的图案保持直立：
+    动物或人物从不倒置。承载数据或文字的边带（\key{upright-bands}）以直立方式重复。
+  \item[\val{literal}] 上半部分的每一针都是下半部分的反射，图案也包括在内。适合抽象的满地纹和边带。
+    图案会沿自身中线反射，多数图案并不适合这样做，严格的设计检查会拦下大部分这样的织物。
+\end{values}
+
+\begin{valuegrid}[caption={上半部分呼应下半部分的两种方式。}]{2}{top-bottom}{structural,literal}
+\librocade[seed=7, symmetry=both, top-bottom=\V, width=8cm,
+  height=6.4cm, design-check=warn, fit-width=\linewidth]
+\end{valuegrid}
+\end{keydef}
+
+上下对称时，上边带就是反射的下边带，不使用 \key{upper-band} 与 \key{upper-band-seed}。
+流苏 \keyv{fringe}{bottom} 变为 \val{both}。上半部分的其他组成部分都沿用下半部分对应部分的选择。
+固结点也对称，所以互为镜像的两行可以共用一根挑花杆（第~\ref{sec:draft}~节）。
+
+\begin{keydef}{upright-bands}{\meta{list of bands}}{初始值
+  \val{memory}、\val{clock}}
+\keyv{top-bottom}{structural} 在上半部分以直立方式重复而不加反射的边带，
+因为它们承载的数据或文字在反射后无法阅读。该列表只增不减；库 \lib{computing}
+中编码文字的两条边带从一开始就在其中。
+\end{keydef}
+
+库 \lib{heritage} 的样式 \texttt{heritage composition} 设定 \keyv{symmetry}{both} 和
+\keyv{top-bottom}{structural}。
+
+%% --------------------------------------------------------------------
+\section{图案与中央图框}\label{sec:shapes}
+
+中央图框通常放一行图案。图案是计数的花纹，高约 15 个单位，一个单位为整数针（标准针格下为三针）。
+核心宏包的图案见第~\ref{sec:core-motifs}~节，各库的图案见第~\ref{ch:libraries}~章。
+
+\begin{keydef}{figure-pool}{\marg{list of figures}}{初始为十二个传统黎族图案}
+种子为每个格子选取图案时所用的图案。
+
+\begin{codeexample}[wide, caption={从三个图案中选取。}]
+\librocade[seed=4, figure-pool={frog, turtle, fish}, figures=5,
+  width=14cm, height=6.5cm, density=sparse, fringe=none,
+  fit-width=\linewidth]
+\end{codeexample}
+\end{keydef}
+
+\begin{keydef}{figure-sequence}{\marg{list of figures}}{初始为空}
+从左到右的固定图案序列；它优先于 \key{figures} 与 \key{figure-pool}。
+图案 \val{blank} 不属于任何集合，它使一个单元留空，例如用于放置标题。
+
+\begin{codeexample}[wide, caption={留出两格放标题。}]
+\librocade[seed=4, figure-sequence={deer, blank, blank, deer},
+  separator=arrows, width=14cm, height=6.5cm, density=sparse,
+  fringe=none, fit-width=\linewidth]
+\end{codeexample}
+
+无论是否给出图案序列，图案的颜色都以同样的方式由种子决定，所以给出序列只改变图案，不改变颜色。
+\end{keydef}
+
+\begin{keydef}{figure-scale}{\meta{factor}}{初始值 \val{1}}
+图案大小的倍数。图案大小约为 24\,mm，格子较窄或图框较矮时会小一些。结果取整到整针。
+\key{motif-height} 以长度给出图案的大小。
+
+\end{keydef}
+
+\begin{keydef}{layout}{\choices{panel|belt}}{初始值 \val{panel}}
+织物的布局。\val{belt} 沿纵向织一条窄带，图案从下到上依次排列，每个图案几乎与两条布边之间的带面同宽，
+图案之间是 \key{belt-separator}，两端各有一行链纹（需有 \key{chain-rows}）；锦面的边带和中央图框在这里不适用。
+它设定 \keyv{width}{4cm} 和 \keyv{height}{24cm}，除非其后另行给出（第~\ref{sec:belt}~节）。
+\end{keydef}
+
+\begin{keydef}{figure-orientation}{\choices{upright|left|right|down}}{初始值 \val{upright}}
+从织者的角度看，腰带上的图案朝哪个方向：直立、向左或向右转四分之一圈，或倒置。
+\end{keydef}
+
+\begin{keydef}{belt-separator}{\choices{triple|dashes|zigzag|dots|none}}{初始值 \val{triple}}
+腰带上两个图案之间的分隔行：一行短划、一道折线与一行短划（\val{triple}，与织机上照片中的腰带相同），
+其中之一，三个点，或无。
+\end{keydef}
+
+\begin{keydef}{fills}{\choices{true|false}}{默认值 \val{true}，初始值
+  \val{true}}
+图案用 \cs{LiStitchFill} 画出的棋盘格填充。
+
+\end{keydef}
+
+\begin{keydef}{mirror}{\choices{true|false}}{默认值 \val{true}，初始值
+  \val{false}}
+左右对称的锦面：颜色与图案关于中心重复，右侧的图案面向左方，边带的颜色关于中点折叠。
+\keyv{mirror}{true} 是 \key{symmetry} 的左右部分（第~\ref{sec:symmetry}~节）；
+它不使锦面的上下部分配对。
+
+\begin{codeexample}[wide, caption={左右对称的锦面。}]
+\librocade[seed=12, mirror, figures=5, width=14cm, height=6.5cm,
+  density=sparse, fringe=none, fit-width=\linewidth]
+\end{codeexample}
+\end{keydef}
+
+\begin{keydef}[center]{centre}{\choices{figures|medallions|field|interlock}}{初始值
+  \val{figures}}
+中央图框的内容。\val{figures} 是一行分开的图案，\val{medallions} 是一行紧密排列的菱形。
+取 \val{field} 时，一个针迹着色器布满整个图框。\val{interlock} 见第~\ref{sec:interlock}~节。
+后两种需要 \LuaLaTeX，其他引擎改画图案。\key{center} 是同义词。
+
+\begin{codeexample}[wide, caption={菱形纹章的图框，和织成满地纹的图框。}]
+\librocade[seed=12, centre=medallions, fit-width=0.49\linewidth]\hfill
+\librocade[seed=12, centre=field, field=frets, palette=earth,
+  fit-width=0.49\linewidth]
+\end{codeexample}
+\end{keydef}
+
+\begin{keydef}{field}{\meta{shader}}{初始值 \val{lozenges}}
+\keyv{centre}{field} 所用的着色器。先尝试名称 \texttt{field:}\meta{shader}，然后尝试
+\meta{shader} 本身，因此任何已声明的着色器都可以使用。库 \lib{shaders} 中的内置满地纹为：
+
+\begin{gallery}[caption={库 \lib{shaders} 的满地纹，织在田字格上。}]{6}
+\gitem{lozenges}{\lishader[lattice=square, tile-size=2.2cm, palette=indigo]{field:lozenges}}
+\gitem{frets}{\lishader[lattice=square, tile-size=2.2cm, palette=earth]{field:frets}}
+\gitem{ikat}{\lishader[lattice=square, tile-size=2.2cm, palette=indigo, seed=5]{field:ikat}}
+\gitem{pebbles}{\lishader[lattice=square, tile-size=2.2cm, palette=sea, seed=5]{field:pebbles}}
+\gitem{interference}{\lishader[lattice=square, tile-size=2.2cm, palette=dusk]{field:interference}}
+\gitem{moire}{\lishader[lattice=square, tile-size=2.2cm]{field:moire}}
+\end{gallery}
+库 \lib{heritage} 依据当今织造的黎锦新增三种满地纹（第~\ref{sec:lib-heritage}~节）：
+
+\begin{gallery}[caption={库 \lib{heritage} 的满地纹，织在田字格上。}]{6}
+\gitem{diamonds}{\lishader[lattice=square, tile-size=2.2cm, palette=porcelain]{field:diamonds}}
+\gitem{diamonds}{\lishader[lattice=square, tile-size=2.2cm, palette=vermilion]{field:diamonds}}
+\gitem{crosses}{\lishader[lattice=square, tile-size=2.2cm, palette=ember]{field:crosses}}
+\gitem{crosses}{\lishader[lattice=square, tile-size=2.2cm, palette=orchid]{field:crosses}}
+\gitem{stripes}{\lishader[lattice=square, tile-size=2.2cm, palette=cotton, seed=3]{field:stripes}}
+\gitem{stripes}{\lishader[lattice=square, tile-size=2.2cm, palette=terracotta, seed=3]{field:stripes}}
+\end{gallery}
+前六种的数学原理见附录~\ref{ch:math}，后三种见第~\ref{sec:lib-heritage}~节。
+\end{keydef}
+
+\begin{keydef}{line-weight}{\val{auto}|\meta{stitches}}{初始值 \val{auto}}
+图案线条的宽度，以针为单位。黎锦图案的笔画约有两粒纱宽。\val{auto} 在标准针格上给出这一宽度，
+在粗针格上为一针，在细针格上为三针。放不下这么宽的线条时，图案保持较细的线条。
+
+\begin{valuegrid}[caption={同一图案，三种线宽。}]{4}{line-weight}{1,auto,3}
+\lifigure[seed=3, line-weight=\V, fit-height=2.4cm]{human}
+\end{valuegrid}
+
+\emph{让图案适合格子。}图案不会碰到相邻的图案、分隔柱或图框边缘。织造之前，织机会把每个图案放在它的位置上
+试一次，查找接触。发现接触时，先把图案移到空处；还不够，就把线条变细；再不够，就省去分隔柱；
+最后才把图案缩小一个单位。同一图案在整个图框中大小一致。设计检查会记下所作的改动
+（第~\ref{sec:designcheck}~节）。
+\end{keydef}
+
+\begin{keydef}{figure-fit}{\choices{true|false}}{初始值 \val{true}}
+\val{false} 让图案保持原样，即使互相碰到也不改动。设计检查仍会报告接触。
+\end{keydef}
+
+\begin{keydef}{tile-size}{\meta{length}}{初始值 \val{3cm}}
+\cs{lifigure} 的方形图块以及 \cs{lishader} 的色样的边长。图块至少有 18 行。
+在同一针格下，图块越大，图案单位越大，图案的针数也就越多。
+
+\end{keydef}
+
+%% --------------------------------------------------------------------
+\section{连锁图案}\label{sec:interlock}
+
+许多黎锦上的图案并不各自孤立在空地上：少数几个图案成行重复，每一行比上一行错开半步，
+每个图案都与相邻的图案共用轮廓线。\keyv{centre}{interlock} 按这种方式布置中央图框。
+
+\begin{codeexample}[wide, caption={连锁图案。}]
+\librocade[seed=11, centre=interlock, fit-width=0.49\linewidth,
+  figure-sequence={frog, turtle}]\hfill
+\librocade[seed=5, centre=interlock, palette=ember, fit-width=0.49\linewidth,
+  figure-sequence={butterfly, star}]
+\end{codeexample}
+
+图框是由菱形格子组成、逐行错开半步的格网。每个格子与四个邻格共用外轮廓，内部还有自己的几层轮廓线。
+图案位于格子中央，周围的空隙用短钩填充。颜色逐行更换。图框边缘放不下完整图案的格子用轮廓线填满。
+
+图案取自 \key{figure-sequence}，每行格子用一个，从中间一行向外排列，用完后从头开始；
+\fig{blank} 表示该行只有轮廓线。没有给出序列时，由种子从 \key{figure-pool} 中选两个图案。
+任何图案都可以使用。图案在格子允许的范围内画到最大，\key{figure-scale} 小于 1 时会缩小。
+这样的花纹约覆盖图框的 35\,\% 至 55\,\%，分开排列的图案约为 20\,\%（\cs{lidesigncheckvalue}\verb|{cover}|）。
+\key{figures}、\key{pane-edge}、\key{separator} 与 \key{pane-seeds} 在这里不适用。
+图案保持直立，除非 \keyv{top-bottom}{literal} 使其反射。
+
+\begin{keydef}{interlock-cell}{\val{auto}|\meta{rows}}{初始值 \val{auto}}
+格子高度的一半，即从中心到尖端的行数（至少 12；在品字格上奇数加一）。\val{auto} 取约 24 行并加以调整，
+使第一行和最后一行格子中的图案完整。格子越大，图案越大。
+
+\begin{codeexample}[wide, caption={格子较大的图框。}]
+\librocade[seed=11, centre=interlock, interlock-cell=36, height=11cm,
+  bands=none, separator=none, figure-sequence={human, frog},
+  fit-width=0.7\linewidth]
+\end{codeexample}
+\end{keydef}
+
+\begin{keydef}{interlock-edge}{\choices{hooks|teeth|lines}}{初始值 \val{hooks}}
+从格子最内一条轮廓线向图案伸出的部分：带脚的短条（\val{hooks}）、只有短条（\val{teeth}），或没有（\val{lines}）。
+只在不碰到图案的地方织出，因此填满格子的图案周围很少或没有。
+
+\begin{codeexample}[wide, caption={\key{interlock-edge} 的三个取值。}]
+\librocade[seed=4, centre=interlock, interlock-edge=hooks, interlock-cell=36,
+  width=7cm, height=7cm, bands=none, figure-sequence={human},
+  fit-width=0.32\linewidth]\hfill
+\librocade[seed=4, centre=interlock, interlock-edge=teeth, interlock-cell=36,
+  width=7cm, height=7cm, bands=none, figure-sequence={human},
+  fit-width=0.32\linewidth]\hfill
+\librocade[seed=4, centre=interlock, interlock-edge=lines, interlock-cell=36,
+  width=7cm, height=7cm, bands=none, figure-sequence={human},
+  fit-width=0.32\linewidth]
+\end{codeexample}
+\end{keydef}
+
+%% --------------------------------------------------------------------
+\section{配色方案}\label{sec:colours}
+
+调色板由一种底色和任意多种循环使用的纱线颜色组成。中央图框中的图案使用与其形成对比
+（亮度差大于 0.25）的纱线颜色；若这样的颜色少于两种，则使用全部颜色。
+
+\begin{keydef}{palette}{\meta{name}}{初始值 \val{traditional}}
+内置或声明的调色板。调色板会清除在它之前给出的颜色和底色。内置调色板有：
+
+\begin{center}\small
+\begin{tabular}{@{}ll@{\qquad}ll@{}}
+\toprule
+\pal{traditional} & \lipalette{traditional} & \pal{indigo} & \lipalette{indigo} \\
+\pal{madder}      & \lipalette{madder}      & \pal{earth}  & \lipalette{earth} \\
+\pal{sea}         & \lipalette{sea}         & \pal{ink}    & \lipalette{ink} \\
+\pal{navy}        & \lipalette{navy}        & \pal{pcb}    & \lipalette{pcb} \\
+\pal{rainbow}     & \lipalette{rainbow}     & \pal{dusk}   & \lipalette{dusk} \\
+\midrule
+\pal{olive}       & \lipalette{olive}       & \pal{cotton}    & \lipalette{cotton} \\
+\pal{cobalt}      & \lipalette{cobalt}      & \pal{jade}      & \lipalette{jade} \\
+\pal{gilt}        & \lipalette{gilt}        & \pal{peacock}   & \lipalette{peacock} \\
+\pal{ember}       & \lipalette{ember}       & \pal{orchid}    & \lipalette{orchid} \\
+\pal{neon}        & \lipalette{neon}        & \pal{porcelain} & \lipalette{porcelain} \\
+\pal{vermilion}   & \lipalette{vermilion}   & \pal{terracotta} & \lipalette{terracotta} \\
+\bottomrule
+\end{tabular}
+\end{center}
+\pal{rainbow} 与 \pal{dusk} 是余弦调色板（第~\ref{sec:math-colour}~节）。
+线下的十二个调色板取样自当今织造的黎锦照片~\cite{hainanyouli}：\pal{olive} 取自一条织带，
+\pal{cotton} 取自其下的条纹棉布；\pal{cobalt}、\pal{jade} 与 \pal{gilt} 取自织机上的
+靛蓝、墨绿与夜蓝色的筒裙锦面与织带；\pal{peacock} 取自一条蓝绿色围巾；\pal{ember} 与
+\pal{orchid} 取自红黄色以及品红与青绿色的黑底织物；\pal{neon} 取自一块用鲜艳腈纶纱织成的黑底织物；
+\pal{porcelain} 与 \pal{vermilion} 取自白底靛蓝与红底金色的格纹织物；\pal{terracotta}
+取自一块经向条纹织物。\pal{cotton} 与 \pal{porcelain} 的底色较浅，因此其中央图框保持底色，
+纱线为深色。库 \lib{kids} 另增鲜艳的调色板 \pal{crayon} 与 \pal{candy}（第~\ref{sec:lib-kids}~节）。
+
+\begin{valuegrid}[caption={边带 \band{wave} 在各调色板下的样子。}]{6}{palette}{traditional,indigo,madder,earth,sea,ink,navy,pcb,rainbow,dusk,olive,cotton,cobalt,jade,gilt,peacock,ember,orchid,neon,porcelain,vermilion,terracotta,hainan-indigo,hainan-ochre,hainan-forest,hainan-festival,hainan-neon}
+\liband[seed=3, palette=\V, width=3cm, fit-width=\linewidth]{wave}
+\end{valuegrid}
+
+调色板 \pal{hainan-indigo}、\pal{hainan-ochre}、\pal{hainan-forest} 与 \pal{hainan-festival}
+取样自织物照片，这些照片的来源没有记录。\pal{hainan-neon} 取自一块荧光纱\licjk{经线提花}织物的照片，
+深红底上有荧光绿、粉、柠檬黄和蓝。
+
+\end{keydef}
+
+\begin{keydef}{ground}{\meta{colour}}{初始值取自调色板}
+底色，可为任何 \pkg{xcolor} 表达式。
+\end{keydef}
+
+\begin{keydef}[colors]{colours}{\marg{colour, colour, \dots}}{初始值取自调色板}
+纱线颜色，至少两种，以 \pkg{xcolor} 表达式给出。\key{colors} 是同义词。
+
+\begin{codeexample}[wide, caption={自选颜色的边带。}]
+\liband[seed=8, ground=black!85,
+  colours={orange, white, teal!70, red!70!black},
+  fit-width=\linewidth]{wave}
+\end{codeexample}
+\end{keydef}
+
+\begin{keydef}[center-ground]{centre-ground}{\val{auto}|\meta{colour}}{初始值
+  \val{auto}}
+中央图框的底色。取 \val{auto} 时，深色调色板给出近黑色的中央图框（底色混合 60\,\% 黑色），
+浅色调色板保持其底色，使深色纱线显现。另一种底色的中央图框作为单独的布条织出并缝入
+（\key{assembly}）。\key{center-ground} 是同义词。
+
+\begin{codeexample}[caption={同一图案，三种底色。}]
+\lifigure[seed=4, palette=navy,
+  fit-height=2cm]{lizard}
+\lifigure[seed=4, palette=navy,
+  centre-ground=LiGround, fit-height=2cm]{lizard}
+\lifigure[seed=4, palette=navy,
+  centre-ground=red!30!black,
+  fit-height=2cm]{lizard}
+\end{codeexample}
+\texttt{LiGround} 是宏包为当前调色板的底色定义的颜色，因此第二个图案织在这一底色上。
+\end{keydef}
+
+\begin{keydef}{dye-variation}{\meta{percent}}{初始值 \val{8}}
+每股花纬的颜色随机加深，最多到给定的百分比，如同手工染色的纱线。此值不改变其他任何内容。
+
+\end{keydef}
+
+%% --------------------------------------------------------------------
+\section{边带、边框与边缘}\label{sec:bands}
+
+\begin{keydef}{lower-band}{\meta{band}|\val{random}|\val{none}}{初始值
+  \val{random}}
+中央图框下方的边带：可以按名称指定，可以由种子从 \key{band-pool} 中选出，也可以没有。
+核心的边带见第~\ref{sec:core-bands}~节，各库的边带见第~\ref{ch:libraries}~章。
+\end{keydef}
+
+\begin{keydef}{upper-band}{\meta{band}|\val{random}|\val{none}}{初始值
+  \val{random}}
+中央图框上方的边带。
+\end{keydef}
+
+\begin{keydef}{bands}{\meta{band}|\val{random}|\val{none}}{样式}
+同时设定两条边带。
+
+\begin{codeexample}[wide, caption={上下边带不同的织物。}]
+\librocade[seed=14, lower-band=mountain, upper-band=frogs,
+  width=14cm, height=7cm, fit-width=\linewidth]
+\end{codeexample}
+\end{keydef}
+
+\begin{keydef}{band-pool}{\marg{list of bands}}{初始值 \val{wave,
+  lattice, road, mountain, frogs}}
+\val{random} 从中选择的边带。样式 \styleref{shader-bands} 与 \styleref{all-bands} 设定此键。
+
+\begin{codeexample}[wide, caption={从两条边带中随机选取。}]
+\liband[seed=1, band-pool={mountain, frogs}, fit-width=0.5\linewidth]{random}%
+\liband[seed=2, band-pool={mountain, frogs}, fit-width=0.5\linewidth]{random}
+\end{codeexample}
+\end{keydef}
+
+\begin{keydef}{band-alignment}{\choices{centre|center|edge}}{初始值 \val{centre}}
+边带、链纹、虚线行和齿纹的重复单元从哪里开始。\val{centre} 以织物中线为中心排列，
+使每条边带左右相同，颜色也相同；重复单元若被边缘截断，两边截断的方式一样。
+\val{edge} 让所有重复单元从左边缘开始。取 \keyv{symmetry}{left-right} 或 \val{both} 时，
+中央图框的图案也左右对称。
+
+\begin{valuegrid}[caption={从边缘开始的重复，和以织物中线为中心的重复。}]{2}{band-alignment}{edge,centre}
+\librocade[seed=11, band-alignment=\V, width=9cm, height=6.6cm,
+  figures=3, fringe=none, fit-width=\linewidth]
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{border}{\choices{dotted|dashed|braid|twined|none}}{初始值 \val{dotted}}
+沿每条长边的边框，以及分隔行的样式。\val{dotted} 与 \val{dashed} 织出三行单针的花纹。
+\val{braid} 织出双色绞编头绳，许多黎锦在流苏之前以它收边。\val{twined} 把同样的绳画在布面上。
+
+\begin{valuegrid}[caption={\key{border} 的取值。}]{3}{border}{dotted,dashed,braid,twined,none}
+\librocade[seed=6, border=\V, width=6cm, height=6.4cm, figures=2,
+  fringe=none, fit-width=\linewidth]
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{selvedge}{\choices{stripes|hainan|none}}{初始值 \val{stripes}}
+带条纹的布边，织为经向条纹。\val{stripes} 宽五针；\val{hainan} 宽六针，条纹更多。
+
+\begin{valuegrid}[caption={\key{selvedge} 的取值。}]{3}{selvedge}{stripes,hainan,none}
+\librocade[seed=6, selvedge=\V, width=6cm, height=6.4cm, figures=2,
+  fringe=none, fit-width=\linewidth]
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{fringe}{\choices{none|bottom|both|sides|left|right}}{初始值 \val{bottom}}
+织物下方，或上下两端松开的纱线。\val{sides}、\val{left} 与 \val{right} 把它们放在侧边，
+每股的颜色与该行末端的纱线相同。第~\ref{sec:fringes}~节说明各股怎样垂挂以及所需的编译开销。
+
+\begin{valuegrid}[caption={流苏的三种位置。}]{3}{fringe}{none,both,sides}
+\librocade[seed=6, fringe=\V, width=6cm, height=6.4cm, figures=2,
+  fit-width=\linewidth]
+\end{valuegrid}
+
+侧边流苏用于横放显示的织物，此时经向与页面的横向一致。如果经向是页面的竖向，左右两边就是布边，
+纬线在那里折回，没有松开的纱端。
+
+\end{keydef}
+
+\begin{keydef}{fringe-direction}{\choices{auto|vertical|horizontal}}{初始值 \val{auto}}
+\keyv{fringe}{bottom} 与 \keyv{fringe}{both} 把流苏放在哪里。\val{auto} 与 \val{vertical}
+把流苏留在经纱两端，即织物的下方与上方；\val{horizontal} 把它移到侧边：\val{bottom} 移到左边，
+\val{both} 移到两边。\key{fringe} 的取值 \val{sides}、\val{left} 与 \val{right} 不受影响。
+侧边流苏会扩大织物的外框，并增加锚点 \texttt{fringe west} 与 \texttt{fringe east}。
+\end{keydef}
+
+\begin{keydef}{twined-cord}{\meta{boolean}}{初始值 \val{false}}
+沿带有流苏的边铺一条双色绞绳，颜色取调色板的前两种纱线颜色：在织物的下方与上方，
+流苏在侧边时则沿两条侧边。与 \keyv{border}{twined} 一样，绳画在布面上。
+单写 \key{twined-cord} 即为 \val{true}。横跨织物的绳是一道对捻的绞编头绳，与照片中织物的边相同：
+两行斜向的针脚相接，形成一行小的人字纹。
+
+\end{keydef}
+
+\begin{keydef}{fringe-style}{\choices{classic|dense|knotted}}{初始值 \val{classic}}
+流苏的样式。无论哪种样式，各股都是松开的经纱末端，保持自身颜色，多数为底色。
+\begin{values}
+  \item[\val{classic}] 双股捻成的绳，两两成对，向末端略微散开；
+  \item[\val{knotted}] 纱端两两收拢，在布边下打结，见于筒裙面（\val{tassel} 是同义词）；
+  \item[\val{dense}] 由细纱端组成的帘状流苏，共三层。每根纱端按自身的硬挺程度和重量垂挂
+    （\key{fringe-bending-length}，第~\ref{sec:fringes}~节）。
+\end{values}
+
+\begin{valuegrid}[caption={\key{fringe-style} 的取值。}]{3}{fringe-style}{classic,knotted,dense}
+\librocade[seed=6, fringe-style=\V, width=6cm, height=6.4cm,
+  figures=2, separator=stripes, fit-width=\linewidth]
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{fringe-bending-length}{\meta{dimension}}{初始值 \val{2cm}}
+\keyv{fringe-style}{dense} 散开纱端的弯曲长度 $c=(B/w)^{1/3}$，其中 $B$ 为纱端的弯曲刚度，
+$w$ 为单位长度的重量，与 Peirce 织物悬臂试验中的定义相同。长度为 $L$ 的纱端，其形状只取决于一个数 $(L/c)^3$：
+远短于 $c$ 的纱端保持其卷曲及离开织物时的方向，较长的纱端则竖直下垂。两个长度都是 \key{fit-width} 或 \key{fit-height} 缩放之前织物设计中的长度，
+纱端长度随织物增大，从 5\,cm 宽（或高）的织物上的 3 至 4\,mm 到 12\,cm 的织物上的 6 至 9\,mm。
+
+初始值是棉纤维的弯曲长度，取自已发表的测量值（第~\ref{sec:fringes}~节）。按单位重量计，
+纱线至少与纺成它的纤维一样硬挺，所以弯曲长度不会更短，这里所画长度的纱端会从织物上挺出。
+小于 0.8\,cm 的取值会给出警告，因为没有哪种纺织纤维如此柔软。
+
+\begin{codeexample}[caption={侧边的密流苏。}]
+\librocade[seed=6, fringe-style=dense, fringe=sides, width=6cm,
+  height=6.4cm, figures=2, fit-width=4.5cm]
+\end{codeexample}
+\end{keydef}
+
+%% --------------------------------------------------------------------
+\section{编码内容}\label{sec:encoded}
+
+有些花样承载着可以从织物上读回的文字。
+
+\begin{keydef}{message}{\marg{text}}{初始为空}
+以曼彻斯特编码的通断键控织入两条边框中间行的文字：每个字符的每一位为两个码片，
+1 为先断后通，0 为先通后断（IEEE~802.3 的约定），从左读起，每个字符八位，最高有效位在前。
+文字重复以填满该行。信息需要织入的边框：\keyv{border}{dotted}、\val{dashed} 或 \val{braid}。
+取 \val{none} 时没有承载信息的行；取 \val{twined} 时绳铺在布面上，没有织入。这两种情况都会给出警告。
+信息过长时会被截断，同样给出警告。在品字格上每个码片是一块砖，边框只能容纳一半的位数，
+所以下例织在田字格上。
+
+\begin{codeexample}[wide, caption={织入两条边框的文字。}]
+\librocade[seed=3018, lattice=square, message={UESTC 3018},
+  width=14cm, height=6cm, figures=3, density=sparse,
+  fit-width=\linewidth]
+\end{codeexample}
+\end{keydef}
+
+\begin{keydef}{code-text}{\marg{text}}{初始值 \val{Hello, world!}}
+库 \lib{computing} 的边带 \band{memory} 与 \band{clock} 织出的字符串：前者为一行字节单元，
+每个单元一个字符，其八位为针，以终止零结束；后者为在时钟上升沿采样的数据波形。
+
+\begin{codeexample}[wide, caption={边带 \band{memory} 与 \band{clock} 中的文字。}]
+\liband[seed=1, code-text={Li}, fit-width=0.5\linewidth]{memory}%
+\liband[seed=1, code-text={Li}, fit-width=0.5\linewidth]{clock}
+\end{codeexample}
+\end{keydef}
+
+库 \lib{comms} 的边带 \band{am} 与 \band{fm} 以针为单位，严格遵循调幅与调频的公式
+（第~\ref{sec:math-physics}~节）。
+
+%% --------------------------------------------------------------------
+\section{种子与随机流}\label{sec:seeds}
+
+锦面的每个部分都从各自的随机流中抽取随机数，该随机流由种子与该部分的名称导出。
+因此改变装饰性选项（线迹、染色差异、流苏、颜色）永远不会改变所选的纹样，
+而且只要给某个部分指定其自己的种子，就可以从另一个种子的锦面中取用该部分。
+每幅图在结束时恢复 PGF 的随机状态。
+
+\begin{keydef}{seed}{\meta{integer}}{初始值 \val{1}}
+设计。接受不超过 2\,147\,483\,647 的种子。
+\end{keydef}
+
+\begin{keydef}[border-seed,divider-seed,lower-band-seed,upper-band-seed,pane-seed,chain-seed,weave-seed]{fringe-seed}{\meta{integer}}{初始值为种子}
+一个部分的种子，\key{border-seed}、\key{divider-seed}、\key{lower-band-seed}、
+\key{upper-band-seed}、\key{pane-seed}、\key{chain-seed} 与 \key{weave-seed} 同理。
+中央图框的种子选择图案及其颜色，边带的种子选择随机边带及其颜色，织造种子选择经纱的染色色调与扎染错位。
+空值使该部分回到主种子。
+
+\begin{codeexample}[wide, caption={种子相同，图框种子不同。}]
+\librocade[seed=31, width=9cm, height=6.4cm, figures=3, fringe=none,
+  fit-width=0.49\linewidth]\hfill
+\librocade[seed=31, pane-seed=32, width=9cm, height=6.4cm, figures=3,
+  fringe=none, fit-width=0.49\linewidth]
+\end{codeexample}
+\end{keydef}
+
+%% --------------------------------------------------------------------
+\section{线迹与渲染}\label{sec:threads}
+
+用 \LuaLaTeX{} 时，每个设计都对齐到针格并逐线织出（附录~\ref{ch:loom}）。本节的键选择织纹画到什么程度。
+
+\begin{keydef}[loom]{rendering}{\choices{woven|smooth}}{初始值 \val{woven}}
+\val{woven} 把每个纹样织到针格上（仅限 \LuaLaTeX；其他引擎给出警告并使用 \val{smooth}）；
+\val{smooth} 绘制精确的矢量图形。\keyv{loom}{true} 与 \keyv{loom}{false} 是这两个取值的同义词。
+\end{keydef}
+
+\begin{keydef}{look}{\choices{woven|chart}}{初始值 \val{woven}}
+织成的织物如何显示。\val{woven} 按纱线在正面的样子绘制，受浮雕光照：花纬是细密地组织上
+圆润的纱粒（\key{grain-shape}，第~\ref{sec:floats}~节）。\val{chart} 把织物绘为织者的图稿：
+平面、无光照，每一针是其颜色（花纬纱线，或该针的地色、经向条纹或扎染色）的一格，相邻格之间有暗线，
+因此同色的两针仍是两格，与手艺人的图稿相同。在品字格上，格子是砖。流苏绘为平面的股，双色绞绳绘为两色交替的格。
+图稿背后的织法相同：筛查与导出都与织成的织物相同。图稿编译快、文件小，适合预览与检查设计。
+
+\begin{codeexample}[wide, caption={一只蟹：田字格图纸、品字格图纸，以及按品字格织出的样子。}]
+\lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.1cm,
+  lattice=square, look=chart, fit-height=2.6cm]{crab}\hfill
+\lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.1cm,
+  lattice=pinzi, look=chart, fit-height=2.6cm]{crab}\hfill
+\lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.1cm,
+  lattice=pinzi, fit-height=2.6cm]{crab}
+\end{codeexample}
+\end{keydef}
+
+\begin{keydef}{threads}{\choices{true|false}}{默认值 \val{true}，初始值
+  \val{true}}
+线迹的纹理：地组织的平纹与花纹的纱线，在平滑渲染下则为精细的平纹纹理。取 \val{false} 时，
+针为平涂的方块，矢量图形为干净的线条。
+
+\begin{codeexample}[wide, caption={一只鹿，带线迹纹理与不带，先织造后平滑。}]
+\lifigure[seed=9, fit-height=2.4cm]{deer}\hfill
+\lifigure[seed=9, fit-height=2.4cm, threads=false]{deer}\hfill
+\lifigure[seed=9, fit-height=2.4cm, rendering=smooth]{deer}\hfill
+\lifigure[seed=9, fit-height=2.4cm, rendering=smooth, threads=false]{deer}
+\end{codeexample}
+\end{keydef}
+
+\begin{keydef}{yarn-detail}{\choices{auto|low|medium|high|fibre}}{初始值
+  \val{auto}}
+纱线绘制的细节程度。\val{low} 绘制简单的线迹；\val{medium} 绘制地组织的经纱颗粒、带投影的圆润浮线
+以及压住它们的纱端；\val{high} 再加上花纬的合股捻向、布边处纬纱的回转以及流苏散开的末端；
+\val{fibre}（同义词 \val{fiber}）在 \val{high} 的基础上画出纱线内部的纤维（\keyv{fibres}{true}）。
+取 \val{auto} 时，织机根据一针的印刷宽度（经过 \key{fit-width}、\key{fit-height} 和图的缩放之后）选择：
+0.9\,mm 起为 \val{high}，0.45\,mm 起为 \val{medium}，以下为 \val{low}，
+因此小块织物不带看不见的细节。在 0.45\,mm 以下，\val{auto} 还会精简线迹：每段浮线画成一段平整的纱线，
+不画单根线的纤维、高光与凹槽（此时它们窄于十分之一毫米），浮雕的光照分六级，平时为十二级。
+精简的织物在印刷尺寸下看起来相同，在 PDF 文件中约占三分之一的空间。
+明确给出 \val{low} 时，任何尺寸都保留完整的线迹。下面的特写中每针宽 1.5\,mm。
+
+\begin{valuegrid}[caption={三种细节程度，放大显示。}]{3}{yarn-detail}{low,medium,high}
+\liband[seed=2, stitch-size=0.15cm, width=5cm, yarn-detail=\V,
+  fit-width=\linewidth]{lattice}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{yarn-finish}{\choices{matte|glossy|classic}}{初始值 \val{matte}}
+花纬的质感。\val{matte} 绘制手纺棉纱：浮线排列紧密、两端平齐，粗细略有起伏，底面有柔和的阴影，
+没有镜面高光，并带有 \key{twist} 的合股纹路与清晰的固结纱端。\val{glossy} 绘制圆润而有高光的浮线；
+\val{classic} 是同义词。\cs{lisvg} 与 \cs{lipng} 也使用这一质感。下面的特写中每针宽 1.5\,mm。
+
+\begin{valuegrid}[caption={哑光与光亮的纱线，放大显示。}]{3}{yarn-finish}{matte,glossy}
+\liband[seed=2, stitch-size=0.15cm, width=5cm, yarn-finish=\V,
+  fit-width=\linewidth]{lattice}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{grid-threads}{\choices{1|2|3|1-3}}{初始值 \val{1}}
+一纬的梭口中并排铺入的花纬根数。\val{1} 每行铺一根；\val{2} 与 \val{3} 并排铺入两根或三根较细的纱线，
+使该行的每段浮线都成为一小束纱线，每根各有合股捻向。根数属于整行，因为同一行的浮线都在同一梭口中织入。
+\val{1-3}（同义词 \val{mixed}、\val{auto}）按种子为每行选取根数：约五行中有一行为单根，其余为两根或三根。
+这一比例仅为示意，没有记录来源，尚待与手艺人商定。根数记录在所有导出文件中：WIF 文件为成束的纬行给出纬纱粗细
+（\texttt{[WEFT THICKNESS]} 段），文本与 CSV 图稿以及 \cs{lichartsvg} 的图纸在该行标注 \texttt{x2} 或
+\texttt{x3}，JSON 文件列出 \texttt{row\_threads}，\cs{lisvg} 与 \cs{lipng} 画出各根纱线。
+没有花纹针的行没有花纬，记为单根。取 \keyv{float-direction}{vertical} 时，根数属于每一列浮线，
+会画出来，但不记录在导出文件中。
+
+\begin{codeexample}[wide, caption={每行一至三根纱线，放大显示。}]
+\liband[seed=2, stitch-size=0.22cm, width=10cm, yarn-detail=high,
+  grid-threads=1-3, fibres=true, fit-width=\linewidth]{lattice}
+\end{codeexample}
+\end{keydef}
+
+\begin{keydef}[fibers]{fibres}{\choices{true|false}}{初始值 \val{false}}
+绘制纱线的纺纱结构：每根花纬中 \key{twist} 的合股凹槽、受光的脊线与细密的纤维；
+地组织颗粒、经向条纹、固结纱端与双色绞绳上也有同样的纹理。浮线两端平齐，折入固结经纱之下，
+纱线收入织物处有一条窄的阴影。纤维只画在 PDF 图中：\cs{lisvg} 与 \cs{lipng} 画出 \key{grid-threads}
+的各根纱线，不画纤维。这一纹理用于特写，会使 PDF 文件显著增大，特写图约增大十倍。
+\key{fibers} 是同义词；\keyv{yarn-detail}{fibre} 也会启用它。
+
+\end{keydef}
+
+\begin{keydef}[fiber-density]{fibre-density}{\meta{factor}}{初始值 \val{1}}
+控制 \keyv{fibres}{true} 启用时纱线内部螺旋纤维细丝的密度，约从 \val{0.25}（较疏）到 \val{2.5}（较密）。
+\key{fiber-density} 是其同义词。
+\end{keydef}
+
+\begin{keydef}{stitch}{\meta{number}}{初始值 \val{2}}
+一针每条边上的经纱根数（也是纬数），即线的粗细程度。它不改变设计。
+
+\end{keydef}
+
+\begin{keydef}{thread-contrast}{\meta{factor}}{初始值 \val{1}}
+纹理的强度，从 0（平涂颜色）到约 2。
+
+\end{keydef}
+
+\begin{keydef}{twist}{\choices{S|Z}}{初始值 \val{S}}
+花纬的合股捻向，在 \keyv{yarn-detail}{high} 下画成倾斜的凹槽：对沿织物竖直方向的纱线，
+S 捻的倾斜方向与字母 S 的中间笔画相同，Z 捻与字母 Z 的相同。倾斜属于纱线本身并随纱线转动，
+因此在横向浮线上，S 捻的凹槽向右上倾斜，Z 捻的凹槽向右下倾斜。
+
+在放大的色样中，纱线的凹槽向右或向左倾斜。
+
+\begin{valuegrid}[caption={两种捻向的纱线，放大显示。}]{2}{twist}{S,Z}
+\lishader[twist=\V, lattice=square, stitch-size=0.2cm,
+  swatch-width=2.4cm, swatch-height=1.6cm, fit-width=\linewidth]{doc:block}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{twist-style}{\choices{ply|hatch}}{初始值 \val{ply}}
+纱粒上捻度的画法。\val{ply} 画出纱线的各股：凹槽之间倾斜的股段，每段为其所属股的色调，
+朝光一侧有一道高光。凹槽沿股的螺旋线走，从侧面看在纱线中部按捻角倾斜，在边缘则顺着纱线延伸；
+螺旋一圈长 $\pi d_h/\tan\theta$（$d_h$ 为各股中心螺旋的直径，双股纱约为纱粗的一半），
+每股在一圈中有一道凹槽，因此捻角 32 度的双股纱每隔 1.26 个纱粗出现一道凹槽。
+\val{hatch} 画细斜线。两者都遵循 \key{twist}。
+
+\end{keydef}
+
+\begin{keydef}{twist-angle}{\meta{degrees}}{初始值 \val{32}}
+股与纱线轴线的夹角，10 至 60 度：松软、合股较松的纱约 20 度，结实的手纺棉纱约 30 度，
+绉纱或绳 45 度以上。角度越大，凹槽越密。
+\end{keydef}
+
+\begin{keydef}{plies}{\meta{number}}{初始值 \val{2}}
+花纬纱线的股数，2 至 4；每增加一股，每圈多一道凹槽。
+\end{keydef}
+
+\begin{keydef}[weft-color]{weft-colour}{\val{auto}|\meta{colour}}{初始值
+  \val{auto}}
+地纬，可在经纱颗粒之间以及布边处的回转中看到。\val{auto} 为底色的较深色调。
+\key{weft-color} 是同义词。
+
+\end{keydef}
+
+%% --------------------------------------------------------------------
+\section{光照与浮雕感}\label{sec:relief}
+
+有浮雕感时，花纬纱线的浮线高出地组织，在其上投下柔和的阴影，并在朝向光源的一侧受光。
+地组织上的光照由一个小型路径追踪器估计（第~\ref{sec:math-light}~节）。浮雕感需要织造渲染。
+
+\begin{keydef}{relief}{\choices{true|false}}{默认值 \val{true}，初始值
+  \val{true}}
+织物表面的光照。
+\end{keydef}
+
+\begin{keydef}{relief-depth}{\meta{0 to 1}}{初始值 \val{0.45}}
+阴影的强度：地组织变暗 $\text{depth}\times(1-B)$，其中 $B$ 为其亮度。
+\end{keydef}
+
+\begin{keydef}{relief-height}{\meta{stitches}}{初始值 \val{0.6}}
+浮线高出地组织的高度，以针为单位。
+\end{keydef}
+
+\begin{keydef}{relief-samples}{\meta{number}}{初始值 \val{8}}
+每个地组织针的蒙特卡罗采样数。估计值的噪声与采样数的平方根成反比。
+\end{keydef}
+
+\begin{keydef}{light-angle}{\meta{degrees}}{初始值 \val{135}}
+光线射来的方向，从右方起逆时针计量：135 为左上方。
+\end{keydef}
+
+\begin{keydef}{light-elevation}{\meta{degrees}}{初始值 \val{35}}
+光源高出织物的角度。
+
+在放大的色样中，光来自左上方。打开浮雕时，每段浮线的下缘较暗。
+
+\begin{valuegrid}[caption={同一色块，不带浮雕与带浮雕。}]{2}{relief}{false,true}
+\lishader[relief=\V, lattice=square, stitch-size=0.1cm,
+  swatch-width=2.4cm, swatch-height=1.6cm, fit-width=\linewidth, relief-depth=0.9]{doc:block}
+\end{valuegrid}
+\end{keydef}
+
+%% --------------------------------------------------------------------
+\section{织机的模型}\label{sec:ref-loom}
+
+织机对织物有所限制。花纬在地组织上浮过一段距离就必须固结，底色也不能在一条布的中途改变。
+本节的键选择宏包怎样遵守这些限制，附录~\ref{ch:loom} 对此作了解释。
+
+\begin{keydef}{lattice}{\choices{pinzi|square|tianzi}}{初始值 \val{pinzi}}
+图案所用图纸与织造的格子（第~\ref{sec:pinzi-loom}~节）。\val{pinzi}（\licjk{品字格}）像砖墙那样错缝排列，
+与黎族织者的图纸相同。每块砖的长度为高度的 \key{brick-aspect} 倍，奇数行错开半块，
+因此 45 度的斜线每行移动半块砖。\val{square}（同义词 \val{tianzi}，即\licjk{田字格}）是方格，
+适合刺绣和经线提花。
+
+\begin{codeexample}[wide, caption={品字格与田字格上的蝴蝶。}]
+\lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.08cm,
+  lattice=pinzi, fit-height=2.8cm]{butterfly}\quad
+\lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.08cm,
+  lattice=square, fit-height=2.8cm]{butterfly}
+\end{codeexample}
+\end{keydef}
+
+\begin{keydef}{brick-aspect}{\meta{factor}}{初始值 \val{2}}
+品字格上，砖在页面上的长度与高度之比；在这里它代替 \key{warp-aspect}。取 \val{2} 时半块砖等于砖高，
+因此每行错开半块砖的斜线呈 45 度，与黎族织者的品字格纸相同；\val{1} 给出方形的砖。
+
+\begin{valuegrid}[caption={三种比例的砖。}]{3}{brick-aspect}{1,1.5,2}
+\lifigure[seed=21, palette=cobalt, lattice=pinzi, brick-aspect=\V,
+  tile-size=3cm, stitch-size=0.1cm, fit-height=2.6cm]{star}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{ground-direction}{\choices{parallel|perpendicular|horizontal|vertical}}{初始值 \val{parallel}}
+平纹地的纹路相对花纬浮线的方向。取 \val{parallel} 时与浮线平行，如海南的单面织；\val{perpendicular} 与浮线垂直。
+\val{horizontal} 与 \val{vertical} 固定它在页面上的方向。
+\end{keydef}
+
+\begin{keydef}{loom-model}{\choices{physical|free}}{初始值
+  \val{physical}}
+把织机模型作为一个整体来设定。\val{physical} 设定 \keyv{ground-direction}{parallel}、\keyv{max-float}{3}、
+\keyv{tie-pattern}{twill}、\keyv{float-direction}{horizontal} 与 \keyv{assembly}{auto}。
+\val{free} 设定 \keyv{max-float}{0}、\keyv{float-direction}{vertical} 与 \keyv{assembly}{free}，
+即在格子上自由着色：每一针织成单独的方块，条纹与布边画在织物上，不织入经纱。
+
+\end{keydef}
+
+\begin{keydef}{max-float}{\meta{stitches}}{初始值 \val{3}}
+两个固结点之间浮线的最大长度。同一纬上颜色相同且相邻的针组成一段浮线，至少每隔 \meta{stitches} 针
+就有一根地经抬起压住它。取 \val{0} 时每一针织成单独的方块。在品字格上，每块砖的两端都被固结，
+此键对图案不起作用。
+
+下面每个色样是田字格上的一块单色，放大显示。各行中的空隙就是固结点。
+
+\begin{valuegrid}[caption={浮线最长为一针、三针和八针。}]{3}{max-float}{1,3,8}
+\lishader[max-float=\V, lattice=square, stitch-size=0.1cm,
+  swatch-width=2.4cm, swatch-height=1.6cm, fit-width=\linewidth]{doc:block}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{tie-pattern}{\choices{twill|satin|tabby|none}}{初始值
+  \val{twill}}
+长浮线的固结点如何错开：沿斜线排列（斜纹）、以 2 或 3 的步长分散（缎纹）、交替排列（平纹），
+或者只在某段浮线否则会过长之处（none）。无论取何值，浮线的任何一段都不超过 \key{max-float} 针。
+规则见第~\ref{sec:floats}~节。
+
+放大的色样显示固结点的位置。
+
+\begin{valuegrid}[caption={三种组织的固结点。}]{3}{tie-pattern}{twill,satin,tabby}
+\lishader[tie-pattern=\V, lattice=square, stitch-size=0.1cm,
+  swatch-width=2.4cm, swatch-height=1.6cm, fit-width=\linewidth, max-float=3]{doc:block}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{tie-symmetry}{\choices{mirror|none}}{初始值 \val{mirror}}
+固结点是否左右对称地选取。取 \val{mirror} 时，浮线关于它所属图案的竖直中轴对称固结；
+不属于任何图案（边带、边框）或同时属于几个图案时，关于织物的中轴对称。图案与其镜像在互为镜像的针上固结，
+跨越中轴的浮线关于中轴对称固结，斜纹排列的固结点成为从中轴展开的人字形。取 \val{none} 时，
+固结点从左到右选取。规则见第~\ref{sec:floats}~节。在 \keyv{lattice}{pinzi} 上，
+每块砖都在两端固结，无论此键取何值都是对称的。
+
+\end{keydef}
+
+\begin{keydef}{grain-shape}{\choices{pill|brick}}{初始值 \val{pill}}
+织物外观中浮线的画法。\val{pill}：圆润的纱粒，覆盖所在格子的一部分，落在细密的经面地组织上
+（第~\ref{sec:floats}~节）。\val{brick}：浮线填满格子，固结处显示为小点（\key{tie-speck}）。
+
+\end{keydef}
+
+\begin{keydef}{grain-roundness}{\meta{fraction}}{初始值 \val{0.45}}
+纱粒角的半径，以其高度的分数表示，从 \val{0}（直角）到 \val{0.5}（两端全圆，如腰带上的珠粒）。
+筒裙织物的纱粒是约 \val{0.4} 的“垫子”形。
+
+\end{keydef}
+
+\begin{keydef}{grain-cover}{\val{auto}\textbar\meta{along}\textbar\{\meta{along},\meta{across}\}}{初始值 \val{auto}}
+纱粒沿浮线方向与横向所占其格子的比例；其余部分露出地组织：两粒之间的固结经纱，以及行与行之间的一道地组织。
+\val{auto}：在品字格上为 \val{0.84} 与 \val{0.86}（单面织织物的测量值）；在田字格上为 \val{0.86} 与 \val{0.88}；
+沿经向的浮线排列紧密，为 \val{0.92}。
+\end{keydef}
+
+\begin{keydef}{ground-ends}{\val{auto}\textbar\meta{number}}{初始值 \val{auto}}
+圆润纱粒之下，地组织每个格子横向绘出的经纱根数。\val{auto}：按经纱在页面上的间距能容纳的根数，
+即 \key{stitch} 乘以经纱比例或砖的长高比，初始大小的一块砖下为四根。织造文件按每针 \key{stitch} 根经纱计数。
+\end{keydef}
+
+\begin{keydef}{hand}{\val{auto}\textbar\meta{0 to 1}}{初始值 \val{auto}}
+手织织物的画面偏离图纸的程度。每粒纱的两端略长或略短，每粒纱略胖或略瘦，各行随打纬的缓慢起伏略微偏离直线；
+上下都有花纹的地方纱粒排得略紧；每八至十五纬打纬略重或略轻（打纬带，行高约差 2\,\%）；
+两条布边缓慢地向外鼓出，最多约半毫米，纬纱的转折随之移动。\val{0} 把每粒纱准确地画在格中，布边笔直。
+\val{1} 为在照片上测得的离散程度（第~\ref{sec:calibration}~节）：同一设计长度的浮线，长度相差约 6\,\%。
+\val{auto} 取 \key{material} 的值。改变的只有画面：无论取何值，针格、图纸、织造手册与织造文件都相同
+（由测试 \file{tests/librocade-invariance.py} 检查）。
+
+\end{keydef}
+
+\begin{keydef}{material}{\choices{cotton|plain}}{初始值 \val{cotton}}
+纱线的材料，即一组测得的、偏离图纸的方式。只提供经过测量的预设（第~\ref{sec:calibration}~节）。
+\val{cotton}：\keyv{hand}{1} 的手织变化；一根纱两股的色调略有不同（在照片中的腰带上，
+合股的捻回使浮线上的色调变化约 5\,\%）；纱线的色调随染批（各梭）漂移，与每粒纱各自的色调一起，
+使同一纱线的浮线相差约 3.6\,\%，与测量一致；以及地组织的染色斑驳。鲜亮纱线在深色地上投下的微光未经测量，
+因此关闭。\val{plain}：以上都不加，每粒纱都准确（用于文档中的图与测试）。
+由手艺人评审后固定下来的预设用 \key{preset} 载入（第~\ref{sec:review}~节）。
+\end{keydef}
+
+\begin{keydef}{warp-layers}{\choices{true|false}}{初始值 \val{true}}
+经线提花（\keyv{technique}{warp patterning}）的地组织并排显出经纱的上下两层：每隔一根经纱染上该列在地上方的颜色，
+就像这类织物地上的细条纹把两层颜色混在一起。\val{false} 把地画成一种颜色。
+\end{keydef}
+
+\begin{keydef}{drape}{\meta{folds}}{初始值 \val{0}}
+在织物图上加上柔和竖向褶皱的明暗，如同织物从上边悬挂：横跨宽度共 \meta{folds} 道褶，
+深浅由 \key{drape-depth} 设定（初始值 \val{0.22}，即最深的阴影）。设计及纱线不变；
+\cs{lisvg} 与 \cs{lipng} 画平铺的织物。\val{0} 不画褶皱。
+\end{keydef}
+
+\begin{keydef}{scale-bar}{\choices{true|false}}{默认值 \val{true}，初始值 \val{true}}
+在每块锦面与腰带及其流苏下方画一条比例尺，代表织物上的一厘米，刻度为毫米。
+比例尺随 \key{fit-width} 与 \key{fit-height} 一起缩放，因此任何大小的图都可以按织物的尺寸读数。
+按织造尺寸显示织物，见 \cs{liactualsize}（第~\ref{sec:actualsize}~节）。
+\end{keydef}
+
+\begin{keydef}{tie-speck}{\meta{fraction}}{初始值 \val{0.12}}
+取 \keyv{grain-shape}{brick} 时，织物外观中固结点显露的宽度，以一针的分数表示：压住一段浮线的经纱，
+或压住同一行中相接的两段浮线的经纱，会显露为一个自身颜色的小点。\val{0} 隐去这些小点；
+无论取何值，浮线都彼此相接（第~\ref{sec:floats}~节）。圆润的纱粒则以其间的空隙显示固结经纱。
+
+\end{keydef}
+
+\begin{keydef}{float-direction}{\choices{horizontal|vertical}}{初始值
+  \val{horizontal}}
+浮线的方向：沿纬向（\val{horizontal}，附加纬，与黎锦相同）或沿经向（\val{vertical}，附加经）。
+初始值由 \keyv{loom-model}{physical} 设定。
+
+\begin{valuegrid}[caption={沿纬向与沿经向的浮线。}]{4}{float-direction}{horizontal,vertical}
+\lifigure[seed=5, lattice=square, float-direction=\V, stitch-size=0.1cm,
+  tile-size=3cm, fit-height=3cm]{bird}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{warp-aspect}{\meta{factor}}{初始值 \val{1}}
+方形针格上经纱间距相对于纬间距的比例（品字格上改用 \key{brick-aspect}）。小于 1 时，经纱排得比纬密，如同经面织物：设计仍在方形点阵上计数，
+因此斜线仍是每上一纬横移一根经纱，但每一列绘得更窄，纹样也随之变窄。锦面的宽度保持不变。
+
+\begin{valuegrid}[caption={三种经纱间距。}]{4}{warp-aspect}{0.6,0.8,1}
+\lifigure[seed=6, lattice=square, warp-aspect=\V, fit-height=2.6cm]{fish}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{assembly}{\choices{auto|single|sewn|free}}{初始值
+  \val{auto}}
+织物的制作方式。平纹不能在织物中途改变底色，因此中央图框的底色与底色不同时，
+织物由三条分别织成的布缝合而成，相接处画出一道接缝，即两条布边之间的一行绞编针脚。
+\val{auto} 在底色不同时缝合；\val{single} 织成一块单一底色的织物（中央图框取边带的底色）；
+\val{sewn} 总是缝合；\val{free} 按给定的样子画出中央图框、条纹与布边，不把它们织入经纱。
+每条布有各自的经纱，因此经向条纹与扎染错位不跨越接缝。
+
+\end{keydef}
+
+\begin{keydef}{slip-probability}{\meta{0 to 0.5}}{初始值 \val{0.22}}
+在经纱扎染中，经纱在织造前染色，在织机上沿其长度略有错位。每根经纱以此概率向上或向下错位一针，
+在其穿过的每条边带与满地纹中错位相同（第~\ref{sec:warp}~节）。
+
+\begin{valuegrid}[caption={经纱错位逐渐增大的扎染。}]{4}{slip-probability}{0,0.1,0.22,0.45}
+\lishader[seed=5, palette=indigo, slip-probability=\V,
+  tile-size=2.6cm]{field:ikat}
+\end{valuegrid}
+\end{keydef}
+
+%% --------------------------------------------------------------------
+\section{织物背面与刺绣}\label{sec:ref-back}
+
+黎锦有两面。在正面，花纬浮在地组织之上；在背面，同一根纱线从图案的一部分跨到下一部分，
+在图案边缘回转，或被剪断。本节的键显示背面，并选择图案是织成的还是绣成的。它们需要织造渲染（\LuaLaTeX）；
+使用其他引擎时绘制正面。附录~\ref{ch:loom} 说明其模型（第~\ref{sec:back}~节）。
+
+\begin{keydef}{side}{\choices{face|back}}{初始值 \val{face}}
+绘制织物的哪一面。背面是正面绕竖直轴翻转的结果，因此左右镜像；在正面显示花纹之处显示地组织，
+显示花纬纱线在其各针之间于地组织背后的跨越（背面浮线，过长时被地组织压住），
+并在梭子往返结束之处显示纱线回转进入下一纬或被剪断。光照与纱线捻向与正面相同。
+锚点 \texttt{cell 1} 至 \texttt{cell 8} 与 \texttt{stitch cs} 跟随镜像，因此仍然标出同一个图案与同一针。
+
+\begin{valuegrid}[caption={一条边带的两面。}]{2}{side}{face,back}
+\liband[seed=2, side=\V, width=6.5cm, palette=madder,
+  fit-width=\linewidth]{road}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{back-carry}{\meta{stitches}}{初始值 \val{12}}
+花纬在正面的两针之间可以从地组织背后跨越的最大距离。距离更大时该梭结束：纱线回转或剪断，
+由另一梭织图案的下一部分（不连续的附加纬）。可织性筛查也按此值计算新的一梭。
+
+\end{keydef}
+
+\begin{keydef}{technique}{\choices{brocade|single-face|relief|warp patterning|embroidery|double-face embroidery}}{初始值
+  \val{brocade}}
+图案的制作方式。\val{brocade} 以带浮线与固结点的附加纬（或附加经）织出图案，格子由 \key{lattice} 设定。
+\val{single-face}（同义词 \val{relief}，即海南的\licjk{单面织／反面织凸纹织法}）是\licjk{品字格}上的
+\val{brocade}，黎族织者就在品字格上为它画图稿；\val{warp patterning}（\licjk{经线提花}）是\licjk{田字格}上、
+浮线沿经向的 \val{brocade}。\val{embroidery}（或 \val{double-face embroidery}，\licjk{双面绣}）
+把图案以每针最多 \key{embroidery-stitch} 格的短针绣入织好的织物，没有固结点，因此两面看起来相同：
+\keyv{side}{back} 画出镜像的正面，没有背面浮线。对于刺绣的织物，\cs{liwif} 只写出地组织。
+
+\begin{valuegrid}[caption={同一图案，织成与绣成。}]{3}{technique}{brocade,embroidery}
+\lifigure[seed=6, lattice=square, technique=\V, palette=madder,
+  tile-size=3cm, fit-height=3.2cm]{human}
+\end{valuegrid}
+\end{keydef}
+
+\begin{keydef}{embroidery-stitch}{\meta{stitches}}{初始值 \val{3}}
+最长的绣针。沿浮线方向的 $n$ 针同色段以 $\lceil n/s\rceil$ 个长度几乎相等的绣针绣成，
+其中 $s$ 为该值。
+
+\end{keydef}
+
+%% --------------------------------------------------------------------
+\section{结构与方言}\label{sec:structures}
+
+黎族织物的花样因五个方言群体而异，即哈、杞、润、美孚与赛~\cite{unesco,ihchina}，织造技艺也是如此。
+黎族传统纺染织绣技艺的国家级名录列有经纱扎染、双面绣和以附加纬织造的单面提花~\cite{unesco,ihchina}：
+经纱扎染在织造前于经纱上扎结染色，主要见于美孚方言区；双面绣主要见于白沙润方言区的妇女上衣~\cite{ihchina}。
+本库把每种技艺作为一个结构预设，设定织物的制作方式、地组织、浮线与针，图案与颜色则留给其他键。
+这些预设是在织机模型之内（第~\ref{sec:model-limits}~节）的简化，并未复原这些技艺；
+实际的做法因织者与地方而异。
+
+\begin{keydef}{structure}{\meta{structure}}{库 \lib{heritage} 的键}
+取值之一：
+\begin{values}
+  \item[\val{backstrap brocade}]\raggedright 踞腰织机的\licjk{单面织／反面织凸纹织法}：设定
+    \keyv{loom-model}{physical}、\keyv{technique}{brocade} 与 \keyv{ground-direction}{parallel}，
+    地组织为经面，\keyv{warp-aspect}{0.78}（打纬紧实的踞腰织物为 0.75 至 0.80），
+    附加纬浮线沿纬向每 3 针以斜纹固结；
+  \item[\val{single-face relief}] 同上，但用黎族织者画单面织图稿所用的品字格
+    （\keyv{technique}{single-face}，第~\ref{sec:pinzi-loom}~节）；
+  \item[\val{warp ikat}] 同样的地组织，中央图框为经纱扎染的满地纹（\keyv{field}{field:ikat}）：
+    花样染入地经，与其齐平；
+  \item[\val{double-face embroidery}] \keyv{technique}{embroidery}，绣针最长为 3，
+    地组织为 \keyv{warp-aspect}{1}，因为绣针在方形针格上计数；背面是镜像的正面
+    （第~\ref{sec:ref-back}~节）。
+\end{values}
+\end{keydef}
+
+\begin{keydef}{dialect}{\choices{ha|qi|sai|meifu|run}}{库 \lib{heritage} 的键}
+与某个方言群体相关联的结构：\val{ha}、\val{qi} 与 \val{sai} 给出 \val{backstrap brocade}，
+\val{meifu} 给出 \val{warp ikat}，\val{run} 给出 \val{double-face embroidery}。
+这些预设只承载结构。哈、杞与赛共用踞腰织机的结构，其区别在于纹样、颜色与服装的裁剪，
+这些预设并不试图再现这些区别。
+
+\begin{valuegrid}[caption={三个方言群体的预设。}]{3}{dialect}{ha,meifu,run}
+\librocade[seed=21, dialect=\V, palette=cobalt, figures=3,
+  heritage composition,
+  width=6cm, height=6.4cm, fit-width=\linewidth]
+\end{valuegrid}
+\end{keydef}
+
+\paragraph{构图。} 结构预设只设定织物的制作方式，不涉及构图。样式 \texttt{heritage composition}
+使锦面上下、左右对称，图案保持直立（\keyv{symmetry}{both}、\keyv{top-bottom}{structural}；
+第~\ref{sec:symmetry}~节），这是手艺人偏好的构图（附录~\ref{app:provenance}）。它是单独的样式，可与预设组合使用。
+
+\paragraph{经纱扎染与地组织齐平。} 层 \val{warp} 的着色器，例如 \shader{field:ikat}、
+\shader{band:ikat} 或 \shader{field:stripes}，把其针染入地经，而不是织成浮线（第~\ref{sec:warp}~节）。
+染色的针没有高度：它们不投下阴影，也不受浮雕感的影响，而附加纬的浮线高出地组织。
+下面两条边带的光照相同。
+
+\begin{codeexample}[wide, caption={同样光照下的两条边带：染在经线上的，和以浮线织成的。}]
+\liband[seed=3, relief-depth=0.9, palette=indigo,
+  fit-width=0.49\linewidth]{ikat}\hfill
+\liband[seed=3, relief-depth=0.9, palette=indigo,
+  fit-width=0.49\linewidth]{mountain}
+\end{codeexample}

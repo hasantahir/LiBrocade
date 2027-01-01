@@ -1,31 +1,25 @@
-% librocade-doc-loom.tex（中文版）：手册第 7 章。
-%% ====================================================================
-\chapter{织造与织机}\label{ch:loom}
+% librocade-doc-loom.tex（中文版）：织物与织机。
+\chapter{织物与织机}\label{ch:loom}
 
-\modebadge{\studybadge}
-第~\ref{ch:math}~章把设计看作针的点阵的自由着色。手工织造的织物受到更多约束：经纱是连续的，
-花纬纱线在地组织上浮过一定距离后就必须被压住，每一纬都要求织者使用一定数目的纱线与梭口。
-本宏包的织机遵循这些约束（\keyv{loom-model}{physical}），并绘制线迹与纱线本身。
-本章说明该模型；控制它的键见第~\ref{sec:threads}~节至第~\ref{sec:ref-wif}~节。
+附录~\ref{ch:math} 把设计看作针的点阵的自由着色。手工织造的织物没有这么自由：经纱是连续的，
+花纬在地组织上浮过一定距离就必须固结。宏包的织机遵守这些限制（\keyv{loom-model}{physical}），
+并把线本身画出来。本附录说明这个模型；控制它的键见第~\ref{sec:threads}~节至第~\ref{sec:ref-wif}~节。
 
 \section{模型是什么，不是什么}\label{sec:model-limits}
 
-\lrc{} 的织机是在针格上视觉上合理的织造模型，而不是机械或民族志意义上的模拟器。
-它遵循手工织造的几条规则（连续的经纱、在一定长度内被压住的浮线、平纹的地组织、在地组织背后跨越或断开的纱线），
-并统计这些规则所蕴含的结果。
+\lrc{} 的织机是用于作图的模型。它遵循手工织造的几条规则（连续的经纱、在一定长度内固结的浮线、平纹的地组织、
+在地组织背后跨越或断开的纱线），并统计这些规则带来的结果。
 
 \begin{remark}[局限]
 该模型不表示纱线直径、张力、织缩、经密、纤维种类、纺纱的差异、染料化学、踞腰织机的力学、
 各地制作方法的差异，也不完整区分单面提花、双面绣与其他黎族技艺。其结构预设
-（第~\ref{sec:structures}~节）是对这些技艺的简化，而不是复原。
+（第~\ref{sec:structures}~节）是对这些技艺的简化。
 \end{remark}
 
-可织性筛查（第~\ref{sec:loom-screening}~节）是同样性质的估计。
-
 \begin{remark}[可织性筛查是什么]
-它根据针格以及模型添加的固结点，估计浮线长度、颜色使用、梭子往返与重复的花型梭口。
-它是审阅设计时的参考信号，而不是织物可以织出的认证。它不能取代从业者的判断、具体织机的设置、
-对纱线与张力的了解，也不能取代技艺持有者对该技艺的审阅。
+它根据针格和模型添加的固结点，估计浮线长度、用色、梭数和重复的花型梭口。它有助于审阅设计，
+但不能证明织物可以织成。实践者的判断、具体织机的装造、对纱线和张力的了解，
+以及技艺持有者对技艺的评审，都不能由它代替。
 \end{remark}
 
 \section{设计如何织出}\label{sec:loom-pipeline}
@@ -43,21 +37,22 @@
 在 \keyv{rendering}{smooth} 下只跳过第一步：路径按原样绘制，上面叠加线迹纹理。
 
 %% --------------------------------------------------------------------
+
 \section{品字格}\label{sec:pinzi-loom}
 
 黎族织者在两种图纸上绘制纹样。田字格图纸上的格子构成方形网格，按行与列排列。品字格图纸上的格子是错缝排列的砖：
 每行砖与其上下两行错开半块砖，因此三块砖（一块居中位于两块之上）组成一个“品”字，这种格由此得名。
-为作者提供指导的织娘以品字格绘制单面织，以田字格绘制经线提花。在她们的砖格纸上，一块砖的长度约为其高度的两倍，
+为作者提供指导的手艺人以品字格绘制单面织，以田字格绘制经线提花。在这些砖格纸上，一块砖的长度约为其高度的两倍，
 因此每行错开半块砖的斜线呈 45 度，大型纹样（菱中套菱、星形）都以这样的斜线绘制。
 
-\paragraph{格。} \keyv{lattice}{pinzi} 在这样的格上织造纹样（\keyv{lattice}{square} 或其同义词 \val{tianzi}
-则用方形格）。奇数行错开半针，
+\paragraph{格子。} \keyv{lattice}{pinzi} 在这样的格子上织造图案（这是初始的格子；\keyv{lattice}{square}
+选用田字格）。奇数行错开半针，
 \[
   x_{\text{中心}}(c, r) = \bigl(c + \tfrac{1}{2} + \tfrac{1}{2}(r \bmod 2)\bigr) P_x,
 \]
 每一针在页面上都是长为高的 \key{brick-aspect} 倍的砖（初始值为 2，使半块砖等于砖高；在品字格上它代替
 \key{warp-aspect}）。\keyv{technique}{single-face} 选用品字格，\keyv{technique}{warp patterning}
-选用浮线沿经向的方形格。
+选用浮线沿经向的田字格。
 
 \paragraph{每块砖是一段浮线。} 在品字格图纸上，每块砖是纹样的一个单元。因此每块砖都织成独立的一段浮线，
 在其两端固结，即使与同色的砖相邻也是如此：并排的两块黄砖仍是两块砖，绝不会连成一条。
@@ -67,47 +62,45 @@
 \key{max-float} 在此格上不起作用。在 \cs{liwif} 中，一纬内同一纱线两块砖之间的每条边界，
 都由边界旁位于图案轴线一侧的经纱固结，因此固结也是对称的。
 
-\paragraph{砖上的图案。} 图案在页面上保持其形状：在品字格上，它在针数上绘得窄 \key{brick-aspect} 倍，
-因此其 45 度笔画每行错开半块砖，与图纸相同；轴线上的竖直笔画按一块、两块交替（$1$--$2$--$1$），
-成为竖直站立、不会倾斜的一叠“品”字。纹样也可以像织者绘图那样逐块砖给出（\cs{LiChart}），或由几何构思按规则生成（\cs{LiGeometry}，
-第~\ref{sec:extending}~节）：图案 \fig{brickdiamond}（菱中套菱）即按这一构思为每种格生成，而非复制某张图稿。
+\paragraph{砖格上的图案。} 宏包的传统图案按每种针格一块砖一块砖地画出。45 度的笔画每行错开半块砖，
+中轴上的竖线交替为一块砖和两块砖（$1$--$2$--$1$）。用 \TikZ{} 代码画的图案会对齐到砖上，并保持页面上的形状。
+也可以用 \cs{LiChart} 逐砖给出图案，或用 \cs{LiGeometry} 由几何构思生成（第~\ref{sec:extending}~节）。
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={品字格上的星与蛙，以及田字格上的同样两个图案。}]
 \lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.1cm,
-  lattice=pinzi, fit-height=2.8cm]{brickdiamond}\hfill
+  lattice=pinzi, fit-height=2.8cm]{star}\hfill
+\lifigure[seed=21, palette=cobalt, tile-size=3cm,
+  lattice=pinzi, fit-height=2.8cm]{frog}\hfill
 \lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.1cm,
-  lattice=pinzi, fit-height=2.8cm]{coconut}\hfill
-\lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.1cm,
-  lattice=square, fit-height=2.8cm]{brickdiamond}\hfill
-\lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.1cm,
-  lattice=square, fit-height=2.8cm]{coconut}
+  lattice=square, fit-height=2.8cm]{star}\hfill
+\lifigure[seed=21, palette=cobalt, tile-size=3cm,
+  lattice=square, fit-height=2.8cm]{frog}
 \end{codeexample}
 
-边带、边框与链纹是逐针设计的，在品字格上逐块砖织出：其形状按砖的长宽比变宽，
-正如在方格纸上绘制的边带织在砖上时那样。布边也是如此，因而使中央图框变窄：在较窄的织物上，
-图案的每个单位可能会少一针，稍宽的织物可保持其大小（示例 \texttt{librocade-pinzi-maxed} 因此宽 14\,cm）。
+边带、边框与链纹也为砖格绘制了图稿，在两种格子上大小相同。自定义的边带着色器在品字格的每块砖上求值两次，
+左右半块各一次，因此大小也不变（第~\ref{sec:lib-shaders}~节）。
 
 \paragraph{砖格纸与织谱。} \cs{lidraft} 把品字格织物的织出针迹绘在砖格纸上，每块砖的长度按砖的长宽比，
 并带蓝色计数线（\key{draft-guides}）；\cs{lichartsvg} 绘出同样的砖。\cs{liwif} 将奇数花纬移位
 $\lfloor b/2\rfloor$ 根经纱（$b$ 为每针的经纱数），并把砖的长宽比记为经纱间距。
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={品字格与田字格上的星，各附织谱。}]
 \begin{minipage}[t]{0.47\linewidth}\centering
   \lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.1cm,
-    lattice=pinzi, fit-height=2.8cm]{brickdiamond}\\[4pt]
+    lattice=pinzi, fit-height=2.8cm]{star}\\[4pt]
   \lidraft[draft-from=3, draft-to=27, draft-start=0, draft-columns=15,
     draft-cell=3.2mm, draft-guides=5]
 \end{minipage}\hfill
 \begin{minipage}[t]{0.47\linewidth}\centering
   \lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.1cm,
-    lattice=square, fit-height=2.8cm]{brickdiamond}\\[4pt]
+    lattice=square, fit-height=2.8cm]{star}\\[4pt]
   \lidraft[draft-from=3, draft-to=27, draft-start=3, draft-columns=24,
     draft-cell=1.9mm, draft-guides=6]
 \end{minipage}
 \end{codeexample}
 
-\paragraph{工作假设。} 本模型依据织娘的介绍及她们分享的四张图片：一张砖格纸图稿、一张数字图稿、
-一张方格纸图稿与一块织成的布。凡这些材料未能回答的问题，本宏包采用以下理解，待织娘答复后再作修订。
+\paragraph{工作假设。} 本模型依据手艺人的介绍及所分享的四张图片：一张砖格纸图稿、一张数字图稿、
+一张方格纸图稿与一块织成的布。凡这些材料未能回答的问题，本宏包采用以下理解，待手艺人答复后再作修订。
 \begin{itemize}
   \item 一块砖是一针：$b$ 根经纱（\key{stitch}）乘一行纬，长为高的两倍。
   \item 当花纱是纬纱时（如单面织，以及第~\ref{sec:belt}~节的腰带），砖沿纬向排列，各行错开，与砖格纸相同；
@@ -115,23 +108,24 @@ $\lfloor b/2\rfloor$ 根经纱（$b$ 为每针的经纱数），并把砖的长�
     在以经纱起花的经面织物中，花纹单元则沿经向排列。
   \item 每块砖在其两端固结，织机上腰带的照片即是如此；图稿上画作一格、两格或三格的一针，即一块、两块或三块砖。
   \item 方格纸上格内的斜线是涂色；画有斜线的一格是一针。
-  \item 织物正面是凸纹一面，织娘认为这一面更鲜明；\keyv{side}{back} 显示另一面。
+  \item 织物正面是凸纹一面，手艺人认为这一面更鲜明；\keyv{side}{back} 显示另一面。
 \end{itemize}
 
 %% --------------------------------------------------------------------
 \section{腰带}\label{sec:belt}
 
-织娘分享的一张照片显示踞腰织机上的一条腰带：橙色经纱，自下而上织造，花纬图案沿带子依次排列
-（一只长角的动物、一只鸟、一对人形），其间是几行短划与一道折线。花纹的每个单元都是一段横跨带子的短花纬浮线，
-长约为高的两倍，在两端固结，各行错开半个单元：这正是按织造方向读取的砖格纸。织娘补充说，这类花纹的逻辑与锦面不同，
-图稿要按织者的需要转向：“这种窄幅织带是从下往上竖向织造的。网格图案可以按使用者的需要朝不同方向放置，便于织造。”
+手艺人分享的一张照片显示踞腰织机上的一条腰带：橙色经纱，自下而上织造，附加纬的图案沿带子依次排列
+（一只带角的动物、一只鸟、一对人物），图案之间是短划行和一条折线。花纹的每个单位都是花纬横跨带面的一小段浮线，
+长约为高的两倍，两端固结，各行错开半个单位：这就是按织造方向读的品字格纸。手艺人补充说，
+这种花纹的逻辑与锦面不同，图纸可以转向以方便织者：“这种窄幅织带是自下而上竖着织的。
+格子图可以按使用者的需要朝不同方向摆放，方便织造。”
 
 \keyv{layout}{belt} 织造这样的带子。图案自下而上沿带子排列，每个几乎与两侧布边之间的带宽同宽，
 取自 \key{figure-sequence}（沿腰带重复）或图案池；图案之间是分隔行（\key{belt-separator}），两端各有一行链纹。
 \key{figure-orientation} 转动图案；\key{draft-rotate} 以及 \cs{lichartsvg} 与 \cs{lichart} 的选项 \val{rotate}
 转动图稿，数字保持直立；无论图稿朝哪个方向，纬行都从织者一端起数。
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={三条腰带，以及向左转的最后一条的织谱。}]
 \librocade[layout=belt, seed=5, palette=hainan-ochre, height=16cm,
   figure-sequence={frog, turtle, human, fish}, fit-height=8cm]\hfill
 \librocade[layout=belt, seed=5, palette=hainan-ochre, height=16cm,
@@ -151,22 +145,22 @@ $\lfloor b/2\rfloor$ 根经纱（$b$ 为每针的经纱数），并把砖的长�
   g+q\equiv0\pmod 2
 \]
 时，经纱 $g$ 在第 $q$ 纬提起。在经面织物中，提起的经纱铺展在落下的经纱之上，
-因此在某一纬看到的是提起的经纱的颜色。由此得出三个结果，织机把三者都绘制出来：
+因此在某一纬看到的是提起的经纱的颜色。
 底色经纱中的单根彩色经纱显示为点线，相邻两根同色经纱显示为实线条纹，
 并排的两根不同颜色的经纱显示为逐纬交替的颜色。布边以及 \keyv{separator}{stripes} 的点状条纹
 都以这种方式由彩色经纱构成，因此它们既穿过中央图框也穿过边带，在显示底色之处显现。
 流苏就是离开织物的同一批经纱，因此其各股取经纱的颜色，主要是底色。
 
-\begin{codeexample}[]
-\librocade[seed=4, stitch-size=0.12cm, width=5cm,
-  height=4.5cm, density=sparse, bands=none,
-  border=none, dividers=false, figures=2,
-  figure-pool={moon}, separator=stripes,
+\begin{codeexample}[caption={经向条纹的特写。}]
+\librocade[seed=4, stitch-size=0.1cm,
+  width=7cm, height=5cm, density=sparse,
+  bands=none, border=none, dividers=false,
+  figure-sequence={star, star},
+  separator=stripes,
   fringe=both, fit-width=\linewidth]
 \end{codeexample}
 
-在这一特写中，两侧的布边条纹与三条分隔条纹都是经纱：每条在提起之处显示为一列颗粒，
-两端的流苏是它们的延续。
+在这幅特写中，两侧的布边条纹和三条分隔条纹都是经纱：经纱提起之处显示为一列珠，两端的流苏是它们的延续。
 
 \paragraph{经纱扎染。} 经纱扎染的错位 $\delta$（第~\ref{sec:math-ikat}~节）属于经纱而不属于纹样：
 经纱 $g$ 错位 $\delta(g)\in\{-1,0,1\}$，向上与向下的概率各为 \key{slip-probability}，
@@ -203,24 +197,25 @@ $\lfloor b/2\rfloor$ 根经纱（$b$ 为每针的经纱数），并把砖的长�
 因此无论花样如何，每段浮线的每一段都不超过 $L$ 针。固结点是平纹在该纬提起的那一列中的经纱
 （$g+q$ 为偶数时第 $q$ 纬的经纱 $g$），绘在该经纱上，宽一根经纱。
 
-\paragraph{浮线如何绘制。} 在织物外观中，两个固结点之间的每段花纬浮线都是一粒“纱粒”（3.4 版，\keyv{grain-shape}{pill}）：
-一段圆润的合股纱线，躺在细密的地组织上。为此测量的单面织黎锦照片显示：筒裙上的纱粒长约为高的 1.5 倍，
+\paragraph{浮线如何绘制。} 在织物外观中，两个固结点之间的每段花纬浮线都是一粒“纱粒”（\keyv{grain-shape}{pill}）：
+一段圆润的合股纱线，落在细密的地组织上。为此测量的单面织黎锦照片显示：筒裙上的纱粒长约为高的 1.5 倍，
 纱线潜入经纱之下的两端是圆的，每粒约覆盖其格子的五分之四。同一行中两粒之间露出压住它们的经纱，
-行与行之间露出一道细细的地组织；在角上，圆角使地色透出。这些间隙是地组织自身的颜色，绝非深色的线。
-纱粒按纱线圆柱体受光：边缘与两端较暗，朝向光源有一道亮带，在完整细节下有其捻向的细斜线，在地上投下柔和的阴影，
+行与行之间露出一道细细的地组织；在角上，圆角使地色透出。这些间隙都是地组织自身的颜色，没有深色的线。
+纱粒按纱线圆柱体受光：边缘与两端较暗，朝向光源有一道亮带，在完整细节下有捻向的细斜线，在地上投下柔和的阴影，
 各粒之间色调略有差别，如同手纺纱线。地组织绘为经面平纹，其经纱在页面上的间距与真实经纱相同
-（初始大小的一块砖下约四根经纱），每根经纱有其自身的色调。键 \key{grain-roundness}、\key{grain-cover} 与
+（初始大小的一块砖下约四根经纱），每根经纱有自身的色调。键 \key{grain-roundness}、\key{grain-cover} 与
 \key{ground-ends} 分别设定圆角、纱粒所占格子的比例以及地组织的密度；\texttt{tests/librocade-grains.py}
 把织出的纱粒比例与照片的测量值相比较。
 
-取 \keyv{grain-shape}{brick} 时，浮线仍按格子绘制，与以前相同：织物正面由纱线覆盖，相邻纬的浮线彼此相接，
-浮线被压住之处，或与同一行中另一段浮线相遇之处，经纱显露为一小点其自身颜色（\key{tie-speck}），落在纱线的一处浅凹中。
-这种画法适合排列紧密的经线提花织物；\texttt{tests/librocade-joints.py} 检查：在深色地上的实心色块内，除这些小点之外没有深色。
-纱线质感 \val{glossy} 与 \val{classic}、\keyv{fibres}{true} 以及双面绣保留这种画法；每格两三根纱线（\key{grid-threads}）时，纱粒并排而列。
+取 \keyv{grain-shape}{brick} 时，浮线按格子绘制：织物正面由纱线覆盖，相邻纬的浮线彼此相接；
+浮线固结之处，或与同一行中另一段浮线相接之处，经纱显露为一个自身颜色的小点（\key{tie-speck}），落在纱线的一处浅凹中。
+这种画法适合排列紧密的经线提花织物；\texttt{tests/librocade-joints.py} 检查深色地上的实心色块，
+确认除这些小点之外没有深色。纱线质感 \val{glossy} 与 \val{classic}、\keyv{fibres}{true} 以及双面绣保留这种画法；
+每格两三根纱线（\key{grid-threads}）时，纱粒并排而列。
 
 \paragraph{对称的固结点。} 黎族织者对称地构图，对称的图案也应对称地固结：由右半部挑出左半部花纹的织者是反向读取的。
-上述规则从左到右扫描每一段，并从织物边缘起计列号 $c$，因此图案与其镜像的固结方式不同。
-取 \keyv{tie-symmetry}{mirror}（3.4 版起的初始值）时，沿一纬的每一段都有一条轴线：
+上述规则从左到右扫描每一段，并从织物边缘起计列号 $c$，会使图案与其镜像的固结方式不同。
+取 \keyv{tie-symmetry}{mirror}（初始值）时，沿一纬的每一段都有一条轴线：
 若其所有针都属于同一图案，则为该图案的轴线（图案织造时记录其竖直轴线），否则为织物的轴线。
 轴线使第 $c$ 列与第 $m-c$ 列互为镜像，上述规则中的列号由到轴线的距离
 \[
@@ -230,9 +225,8 @@ $\lfloor b/2\rfloor$ 根经纱（$b$ 为每针的经纱数），并把砖的长�
 一侧结束后再各自单独进行。于是一段与其镜像在互为镜像的针上固结，跨越轴线的一段关于轴线对称地固结，
 关于织物轴线对称放置、各有自身轴线的两个图案也作为镜像固结。固结点的斜纹变为从每条轴线张开的人字纹。
 各段仍不超过 $L$ 针；唯一相邻的固结点是轴线落在两针之间时、跨越它的一段所需的轴线两侧那一对。
-在上下对称下，各行仍像以前那样折叠，沿经纱的浮线从中间一行向外扫描。背面浮线按同一规则固结，
-其轴线取自其两端正面针的轴线。\texttt{tests/librocade-symmetry.lua} 在数千段上检验这些性质，
-并检验 \keyv{tie-symmetry}{none} 给出 3.3 版的固结点。
+在上下对称下，各行也同样折叠，沿经纱的浮线从中间一行向外扫描。背面浮线按同一规则固结，
+其轴线取自其两端正面针的轴线。\texttt{tests/librocade-symmetry.lua} 在数千段上检验这些性质。
 
 \paragraph{拱起的纱线。} 第~\ref{sec:math-light}~节的浮雕感照亮的是纱线的高度场，而不是平坦的方块。
 在位于 $p_0$ 与 $p_1$ 的两个钉点（浮线的端点及其固结点）之间，高度为 $h$ 的浮线按
@@ -246,9 +240,9 @@ $\lfloor b/2\rfloor$ 根经纱（$b$ 为每针的经纱数），并把砖的长�
 %% --------------------------------------------------------------------
 \section{线迹与纱线}\label{sec:yarns}
 
-织机以线迹的尺度绘制织物。下面两幅示意图显示它所模拟的内容：沿一纬的剖面，以及从上方看到的织物正面。
+织机按线的尺度绘制织物。图~\ref{fig:section} 显示它所模拟的内容。
 
-\begin{center}
+\begin{figure}[ht]\centering
 \begin{tikzpicture}[x=0.62cm, y=0.62cm, font=\small]
   \draw[very thick, black!45] plot[smooth, domain=-0.6:13.6, samples=160]
     (\x,{0.5*cos(180*\x)});
@@ -284,7 +278,8 @@ $\lfloor b/2\rfloor$ 根经纱（$b$ 为每针的经纱数），并把砖的长�
   \draw[->, thick] (27,3) node[right, align=left, font=\small] {花纬浮线，\\
     由地经压住} -- (20.8,6.6);
 \end{tikzpicture}
-\end{center}
+\caption{沿一纬的剖面，以及从上方看到的织物正面。}\label{fig:section}
+\end{figure}
 
 \paragraph{地组织。} 在经面平纹中，每根经纱显示为一行颗粒，每当它在一纬上提起就有一颗，
 相邻经纱的颗粒交错排列。每颗颗粒绘为长 1.75 纬、宽 0.9 根经纱的胶囊形，在朝向光源的一侧受光；
@@ -368,9 +363,9 @@ $c=(rT/g)^{1/3}$。棉的已发表数值为 $r=0.53$\,mN\,mm$^2$/tex$^2$、$T=0.
 \texttt{fringe south} 与 \texttt{fringe north} 位于织物中线的下方与上方，\texttt{fringe west} 与
 \texttt{fringe east} 位于其两侧（第~\ref{sec:tikz}~节）。
 
-\begin{codeexample}[]
-\begin{brocade}[seed=6, width=5cm, height=5.6cm, figures=1,
-  fringe=both, fringe-style=dense, fit-width=4.5cm]
+\begin{codeexample}[caption={流苏的锚点。}]
+\begin{brocade}[seed=6, width=6cm,
+  height=6.4cm, figures=2, fringe=both, fringe-style=dense, fit-width=4.5cm]
   \draw[latex-] (brocade.fringe south) -- ++(1.6,-0.3)
     node[right, font=\small] {fringe south};
   \draw[latex-] (brocade.fringe north) -- ++(1.6,0.3)
@@ -378,17 +373,15 @@ $c=(rT/g)^{1/3}$。棉的已发表数值为 $r=0.53$\,mN\,mm$^2$/tex$^2$、$T=0.
 \end{brocade}
 \end{codeexample}
 
-\paragraph{缩放。} \key{fit-width} 与 \key{fit-height} 在每条带流苏的边上为流苏可能具有的最长流苏留出空间，
-即 $1.02\,b$，纱端打结时为其 1.57 倍，因此图形绝不会大于其所适配的框；当所绘流苏较短时，
-每边最多小 $0.3\,b$。3.4 版之前，无论织物大小，每条带流苏的边都留出 0.85\,cm：
-宽于约 11.6\,cm 且带侧边流苏的织物会宽于 \key{fit-width}，而小块织物则偏窄。
+\paragraph{缩放。} \key{fit-width} 与 \key{fit-height} 在每条带流苏的边上，为流苏可能具有的最大长度留出空间，
+即 $1.02\,b$，纱端打结时为其 1.57 倍，因此图不会大于给定的框；当所画的流苏较短时，每边最多小 $0.3\,b$。
 
-\paragraph{局限与文件大小。} 流苏是绘出的，不是织出的：它不属于针格，不参与可织性筛查，
-也不进入导出的织谱与图表。流苏的长度与弯曲长度都是 \key{fit-width} 或
+\paragraph{局限与文件大小。} 流苏只是画出来的，不属于针格，不参与可织性筛查，
+也不进入导出的织谱与图纸。流苏的长度与弯曲长度都是 \key{fit-width} 或
 \key{fit-height} 缩放之前织物设计中的长度。弯曲长度取自一般的棉，纱端的卷曲按外观选取，二者都未在黎族纱线上测得；
-纱端的长度也尚未与工艺传承人商定。
+纱端的长度也尚未与手艺人商定。
 经典样式的开销很小，细密样式的开销有上限：无论织物多大，每条边至多绘制 1500 根纱端。
-在带两到三个图案的织物上测得：
+在两块织物上测得：
 \begin{center}
 \begin{tabular}{@{}lrrr@{}}
 \toprule
@@ -412,7 +405,7 @@ $24\times12$\,cm & & 0.41\,MB，6.1\,s & 0.73\,MB，9.6\,s\\
 首次出现的顺序编号（第~\ref{sec:ref-screening}~节）。
 
 梭口包含固结点。固结点使一根地经越过浮线提起，因此花针相同而固结点位置不同的两纬需要不同的梭口。
-第~\ref{sec:tut-weaver}~节的边带 \band{lattice} 关于其中间行对称，正如其饰带群 \textsf{p2mm} 所示，
+边带 \band{lattice} 关于其中间行对称，正如其饰带群 \textsf{p2mm} 所示，
 因此仅就花针而言，十三纬需要七根杆，从 1 读到 7 再返回到 1。若固结点以斜纹方式错开，
 镜像的两纬在不同位置固结，这条边带就需要十根杆；在 \keyv{tie-pattern}{none} 下，
 浮线只在否则会过长之处固结，因而在镜像的两纬中位置相同，于是又只需要七根杆。
@@ -423,11 +416,11 @@ $24\times12$\,cm & & 0.41\,MB，6.1\,s & 0.73\,MB，9.6\,s\\
 为下半部分设置的挑花杆按相反顺序读取即可织出上半部分。在 \keyv{top-bottom}{structural} 下，
 中央图框中直立图案所在的行保有各自的梭口；在 \keyv{top-bottom}{literal} 下，中线以上的每一纬都重复使用一根杆。
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={三种对称方式下的梭口数。}]
 \newcommand\rodcell[1]{%
   \begin{minipage}[t]{0.31\linewidth}\centering
   \librocade[seed=7, width=8cm, height=6.4cm, #1,
-    fit-width=\linewidth]\par\smallskip
+    design-check=warn, fit-width=\linewidth]\par\smallskip
   \texttt{#1}\par
   \liweavabilityvalue{sheds} sheds for
   \liweavabilityvalue{patternrows} picks
@@ -438,20 +431,19 @@ $24\times12$\,cm & & 0.41\,MB，6.1\,s & 0.73\,MB，9.6\,s\\
 \rodcell{top-bottom=literal, symmetry=both}
 \end{codeexample}
 
-因此，对称使设计在视觉上更加协调，并且在模型所能判断的范围内，在织机上的设置也更为经济；
-至于在实践中是否更容易织造，则应由织者判断（第~\ref{sec:model-limits}~节）。
+因此，就模型所能说明的而言，对称的设计在织机上装造得更快。是否更容易织，要由织者判断。
 
 %% --------------------------------------------------------------------
 \section{织机用纸}\label{sec:loom-paper}
 
-一个设计从图稿到挑花图，再从挑花图到织机；在织机上，它从织者一端起一行一行地织出。
+一个设计从图稿到图稿，再从图稿到织机；在织机上，它从织者一端起一行一行地织出。
 有三个命令把每一阶段印在纸上（第~\ref{sec:ref-loompaper}~节）。
 \cs{lipaper} 印出空白的品字格纸或田字格纸，每十格有一条计数线，可在其上手绘纹样。
 图稿随后录入为图稿图案（\cs{DeclareLiChartFigure}），或在小程序中绘制后导入
 （第~\ref{sec:export-import}~节）。\cs{lisymmetry} 检查图稿；织物织成后，
-\cs{libooklet} 把它印成织造手册，供在织机旁对照。织娘从线开始织，所读的挑花图转了四分之一圈：
+\cs{libooklet} 把它印成织造手册，供在织机旁对照。手艺人从线开始织，所读的图稿转了四分之一圈：
 每一列是一纬，一次织完，从上往下数，每织一纬向右移一列。手册照此编排：一页列出要准备的线
-（经纱根数及其颜色顺序、地纬、各色花纬纱线及大致用量），转过来的彩色或黑白挑花图，以及每一列的地色与
+（经纱根数及其颜色顺序、地纬、各色花纬纱线及大致用量），转过来的彩色或黑白图稿，以及每一列的地色与
 各色纱线的计数、该列的错位、其梭口所用的挑花杆和一个打勾的方框。
 手册的第一页以一个小例子向织者说明如何阅读手册；这一页也可单独印成说明单（\cs{libookletguide}）。
 
@@ -460,7 +452,7 @@ $24\times12$\,cm & & 0.41\,MB，6.1\,s & 0.73\,MB，9.6\,s\\
 而在织物上对称的菱形作为文本看起来是歪的。改动一个格子会显示为两个不同的格子：该格子与其像。
 从小程序导入的图稿若几乎对称，\cs{liimport} 会在警告中列出不同的格子，因为它们往往是手指的误触。
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={一个只在文本中对称的菱形，和一个在织物上对称的菱形。}]
 \DeclareLiChartFigure[lattice=pinzi]{astext}{
   ....a....,
   ...aaa...,
@@ -481,9 +473,8 @@ $24\times12$\,cm & & 0.41\,MB，6.1\,s & 0.73\,MB，9.6\,s\\
 \end{minipage}
 \end{codeexample}
 
-整块织物很少逐格对称，因为条带的纹样以轮换的颜色重复，图案又位于版式所安排的位置；
-\keyv{symmetry-by}{shape} 只比较轮廓。报告只是一种检查，而非规则：许多黎锦设计有意不对称，
-一处不同是误触还是选择，应由设计者与织者决定。
+整块织物很少逐格对称，因为边带的重复单元颜色轮换，图案的位置也由布局决定；\keyv{symmetry-by}{shape}
+只比较轮廓。许多黎锦设计是有意不对称的，某处不同是失误还是选择，由设计者和织者决定。
 
 %% --------------------------------------------------------------------
 \section{可织性筛查}\label{sec:loom-screening}
@@ -494,12 +485,12 @@ $24\times12$\,cm & & 0.41\,MB，6.1\,s & 0.73\,MB，9.6\,s\\
 把每个不同的梭口在一根挑花杆上存放一次，并在其重现时重复使用，是一种工作方式，
 因此不同梭口的数目表明在模型所选的固结方式下设计的重复程度。
 
-筛查区分了能够存放在少数几根挑花杆上的设计与几乎需要逐纬挑花的设计。沿织物重复的设计，
-或关于一条水平线对称且对称固结的设计，在许多纬之间共用梭口；非周期的设计则几乎使每一纬都有自己的梭口。
+筛查把可以存在少数几根挑花杆上的设计，与几乎每一纬都要重新挑花的设计区分开。沿经向重复的设计，
+或关于水平线对称并对称固结的设计，许多纬可以共用梭口；没有周期的设计几乎每一纬都有自己的梭口。
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={四个图案，以及它们对织机的要求。}]
 \newcommand\screencell[1]{\begin{tabular}[t]{@{}c@{}}
-  \lishader[tile-size=2.6cm, seed=2]{#1}\\[2pt]
+  \lishader[tile-size=2.6cm, seed=2, lattice=square]{#1}\\[2pt]
   \texttt{#1}\\
   \liweavabilityvalue{sheds} sheds for
   \liweavabilityvalue{patternrows} picks\\
@@ -542,17 +533,17 @@ Vogel 的向日葵从不重复，几乎每一纬都需要一根杆。这类纹�
 光照、纱线的捻向以及经面平纹的交替（在正面提起的经纱在背面落下）事先都已反射，
 因此背面与正面从同一侧受光。
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={一只蛙的正面与背面。}]
 \lifigure[seed=8, palette=jade, tile-size=3cm,
   fit-height=4.4cm]{frog}\hfill
 \lifigure[seed=8, palette=jade, tile-size=3cm,
   fit-height=4.4cm, side=back]{frog}\hfill
 \begin{tabular}[b]{@{}l r@{}}
-back floats & \liweavabilityvalue{backfloats}\\
-longest (stitches) & \liweavabilityvalue{backlongest}\\
-turns & \liweavabilityvalue{turns}\\
-cut ends & \liweavabilityvalue{cutends}\\
-bobbin passes (most) & \liweavabilityvalue{passes}
+背面浮线 & \liweavabilityvalue{backfloats}\\
+最长（针） & \liweavabilityvalue{backlongest}\\
+回转 & \liweavabilityvalue{turns}\\
+剪断的纱头 & \liweavabilityvalue{cutends}\\
+单纬最多梭数 & \liweavabilityvalue{passes}
 \end{tabular}
 \end{codeexample}
 
@@ -599,33 +590,31 @@ bobbin passes (most) & \liweavabilityvalue{passes}
 
 \paragraph{织谱的检验方法。} \cs{liwif} 写出的织谱用独立于本宏包编写的 INI 读取器
 （Python 的 \texttt{configparser}）读回，并根据穿综与提综图或纹板图与踏板顺序重建每一纬的提综。
-对于每针一、二、三根线的织物，自由与物理织机模型，斜纹、缎纹与 \val{none} 固结，经纱扎染满地纹以及
-\keyv{loom-strict}{enforce}，检验结果均为：每条地纬都是平纹；每种纱线的每个正面针都被其花纬覆盖，
+检验的织物包括每针一、二、三根线，自由与物理织机模型，斜纹、缎纹与 \val{none} 固结，经纱扎染满地纹以及
+\keyv{loom-strict}{enforce}。结果均为：每条地纬都是平纹；每种纱线的每个正面针都被其花纬覆盖，
 至多只差其固结经纱；纱线纹样之外的任何针被该纱线覆盖的经纱都不超过一根；每条花纬都以其纱线的颜色织出；
-没有浮线超过上述上限。这些检验确认文件是模型的正确转写，而不是确认织物便于织造。
+没有浮线超过上述上限。这些检验说明文件正确地转写了模型，不能说明织物便于织造。
 \cs{lidrawdown} 读取同样的文件绘制其组织图。
 
 %% --------------------------------------------------------------------
 \section{织物与其诠释的对照}\label{sec:validation}
 
-\modebadge{\heritagebadge\ \studybadge}
-本节把一块拍摄的织物与宏包依据它生成的锦面并列展示，附上该锦面的织谱与可织性筛查，
-并记录哪些相符、哪些是有意简化的，以及哪些是照片无法显示的。这块织物是一块当今织造的靛蓝筒裙锦面；
-照片经其作者许可转载~\cite{hainanyouli}（附录~\ref{app:provenance}）。
+本节把一块照片中的织物与宏包参照它制作的锦面并排放置，并记录两者的差别。这是一块当代织造的靛蓝筒裙面；
+照片经作者许可使用~\cite{hainanyouli}（附录~\ref{app:provenance}）。
 
-\begin{center}
+\begin{figure}[ht]\centering
 \begin{minipage}[b]{0.39\linewidth}\centering
-  \includegraphics[width=\linewidth]{doc/images/li-indigo-panel.jpg}\par
-  \vspace{2pt}{\scriptsize 照片：海南有黎（小红书号 \texttt{lixiuqingjin888}），经许可转载。}
+  \includegraphics[width=\linewidth]{doc/images/li-indigo-panel.jpg}
 \end{minipage}\hfill
 \begin{minipage}[b]{0.57\linewidth}\centering
 \librocade[seed=21, palette=cobalt, structure=backstrap brocade,
   heritage composition, assembly=single,
   figure-sequence={goat, hill, goat}, separator=none,
-  lower-band=crosses, border=braid, fit-width=\linewidth]\par
-  \vspace{2pt}{\scriptsize 宏包依据它生成的锦面（代码见下）。}
+  lower-band=crosses, border=braid, fit-width=\linewidth]
 \end{minipage}
-\end{center}
+\caption{一块当代织造的靛蓝筒裙面，以及宏包参照它制作的锦面。照片：海南有黎（小红书号
+\texttt{lixiuqingjin888}），经许可使用。}\label{fig:validation}
+\end{figure}
 
 \begin{codeonly}
 \librocade[seed=21, palette=cobalt, structure=backstrap brocade,
@@ -634,18 +623,18 @@ bobbin passes (most) & \liweavabilityvalue{passes}
   lower-band=crosses, border=braid, fit-width=\linewidth]
 \end{codeonly}
 
-\begin{center}
-\lidraft[draft-from=0, draft-to=44, draft-columns=80, draft-cell=1.55mm]
-\end{center}
+\begin{figure}[ht]\centering
+\lidraft[draft-from=0, draft-to=44, draft-columns=60, draft-cell=2.3mm]
+\caption{锦面下部 45 行的织谱。}\label{fig:validation-draft}
+\end{figure}
 
 \noindent
 \begin{minipage}[t]{0.5\linewidth}\vspace{0pt}\footnotesize
 \liweavability
 \end{minipage}\hfill
 \begin{minipage}[t]{0.46\linewidth}\vspace{0pt}\footnotesize
-上图为锦面下部 45 行、前 80 列的织谱：绞编头绳、十字边带与中央图框边缘的齿，
-连同浮线的固结点（白点）、背面浮线的压线点（黑点），以及每一纬旁其挑花杆的编号。
-左表为整块锦面的可织性筛查，是在第~\ref{sec:model-limits}~节所述局限之内的估计。
+图~\ref{fig:validation-draft} 是锦面下部的织谱。白点是浮线的固结点，黑点是背面浮线的压线点，
+每一纬旁标有其挑花杆的编号。左表是整块锦面的可织性筛查，是在第~\ref{sec:model-limits}~节所述局限内的估计。
 \end{minipage}
 
 \begin{center}\small
@@ -653,17 +642,17 @@ bobbin passes (most) & \liweavabilityvalue{passes}
 \toprule
 & 锦面的处理 \\
 \midrule
-\textbf{相符} & 底色与纱线颜色，取样自照片（\pal{cobalt}）。角向后掠的长角山羊、阶梯形的中心纹样、
-  图案上下方的六边形十字边带、绞编头绳以及由经纱构成的流苏。蓝色底上的浅色纱线浮线花样。
-  按工艺传承人指导的偏好上下对称的构图。 \\
+\textbf{相符} & 底色与纱线颜色，取样自照片（\pal{cobalt}）。角向后掠的长角山羊、阶梯形的中心图案、
+  图案上下方的六边形十字边带、绞编头绳以及由经纱构成的流苏。蓝色底上的浅色纱线浮线花纹。
+  按手艺人指导的偏好上下对称的构图。 \\
 \addlinespace
 \textbf{有意简化} & 两条相同边带之间只有一个图案框，而原织物叠置了多行图案与边带。
   图案以较少的针重新绘制。宏包使每对图案都面向内侧；在这块织物上，鸟相向而立，山羊却面向外侧。
-  经纱纵横比 0.78 以及每 5 针以斜纹顺序固结是预设的默认值，而非测量值；无论这块织物是否为经面织物，
-  地组织都绘为经面。布边条纹与点状边框行来自宏包的布局。染色色调是模拟的。 \\
+  砖的比例取自宏包（\key{brick-aspect}）；无论这块织物是否为经面织物，地组织都绘为经面。
+  布边条纹与点状边框行来自宏包的布局。染色色调是模拟的。 \\
 \addlinespace
 \textbf{未知} & 线数与经密；纤维、捻度与张力；浮线的固结方式；花纬是连续的还是断续的；织物背面；
-  织者使用了多少根挑花杆；所属方言群体以及织者赋予纹样的含义。 \\
+  织者使用了多少根挑花杆；所属方言群体以及织者赋予图案的含义。 \\
 \bottomrule
 \end{tabularx}
 \end{center}

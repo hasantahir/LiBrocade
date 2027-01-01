@@ -1,8 +1,8 @@
-% librocade-doc-utilities.tex（中文版）：手册第 10 章。
-%% ====================================================================
-\chapter{实用工具与 Lua 接口}\label{ch:utilities}
+% librocade-doc-utilities.tex（中文版）：库与 Lua 接口。
+\lisetup{lattice=pinzi}
+\chapter{库与 Lua 接口}\label{ch:utilities}
 
-本章面向库与扩展的编写者。它说明如何编写库、宏包在绘制织物时定义的颜色名称，以及织机的 Lua 接口。
+本附录写给库和扩展的作者，说明怎样编写库，以及怎样用 Lua 访问织机。
 
 \section{编写库}\label{sec:writing-libraries}
 
@@ -56,7 +56,7 @@ LiFig0, LiFig1, \dots & 与中央图框形成对比的纱线颜色 \\
 在着色器中可见的函数表（第~\ref{sec:shaderlib}~节）。加入其中的函数在此后声明的每个着色器中都可见，
 无需前缀。
 
-\begin{codeexample}[]
+\begin{codeexample}[caption={使用自定义函数的着色器。}]
 \directlua{
   librocade.shaderlib.band = function(t, w)
     return math.floor(t / w)
@@ -77,7 +77,7 @@ LiFig0, LiFig1, \dots & 与中央图框形成对比的纱线颜色 \\
 一个数而非函数：最后一块织物绘制时的细节程度，0（无线迹）、1（低）、2（中）或 3（高）。
 当它以精简方式绘制时，\texttt{librocade.lastlean} 为 \texttt{true}。
 
-\begin{codeexample}[]
+\begin{codeexample}[caption={两种尺寸下的细节层次。}]
 \newcommand\detail{\directlua{
   tex.sprint(librocade.lastdetail)}}
 \newcommand\lean{\directlua{
@@ -104,11 +104,11 @@ detail \detail, lean \lean
 \end{luafndef}
 
 \begin{luafndef}{librocade.last}{}
-一个表而非函数：最后一块织成的织物的针格，其字段有 \texttt{nc} 与 \texttt{nr}（列数与行数）、
+一个表，不是函数：最后一块织成的织物的针格，其字段有 \texttt{nc} 与 \texttt{nr}（列数与行数）、
 \texttt{P}（针的尺寸，以厘米为单位）、\texttt{x0} 与 \texttt{y0}（其左下角，以厘米为单位，在设计坐标中）、
 \texttt{grid}（第 $c$ 列第 $r$ 行的针的颜色序号位于 \texttt{grid[c * nr + r]}）、
 \texttt{colours}（以红、绿、蓝三元组表示的颜色）以及 \texttt{isground}（哪些颜色序号是底色）。
-自 2.4 版起，它还有 \texttt{b}（每针线数）、\texttt{p}（线间距，以厘米为单位）、\texttt{aspect}、
+它还有 \texttt{b}（每针线数）、\texttt{p}（线间距，以厘米为单位）、\texttt{aspect}、
 \texttt{axis}、\texttt{L}（最长浮线）、\texttt{tie}、\texttt{carry}、\texttt{pcarry}
 （每一纬的跨越距离，为数或表）、\texttt{shedkey}（每一纬的花型梭口，为由 \texttt{0}、\texttt{1}、
 \texttt{2} 与 \texttt{3} 组成的字符串）、\texttt{faceties} 与 \texttt{backties}（按单元记录的固结点与
@@ -128,6 +128,24 @@ detail \detail, lean \lean
 把 WIF 的组织图排印为一幅 \TikZ{} 图（\cs{lidrawdown} 所调用的函数）。选项是一个表，其字段有
 \texttt{cell} 与 \texttt{width}（以字符串表示的 \TeX{} 尺寸）、\texttt{aspect}、\texttt{e0}、
 \texttt{e1}、\texttt{p0}、\texttt{p1}（第一根与最后一根经纱及纬，0 表示最后一根）以及 \texttt{grid}。
+\end{luafndef}
+
+\begin{luafndef}{librocade.svg}{path, options}
+写出最后一块织成的织物的 SVG 图（由 \cs{lisvg} 调用）。选项：\val{scale}、\val{padding}、
+\val{title}、\val{threads}。
+\end{luafndef}
+
+\begin{luafndef}{librocade.png}{path, options}
+写出 PNG 图（由 \cs{lipng} 调用）。选项：\val{scale}、\val{threads}。
+\end{luafndef}
+
+\begin{luafndef}{librocade.chart}{path, options}
+写出计数的 ASCII 图稿（\val{format="txt"}）或数字图稿（\val{format="csv"}），由 \cs{lichart} 调用。
+选项：\val{format}、\val{header}、\val{rods}。
+\end{luafndef}
+
+\begin{luafndef}{librocade.json}{path, options}
+把织物写为 JSON（由 \cs{lijson} 调用）。选项：\val{title}。
 \end{luafndef}
 
 \begin{luafndef}{librocade.probe}{x, y}
@@ -154,4 +172,18 @@ detail \detail, lean \lean
   \item 织物的节点形状为 \texttt{li brocade}，其锚点根据绘制时保存的织物范围计算。
   \item 宏包排印的中英文文字以 \texttt{\textbackslash li@deftext} 定义，按 \key{language}
     由 \texttt{\textbackslash li@t} 取用（第~\ref{sec:language}~节）。
+\end{itemize}
+
+\subsection{织物怎样放入图中}
+
+\begin{itemize}
+  \item 织机跟随绘制织物所在区域的变换：它在开始时读取 PGF 的当前变换，
+    通过其逆变换把收集到的路径还原为设计坐标，再在同一矩阵下绘制织物。
+    正因如此 pic 可以旋转，经纱纵横比也由此实现。
+  \item 着色器把针直接写入织机，不经过 \TikZ。
+  \item 每幅图在结束时恢复 PGF 的随机状态，因此黎锦不会改变文档其他地方的随机数。
+  \item 颜色选项（\key{palette}、\key{colours}、\key{ground}）在读取时记录，
+    在绘图时解析，因此其效果遵循选项的顺序。
+  \item 用 \cs{DeclareLiStyle} 声明的样式保存在各自的宏中，由未知键的处理器应用，
+    不触及 \pkg{pgfkeys} 的内部。
 \end{itemize}

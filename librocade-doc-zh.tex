@@ -113,9 +113,6 @@
 \lidoc@w{(shader function)}{（着色器函数）}
 \lidoc@w{(Lua)}{（Lua）}
 \lidoc@w{coordinate system}{坐标系}
-\lidoc@w{heritage reference}{传统参照}
-\lidoc@w{weave study}{织造研究}
-\lidoc@w{experimental}{实验性}
 \lidoc@w{Remark}{说明}
 \makeatother
 \newcommand\lidocpreamblenote{导言区}
@@ -124,8 +121,12 @@
 
 % 中文版的设置：包自身排印的文字（可织性筛查、组件目录）使用中文
 \lisetup{language=chinese}
+% 示例使用宏包的初始设置，复制代码即得同样的织物。设计检查为严格模式：
+% 违反均衡规则的示例会被报告代替，编译以错误结束。
+\lisetup{design-check=strict}
+\lidoccaptionstrue
 \hypersetup{pdftitle={librocade 宏包手册},
-  pdfsubject={适用于 LaTeX 的程序化黎锦图案}, pdflang={zh-CN}}
+  pdfsubject={在 LaTeX 中绘制黎锦}, pdflang={zh-CN}}
 \makeatletter
 \renewcommand\chaptermark[1]{\markboth{\CTEXthechapter\quad #1}{}}
 \renewcommand\sectionmark[1]{\markright{\thesection\quad #1}}
@@ -152,32 +153,25 @@
 \makeatletter
 \centering
 \vspace*{0cm}
-{\fontsize{24}{30}\selectfont \textsc{librocade} 宏包手册\par}
-\vspace{0.6cm}
-{\large 适用于 \LaTeX{} 的程序化黎锦图案，版本 \lidocversion\par}
-\vspace{0.7cm}
-{\Large \@author\par}
-\vspace{0.6cm}
-{修订版 \lidocversion（\lidocdate）\par}
+{\fontsize{24}{30}\selectfont \textsc{librocade}\par}
+\vspace{0.5cm}
+{\large 在 \LaTeX{} 中绘制黎锦\par}
 \vspace{0.8cm}
-\librocade[seed=2026, palette=traditional, figure-sequence={human, frog,
-  turtle, deer}, fringe=both, fit-width=0.66\linewidth]
-\par\vspace{0.6cm}
-\begin{minipage}{0.84\linewidth}
-{\centering\textbf{摘要}\par}\smallskip
-
-\lrc{} 以 \TikZ{} 与 Lua\TeX{} 绘制黎锦风格的图案。黎锦是海南黎族的传统织物。
-每个纹样都像在织机上一样，在整格对齐的方形针格上计数（亦可选 \keyv{lattice}{pinzi} 品字斜格），
-并在简化的织造模型中逐针织出：与花纬浮线平行的地组织纹路（单面织／反面织凸纹织法）、
-由经纱压住的花纬浮线、流苏与布边，并由一个小型路径追踪器照明。
-一套键值接口控制整个设计（疏密、形状、颜色、纹样、线迹、粒度与随机种子）；
-简短的命令可绘制锦面、单个图案、边带、调色板或色样；一个环境与若干 pic 可将黎锦
-放入任意 \TikZ{} 图中，并提供具名锚点和以针为单位的坐标系；声明命令可新增调色板、
-图案、边带、样式以及以公式描述纹样的针迹着色器。各个库提供通信、计算与纳米光子学
-主题的纹样，以及用于课程封面幻灯片的预设。本宏包还能估计一块织物对手工织者的要求
-（可织性筛查，而非认证），绘制 180+ 格织娘计数图纸，显示织物背面，并将织物原生导出为
-WIF~1.1 织谱、矢量 SVG 实物图与可下载打印图纸、PNG、TXT/CSV 织稿与 JSON，
-同时与 \pkg{pgfplots} 共享色图与循环列表。使用 Lua\LaTeX{} 以外的引擎时，同样的设计以矢量图形绘制。
+{\Large \@author\par}
+\vspace{0.4cm}
+% 第 4 版尚未发布；发布后改为：修订版 \lidocversion（\lidocdate）
+{第 4 版草稿，2027 年 1 月\par}
+\vspace{0.7cm}
+\librocade[seed=2026, palette=traditional, symmetry=both,
+  figure-sequence={human, frog, frog, human}, fringe=both,
+  fit-width=0.72\linewidth]
+\par\vspace{0.7cm}
+\begin{minipage}{0.82\linewidth}
+{\centering\textbf{摘要}\par}\smallskip\noindent
+黎锦是海南黎族的花纹织物，海南是中国南方的一座岛。织物上的人、蛙、鹿、鸟都是数着经纬线织出来的，
+所以每个设计都落在格子上。\lrc{} 宏包在 \LaTeX{} 中绘制这样的织物：一条命令就能画出一整块，
+图案、颜色、尺寸和布局用选项设定，新的图案可以用 \TikZ{} 绘制。使用 \LuaLaTeX{} 时，
+织物逐线画出，设计还能导出为图纸，或导出为织造软件使用的文件。读者不需要懂得织造。
 \end{minipage}
 \makeatother
 \end{titlepage}
@@ -187,14 +181,20 @@ WIF~1.1 织谱、矢量 SVG 实物图与可下载打印图纸、PNG、TXT/CSV �
 \tableofcontents
 
 \input{doc-zh/librocade-doc-start}
-
-\input{doc-zh/librocade-doc-reference}
+\input{doc-zh/librocade-doc-motifs}
+\input{doc-zh/librocade-doc-using}
+\input{doc-zh/librocade-doc-options}
+\input{doc-zh/librocade-doc-making}
+\input{doc-zh/librocade-doc-weaving}
 \input{doc-zh/librocade-doc-libraries}
-\input{doc-zh/librocade-doc-math}
-\input{doc-zh/librocade-doc-loom}
-\input{doc-zh/librocade-doc-export}
-\input{doc-zh/librocade-doc-utilities}
+\input{doc-zh/librocade-doc-hints}
+\input{doc-zh/librocade-doc-install}
 \appendix
+\input{doc-zh/librocade-doc-tikz}
+\input{doc-zh/librocade-doc-loom}
+\input{doc-zh/librocade-doc-math}
+\input{doc-zh/librocade-doc-shaders}
+\input{doc-zh/librocade-doc-utilities}
 \input{doc-zh/librocade-doc-appendix}
 
 \printindex

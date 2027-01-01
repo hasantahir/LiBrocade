@@ -1,113 +1,123 @@
-% doc-zh/librocade-doc-start.tex：第 1 章——快速开始与概览。
+% librocade-doc-start.tex（中文版）：引言与快速入门。
+\chapter{引言}\label{ch:intro}
+
+黎锦是海南黎族的花纹织物。海南是中国南方的一座岛，黎族在三千多年前来到岛上~\cite{yan2025ta}。
+黎族过去没有自己的文字，别的民族写下来的事，黎族妇女织进了筒裙和被子里~\cite{unesco,yan2025ta}。
+这门手艺由母亲传给女儿。联合国教科文组织已将黎族传统的纺、染、织、绣技艺列为
+非物质文化遗产~\cite{unesco}。
+
+织者一行一行地织出图案，每一行都数着经线让彩色纱线穿过。因此斜线其实是阶梯，
+一只蛙也是由许多小台阶拼成的。这样的织物很适合用在格子上作画的程序来表现。
+
+\lrc{} 宏包希望让 \LaTeX{} 用户能简便地画出这一传统的花纹。初始设置就能给出一块完整的织物，
+各个选项再加以改变，从图案的选择一直到纱线的捻度。新的图案用普通的 \TikZ{} 命令绘制。
+完成的设计可以只作文档中的插图，也可以印成计数的图纸，或写成织造软件能读取的文件。
+
+宏包中的传统图案由我们参照有记载的类型自行绘制，没有复制任何织者的设计。
+附录~\ref{app:provenance} 记录了每个图案的依据。
+
+\section{如何阅读本手册}
+
+读完第~\ref{ch:impatient}~章就可以开始使用。第~\ref{ch:motifs}~章介绍织物以及纹样的含义，
+不需要任何织造知识。第~\ref{ch:reference}~章至第~\ref{ch:making}~章说明命令、选项和新图案的制作。
+第~\ref{ch:export}~章写给想把设计织出来的读者，第~\ref{ch:hints}~章汇集实用的建议。
+附录~\ref{ch:tikz} 说明怎样在织物上作图，以及怎样把织物放进更大的 \TikZ{} 图中。
+其余附录解释宏包的工作原理，并记录资料来源。
+
+每个示例都与生成它的代码一同列出。把代码复制到载入 \lrc{} 的文档中，用 \LuaLaTeX{} 编译，
+就得到同样的织物。\csx{linewidth} 之类的长度以示例所在的框为准。
+
 %% ====================================================================
-\chapter{快速开始与概览}\label{ch:intro}\label{ch:start}\label{ch:preliminaries}
+\chapter{\lrc{} 快速入门}\label{ch:impatient}\label{ch:start}
 
-\lrc{} 以 \TikZ{} 与 \LuaLaTeX{} 绘制海南黎族传统织锦风格的纹样。在
-\LuaLaTeX{} 下，所有 \TikZ{} 路径与数学着色器均逐针织入平行地组织纹路与
-花纬浮线模型中，支持单面凸纹织法、背面走线、可织性筛查、180+ 格织娘计数图纸与七种原生导出
-（\val{.wif}、\val{.svg}、\val{-chart.svg}、\val{.png}、\val{.txt}/\val{.csv}、\val{.json}）；
-在 \pdfLaTeX{} 与 \XeLaTeX{} 下则以平滑矢量图形绘制。
+日常使用的命令有五个：
+\begin{itemize}
+  \item \cs{librocade}\oarg{options}：一整块织物
+  \item \cs{lifigure}\oarg{options}\marg{figure}：单个图案
+  \item \cs{liband}\oarg{options}\marg{band}：一条花纹边带
+  \item \cs{lipalette}\oarg{options}\marg{palette}：一套配色
+  \item \cs{lisetup}\marg{options}：从此处起生效的设置
+\end{itemize}
+文档只需在导言区加一行，并用 \LuaLaTeX{} 编译。
 
-\section{对齐方格、平行地组织与素材分类}\label{sec:modes}
+\begin{codeonly}
+\documentclass{article}
+\usepackage{librocade}
+\begin{document}
+\librocade
+\end{document}
+\end{codeonly}
 
-自 3.2 版起，依据海南黎锦织娘的真实反馈，\keyv{loom-model}{physical} 默认采用整格对齐的
-\textbf{方形计数格}（\keyv{lattice}{square}）与平行于花纬浮线的\textbf{地组织纹路}
-（\keyv{ground-direction}{parallel}），对应海南传统单面织／反面织凸纹织法：所有纹样均严格对齐格子，
-消除半格错位空隙并保证闭合菱形严格对称，同时保留花纬斜纹压线（\keyv{max-float}{3}、
-\keyv{tie-pattern}{twill}）。单面织所用的品字格可通过 \keyv{lattice}{pinzi} 或 \keyv{technique}{single-face} 启用（第~\ref{sec:pinzi-loom}~节），
-如需旧版垂直地纹可设 \keyv{ground-direction}{perpendicular}。
+不带选项时，\cs{librocade} 画出宽 12\,cm、高 8\,cm 的织物，\key{fit-width} 把它缩放到可用的宽度。
+\key{seed} 是一个数，由它选出图案和颜色：换一个种子就得到另一块织物，同一个种子总是给出同一块。
 
-\paragraph{本手册的图形织在砖格上。} 本手册的导言区设定了 \code|\lisetup{lattice=pinzi}|，
-因此其图形都织在黎族织者绘制单面织所用的砖格（品字格）上。未指定格的代码示例在此显示为砖格，
-而同样的代码在您自己的文档中会织在初始值方形格上，除非加上 \keyv{lattice}{pinzi}（或
-\keyv{technique}{single-face}），或用 \cs{lisetup} 统一设定。说明方形格的图形，以及只作用于方形格的键
-（\key{warp-aspect}、\key{max-float}、\key{tie-pattern}、\key{tie-symmetry}、\key{float-direction}、
-织机模型与刺绣）的图形，均设定 \keyv{lattice}{square}，\cs{licatalogue} 亦然。
-
-本手册以三枚徽标区分素材性质：\heritagebadge{}（参考已记录的黎族实物与照片，见附录~\ref{app:provenance}）、
-\studybadge{}（简化织机模型与导出工具，见第~\ref{sec:model-limits}~节）、
-\experimentalbadge{}（作者原创的数学、通信、计算、纳米光学与儿童主题纹样）。
-
-\section{核心示例}\label{sec:first-cloths}
-
-\modebadge{\heritagebadge\enspace\studybadge}
-
-\begin{codeexample}[wide]
-\librocade[seed=21, palette=cobalt, structure=single-face relief,
-  heritage composition, assembly=single, border=braid,
-  lower-band=crosses, figure-sequence={coconut, hill, coconut},
-  separator=none, fit-width=\linewidth]
+\begin{codeexample}[wide, caption={两个种子给出的两块织物。}]
+\librocade[fit-width=0.49\linewidth]\hfill
+\librocade[seed=3, fit-width=0.49\linewidth]
 \end{codeexample}
 
-\begin{codeexample}[wide]
-\liband[seed=2, palette=cobalt, fit-width=\linewidth]{lattice}
+图案按名称选择，颜色按调色板的名称选择。
+
+\begin{codeexample}[wide, caption={指定图案和调色板的织物。}]
+\librocade[figure-sequence={deer, banyan, deer}, palette=cobalt,
+  symmetry=both, fit-width=0.7\linewidth]
+\end{codeexample}
+
+单个图案或一条边带也可以单独使用。\key{fit-height} 取较小的值时，图案可以排在一行文字里。
+
+\begin{codeexample}[caption={单个图案、一条边带，以及文字行中的图案。}]
+\lifigure[fit-height=2cm]{frog}
+\lifigure[fit-height=2cm, palette=madder]{turtle}
+
 \smallskip
-\lidraft[draft-columns=56, draft-cell=2.0mm, draft-guides=8]
+\liband[fit-width=\linewidth]{wave}
+
+文字中的一条小鱼\lifigure[fit-height=1em]{fish}。
 \end{codeexample}
 
-\section{安装与引擎}\label{sec:install}\label{sec:engines}
+新图案是一段 \TikZ{} 代码，画在以原点为中心、约 15 乘 15 单位的方形内。
+样式 \texttt{li thread} 和 \texttt{li accent} 的颜色取自调色板。
 
-将 \file{librocade.sty}、\file{librocade.lua} 与七个 \file{librocadelibrary*.code.tex}
-文件置于文档目录或本地 \TeX{} 目录树即可使用；完整织造渲染与原生导出需要 \LuaLaTeX{}。
+\begin{codeexample}[caption={在文档中声明的图案。}]
+\DeclareLiFigure{beacon}{%
+  \draw[li thread] (0,-6.5) -- (0,3.5)
+    (-3.5,0) -- (0,3.5) -- (3.5,0);
+  \LiLozenge[li accent]{0}{5.0}{1.2}}
+\lifigure[fit-height=2.3cm]{beacon}
+\end{codeexample}
 
-\section{把织物做到极致}\label{sec:maxing-out}
+上面的图案也可以画成织者用的图纸，每格为一针，并一次导出为多种格式。
 
-\emph{做到极致}是指把一块锦面的每个要素同时开到最强：图框的构图、边缘、纱线和光照。
-示例 \file{examples/librocade-heritage-maxed.tex}、\file{librocade-heritage-maxed1.tex}、
-\file{maxed.tex} 和 \file{librocade-pinzi-maxed.tex} 就是这样做的。相关的键分为四组，只有前两组改变设计；
-后两组改变织物的画法，不改变针脚。
+\begin{codeexample}[caption={一个图案及其图纸。}]
+\lifigure[tile-size=2cm, fit-height=3.4cm]{frog}
+\lidraft[draft-cell=1.9mm]
+\end{codeexample}
+\begin{codeonly}
+\librocade[seed=3]
+\liexportall{mycloth}      % 写出 mycloth.svg、mycloth.wif 等文件
+\end{codeonly}
 
-\begin{center}\small
-\begin{tabularx}{\linewidth}{@{}p{0.12\linewidth}>{\raggedright\arraybackslash}p{0.46\linewidth}X@{}}
+表~\ref{tab:axes} 列出最常用的选项，全部选项见第~\ref{ch:options}~章。
+
+\begin{table}[ht]\centering
+\caption{最常用的选项。}\label{tab:axes}
+\small
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
 \toprule
-组 & 开到最强的键 & 作用 \\
+选项 & 初始值 & 作用 \\
 \midrule
-构图 & \texttt{heritage composition}、\keyv{dialect}{ha}、\key{heritage-figures}、
-  \key{heritage-bands} 或 \key{bands}、\keyv{density}{rich}、\keyv{chain-rows}{both}、
-  \keyv{pane-edge}{teeth}、\keyv{separator}{diamonds}、\key{figure-sequence} 加 \key{mirror} 或
-  \keyv{symmetry}{both} & 方言的图案和边带、点纹、边带之间的链行、图框内带齿的边行、格子之间的分隔 \\
-边缘 & \keyv{selvedge}{hainan}、\keyv{border}{braid}、\keyv{twined-cord}{true}、\keyv{assembly}{sewn}、
-  \keyv{fringe}{both}、\keyv{fringe-style}{dense}
-  & 织边、起头辫子与双色辫子边、拼缝织物的缝线、经纱流苏 \\
-纱线 & \keyv{yarn-detail}{fibre}、\keyv{fibres}{true}、\keyv{fibre-density}{2.5}、\keyv{grid-threads}{1-3}、
-  \key{yarn-finish}、\keyv{twist}{Z}、\key{twist-style}、\key{plies}、\keyv{thread-contrast}{1.3}、
-  \keyv{dye-variation}{15} & 每根纱线的股和纤维、合股的花纬、光泽以及手工染色的不匀 \\
-光照 & \keyv{relief}{true}、\keyv{relief-depth}{1}、\keyv{relief-height}{1}、\keyv{relief-samples}{64}、
-  \keyv{light-angle}{135}、\keyv{light-elevation}{25} & 斜光下单面浮起的浮线 \\
+\key{seed} & \val{1} & 从许多可能的织物中选出一块 \\
+\key{width}、\key{height} & \val{12cm}、\val{8cm} & 织物的尺寸 \\
+\key{fit-width}、\key{fit-height} & & 缩放完成的图 \\
+\key{palette} & \val{traditional} & 配色 \\
+\key{figure-sequence} & & 从左到右的图案 \\
+\key{figures} & \val{4} & 未指定图案时的图案个数 \\
+\key{bands} & \val{random} & 上下两条花纹边带 \\
+\key{symmetry} & \val{none} & 使织物对称，例如取 \val{both} \\
+\key{grid} & \val{standard} & 织得多细 \\
+\key{density} & \val{medium} & 细小花纹的多少 \\
+\key{fringe} & \val{bottom} & 流苏垂在哪一边 \\
+\key{look} & \val{woven} & 画成织物，或画成图纸（\val{chart}） \\
 \bottomrule
 \end{tabularx}
-\end{center}
-
-\emph{给图案留出空间。}第一组的每一项都从图框中占去行或列：边带和链行使图框变矮，
-边行在上下各占五行，分隔在格子之间占去若干列。一个图案约高十五个单位；有带齿的边行时，
-单位为 $u$ 针的图案需要图框约有 $15u+14$ 行（边行以及边行两侧各一行空行始终保留）。
-图框太矮或格子太窄时，图案按剩下的空间来适应（第~\ref{sec:shapes}~节，\key{line-weight}）：
-可能省去分隔、缩小图案，并由设计检查报告。在 \keyv{grid}{coarse} 下 12×8\,厘米、开足第一组的织物中，
-图框只剩 17 行，其中边行占去 14 行：没有图案放得下，图案会压到齿上。同一锦面做到 10\,厘米高
-（\file{librocade-heritage-maxed1.tex}）就有足够空间。
-
-\emph{可行的顺序。}先定尺寸和网格；然后定构图和边缘；然后用 \keyv{look}{chart}（速度快）查看设计检查
-（\keyv{design-check}{strict} 或 \cs{lidesigncheck}）；最后才打开纱线和光照，它们既不改变针脚，
-也不改变检查结果（也不改变任何导出文件）。下面这块锦面，图纸约需 3\,秒、64\,kB；
-\keyv{yarn-detail}{high} 的织造效果 4\,秒、0.6\,MB；加上纤维 7\,秒、3.5\,MB；再加浮雕 8\,秒。
-做草稿时设 \keyv{fibres}{false} 和 \keyv{yarn-detail}{high}。
-
-\begin{codeexample}[wide]
-\librocade[seed=8, palette=traditional, width=9cm, height=10cm,
-  grid=coarse, dialect=ha, heritage composition, mirror,
-  heritage-figures, bands=diamondchain,
-  figure-sequence={sun, star, moon}, figures=3,
-  density=rich, chain-rows=both, pane-edge=teeth, separator=diamonds,
-  selvedge=hainan, border=braid, twined-cord=true, fringe=both,
-  fringe-style=dense,
-  yarn-detail=fibre, fibres=true, fibre-density=2.5, grid-threads=1-3,
-  yarn-finish=matte, twist=Z, thread-contrast=1.3, dye-variation=15,
-  relief=true, relief-depth=1, relief-height=1, relief-samples=64,
-  light-angle=135, light-elevation=25, design-check=strict,
-  fit-width=0.6\linewidth]
-\end{codeexample}
-
-在品字格上，每个单位的图案可能因砖块少一针，因此做到极致的品字格织物要稍宽一些
-（\file{librocade-pinzi-maxed.tex} 宽 14\,厘米；第~\ref{sec:pinzi-loom}~节）。
-
-\label{sec:aspects}\label{sec:conventions}\label{sec:tut-weaver}\label{sec:errors}
+\end{table}

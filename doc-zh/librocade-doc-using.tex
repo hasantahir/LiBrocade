@@ -1,0 +1,252 @@
+% librocade-doc-using.tex（中文版）：宏包的使用。
+\chapter{宏包的使用}\label{ch:reference}
+
+本章说明绘制织物的命令和给出选项的方式。大多数用户只需要 \cs{librocade}、\cs{lifigure}
+和 \cs{lisetup}。
+
+%% --------------------------------------------------------------------
+\section{载入宏包与选择引擎}\label{sec:engines}\label{sec:ref-dialects}
+
+宏包按通常的方式载入，同时可以给出选项，这些选项对整个文档有效。
+\begin{codeonly}
+\usepackage[palette=indigo]{librocade}
+\end{codeonly}
+所有纹样库也会一并载入。如果只要其中几个，把它们的名称写在 \texttt{libraries=none} 之后：
+\begin{codeonly}
+\usepackage[libraries=none]{librocade}
+\uselibrocadelibrary{heritage, shaders}
+\end{codeonly}
+
+\begin{cmddef}{uselibrocadelibrary}{\marg{list of libraries}}
+在导言区载入库，与 \csx{usetikzlibrary} 相同。库 \meta{name} 是文件
+\file{librocadelibrary\allowbreak\meta{name}.code.tex}。一个库会载入它所需的库，已载入的库不会再次载入。
+宏包选项 \key{libraries} 选择随宏包载入的库（默认为全部）。
+\end{cmddef}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+库 & 内容 \\
+\midrule
+\libref{comms} & 边带 \band{am} 与 \band{fm}、十二个通信图案以及样式 \styleref{comms-figures} \\
+\libref{computing} & 边带 \band{memory} 与 \band{clock}、十一个编程图案以及样式
+  \styleref{c-figures} \\
+\libref{nano} & 边带 \band{fibre}、\band{crystal}、\band{metasurface} 与 \band{etch}、
+  十六个天线、光学与纳米加工图案以及样式 \styleref{nano-figures} \\
+\libref{shaders} & 着色器边带、满地纹、由公式绘制的图案以及样式 \styleref{shader-bands}
+  与 \styleref{all-bands} \\
+\libref{courses} & 课程预设 \styleref{comms-course}、\styleref{c-course} 与
+  \styleref{nanophotonics} \\
+\libref{heritage} & 依据当今织造的黎锦的纹样：九个图案、五条边带、三种满地纹以及样式
+  \styleref{heritage-figures} 与 \styleref{heritage-bands} \\
+\libref{kids} & 为儿童设计的图案：八种恐龙、八种宠物与五个儿童小人偶，三条边带，调色板
+  \pal{crayon} 与 \pal{candy}，以及样式 \styleref{kids-panel} 与五个图案集合样式 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+只有 \LuaLaTeX{} 能逐线绘制织物，因为织造过程用 Lua 计算。用 \pdfLaTeX{} 或 \XeLaTeX{}
+也能编译同一份文档，但图案显示为平滑的形状，也不能导出文件。表~\ref{tab:engines} 作了比较。
+
+\begin{table}[ht]\centering
+\caption{各引擎的功能。}\label{tab:engines}
+\small
+\begin{tabularx}{\linewidth}{@{}X l l@{}}
+\toprule
+ & \LuaLaTeX & \pdfLaTeX、\XeLaTeX \\
+\midrule
+织物的绘制 & 逐线绘制 & 平滑形状 \\
+以公式写成的图案 & 支持 & 以简单图形代替 \\
+织物背面、织者图纸 & 支持 & 只画正面，或给出提示 \\
+导出文件 & 支持 & 给出警告，不写文件 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+%% --------------------------------------------------------------------
+\section{文档命令}\label{sec:ref-commands}
+
+每条文档命令把一种织物绘制为一幅 \TikZ{} 图，可以放在任何能放图的地方：正文中、
+\texttt{figure} 中、表格中，或作为幻灯片的背景。其选项只作用于这幅图，并在 \cs{lisetup}
+给出的选项之后生效。
+
+\begin{cmddef}{librocade}{\oarg{options}}
+绘制一整块锦面，尺寸为 \key{width} 乘 \key{height}。样式 \styleref{every-panel} 先于 \meta{options} 生效。
+织物是名为 \val{brocade} 的节点（名称可用 \key{name} 更改），锚点见第~\ref{sec:anchors}~节。
+
+\begin{codeexample}[caption={一整块锦面。}]
+\librocade[seed=3, fit-width=\linewidth]
+\end{codeexample}
+
+第~\ref{ch:options}~章的选项都可以使用。\TikZ{} 的键会传给图：例如使用
+\keyv{baseline}{(brocade.center)} 时，织物以文字行为中心。
+
+\begin{codeexample}[caption={以文字行为中心的图案，和立在基线上的图案。}]
+一只蛙
+\lifigure[fit-height=1.6em,
+  baseline=(brocade.center)]{frog}
+与文字行居中，
+\lifigure[fit-height=1.6em]{frog}
+立在基线上。
+\end{codeexample}
+\end{cmddef}
+
+\begin{cmddef}{lifigure}{\oarg{options}\marg{figure}}
+在中央图框底色的方形图块上绘制一个图案，宽度为 \key{tile-size}（默认 3\,cm），
+以与锦面相同的针格织出。样式 \styleref{every-figure} 先生效。种子（或 \key{pane-seed}）
+从调色板中与中央图框形成对比的纱线颜色里选出图案的两种颜色。核心的图案列于
+第~\ref{sec:core-motifs}~节，各库的图案见第~\ref{ch:libraries}~章。
+
+\begin{codeexample}[caption={同一图案，两个种子、两套调色板。}]
+\lifigure[seed=1, fit-height=2.2cm]{human}
+\lifigure[seed=2, fit-height=2.2cm]{human}
+\lifigure[seed=2, fit-height=2.2cm,
+  palette=sea]{human}
+\end{codeexample}
+
+当 \key{fit-height} 约为一行高时，图案可以在正文中用作符号：龟 \lifigure[fit-height=1em]{turtle}
+由 \code|\lifigure[fit-height=1em]{turtle}| 织出。
+\end{cmddef}
+
+\begin{cmddef}{liband}{\oarg{options}\marg{band}}
+绘制一条侧边带，或绘制 \val{random}（由种子从 \key{band-pool} 中选出的边带）。布条为底色，宽 \key{width}，
+上下各比边带多一行。样式 \styleref{every-band} 先生效，颜色由 \key{lower-band-seed}（或种子）选择。
+
+\begin{codeexample}[wide, caption={一条指定的边带和两条随机的边带。}]
+\liband[seed=4, fit-width=\linewidth]{road}
+
+\smallskip
+\liband[seed=4, width=6cm, fit-width=0.5\linewidth]{random}%
+\liband[seed=5, width=6cm, fit-width=0.5\linewidth]{random}
+\end{codeexample}
+\end{cmddef}
+
+\begin{cmddef}{lipalette}{\oarg{options}\marg{palette}}
+以一行与大写字母同高的方块显示调色板的底色与纱线颜色：先是底色，然后是各纱线颜色。
+选项 \key{colours} 与 \key{ground} 在调色板之后生效，因此可以显示文档修改后的调色板。
+
+\begin{codeexample}[caption={\cs{lipalette} 显示的调色板。}]
+\lipalette{traditional} \lipalette{sea}
+
+\lipalette[fit-height=0.8cm]{dusk}
+
+\lipalette[colours={orange, teal}]{ink}
+\end{codeexample}
+\end{cmddef}
+
+\begin{cmddef}{lishader}{\oarg{options}\marg{shader}}
+只用一个针迹着色器（第~\ref{sec:shaders}~节）织出一块色样：边长为 \key{tile-size} 的正方形，
+或 \key{swatch-width} 乘 \key{swatch-height}，着色器的原点在中心一针，使用调色板的纱线颜色
+（取自 \key{swatch-colours}），织在其底色上。样式 \styleref{every-swatch} 先生效。
+需要 \LuaLaTeX。
+
+\begin{codeexample}[caption={针迹着色器的色样。}]
+\lishader[tile-size=2.2cm]{field:frets}
+\lishader[tile-size=2.2cm, palette=sea,
+  swatch-colours=2]{field:frets}
+
+\lishader[swatch-width=4.6cm,
+  swatch-height=1.2cm]{band:hui}
+\end{codeexample}
+\end{cmddef}
+
+\begin{cmddef}{licatalogue}{\oarg{options}}
+绘制两幅带标签的总览：第一幅是调色板、边带、边框、流苏与分隔柱，第二幅是全部图案。
+每个组件都标有选择它的选项，文档或库声明的组件也包括在内。总览宽 12\,cm，
+可用 \key{fit-width} 或 \key{fit-height} 缩放。
+
+\begin{codeonly}
+\licatalogue[fit-height=0.9\textheight]
+\end{codeonly}
+\end{cmddef}
+
+\begin{cmddef}{lisetup}{\marg{options}}
+把选项应用于其后的每一条命令，直到当前编组结束（在导言区使用时，直到文档结束）。
+它相当于 \csx{sisetup} 或 \csx{pgfplotsset}。
+
+\begin{codeexample}[caption={对整个组设定的选项，以及对其中小组设定的选项。}]
+\lisetup{fit-height=1.6cm, palette=madder}
+\lifigure[seed=1]{fish}
+{\lisetup{palette=sea}%
+ \lifigure[seed=1]{fish}}
+\lifigure[seed=1]{fish}
+\end{codeexample}
+\end{cmddef}
+
+报告最后一块织成的织物的命令 \cs{lidraft}、\cs{liweavability} 与 \cs{liweavabilityvalue}
+见第~\ref{sec:ref-screening}~节。
+
+%% --------------------------------------------------------------------
+\section{关于选项}\label{sec:options-general}
+
+选项是以逗号分隔的键值对。键名中的单词可以用连字符连接，也可以用空格分开：\key{figure-scale} 与
+\texttt{figure scale} 是同一个选项。本手册使用连字符。这些键位于 \pkg{pgfkeys} 的路径
+\texttt{/li brocade} 下。
+
+\paragraph{选项给出的位置。} 选项可以给出
+\begin{itemize}
+  \item 给宏包，\code|\usepackage[seed=3]{librocade}|，作用于整个文档；
+  \item 给 \cs{lisetup}，作用于当前编组的其余部分；
+  \item 给 \styleref{every-panel} 等样式钩子，作用于某一种类的每块织物；
+  \item 在命令或环境的可选参数中，或在 pic 的键 \key{li} 中，只作用于该块织物。
+\end{itemize}
+它们按以下顺序生效，后面的设置覆盖前面的：
+
+\paragraph{列表中的顺序。} 选项列表从左到右读取，后面的键覆盖前面的键。样式在它所在的位置
+一次设定许多键，其后的键可以再作调整。
+
+\begin{codeexample}[caption={\key{palette} 在列表中的位置决定颜色。}]
+\lifigure[seed=2, fit-height=2cm, palette=sea,
+  palette=madder]{bird}
+\lifigure[seed=2, fit-height=2cm,
+  colours={yellow, cyan}, palette=sea]{bird}
+\end{codeexample}
+
+在第二个图案中，\key{palette} 位于 \key{colours} 之后并将其重置，因为调色板会清除其前给出的颜色与底色。
+
+\paragraph{未知键。} 未知键依次按以连字符书写的键、用 \cs{DeclareLiStyle} 声明的样式、
+\TikZ{} 的键（传给图）进行查找。若都不是，则为错误（第~\ref{sec:troubleshooting}~节）。
+
+\paragraph{样式钩子。}
+
+有四个样式分别在各类织物的选项之前生效，作用与 \pkg{pgfplots} 的 \texttt{every axis} 相同。
+它们用 \pkg{pgfkeys} 的处理器 \texttt{/.style} 和 \texttt{/.append style} 设定，这时名称要用空格书写：
+写 \texttt{every panel/.style}，不能写 \texttt{every-panel/.style}。
+
+\begin{styledef}{every-panel}{every panel}{初始为空}
+在每个 \cs{librocade}、\envref{brocade} 与 \picref{li panel} 的选项之前生效。
+\end{styledef}
+\begin{styledef}{every-figure}{every figure}{初始为空}
+在每个 \cs{lifigure} 与 \picref{li figure} 的选项之前生效。
+\end{styledef}
+\begin{styledef}{every-band}{every band}{初始为空}
+在每个 \cs{liband} 与 \picref{li band} 的选项之前生效。
+\end{styledef}
+\begin{styledef}{every-swatch}{every swatch}{初始为空}
+在每个 \cs{lishader} 与 \picref{li swatch} 的选项之前生效。
+
+\begin{codeexample}[caption={对每个图案生效的样式，以及对它的追加。}]
+\lisetup{every figure/.style={tile size=1.6cm,
+  palette=earth}}
+\lifigure[seed=1]{ox}
+\lifigure[seed=2]{ox}
+\lisetup{every figure/.append style={palette=ink}}
+\lifigure[seed=3]{ox}
+\end{codeexample}
+\end{styledef}
+
+\paragraph{直接使用 \pkg{pgfkeys}。} 可以用
+\csx{pgfkeys}\texttt{\{/li brocade/\meta{key}=\meta{value}\}} 设定键，键名以空格书写。
+建议使用 \cs{lisetup}，因为它还会立即解析颜色。
+
+%% --------------------------------------------------------------------
+\section{宏包排印文字的语言}\label{sec:language}
+
+宏包自己排印的文字不多，例如 \cs{licatalogue} 的标题和织造手册的页面，可以用英文或中文。
+键、名称和提示信息始终为英文。
+
+\begin{keydef}{language}{\choices{english|chinese}}{初始值 \val{english}}
+宏包排印文字的语言。\val{en} 与 \val{zh} 分别是 \val{english} 与 \val{chinese} 的同义词。
+取 \val{chinese} 时，文档本身必须能够排版中文，例如以 \LuaLaTeX{} 配合 \pkg{ctex}；
+宏包不载入任何中文字体。本中文手册在导言区中使用 \code|\lisetup{language=chinese}|。
+\end{keydef}

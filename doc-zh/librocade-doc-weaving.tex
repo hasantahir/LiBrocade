@@ -1,0 +1,711 @@
+% librocade-doc-weaving.tex（中文版）：从纸面到织机。
+\chapter{从纸面到织机}\label{ch:export}\label{ch:weaving}
+
+用 \lrc{} 做的设计可以拿到织机上织造。本章先介绍几项检查，它们说明一个设计是否可以上机；
+然后是供织者使用的图纸和手册，以及供织造软件读取的文件。只需要图片的读者可以跳过本章。
+
+%% --------------------------------------------------------------------
+\section{设计检查}\label{sec:designcheck}
+
+2026 年 12 月，为我们提供指导的手艺人评审了一个设计：星空中的两颗卫星。他们认为图案太小，
+织物显得空，而星星太密，星星只应作点缀。他们建议把大图案在格子中分开排列，并在织造前先把图稿画在品字格纸上。
+
+设计检查把这些建议变成规则。它在织造前测量每块锦面，把每个问题连同修改办法写入日志。
+\cs{lidesigncheck} 在文档中排印同样的报告。各项限度只是起始值，有待与手艺人商定。
+
+\begin{keydef}{design-check}{\choices{strict|warn|off}}{初始值 \val{warn}}
+\val{warn} 照常织出每块锦面，并把问题写入日志。\val{strict} 用于准备上机的设计：有问题的锦面只画成平面图纸，
+上面覆盖一份报告，并且不能导出任何文件。\val{off} 跳过检查。提示不会拦下锦面。
+本手册以 \val{strict} 编译，只有特意展示问题的图除外。
+\end{keydef}
+
+\begin{center}\small
+\begin{tabular}{@{}p{0.17\linewidth}p{0.47\linewidth}p{0.28\linewidth}@{}}
+\toprule
+规则 & 测量 & 限值\\
+\midrule
+图案大小 & 图框中不含任何图案针脚的最大正方形（点纹和分隔不计）与中位图案高度之比；该高度与图框高度之比；图案外框占其格子的比例 &
+  至多 1.45；至少 25\,\%；至少 12\,\%\\
+接触 & 图案针脚紧挨分隔、图框边缘、边带或其他图案；在连锁图案的图框中，紧挨所在格子的轮廓线 & 不允许\\
+调整（提示） & 适应格子时所做的改变：图案缩小、省去分隔 & \\
+点缀 & 点纹在图框花纹中所占比例；点纹的间距 & 至多 35\,\%；至少 8\,毫米\\
+网格 & 图案超出其格子的针脚比例 & 至多 5\,\%\\
+均衡（提示） & 对称轴左右两侧图案花纹之差 $|L-R|/(L+R)$；最高图案与最矮图案之比 & 至多 35\,\%；至多 1.8\\
+浮线 & 正面最长的浮线 & 至多 10\,毫米\\
+针 & 每针大小（品字格上两针为一块） & 至少 0.5\,毫米\\
+格子（提示） & 方格图纸在织造前须转绘到品字格上 & \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+织出的黎锦常常把大小不同的图案放在一起，所以均衡一项只作提示。本手册的示例都离限度较远：
+最宽的空处大约与图案同高，点纹最多占花纹的六分之一。取 \keyv{proportions}{free} 时，所有问题都只作提示
+（第~\ref{sec:proportions}~节）。如果给出了 \key{loom-width}，织物比织机宽时检查也会提示。
+
+符合全部规则的织物，报告如下所示。图案太少、点纹太密或针格细得手工无法织造时，同一位置会列出这些问题，
+每个问题都附有修改办法。
+
+\begin{codeexample}[wide, caption={符合规则的织物及其报告。}]
+\librocade[seed=33, figure-sequence={deer, frog, frog, deer},
+  symmetry=both, fit-width=0.6\linewidth]
+
+\small\lidesigncheck
+\end{codeexample}
+
+\begin{cmddef}{lidesigncheck}{}
+以文字给出上一块锦面的设计检查：先是各项测量值，然后是每个问题及其修改建议（或未发现问题），
+使用锦面的语言。除 \val{off} 外的各模式下均可使用。
+\end{cmddef}
+
+\begin{cmddef}{lidesigncheckvalue}{\marg{key}}
+上一次设计检查的某个值：\val{errors}（会拦下锦面的问题数）、\val{notes}、\val{issues}
+（问题名称：scale、touch、fit、accent、spill、balance、float、stitch、lattice），或某项测量值：
+\val{gap}、\val{gapcm}、\val{fill}、\val{height}、\val{cover}（图框中织有花纹的针数所占的比例）、\val{accent}、\val{seedmm}、\val{balance}、
+\val{sizes}、\val{spill}、\val{touch}、\val{floatmm}、\val{stitchmm}、\val{sheds}、\val{passes}。
+\end{cmddef}
+
+各项限度可以在文档中更改，例如最宽的空处：
+\begin{codeonly}
+\directlua{librocade.designrules.gap = 1.5}
+\end{codeonly}
+
+%% --------------------------------------------------------------------
+\section{可织性筛查与织者的织谱}\label{sec:ref-screening}
+
+织完时，织机会估计这块织物对手工织者的要求：统计每一纬的花纬颜色和梭数，并记录该纬的花型梭口，
+包括浮线、浮线的固结点以及背面浮线的压线点。这些命令报告文档中到目前为止最后织成的织物，需要 \LuaLaTeX。
+所得数字都是估计值（第~\ref{sec:model-limits}~节）。
+
+\begin{cmddef}{liweavability}{}
+以表格排印最后一块织物的可织性筛查：经纱根数与地纬数、花纬数、不同花型梭口数（对挑花杆数的估计）、
+单纬最多的纱线颜色与梭数、浮线数与固结点数、最长浮线、纱线在地组织背后跨越的最大距离，
+以及织物背面的浮线数、其中最长者、纱线回转与剪断的纱头。
+\end{cmddef}
+
+\begin{cmddef}{liweavabilityvalue}{\marg{key}}
+可织性筛查中的一个数，用于正文。可用的键有：
+
+\begin{center}\small
+\begin{tabular}{@{}>{\ttfamily}l l@{}}
+\toprule
+\normalfont 键 & 数字 \\
+\midrule
+ends & 经纱根数（列数乘以 \key{stitch}） \\
+picks & 地纬纬数（行数乘以 \key{stitch}） \\
+rows & 针行数 \\
+patternrows & 含有花针的针行数 \\
+sheds & 不同花型梭口数，包括其固结点 \\
+colours & 单纬最多纱线颜色 \\
+passes & 单纬最多梭子往返 \\
+worst & 往返最多的那一纬所在的行 \\
+floats & 浮线数 \\
+ties & 固结点数 \\
+longest & 浮线的最长段，以针为单位 \\
+carried & 在地组织背后跨越的最大间距，以针为单位 \\
+backfloats & 在地组织背后跨越的浮线数（第~\ref{sec:back}~节） \\
+backlongest & 背面浮线的最长段，以针为单位 \\
+turns & 在纹样边缘从一纬回转进入下一纬的纱线回转数 \\
+cutends & 花纬纱线剪断的纱头数 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+仅因染色色调而不同的颜色（红、绿、蓝三者合计差异小于 0.12）计为一种纱线。
+只要间距不超过 \key{back-carry} 针（初始值为 12），一种颜色就在地组织背后跨过整纬；
+更长的间距需要另一个梭子。花型梭口为该纬的每一针记录它是地组织、浮线、固结点还是背面浮线的压线点，
+因此花针相同而固结点不同的两纬计为两个梭口。
+
+\begin{codeexample}[caption={一条边带和它的两个数据。}]
+\liband[seed=2, width=8cm,
+  fit-width=\linewidth]{road}
+
+边带 road 有
+\liweavabilityvalue{floats} 段浮线、
+\liweavabilityvalue{sheds} 种花型梭口。
+\end{codeexample}
+\end{cmddef}
+
+\begin{keydef}{loom-strict}{\choices{off|warn|enforce}}{初始值 \val{off}}
+取 \val{warn} 时，若织物最繁忙的一纬所需花纬颜色多于 \key{pick-colours} 或梭子往返多于
+\key{pick-passes}，则写出一条警告；这是审阅设计时的设置。取 \val{enforce} 时织物会被改变：
+每一纬只保留其最常用的 \key{pick-colours} 种颜色，其他针取其中颜色最接近者；
+所需梭子往返多于 \key{pick-passes} 的纬，还让其纱线在超出限度的间距中最短的那些上于地组织背后跨越，
+并像其他背面浮线一样被压住，直到不再超出（或每种纱线只需一次往返）。第二步不改变织物的正面；
+背面显示更长的浮线，\cs{liweavabilityvalue} 的键 \texttt{carried} 报告其中最长者。
+若仍有某一纬超出限度，警告照样写出。
+\end{keydef}
+
+\begin{keydef}[pick-colors]{pick-colours}{\meta{number}}{初始值 \val{4}}
+在 \key{loom-strict} 起作用之前，一纬中最多的花纬颜色数。\key{pick-colors} 是同义词。
+\end{keydef}
+
+\begin{keydef}{pick-passes}{\meta{number}}{初始值 \val{24}}
+在 \keyv{loom-strict}{warn} 给出警告之前，一纬中最多的梭子往返次数。
+
+\end{keydef}
+
+\begin{cmddef}{lidraft}{\oarg{options}}
+绘制最后一块织成的织物的织谱：在方格纸上以纱线颜色画出其花针，并在每一纬旁标出存放其梭口的挑花杆编号。
+挑花杆按其梭口从织物底部起首次出现的顺序编号。织谱是一幅 \TikZ{} 图。
+
+\begin{codeexample}[wide, caption={一只蛙及其织谱，彩色与黑白。}]
+\lifigure[seed=2, tile-size=2cm, fit-height=3.6cm]{frog}\hfill
+\lidraft[draft-width=0.3\linewidth]\hfill
+\lidraft[draft-width=0.3\linewidth, draft-colour=false]
+\end{codeexample}
+\end{cmddef}
+
+\begin{keydef}{draft-from}{\meta{pick}}{初始值 \val{0}}
+绘制的第一个针行，从织物底部的 0 起计数。
+\end{keydef}
+\begin{keydef}{draft-to}{\meta{pick}}{初始值 \val{-1}，即最后一行}
+所画的最后一行；负值表示织物的最后一行。
+\end{keydef}
+\begin{keydef}{draft-start}{\meta{column}}{初始值 \val{0}}
+所画的第一列。
+\end{keydef}
+\begin{keydef}{draft-columns}{\meta{number}}{初始值 \val{0}}
+所画的列数。\val{0} 画出织物的全部宽度。
+\end{keydef}
+\begin{keydef}{draft-guides}{\meta{number}}{初始值 \val{10}}
+两条蓝色计数线之间的格数。间隔为偶数时，中间另有一条细线。\val{0} 不画计数线。
+\end{keydef}
+\begin{keydef}{draft-width}{\meta{length}}{初始值空}
+整幅织谱的宽度，例如 \texttt{0.9\string\linewidth}。它代替 \key{draft-cell}。
+\end{keydef}
+\begin{keydef}{draft-numbers}{\choices{true|false}}{初始值 \val{true}}
+为计数线标数：列标在下边，纬标在左边。
+\end{keydef}
+
+\begin{keydef}{draft-cell}{\meta{length}}{初始值 \val{1.6mm}}
+织谱中一格的边长。
+\end{keydef}
+\begin{keydef}[draft-color]{draft-colour}{\choices{true|false}}{初始值
+  \val{true}}
+使用纱线颜色或黑色。\key{draft-color} 是同义词。
+\end{keydef}
+\begin{keydef}{draft-rotate}{\choices{0|90|180|270}}{初始值 \val{0}}
+把织谱转过整数个四分之一圈，\val{90} 为向左转，使织者能按织物在织机上的方向阅读（第~\ref{sec:belt}~节）。
+数字保持直立，纬行仍从织者一端起数。
+\end{keydef}
+
+%% --------------------------------------------------------------------
+\section{织机用纸}\label{sec:ref-loompaper}
+
+有三条命令把设计印在纸上供织机使用：空白的图纸，可以手绘图案；织造手册，供织者逐行对照；
+以及设计的对称性报告。第~\ref{sec:loom-paper}~节说明它们如何配合。手册与织物的报告需要 \LuaLaTeX；
+其文字随 \key{language} 而定。
+
+\begin{cmddef}{lipaper}{\oarg{options}}
+排出空白设计纸：\keyv{lattice}{pinzi} 时为品字格纸，否则为田字格纸。
+品字格纸从底部数起每隔一行向右错开半块砖，与织物上相同（第~\ref{sec:pinzi-loom}~节），
+砖的宽是高的 \key{brick-aspect} 倍。每 \key{paper-counting} 格画一条蓝色计数线，
+计数线沿底边与左边编号，行从织者一端数起。除非给出 \key{paper-columns} 与 \key{paper-rows}，
+纸的大小与最后一块织成的织物相同。格子会从 \key{paper-cell} 缩小到最小 \key{paper-min-cell}，使整张纸排在一页之内；
+单独成页的纸若横排更合适，则转为横向页面（\key{paper-orientation}）。即使这样仍排不下的纸，按 \key{paper-cell}
+的格子大小在计数线处（若页面因此空出太多，则在两条计数线的中间）分到多页上，使各页能在桌上拼接；
+每页注明其所含的列与行。
+
+\begin{codeexample}[wide, caption={空白的品字格纸。}]
+\lipaper[lattice=pinzi, paper-columns=36, paper-rows=12, paper-cell=4.4mm]
+\end{codeexample}
+\end{cmddef}
+
+\begin{keydef}{paper-columns}{\meta{number}}{初始值 \val{auto}}
+横向的格数：\val{auto} 取最后一块织成的织物的针数宽度；尚未织布时为 40。
+\end{keydef}
+\begin{keydef}{paper-rows}{\meta{number}}{初始值 \val{auto}}
+行数：\val{auto} 取最后一块织成的织物的行数，否则为 60。
+\end{keydef}
+\begin{keydef}{paper-cell}{\meta{length}}{初始值 \val{6mm}}
+一格的宽度，即所画的最大宽度。在品字格纸上，其高度为宽度除以 \key{brick-aspect}。
+\end{keydef}
+\begin{keydef}{paper-min-cell}{\meta{length}}{初始值 \val{4mm}}
+为了把图纸排在一页之内，格子最多缩小到的宽度。
+\end{keydef}
+\begin{keydef}{paper-orientation}{\choices{auto|portrait|landscape}}{初始值 \val{auto}}
+\val{auto} 在横排所需页数更少、或页数相同而格子更大时，把纸转为横向页面；\val{landscape} 总是横排，
+\val{portrait} 从不横排。只有单独成页（不在盒子之内）的纸才会转向；PDF 阅读器以横向显示转过的页面
+（借助 \lrc{} 所载入的宏包 \pkg{pdflscape}）。
+\end{keydef}
+\begin{keydef}{paper-counting}{\meta{number}}{初始值 \val{10}}
+两条计数线之间的格数。
+\end{keydef}
+
+\begin{cmddef}{libooklet}{\oarg{options}}
+按手艺人的阅读方式把最后一块织成的织物排成织造手册：图稿转了四分之一圈，图上的每一列是一纬，一次织完。
+最左边的第~1~列是织者一端的第一纬，下一纬就是右边的下一列；一列中的格子从上往下数（上方是织物的左边）；
+品字格纸上每隔一列向下错开半块砖。\keyv{booklet-direction}{rows} 时图稿保持直立，从下往上逐行阅读。
+
+手册开头是一页阅读说明（\key{booklet-guide}；\cs{libookletguide} 单独排印它）和一页“织造之前”
+（\key{booklet-threads}）：织物的大小、经纱根数与间距、经纱的颜色顺序、地纬，
+以及每种花纬覆盖的砖数和正面用线的大致长度。图例列出各种纱线及其颜色。随后是图纸，用纱线的颜色画出；
+取 \keyv{booklet-print}{mono} 时为黑白，每种纱线一个符号，便于用任何打印机打印。
+格子会缩小（最小 1.6\,mm），直到整整一列（直立时为整整一行）能排在一页之内；
+较长的织物在计数线处分页，从织者一端读起。图纸的每一部分之后是这些纬的计数说明，每纬一行，
+附一个织完时打勾的方框：从所选的一端数起，列出地色与各种纱线的连续段及其计数。
+只织地的连续多纬合为一个范围；与前面某纬相同时会注明；斜体的注释给出其他要求：
+品字格纸上错开半块砖、几根线并织的纬（\key{grid-threads}），以及梭口所用的挑花杆，
+编号与 \cs{lidraft} 相同。
+
+\begin{codeonly}
+\librocade[lattice=pinzi, seed=3, width=8cm, height=10cm]
+\libooklet
+\libooklet[booklet-print=mono, booklet-count-from=bottom,
+  booklet-counts=ends]
+\libooklet[booklet-direction=rows]
+\end{codeonly}
+\end{cmddef}
+
+\begin{keydef}{booklet-direction}{\choices{columns|rows}}{初始值 \val{columns}}
+\val{columns} 把图稿转四分之一圈，一列是一纬，第~1~列在最左边；\val{rows} 保持直立，每纬一行，第~1~行在最下面。
+\end{keydef}
+
+\begin{keydef}{booklet-cell}{\meta{length}}{初始值 \val{4mm}}
+图纸一格的宽度，即为适合页面而缩小之前的宽度。
+\end{keydef}
+\begin{keydef}[booklet-print=color]{booklet-print}{\choices{colour|mono}}{初始值 \val{colour}}
+用纱线的颜色画图纸，或画成黑白，每种纱线一个符号，依次为实心方块、叉、点、斜线、三角、加号、菱形与空心方块。
+\end{keydef}
+\begin{keydef}{booklet-count-from}{\choices{top|bottom|left|right}}{初始值 \val{top}}
+每纬的连续段从哪里数起：转过来的图稿上一列的上端或下端，直立时一行的左边或右边。
+一列的上端就是织物的左边，所以 \val{top} 与 \val{left} 相同，\val{bottom} 与 \val{right} 相同。
+\end{keydef}
+\begin{keydef}{booklet-counts}{\choices{cells|ends}}{初始值 \val{cells}}
+以格（针，品字格纸上为块砖）或以经纱根数计数；一格跨 \key{stitch} 根经纱。
+\end{keydef}
+\begin{keydef}{booklet-guide}{\choices{true|false}}{默认值 \val{true}，初始值 \val{true}}
+在手册开头加一页阅读说明（\cs{libookletguide}）。
+\end{keydef}
+\begin{keydef}{booklet-threads}{\choices{true|false}}{默认值 \val{true}，初始值 \val{true}}
+加上“织造之前”一页：织物的大小；经纱的根数、间距与颜色；织机上的大小与整经长度；地纬；
+各种花纬在正面的长度与需备的长度；地纬与花纬的数目、一纬中最多的梭数、挑花杆数与最长浮线，
+以及织造前要检查的事项；还有图案的来源。各项余量由下面四个键给出；它们是起始值，应在试织一小块后与织者商定。
+\end{keydef}
+\begin{keydef}{booklet-swatch}{\choices{true|false}}{默认值 \val{true}，初始值 \val{true}}
+在“织造之前”之后加一页按织造尺寸显示的织物（\cs{liactualsize}，第~\ref{sec:actualsize}~节），由最近一块锦面的选项重新织出，
+按 100\% 打印后可放在纱线旁比对。
+\end{keydef}
+\begin{keydef}{take-up}{\meta{per cent}}{初始值 \val{10}}
+经纱在织机上比成品长多少，用于补偿经纱绕过纬纱的屈曲，以及织物下机后的回缩。
+\end{keydef}
+\begin{keydef}{draw-in}{\meta{per cent}}{初始值 \val{8}}
+经纱在织机上比成品宽多少，用于补偿纬纱把两边向内拉紧。
+\end{keydef}
+\begin{keydef}{loom-waste}{\meta{length}}{初始值 \val{30cm}}
+每根经纱不能织造的长度：绑在织机横杆上的部分和留作流苏的部分。整经长度为织机上的长度加上此值。
+\end{keydef}
+\begin{keydef}{yarn-allowance}{\meta{factor}}{初始值 \val{1.5}}
+需备的花纬，以其在织物正面长度的倍数表示，包括背面跨越的纱线、图案边缘的回转与纱头。
+\end{keydef}
+
+该页的检查把织物的可织性筛查（第~\ref{sec:ref-screening}~节）与三个限值比较：长于 10\,mm 的浮线（使用时容易勾丝）、
+多于 30 根挑花杆、一纬中多于六次换梭。这些限值是手工织造的经验值，并非在黎族织机上测得，保存在 Lua 表
+\texttt{librocade.bookletlimits} 中，文档可以在 \cs{libooklet} 之前修改。
+
+\begin{cmddef}{libookletguide}{\oarg{options}}
+单独排出手册开头的那一页：如何阅读手册，供从未见过手册的织者使用。一个小菱形（两行地、七行两色花纹）
+完全按手册的方式画出并计数；这一页说明图例、图稿、逐行计数（以一行为例，把各段加起来等于宽度）、
+注释（错开半块砖、挑花杆、几根线并织）以及如何逐行织造。它随 \key{lattice}、\key{language} 以及
+\key{booklet-direction}、\key{booklet-print}、\key{booklet-count-from}、\key{booklet-counts} 而定，因此说明的正是与之同行的手册；
+在 \cs{libooklet} 之中，菱形取织物的地色和前两色纱线的颜色。单独使用时，它是一页说明单。
+
+\begin{codeonly}
+\libookletguide[lattice=pinzi]
+\libookletguide[lattice=square, booklet-direction=rows,
+  booklet-print=mono, booklet-count-from=right, booklet-counts=ends]
+\end{codeonly}
+\end{cmddef}
+
+\begin{cmddef}{lisymmetry}{\oarg{options}\marg{name}}
+报告图稿图案 \meta{name}（\cs{DeclareLiChartFigure}，或以 \cs{liimport} 导入的图稿）的对称性；
+参数为空时报告最后一块织成的织物。它检验三种对称：左右对称（镜像）、上下对称与中心对称（转半圈）。
+对每一种，它给出最接近的对称轴与和其像不同的格子数，并按行与列列出这些格子。
+图稿以灰色画出，不同的格子以红框标出，镜像对称轴以绿色虚线画出。
+在品字格纸上，镜像把一行映到错位相同的行上，因此错开的行关于不错开的行的中点左侧半块砖处对称
+（第~\ref{sec:loom-paper}~节）。
+
+\begin{codeexample}[wide, caption={一个有两块砖错位的小菱形，以及找出它们的报告。}]
+\DeclareLiChartFigure[lattice=pinzi]{hookdiamond}{
+  ....a....,
+  ...aa....,
+  ...aaa...,
+  ..aaba...,
+  ...aaa...,
+  ...aa....,
+  ....a....}
+\lisymmetry[symmetry-cell=5mm]{hookdiamond}
+\end{codeexample}
+\end{cmddef}
+
+\begin{keydef}{symmetry-cell}{\meta{length}}{初始值 \val{4mm}}
+报告中图纸一格的宽度；整块织物的图纸会画得小一些，以适合页面。
+\end{keydef}
+\begin{keydef}[symmetry-by=color]{symmetry-by}{\choices{colour|shape}}{初始值 \val{colour}}
+比较格子与其镜像时，按纱线比较，或只按形状比较。只按形状时，轮廓对称而颜色自由安排的设计也能通过。
+\end{keydef}
+
+\begin{cmddef}{lisymmetryvalue}{\marg{key}}
+最近一次 \cs{lisymmetry} 的结果：\val{mirror}、\val{flip} 与 \val{point} 为 \val{yes} 或 \val{no}；
+\val{differ} 为与其镜像不同的格子数；\val{axis} 为镜像对称轴到左边的距离，以格计。
+\end{cmddef}
+
+%% --------------------------------------------------------------------
+\section{原大样与局部放大}\label{sec:actualsize}
+
+整块织物的图通常比织物小得多，无法从中判断纱粒的样子。可以按实际大小打印织物的一小块，放在纱线旁比较；
+特写则把纱线放大显示。两者都需要 \LuaLaTeX。
+
+\begin{cmddef}{liactualsize}{\oarg{options}}
+从用 \meta{options} 织成的织物中部取一个正方形窗口，按织造尺寸绘制：\key{stitch-size} 大小的一针在纸上就是这么大。
+两边各有一条以毫米为刻度的标尺，窗口旁有一个一厘米的方格，用来检查是否按 100\% 打印。
+织物的画法与 \cs{librocade} 相同，但不缩放（\key{fit-width}），也不带流苏。
+\end{cmddef}
+\begin{keydef}{actual-size-window}{\meta{length}}{初始值 \val{5cm}}
+窗口的边长。
+\end{keydef}
+\begin{keydef}{close-up}{\meta{factor}}{初始值 \val{1}}
+把窗口放大 \meta{factor} 倍：窗口中显示的织物范围随之变小，标尺仍以织物上的厘米计。倍数大于 1 时不画检查方格。
+\end{keydef}
+\begin{keydef}{actual-size-at}{\choices{centre|pattern}}{初始值 \val{centre}}
+窗口取自哪里：织物的中央，或花纹针最多的地方。
+\end{keydef}
+\begin{keydef}{actual-size-notes}{\choices{true|false}}{初始值 \val{true}}
+窗口旁的说明与校验方块。
+\end{keydef}
+
+\begin{cmddef}{liviews}{\oarg{options}}
+在同样的光照下、正对着以三种方式显示同一块织物：带比例尺的整块锦面；在花纹最多处放大四倍的局部，标尺以织物上的厘米计；
+以及悬垂成柔和褶皱的锦面（\key{drape}）。
+\end{cmddef}
+
+\begin{codeonly}
+\liactualsize[seed=3, lattice=pinzi, palette=hainan-neon]
+\liactualsize[seed=3, lattice=pinzi, palette=hainan-neon, close-up=3]
+\end{codeonly}
+
+%% --------------------------------------------------------------------
+\section{手艺人对渲染效果的评审}\label{sec:review}
+
+织物的外观是按照片设定的（第~\ref{sec:calibration}~节），织者可以指出它还有哪些不足。
+评审表把原大的渲染图放在同样大小的空框旁，空框用来放织好的试样，或按同一比例打印的试样照片。
+表上有需要勾选的问题，例如砖是太窄还是太宽；最后一个问题问这幅图像不像黎锦。
+评审表会记录渲染图的设置和生成它的选项，凡是可以用设置来满足的回答，都会转换为对该设置的修改。
+
+\begin{cmddef}{lireferencerequest}{\oarg{options}}
+按文档的 \key{language} 排出请手艺人拍摄参考照片的请求：两三块有代表性的织物和一小块约 5 × 5\,厘米的试样，
+正面与背面各一张，正对着拍，光线柔和，放尺子与灰卡；再拍一张侧光照片，以及花纹与流苏的近照；要写下的纱线、织机与密度；
+记录每张照片的表格；以及许可一栏（仅用于测量、可署名为来源，或请勿转载）。
+\end{cmddef}
+\begin{cmddef}{lireviewsheet}{\oarg{options}}
+为用 \meta{options} 织成的织物排出评审表，语言为文档的 \key{language}。
+\end{cmddef}
+\begin{cmddef}{lireview}{\oarg{options}\marg{file}}
+把对最近一块织物的评审写成待填写的 JSON 文件（格式 \texttt{librocade-review}，版本 1）：设置、选项、
+各问题及其回答（未回答时为 \texttt{null}，回答为 \texttt{"lo"}、\texttt{"ok"} 或 \texttt{"hi"}）、每个问题修改的设置及修改幅度、
+备注，以及评审人、所比较的织物、织机与纱线。\meta{options} 为设置所依赖的 \cs{liactualsize} 选项
+（\key{relief-depth}、\key{fibre-density}、\key{brick-aspect}）。\meta{file} 为空时，评审保存在 \cs{lirecipe}
+最近写出的配方旁，文件名为 \meta{recipe}\texttt{-review.json}，并记下该配方。
+\end{cmddef}
+\begin{cmddef}{lireviewaccept}{\marg{review}\marg{preset}}
+把被接受的评审冻结为预设 \meta{preset}\texttt{.json}（格式 \texttt{librocade-preset}，版本 1）：按评审要求修改后的绘制设置
+（\key{material}、\key{hand}、\key{grain-cover}、\key{grain-roundness}、\key{relief-depth}、\key{fibre-density}）、
+\lrc{} 的版本、日期、评审及评审人，以及这些设置的校验和。\key{brick-aspect} 的修改会改变图稿，因此记录在预设中，但不由预设应用。
+\end{cmddef}
+\begin{keydef}{preset}{\meta{file}}{}
+应用一个固定下来的预设。如果文件中的设置在固定之后被改动，会给出警告。
+\end{keydef}
+\begin{cmddef}{lireviewsuggest}{\oarg{options}\marg{file}}
+读入填好的评审，排出它所要求的设置（括号中为原值），以及需手动处理的事项（调色板、流苏）。这些设置保存为样式
+\texttt{review suggestions}，下一次渲染可写作 \cs{librocade}\texttt{[\dots, review suggestions]}。每次修改的步长都很小：
+\key{brick-aspect} 0.15、\key{grain-cover} 0.04、\key{grain-roundness} 0.1、\key{hand} 0.15，\key{relief-depth} 与
+\key{fibre-density} 分别为四分之一与二分之一；评审应反复进行，直到每个回答都是“合适”。
+\end{cmddef}
+
+\begin{codeonly}
+\lireviewsheet[seed=3, lattice=pinzi, palette=hainan-neon, language=chinese]
+\lireview{review-neon}
+% 评审之后：在 review-neon.json 中填好回答，然后
+\lireviewsuggest{review-neon.json}
+\librocade[seed=3, lattice=pinzi, palette=hainan-neon, review suggestions]
+% 手艺人接受结果之后
+\lireviewaccept{review-neon.json}{neon-cotton}
+\librocade[seed=3, lattice=pinzi, palette=hainan-neon, preset=neon-cotton.json]
+\end{codeonly}
+
+%% --------------------------------------------------------------------
+\section{织出织物：WIF 文件}\label{sec:ref-wif}
+
+织造信息文件（WIF，1.1 版）是 Fiberworks、WeaveIt 与 AdaCAD 等织造软件交换织谱的格式，
+也用于驱动计算机辅助的多臂织机与提花织机。\lrc{} 把最后一块织物写成 WIF，并能画出任意 WIF 的组织图。
+两条命令都需要 \LuaLaTeX；第~\ref{sec:wif}~节给出织谱的结构及其检验方法。
+
+\begin{cmddef}{liwif}{\oarg{options}\marg{file}}
+把最后一块织成的织物写入 \meta{file}（名称没有扩展名时加上 \file{.wif}），
+位于 \LaTeX{} 运行所在的文件夹中。经纱为每个针列的每根线各设一根，颜色取该经纱沿织物最常出现的颜色；
+纬纱从底部起，每个针行包含其经面平纹的地纬，以及该行每种纱线各一条花纬。\meta{options} 为：
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily}l X@{}}
+\toprule
+\normalfont 选项 & 含义 \\
+\midrule
+threading=compact & 在每一纬中同起同落的经纱共用一片综框：织出该织物所需的最少综框（初始值） \\
+threading=straight & 每根经纱一片综框，与提花织机相同 \\
+plan=liftplan & 提综图：对每一纬给出提起的综框，用于多臂或提花织机（初始值） \\
+plan=treadles & 纹板图与踏板顺序，每个不同的梭口一块踏板 \\
+title=\meta{text} & 织谱的标题（初始值 \texttt{librocade cloth}） \\
+author=\meta{text} & 作者（初始为空） \\
+max float=\meta{n} & 正面与背面的最长浮线，以针为单位；\texttt{0}（初始值）取织物的
+  \key{max-float}，若其为 0 则取 5 \\
+for=standard & 标准的 WIF 1.1，适用于所有程序和织机（初始值） \\
+for=adacad & AdaCAD 能按织造原样读入的 WIF（见下文） \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{codeexample}[wide, caption={一条边带及其 WIF 文件的部分组织图。}]
+\liband[seed=2, width=6cm, palette=madder,
+  fit-width=0.44\linewidth]{road}\hfill
+\liwif[title={Road band}]{librocade-doc-road}%
+\lidrawdown[width=0.5\linewidth, ends={1:72},
+  picks={1:36}]{librocade-doc-road}
+
+织谱有 \liwifvalue{ends} 根经纱、\liwifvalue{picks} 纬
+（花纬 \liwifvalue{patternpicks}），紧凑穿综需要
+\liwifvalue{shafts} 片综框。
+\end{codeexample}
+\end{cmddef}
+
+\emph{用于 AdaCAD 的文件}。AdaCAD~5 在提综图或踏板顺序的每一行只读取等号后的第一个数字
+（纹板图的一行中，后面每个综框也只读一位数字），并且通过纹板图来画提综图；文件中没有纹板图时，它的纹板图是空的。
+因此像 \cs{liwif} 所写的标准提综图，在 AdaCAD 中打开后只有纬线条纹，组织图是空的。
+使用 \keyv{for}{adacad} 时，文件给出直接纹板（每片综框一块踏板），并把一纬提起的每片综框各写在一行（重复纬号），
+让 AdaCAD 把它们合在一起；经纱从右数、纬纱从上数，这样 AdaCAD（经纱 1 在右、纬纱 1 在上）显示的织物与 \lrc{} 所画的相同；
+经纬密度写成每厘米的根数，这是 AdaCAD 读取的方式。重复纬号的写法不是标准的 WIF：其他程序和织机请使用标准文件。
+\cs{liexportall} 两个都写出，第二个为 \file{\meta{prefix}-adacad.wif}；\cs{lidrawdown} 对两者画法相同。
+
+\begin{codeonly}
+\liwif[title={Road band}]{road}                % 用于所有程序和织机
+\liwif[title={Road band}, for=adacad]{road-adacad}  % 在 AdaCAD 中打开
+\end{codeonly}
+
+\begin{cmddef}{liwifvalue}{\marg{key}}
+最后写出的 WIF 中的一个数字：\texttt{ends}、\texttt{picks}、\texttt{patternpicks}、
+\texttt{shafts}、\texttt{treadles}（提综图时为 0）或 \texttt{colours}。
+\end{cmddef}
+
+\begin{cmddef}{lidrawdown}{\oarg{options}\marg{file}}
+绘制由 \cs{liwif} 或任何织造软件写出的 WIF 的组织图：在每个交织点，经纱提起时显示经纱的颜色，
+否则显示纬纱的颜色，第 1 纬在底部，第 1 根经纱在左侧。它读取穿综、提综图或纹板图与踏板顺序、
+颜色以及梭口的方向。组织图是一幅 \TikZ{} 图。\meta{options} 为：
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily}l X@{}}
+\toprule
+\normalfont 选项 & 含义 \\
+\midrule
+cell=\meta{length} & 一根经纱的宽度（初始值 \texttt{1.2mm}） \\
+width=\meta{length} & 组织图的宽度，代替 \texttt{cell} \\
+aspect=\meta{factor} & 一根经纱的宽度与一纬的高度之比（初始值 1） \\
+ends=\meta{first}:\meta{last} & 绘制的经纱（初始为全部） \\
+picks=\meta{first}:\meta{last} & 绘制的纬（初始为全部） \\
+grid & 在交织点之间画线 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{codeexample}[caption={同一组织图的一角，放大显示。}]
+\lidrawdown[cell=2.4mm, ends={1:24},
+  picks={1:18}, grid]{librocade-doc-road}
+\end{codeexample}
+\end{cmddef}
+
+%% --------------------------------------------------------------------
+\section{导出格式一览}\label{sec:export-summary}
+
+表~\ref{tab:exports} 列出写出和读取文件的命令。写出的都是最后一块织成的织物。
+
+\begin{table}[ht]\centering\small
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+命令 & 文件 & 内容 \\
+\midrule
+\cs{liwif} & \val{.wif} & 供织造软件与计算机辅助织机使用的织谱 \\
+\cs{lisvg} & \val{.svg} & 织物的矢量图 \\
+\cs{lichartsvg} & \val{-chart.svg} & 织者图纸的矢量图，用于打印 \\
+\cs{lipng} & \val{.png} & 织物的位图 \\
+\cs{lichart} & \val{.txt}、\val{.csv} & 文本形式的图稿，或数字表格 \\
+\cs{lijson} & \val{.json} & 织造结果的数据，供其他程序使用 \\
+\cs{lirecipe} & \val{.json} & 一块锦面背后的选择，用于再次织出或在别处编辑（第~\ref{sec:export-recipe}~节） \\
+\cs{liimport} & \val{.json} & 读入在小程序中绘制的设计（第~\ref{sec:export-import}~节） \\
+\cs{liexportall} & 九个文件 & 除导入外的以上全部，以及一份 AdaCAD 用的 WIF \\
+\bottomrule
+\end{tabularx}
+\caption{写出和读取文件的命令，均需要 \LuaLaTeX。}\label{tab:exports}
+\end{table}
+
+%% --------------------------------------------------------------------
+\section{织造信息文件（\val{.wif}）与组织图}\label{sec:export-wif}
+
+\cs{liwif}\oarg{options}\marg{file}（定义见第~\ref{sec:ref-wif}~节）写出织谱，包括地纬，
+以及每行每种纱线的一根花纬。在品字格上，奇数行错开半块砖，织造软件因此显示同样错开的组织。
+\cs{lidrawdown} 读回 WIF 文件并画出来。
+
+\begin{codeexample}[wide, caption={品字格上的边带及其组织图。}]
+\liband[seed=2, palette=cobalt, width=7cm, fit-width=0.45\linewidth]{lattice}\hfill
+\liwif[title={Pinzi lattice band}]{librocade-doc-v3-lattice}%
+\lidrawdown[width=0.5\linewidth, ends={1:84}, picks={1:36}]{librocade-doc-v3-lattice}
+\smallskip\footnotesize
+WIF 1.1: \liwifvalue{ends} 根经纱，\liwifvalue{picks} 纬
+（花纬 \liwifvalue{patternpicks}），紧凑穿综 \liwifvalue{shafts} 片综框。
+\end{codeexample}
+
+%% --------------------------------------------------------------------
+\section{SVG 与 PNG 图片}\label{sec:export-img}
+
+\begin{cmddef}{lisvg}{\oarg{options}\marg{file}}
+把最后一块织物写成 SVG 图（省略扩展名时补上 \val{.svg}）。选项：\val{scale}（每针高度的像素数，初始值 \val{12}）、
+\val{padding}（初始值 \val{8}）、\val{title}、\val{threads=true|false}（初始值 \val{true}），以及
+\val{mode=cloth|chart}（初始值 \val{cloth}；\val{chart} 转交给 \cs{lichartsvg}）。
+\end{cmddef}
+
+\begin{cmddef}{lichartsvg}{\oarg{options}\marg{file}}
+把最后一块织物的图纸写成用于打印的 SVG 图，带有蓝色计数线、列号与纬号、挑花杆编号，
+以及列出各种纱线和针数的图例。选项：\val{cell}（每格的像素数，初始值 \val{10}）、\val{guides}（初始值 \val{10}）、
+\val{title}、\val{numbers=true|false}、\val{rods=true|false}、\val{ties=true|false}、\val{legend=true|false}，
+以及 \val{rotate}（\val{0}、\val{90}、\val{180} 或 \val{270} 度，\val{90} 为向左转；格子转动，数字、标题与图例保持直立）。
+样式 \texttt{draft-180} 设定 180 列宽的设计，见 \file{examples/librocade-weaver-180.tex}。
+\end{cmddef}
+
+\begin{cmddef}{lipng}{\oarg{options}\marg{file}}
+把最后一块织物写成 PNG 图。选项：\val{scale}（每针高度的像素数，初始值 \val{8}）与 \val{threads=true|false}
+（初始值 \val{true}）。
+\end{cmddef}
+
+%% --------------------------------------------------------------------
+\section{计数图稿（\val{.txt}、\val{.csv}）与 JSON}\label{sec:export-data}
+
+\begin{cmddef}{lichart}{\oarg{options}\marg{file}}
+把最后一块织物的针格写成纯文本的 ASCII 图稿（\val{format=txt}，默认，附调色板的十六进制图例与每行的挑花杆编号），
+或写成数字矩阵（\val{format=csv}）。选项：\val{format=txt|csv}、\val{header=true|false}（初始值 \val{true}）、
+\val{rods=true|false}（初始值 \val{true}），以及 \val{rotate}（\val{0}、\val{90}、\val{180} 或 \val{270}；
+转四分之一圈时，每一行文字是织物的一列，表头说明第 1 纬在哪里）。两种格式都可以直接导入配套的微信小程序“\licjk{织锦小工坊}”。
+\end{cmddef}
+
+\begin{cmddef}{lijson}{\oarg{options}\marg{file}}
+把织物写成 JSON 文件，包含尺寸（\val{w}、\val{h}）、\val{lattice}、\val{ground\_direction}、\val{weave\_style}、
+\val{warp\_aspect}、\val{palette}、游程编码的 \val{rows}、每行的 \val{rods}，以及完整的 \val{screening} 数据。
+选项：\val{title}。
+\end{cmddef}
+
+\begin{cmddef}{liexportall}{\oarg{title}\marg{prefix}}
+一次写出全部九个文件。它们是 \file{\meta{prefix}.wif}、供 AdaCAD 使用的同一织谱 \val{-adacad.wif}（第~\ref{sec:ref-wif}~节）、
+\val{.svg}、\allowbreak\val{-chart.svg}、\val{.png}、\val{.txt}、\val{.csv}、\val{.json}；如果是锦面，
+还有配方 \val{-recipe.json}（第~\ref{sec:export-recipe}~节）。
+\end{cmddef}
+
+\begin{codeonly}
+\librocade[seed=15, draft-180, palette=hainan-indigo, symmetry=both]
+\liexportall[Hainan Weaver 180-Grid]{weaver-180}
+\end{codeonly}
+
+文件 \file{examples/librocade-export.tex} 展示全部格式。
+
+%% --------------------------------------------------------------------
+\section{配方}\label{sec:export-recipe}
+
+配方记录的是为一块织物所做的选择，而不是织物本身：一块锦面的选项，以及文档自行声明、
+且该锦面用到的调色板、样式与图纸纹样。配方是一个小型 JSON 文件，人可以直接阅读，其他程序也可以生成；
+在同一版本的 \lrc{} 下，\LuaLaTeX{} 会把它逐针还原为同一块织物。相比之下，\cs{lijson} 记录的是织成的结果。
+
+\begin{cmddef}{lirecipe}{\oarg{options}\marg{file}}
+写出由 \cs{librocade} 或 \envref{brocade} 环境织出的最后一块锦面的配方（省略扩展名时补上 \val{.json}）：
+按给出顺序记录其选项，并把此前 \cs{lisetup} 的选项放在前面；记录文档声明、且该锦面提及或织入的调色板、样式与图纸纹样；
+并列出其余名称所需的扩展库。选项：\val{title}。若某个选项的值含有长度以外的命令
+（长度指 \cs{linewidth}、\cs{textwidth}、\cs{columnwidth}、\cs{paperwidth}、\cs{paperheight}、\cs{textheight}），
+该选项不写入配方，并给出警告。
+\end{cmddef}
+
+\begin{keydef}{recipe}{\meta{file}}{无初始值}
+在该键所在位置应用一个配方：先声明其中的调色板、样式与图稿，再依次设置其选项，因此写在该键之后的选项会覆盖配方。
+如果配方由其他版本的 \lrc{} 写出，会给出警告，因为各版本的初始值可能不同；
+如果文档没有载入配方需要的库，会报错并指出库名。\cs{lisetup} 也接受此键。
+\end{keydef}
+
+\begin{codeexample}[wide, caption={一块织物，以及用它的配方换一套调色板织出的同一块织物。}]
+\librocade[seed=8, palette=jade, symmetry=both,
+  figure-sequence={frog, turtle, turtle, frog}, fit-width=0.48\linewidth]
+\lirecipe[title={Jade frogs}]{librocade-doc-recipe}\hfill
+\librocade[recipe=librocade-doc-recipe.json, palette=hainan-neon]
+\end{codeexample}
+
+上面写出的配方：
+
+\lstinputlisting[basicstyle=\ttfamily\footnotesize, frame=none,
+  columns=fullflexible]{librocade-doc-recipe.json}
+
+\paragraph{格式。} \val{format} 为 \val{"librocade-recipe"}，\val{format\_version} 为 \val{1}；
+\val{librocade} 是写出配方的版本，\val{libraries} 是所需的扩展库。\val{palettes} 把名称对应到
+\val{ground} 与 \val{threads}（颜色写作 \val{RRGGBB}）；\val{styles} 把名称对应到其选项；
+\val{charts} 把名称对应到 \val{lattice}、\val{colours}、\val{category}、\val{creator} 与 \val{rows}，与
+\cs{DeclareLiChartFigure} 相同。\val{options} 把每个选项对应到一个字符串、数字、\val{true} 或 \val{false}、
+列表（用于 \key{figure-sequence}、\key{colours} 等），或 \val{null}（不带值的键，例如样式）。
+任何选项中的颜色也可写作 \val{"\#RRGGBB"}。
+
+\paragraph{安全。} 配方是为分享而设计的，因此配方只能设置选项：其文本不得含有 \texttt{\%} 或
+\texttt{\#}（颜色 \val{"\#RRGGBB"} 除外），花括号必须配对，可出现的命令只有上文列出的长度。
+因此来自他处的配方无法运行 \TeX{} 代码。
+
+%% --------------------------------------------------------------------
+\section{来自小程序的设计}\label{sec:export-import}
+
+在小程序“织锦小工坊”中，用户可以在屏幕上逐针或逐块砖绘制纹样，选择其颜色与织物的大小，并把织锦设计导出为 JSON 文件。
+该文件即是一份配方（第~\ref{sec:export-recipe}~节），因此 \lrc{} 可以两种方式读取：键 \key{recipe} 按导出时的样子织出该设计；
+\cs{liimport} 只声明其中的调色板与纹样，以便在任何织物、图案、边带或腰带中按名称使用。
+
+\begin{cmddef}{liimport}{\marg{file}}
+声明配方或设计中的调色板、样式与图稿，但不应用其选项；文件名没有扩展名时补上 \val{.json}。
+其中的图案用 \cs{DeclareLiChartFigure} 声明，并带有格子、颜色、类别与创作者。配方的检查同样适用
+（第~\ref{sec:export-recipe}~节中的“安全”）。在格子上几乎左右对称的图案，如果有两个格子、
+或至多二十五分之一的格子与镜像不同，警告中会列出这些格子，因为它们往往是手指的误触；
+\cs{lisymmetry} 会把它们画出来（第~\ref{sec:loom-paper}~节）。
+\end{cmddef}
+
+\paragraph{设计包含的内容。} 一份设计以配方的字段记录其几何、配色与尺寸：
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{1.6cm} >{\raggedright}p{4.4cm} X@{}}
+\toprule
+部分 & 字段 & 内容 \\
+\midrule
+几何 & \val{charts.}\meta{name}\val{.lattice} & \val{"pinzi"}（品字格）或 \val{"square"}（田字格） \\
+ & \val{charts.}\meta{name}\val{.rows} & 从上到下的各行，每个字符一针（品字格上为一块砖）：\texttt{a}、\texttt{b}、
+  \texttt{c}、\texttt{d} 表示至多四种颜色，\texttt{.} 表示空针；在品字格上，最下一行不错开，其上一行向右错开半块砖，与 \cs{LiChart} 相同 \\
+配色 & \val{palettes.}\meta{name}\val{.ground}、\newline\val{.threads} & 底色与各色纱线，写作 \val{"\#RRGGBB"} \\
+ & \val{charts.}\meta{name}\val{.colours} & 各符号的颜色：纱线序号（\val{1} 为调色板的第一根纱线）或 \val{"\#RRGGBB"} \\
+尺寸 & \val{options.width}、\newline\val{options.height} & 织物的宽与高，例如 \val{"15cm"} \\
+ & \val{options.stitch-size} & 一针的大小，或一块砖的高度，例如 \val{"0.12cm"}（或 \val{stitches-per-cm}）；
+  纹样逐针织出，因此其高度为行数乘以针的大小 \\
+布局 & \val{options.figure-sequence} & 按织物上的顺序排列的纹样 \\
+ & \val{options.palette}、\newline\val{.lattice}、\newline\val{.layout} & 织物的调色板与格；\val{"panel"}（锦面）或 \val{"belt"}（腰带） \\
+署名 & \val{charts.}\meta{name}\val{.creator}、\newline\val{.category} & 绘制纹样的人；新设计取 \val{"original"} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\val{format} 为 \val{"librocade-recipe"}，\val{format\_version} 为 \val{1}；\val{librocade}（可选）说明设计所针对的版本。
+调色板与图案的名称最好只用字母、数字与连字符。锦面的任何选项都可加入 \val{options}（例如 \keyv{bands}{none}、
+\key{fringe} 或 \key{seed}）；\lrc{} 不认识的字段一律忽略，因此小程序可以记录自己的信息，例如其名称与版本。
+下例是 \file{examples/librocade-frog.json}，即画在粗品字格纸上的一只蛙：
+
+\lstinputlisting[basicstyle=\ttfamily\footnotesize, frame=none,
+  columns=fullflexible]{examples/librocade-frog.json}
+
+\begin{codeexample}[wide, caption={从文件导入的设计及其图案。}]
+\liimport{examples/librocade-frog}
+\librocade[recipe=examples/librocade-frog.json,
+  fit-width=0.62\linewidth]\hfill
+\lifigure[palette=frog-indigo, grid=coarse,
+  tile-size=3cm, fit-height=3.4cm]{chart-frog}
+\end{codeexample}

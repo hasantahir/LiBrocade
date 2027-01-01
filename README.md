@@ -1,13 +1,18 @@
 # librocade
 
-Procedural Li brocade for LaTeX. `librocade` weaves panels, bands and
-figures in the idiom of Li brocade, the textile of the Li people of
-Hainan: every motif is counted stitch by stitch and woven by a small
-model of the loom in LuaLaTeX. Version 3.6.0. Chinese: [README-zh.md](README-zh.md).
+`librocade` draws Li brocade in LaTeX. Li brocade (黎锦) is the patterned
+cloth of the Li people of Hainan, an island in the south of China. Its
+people, frogs, deer and birds are built by counting threads, so every design
+sits on a grid. The package works in the same way: it places a motif on the
+grid stitch by stitch and draws the cloth thread by thread. No knowledge of
+weaving is needed to use it.
 
-![Three cloths woven by librocade: a Ha skirt panel, a nanophotonics cloth and a cloth for children](doc/images/readme-cloths.jpg)
+This branch holds version 4, which is not released yet. The version before it
+is 3.6.0. 中文说明：[README-zh.md](README-zh.md).
 
-![One Ha skirt panel shown three ways with `\liviews`: whole with a scale bar, a close-up four times enlarged, and hanging in folds](doc/images/readme-views.jpg)
+![Three cloths drawn by librocade: facing peacocks beside a hill, four figures from optics and antennas, and two dinosaurs with an egg](doc/images/readme-cloths.jpg)
+
+![One panel shown three ways with `\liviews`: whole with a scale bar, a close-up four times enlarged, and hanging in folds](doc/images/readme-views.jpg)
 
 ## Foreword
 
@@ -62,137 +67,129 @@ December 2026
 
 *This foreword is a personal note from Hasan T Abbas and does not speak for the other authors.*
 
-## TL;DR
+## Quick start
 
 ```latex
 \documentclass[border=4mm]{standalone}
 \usepackage{librocade}
 \begin{document}
-\librocade[seed=21, palette=gilt, dialect=ha, heritage composition, mirror,
-  figure-sequence={sapling, peacock, hill, peacock, sapling}, figures=5,
-  fringe=both, fringe-style=dense]
+\librocade[seed=21, palette=gilt, symmetry=both, fringe=both,
+  figure-sequence={peacock, hill, peacock}, figures=3]
 \end{document}
 ```
 
-Compile with `lualatex`. Change `seed` for another cloth; the manual
-lists every key.
+Compile the document with `lualatex`. Another `seed` gives another cloth, and
+the same seed always gives the same one. Leave out `figure-sequence` and the
+seed chooses the motifs as well.
 
-## Install
+These commands cover everyday use:
 
-Copy `librocade.sty`, `librocade.lua` and the `librocadelibrary*.code.tex`
-files next to your document, or into `texmf/tex/latex/librocade/`.
-Needs LaTeX 2020-10-01 or later, TikZ and `pgfopts`. LuaLaTeX weaves the
-cloth; pdfLaTeX and XeLaTeX draw flat vector shapes.
+| Command | Draws |
+| --- | --- |
+| `\librocade[...]` | a whole cloth |
+| `\lifigure[...]{frog}` | one motif |
+| `\liband[...]{wave}` | a patterned strip |
+| `\lipalette{jade}` | a colour scheme |
+| `\lisetup{...}` | nothing; it sets options for what follows |
 
-## What it does
+## Installation
 
-- **Weaving model:** plain-weave ground, pattern floats bound by the
-  warp, selvedges, fringes and relief lit by a small path tracer.
-- **Yarn physics (3.3):** bundled pattern picks (`grid-threads`), spun
-  fibres (`fibres`) and a fringe that hangs as a heavy elastica
-  (`fringe-style=dense`).
-- **The woven look, calibrated (3.5):** rounded grains woven into a fine
-  warp-faced ground, with the variation of a hand-woven cloth measured on
-  photographs (`hand`, `material`); the stitches, charts, booklets and
-  weaving files stay exactly the same whatever the material. Views at
-  several scales: a scale bar on every panel, a drape, a window of the
-  cloth at the size it is woven (`\liactualsize`) and three views under
-  the same light (`\liviews`).
-- **Work with the artisans (3.5):** a request for reference photographs
-  (`\lireferencerequest`), a review sheet that puts the render at actual
-  size beside a woven swatch with questions to tick (`\lireviewsheet`),
-  reviews kept beside the recipe and turned into settings (`\lireview`,
-  `\lireviewsuggest`), and accepted settings frozen as presets
-  (`\lireviewaccept`, `preset=`).
-- **Heritage:** figures, bands and dialects after documented Li cloths,
-  with sources in the manual; symmetric composition after artisan
-  guidance.
-- **Interlocking motifs (next version):** `centre=interlock` fills the pane
-  as many Li cloths do: the motifs repeat half a step beside each other,
-  share their outlines and change colour from row to row, each drawn as
-  large as its cell allows without touching the outline. The `heritage`
-  library has figures for it: the Great Strength God and a person with
-  hooked hands and feet, and a frog, birds, a crab and a turtle reduced to
-  lozenges.
-- **Libraries:** `heritage`, `kids`, `nano`, `comms`, `computing`,
-  `shaders` (motifs written as formulas) and `courses`.
-- **For the loom:** WIF drafts, SVG, PNG, counted charts and JSON
-  (`\liexportall`), the weaver's draft (`\lidraft`) and a weavability
-  screening.
-- **Paper for the loom:** blank brick or squared design paper with
-  counting lines (`\lipaper`), a weaving booklet with counted
-  instructions and a box to tick for every pass, the chart turned so that
-  each column is one pass as the artisans read it, with the threads to
-  prepare, the size on the loom, the picks and what to check, and a page
-  on how to read it (`\libooklet`, in colour or black and white) and a
-  symmetry report for a chart or a cloth
-  (`\lisymmetry`).
-- **Belts:** `layout=belt` weaves a narrow band lengthwise with its
-  figures stacked along it; drafts and charts can be turned
-  (`draft-rotate`, `rotate`) to suit the weaver.
-- **Recipes:** `\lirecipe` writes the choices behind a panel as a small
-  JSON file; `\librocade[recipe=design.json]` weaves it again, so other
-  programs can write designs that LaTeX weaves.
-- **Designs from the mini program:** a motif drawn on the phone in
-  织锦小工坊 and exported as JSON (its geometry, colour scheme and size)
-  is woven with `recipe=` or declared for use by name with `\liimport`
-  (see `examples/librocade-design.json`).
-- **Ideas, not copies:** no design is copied from a source; motifs are
-  generated from geometric ideas (`\LiGeometry`) or drawn anew, and only
-  colour schemes are sampled from photographs (see the provenance
-  appendix of the manual). The provenance of each motif travels with it
-  into the catalogue, the booklet, the JSON file and the recipe.
-- **Design check:** before weaving, every panel is measured against
-  rules from the artisans' reviews (motifs large enough for the cloth,
-  seeds only an accent, motifs standing apart in their cells, balance,
-  floats and stitches a hand weaver can manage); the issues and their
-  fixes go to the log (`design-check=warn`, the initial value), and with
-  `design-check=strict` a panel that breaks a rule is drawn as a chart
-  under a report and nothing is exported from it.
-- **AdaCAD:** `\liexportall` also writes the draft as AdaCAD reads it
-  (`<name>-adacad.wif`, or `\liwif[for=adacad]`).
-- **Bilingual:** `language=english|chinese`; the manual exists in both.
+Put `librocade.sty`, `librocade.lua` and the `librocadelibrary*.code.tex`
+files next to your document, or in `texmf/tex/latex/librocade/`. The package
+needs LaTeX from October 2020 or later, TikZ and `pgfopts`.
 
-The model is visually plausible, not a mechanical or ethnographic
-simulator.
+LuaLaTeX draws the threads. With pdfLaTeX or XeLaTeX the same document
+compiles, but the motifs are smooth shapes and nothing can be exported.
+
+## What is new in version 4
+
+- **Motifs are drawn for bricks.** Li weavers chart their designs on paper
+  whose cells are staggered like bricks (品字格). This is now the initial
+  lattice, and every motif and band is drawn for it, brick by brick.
+- **Sizes stay in balance.** A motif is about two and a half times as tall as
+  a side band, whatever the `grid` and the `density`. With
+  `proportions=free` you set the heights yourself.
+- **Only documented Li motifs appear unless you ask for others.** Our own
+  motifs are used when they are named.
+- **Cloths can be as long as you like.** `length` repeats the rows of motifs.
+  If you give the width of your loom with `loom-width`, a wider cloth is
+  reported with the number of strips to weave it in.
+- **Motifs can interlock.** With `centre=interlock` they share their outlines
+  and fill the pane, as on many Li cloths.
+- **The manuals are rewritten**, and explain what the traditional motifs mean,
+  with sources.
+
+Cloths therefore look different from those of 3.6. To keep an older document
+as it was, use `\usepackage[compatibility=3.6]{librocade}`.
+
+## Motifs
+
+The initial motifs are twelve documented Li types, among them the frog, the
+human figure, the deer and the banyan. The `heritage` library adds nine more,
+after cloths woven in recent years. They are our own drawings. No weaver's
+chart or cloth is copied, and the appendix of the manual records what each
+motif is based on.
+
+Other libraries use the same technique for other subjects: `comms`,
+`computing` and `nano` for engineering, `kids` for children, `shaders` for
+patterns written as formulas, and `courses` for lecture slides. You can add a
+motif with a few lines of TikZ (`\DeclareLiFigure`) or from a chart
+(`\DeclareLiChartFigure`).
+
+## From the page to the loom
+
+- **Design check.** Every panel is measured against rules that come from the
+  artisans' reviews, for example that motifs must be large enough and must
+  not touch. Faults go to the log with a way to correct them. With
+  `design-check=strict` a panel with a fault is drawn as a flat chart and
+  cannot be exported.
+- **Charts and booklets.** `\lidraft` draws the weaver's chart. `\libooklet`
+  makes a booklet with counted instructions for every pass, the threads to
+  prepare and a box to tick, in colour or in black and white. `\lipaper`
+  prints blank brick or squared paper.
+- **Files.** `\liexportall` writes the design as WIF for weaving software,
+  with a second WIF for AdaCAD, and as SVG, PNG, text, CSV and JSON.
+- **Recipes and phone designs.** `\lirecipe` saves the choices behind a cloth,
+  and `\librocade[recipe=...]` weaves it again. `\liimport` reads a motif drawn
+  in our WeChat mini program 织锦小工坊.
+- **Review with weavers.** `\liactualsize` prints part of a cloth at its real
+  size, and `\lireviewsheet` puts it beside a woven swatch with questions to
+  tick.
+
+The loom in the package is a model for pictures. Its estimates of floats and
+pattern rods help in reviewing a design, and a weaver should still judge
+whether the cloth can be woven.
 
 ## Examples
 
-The sources are in [`examples/`](examples); run `make` there to build
-them (`make png` for PNGs to share; needs Poppler). Each standalone
-example has three yarn settings: `yarn light` opens anywhere,
-`yarn showcase` is for PNGs.
+The sources are in [`examples/`](examples). Run `make` there to build them, or
+`make png` for PNG files (this needs Poppler).
 
 | Example | Shows |
 | --- | --- |
-| `librocade-heritage` | a Ha skirt panel: facing peacocks, heritage bands and edges |
-| `librocade-interlock` | interlocking motifs: the Great Strength God, lozenge birds and frogs in cells that share their outlines |
-| `librocade-kids` | T. rexes and a dinosaur egg in the crayon palette (or `palette=candy`) |
-| `librocade-kids-belt` | a 32 cm belt of dinosaurs |
-| `librocade-nano` | antennas, a sunflower and a zone plate in a cosine palette |
-| `librocade-yarn` | the yarn options of 3.3 |
-| `librocade-pinzi`, `-loom`, `-weaver-180` | lattices, drafts and the 180-column weaver's chart |
-| `librocade-export`, `-v31-matte`, `-cover` | the export formats, yarn finishes, beamer covers |
-| `librocade-belt` | belts woven lengthwise, a turned draft |
-| `librocade-design` | a design from the mini program (JSON), woven three ways |
-| `librocade-loom-paper`, `-loom-paper-zh` | paper for the loom in English and in Chinese: symmetry, booklets, brick paper |
-| `librocade-booklet-guide`, `-booklet-guide-zh` | the leaflet on reading a weaving booklet, in English and in Chinese |
-| `librocade-review`, `-review-zh` | a scale bar, the cloth at actual size and enlarged, and the review sheet for the artisans, in English and in Chinese |
+| `librocade-heritage` | a Ha skirt panel with facing peacocks |
+| `librocade-interlock` | interlocking motifs |
+| `librocade-kids`, `-kids-belt` | dinosaurs on a panel and on a 32 cm belt |
+| `librocade-nano` | antennas, a sunflower and a zone plate |
+| `librocade-cover` | slide covers with beamer |
+| `librocade-belt` | belts woven lengthwise, with a turned draft |
+| `librocade-pinzi`, `-loom`, `-weaver-180` | lattices, drafts and a chart 180 columns wide |
+| `librocade-yarn`, `-v31-matte` | the drawing of the yarn |
+| `librocade-export` | all the export formats |
+| `librocade-design` | a design from the mini program, woven three ways |
+| `librocade-loom-paper`, `-loom-paper-zh` | symmetry reports, booklets and brick paper |
+| `librocade-booklet-guide`, `-booklet-guide-zh` | a leaflet on reading a weaving booklet |
+| `librocade-review`, `-review-zh` | the cloth at actual size, and the review sheet |
+
+Names ending in `-zh` are the Chinese versions.
 
 ## Documentation
 
-- Manual: compile `librocade-doc.tex` (English) or `librocade-doc-zh.tex`
-  (Chinese) with LuaLaTeX, three times.
-- Changes: [CHANGELOG.md](CHANGELOG.md) from version 2.9; the manual's
-  appendix has the history of every version.
-- Checks (from the root of the repository): `texlua tests/librocade-physics.lua`,
-  `texlua tests/librocade-symmetry.lua`, `texlua tests/librocade-recipe.lua`,
-  `texlua tests/librocade-topology.lua`, `texlua tests/librocade-loomside.lua`,
-  `lualatex tests/librocade-geometry.tex`,
-  `lualatex tests/librocade-options.tex`, `lualatex tests/librocade-interlock.tex`,
-  `lualatex tests/librocade-topology.tex`, `lualatex tests/librocade-designcheck.tex`,
-  `python3 tests/librocade-joints.py` and
-  `python3 tests/librocade-grains.py`.
+- The manual is `librocade-doc.tex` in English and `librocade-doc-zh.tex` in
+  Chinese. Compile it three times with LuaLaTeX.
+- [CHANGELOG.md](CHANGELOG.md) lists the changes of every version since 2.9.
+- The checks of the package are in [`tests/`](tests). Run them from the root
+  of the repository; the head of each file gives its command.
 
 ## Authors
 

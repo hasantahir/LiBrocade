@@ -1,0 +1,253 @@
+% librocade-doc-motifs.tex（中文版）：黎锦及其纹样的含义。
+\chapter{黎锦及其纹样}\label{ch:motifs}
+
+本章向初次接触黎锦的读者介绍这种织物，说明它的各个部分、手册后文用到的少量织造术语，
+以及已发表文献对传统纹样的解读。以 \texttt{typewriter} 字体排印的名称就是选项中使用的名称。
+
+%% --------------------------------------------------------------------
+\section{认识一块黎锦}\label{sec:reading}
+
+最为人熟知的黎族服饰是筒裙，由织好的锦面缝制而成。一块锦面分成若干横条：最高的一条放主图案，
+上下是较窄的重复花纹，边缘再以细边收束。\lrc{} 画出的织物依照这一布局，
+如图~\ref{fig:parts} 所示。
+
+\begin{figure}[ht]\centering
+\begin{brocade}[seed=3, symmetry=both, scale-bar=false, density=medium,
+  figure-sequence={deer, frog, frog, deer}, fit-width=0.55\linewidth]
+  \begin{scope}[every node/.style={font=\small, anchor=west, inner sep=1.5pt},
+    every path/.style={draw=black!75, line width=0.4pt},
+    halo/.style={preaction={draw=white, line width=1.8pt}}]
+    \foreach \r/\y/\t in {
+      136/3.95/{边框（\key{border}）},
+      121/3.05/{侧边带（\key{upper-band}）},
+      112/2.2/{菱形链纹（\key{chain-rows}）},
+      100/1.4/{齿纹（\key{pane-edge}）},
+      70/0/{中央图框（\key{centre}）},
+      19/-2.6/{侧边带（\key{lower-band}）}}
+      \draw (stitch cs:col=102, row=\r) -- ([xshift=6mm]brocade.east |- 
+        {stitch cs:col=102, row=\r}) node {\t};
+    \draw ([xshift=-40mm]brocade.south) ++(0,-3mm) -- ++(0,-8mm)
+      node[anchor=north] {流苏（\key{fringe}）};
+    \draw (stitch cs:col=2, row=70) -- ++(-5mm,0)
+      node[anchor=east, align=right] {布边\\（\key{selvedge}）};
+    \draw[halo] ([yshift=12mm]brocade.cell 2) --
+      ([yshift=8mm]brocade.north -| brocade.cell 2)
+      node[anchor=south] {图案（\key{figure-sequence}）};
+    \draw[halo] ([yshift=-8mm]brocade.pane center) --
+      ([yshift=-11mm]brocade.south)
+      node[anchor=north] {分隔柱（\key{separator}）};
+  \end{scope}
+\end{brocade}
+\caption{织物的各部分，以及控制它们的选项。}
+\label{fig:parts}
+\end{figure}
+
+织造之前，图案先画在方格纸上。图纸的每一格是\emph{一针}，即织者能够放置的最小一块花纹。
+宏包的做法相同：取一幅线稿，填满线条经过的格子，再把结果织出来。
+
+\begin{codeexample}[wide, caption={以线条画出的图案、织出的样子和它的图纸。}]
+\lifigure[rendering=smooth, threads=false, fit-height=4cm]{deer}\hfill
+\lifigure[tile-size=2cm, fit-height=4cm]{deer}\hfill
+\lidraft[draft-cell=2.1mm]
+\end{codeexample}
+图纸由命令 \cs{lidraft} 绘制。图纸旁的数字供织者使用，第~\ref{sec:ref-screening}~节有说明。
+
+\subsection*{织机与织者}\label{sec:weaver}
+
+传统的黎族织机没有机架。织者坐在铺于地面的席子上，双腿平伸。一条腰带绕过后腰，
+把近端的横杆拉在胯前，双脚蹬住远端的横杆，经线就靠织者自己的身体绷紧~\cite{fitzgerald2022,buckley2018}。
+
+\begin{figure}[ht]\centering
+\begin{tikzpicture}[x=1cm, y=1cm, font=\small, line cap=round, line join=round,
+  lab/.style={draw=black!60, line width=0.4pt}]
+  \fill[LiDocNote!60!black!18] (-1.0,-0.12) rectangle (7.0,0);
+  \fill[black!28] (-0.05,2.55) circle (0.36);
+  \draw[black!28, line width=20pt] (0.05,0.42) -- (-0.02,1.75);
+  \draw[black!28, line width=13pt] (0.12,0.27) -- (5.35,0.27);
+  \draw[black!28, line width=10pt] (5.45,0.27) -- (5.62,0.82);
+  \draw[black!40, line width=7pt] (0.0,1.72) -- (0.75,1.08) -- (1.75,1.12);
+  % warp: a loop round both bars
+  \draw[LiDocLink!75!black, line width=1.1pt] (0.62,0.98) -- (5.28,0.98);
+  \draw[LiDocLink!75!black, line width=1.1pt] (0.62,0.72) -- (5.28,0.72);
+  \draw[LiDocRed, line width=2.6pt] (0.62,0.98) -- (1.9,0.98);
+  \fill[brown!70!black] (0.62,0.85) circle (0.15);
+  \fill[brown!70!black] (5.28,0.85) circle (0.15);
+  % heddle rods
+  \foreach \x in {2.6,2.95,3.3}
+    {\draw[brown!60!black, line width=0.7pt] (\x,0.98) -- (\x,1.28);
+     \fill[brown!60!black] (\x,1.32) circle (0.06);}
+  % belt
+  \draw[LiDocTeal, line width=2pt] (0.55,0.95) .. controls (0.2,1.12)
+    and (-0.5,1.2) .. (-0.37,0.85) .. controls (-0.3,0.62) .. (0.55,0.75);
+  \draw[lab] (-0.42,0.95) -- (-1.1,1.45) node[left] {腰带};
+  \draw[lab] (1.3,1.02) -- (1.55,1.95) node[above] {织好的布};
+  \draw[lab] (2.95,1.38) -- (3.25,1.95) node[above right, inner xsep=0pt] {挑花杆};
+  \draw[lab] (4.3,1.0) -- (5.0,1.5) node[above right, inner xsep=0pt] {经线，首尾相连};
+  \draw[lab] (5.45,0.85) -- (6.1,0.95) node[right] {远端横杆，用脚蹬住};
+\end{tikzpicture}
+\caption{坐在织机前的织者（侧面）。}\label{fig:weaver}
+\end{figure}
+
+这种坐姿决定了织物的形状。布宽取决于织者坐着时双手够得到的范围，大约与腰同宽：
+胯前的横杆通常长约 50\,cm~\cite{fitzgerald2022}。布长则比较自由，因为经线是首尾相连的一圈，
+随着织造的进行绕两根横杆移动~\cite{buckley2018}。更宽的布由几条织物拼缝而成。在 \lrc{} 中，
+选项 \key{width} 量的是横跨织机的宽度，\key{length} 量的是沿织机的长度。
+宏包不限制布宽，由织者自己决定（\key{loom-width}）。
+
+\subsection*{几个织造术语}
+
+以下术语会在整本手册中用到。
+\begin{description}[style=nextline, leftmargin=1.6em, itemsep=0.4ex]
+  \item[经与纬] \emph{经}（warp）是沿织机方向绷紧的一组线，\emph{纬}（weft）是横穿其间的线，
+    从一些经线上面、另一些经线下面通过。一根经线称为一\emph{根}（end），纬线穿过一次称为
+    一\emph{纬}（pick）。
+  \item[地组织] 由经纬织成的素地，花纹显现在它上面。
+  \item[花纬] 另加的彩色纱线，用来织出图案。没有它，布也不会散开。
+  \item[浮线] 花纬浮在布面上的一段。浮线太长容易钩挂，所以每隔一段由经线压住，
+    压住的地方称为\emph{固结点}。
+  \item[布边与流苏] \emph{布边}是织物的左右两边，纬线在这里折回。\emph{流苏}是上端或下端
+    松开的经线头。
+  \item[品字格与田字格] 黎族织者使用两种图纸。\licjk{品字格}在本宏包中称为 \val{pinzi}，
+    格子像砖块，每隔一行错开半块；\licjk{田字格}的格子是方形。除非用选项 \key{lattice} 另行指定，
+    宏包一律按品字格工作。
+\end{description}
+
+%% --------------------------------------------------------------------
+\section{纹样的含义}\label{sec:core-motifs}\label{sec:meanings}
+
+对于没有文字的民族，织出的纹样是记住祖先和故事的一种方式~\cite{unesco,yan2025ta}。
+同一个纹样，不同村寨、不同方言的人可能有不同的说法。以下解读出自已发表的研究，
+织者完全可能给出另一种解释。
+
+\begin{motiflist}
+\motif{frog}{}{蛙纹} 蛙是黎锦中最主要的纹样。有研究统计，蛙纹及其变体约占全部纹样的
+  五分之一~\cite{feng2015}。蛙纹象征生育和家族兴旺；蛙鸣预示下雨，所以也寓意风调雨顺、
+  五谷丰登~\cite{yan2025ta,kong2024}。
+\motif{human}{}{人形纹} 人形纹多被解读为祖先。一项研究记录了几种说法，并认为它表示与祖先的
+  神灵和解~\cite{feng2015}。
+\motif{ancestors}{}{祖先纹} 排成一行、有时手牵着手的人形代表祖先，引导并庇护
+  后代~\cite{yan2025ta}。
+
+\motif{bird}{}{鸟纹} 鸟被视为守护者，也被看作祖先的化身~\cite{kong2024}。最有名的是传说中的
+  \licjk{甘工鸟}，在一种说法里，它曾用谷粒喂养幼年的黎母~\cite{yan2025ta}。
+\motif{deer}{}{鹿纹} 在一个广为流传的故事里，猎人追赶一头鹿，鹿回过头来，变成了一位女子。
+  一项研究把鹿视为祖先，因为黎族是这对夫妻的后代~\cite{yan2025ta}；另一项研究把同一个故事
+  读作爱情故事~\cite{kong2024}。
+\motif{ox}{}{牛纹} 黎族认为牛和人一样有灵魂。农历三月初八是牛节，这一天禁止
+  宰牛~\cite{yan2025ta}。
+\motif{banyan}{}{榕树纹} 榕树是祖先灵魂往来的通道。织物上常织出它的根，象征祖先的
+  庇护~\cite{yan2025ta}。
+\motif{fish}{}{鱼纹} 鱼生活在水中，象征岁月平安、生活富足~\cite{kong2024}。
+\end{motiflist}
+
+下面四种动物也见于黎锦。我们没有找到把它们作为织锦纹样来解读的文献，所以这里不作解释。
+
+\begin{gallery}[caption={未见文献解读的图案。}]{4}
+\gitem{\fig{turtle}}{\lifigure[seed=2, fit-height=2.4cm]{turtle}}
+\gitem{\fig{crab}}{\lifigure[seed=2, fit-height=2.4cm]{crab}}
+\gitem{\fig{lizard}}{\lifigure[seed=2, fit-height=2.4cm]{lizard}}
+\gitem{\fig{butterfly}}{\lifigure[seed=2, fit-height=2.4cm]{butterfly}}
+\end{gallery}
+
+这十二个图案构成初始的 \key{figure-pool}，由 \key{seed} 从中选取。\licjk{大力神}是另一个
+有名的题材，在黎族创世故事里，这位英雄射落了六个太阳和六个月亮~\cite{yan2025ta}。
+我们画的大力神和其他自创构图，在得到黎锦手艺人认可之前不放在本章，
+而列在第~\ref{sec:own-motifs}~节。
+
+%% --------------------------------------------------------------------
+\section{边带}\label{sec:core-bands}
+
+主图案上下的窄条重复一种小的几何花纹。下面五条边带构成初始的 \key{band-pool}。
+在初始设置下，无论 \key{grid} 取什么值，图案的高度都约为边带的两倍半。
+
+\begin{plate}[caption={核心宏包的五条边带。}]
+\band{wave}：三股带菱形的折线\par
+\liband[seed=2, fit-width=\linewidth]{wave}\par\medskip
+\band{lattice}：空心菱形与阶梯楔形\par
+\liband[seed=2, fit-width=\linewidth]{lattice}\par\medskip
+\band{road}：带方形螺旋的道路，即回纹\par
+\liband[seed=2, fit-width=\linewidth]{road}\par\medskip
+\band{mountain}：山及其倒影\par
+\liband[seed=2, fit-width=\linewidth]{mountain}\par\medskip
+\band{frogs}：一排正立与倒立的蛙\par
+\liband[seed=2, fit-width=\linewidth]{frogs}
+\end{plate}
+
+%% --------------------------------------------------------------------
+\section{当代黎锦中的图案}\label{sec:lib-heritage}
+
+黎锦至今仍有人织造。库 \lib{heritage} 增加了参照近年所织黎锦的照片绘制的图案、边带与
+满地纹~\cite{hainanyouli}，以及 \keyv{border}{braid} 的绞编头绳。它随宏包一同载入。
+
+\begin{libdef}{heritage}
+\end{libdef}
+
+在这些织物上，动物常在中心图案两侧成对相向而立。选项 \key{mirror} 按这种方式安排锦面。
+每个图案都用取自其参照织物的调色板显示。
+
+\begin{gallery}[caption={参照近年所织黎锦绘制的图案。}]{5}
+\gitem{\fig{goat}}{\lifigure[seed=3, palette=cobalt, fit-height=2.4cm]{goat}}
+\gitem{\fig{elk}}{\lifigure[seed=3, palette=gilt, fit-height=2.4cm]{elk}}
+\gitem{\fig{peacock}}{\lifigure[seed=3, palette=gilt, fit-height=2.4cm]{peacock}}
+\gitem{\fig{duck}}{\lifigure[seed=3, palette=jade, fit-height=2.4cm]{duck}}
+\gitem{\fig{kingfisher}}{\lifigure[seed=3, palette=gilt, fit-height=2.4cm]{kingfisher}}
+\gitem{\fig{hill}}{\lifigure[seed=3, palette=gilt, fit-height=2.4cm]{hill}}
+\gitem{\fig{star}}{\lifigure[seed=3, palette=orchid, fit-height=2.4cm]{star}}
+\gitem{\fig{saltire}}{\lifigure[seed=3, palette=ember, fit-height=2.4cm]{saltire}}
+\gitem{\fig{sapling}}{\lifigure[seed=3, palette=gilt, fit-height=2.4cm]{sapling}}
+\end{gallery}
+
+\begin{description}[font=\normalfont\ttfamily, itemsep=0.1ex]
+  \item[goat] 山羊，长角向后弯过颈部，见于一块靛蓝筒裙面；
+  \item[elk] 鹿，鹿角分叉，身上有一排菱形，见于一块夜蓝锦面的图案行；
+  \item[peacock] 有冠的鸟，三根长尾羽的末端各有一个菱形；
+  \item[duck] 水上的鸭，见于一条翠绿腰带；
+  \item[kingfisher] 栖在枝上的小鸟，喙长而直；
+  \item[hill] 阶梯形的山（或屋），下方有一行齿和一行珠；在织物上它立于相向的两只鸟之间；
+  \item[star] 八角星，见于格纹织物以及品红与青绿色的黑底织物；
+  \item[saltire] X 形交叉，见于红黄色的黑底织物，交叉处有一个空心菱形；
+  \item[sapling] 小树，见于一块夜蓝锦面上的鸟旁。
+\end{description}
+
+这个库有五条边带。
+
+\begin{plate}[caption={库 \lib{heritage} 的五条边带。}]
+\band{diamondchain}：相连的菱形，内有小菱形与珠，参照一条翠绿腰带\par
+\liband[seed=2, palette=jade, fit-width=\linewidth]{diamondchain}\par\medskip
+\band{crosses}：六边形链中的粗十字与小菱形，参照一条靛蓝筒裙\par
+\liband[seed=2, palette=cobalt, fit-width=\linewidth]{crosses}\par\medskip
+\band{zigzag}：两条平行折线，凹处有珠\par
+\liband[seed=2, palette=gilt, fit-width=\linewidth]{zigzag}\par\medskip
+\band{flowers}：两行珠之间的十字形小花\par
+\liband[seed=2, palette=jade, fit-width=\linewidth]{flowers}\par\medskip
+\band{chevrons}：三色叠置的三条折线，参照一条蓝绿色围巾\par
+\liband[seed=2, palette=peacock, fit-width=\linewidth]{chevrons}
+\end{plate}
+
+三种满地纹 \shader{field:diamonds}、\shader{field:crosses} 与 \shader{field:stripes}
+随键 \key{field} 展示（第~\ref{sec:shapes}~节）。
+\begin{itemize}
+  \item \val{diamonds} 参照白底靛蓝和红底金色的格纹织物，用菱形格布满中央图框。
+    每格有双重轮廓、一圈回纹，中心是一颗八角星。原织物的格中是“\licjk{卍}”字纹；
+    这个符号在东亚以外常被误解，所以这里换成了八角星。需要时可以自行把它声明为图案。
+  \item \val{crosses} 参照黑底织物，把一列列嵌套菱形与粗 X 形交叉并排。
+  \item \val{stripes} 参照条纹棉布和赭红色织物，每 36 根经线重复一组经向条纹，
+    其中一条带折线，另一条带小菱形。条纹是染在经线上的，与地组织齐平
+    （第~\ref{sec:warp}~节）。
+\end{itemize}
+
+\begin{keydef}{heritage-figures}{}{库 \lib{heritage} 的样式}
+把 \key{figure-pool} 设为上述九个图案。
+\end{keydef}
+
+\begin{keydef}{heritage-bands}{}{库 \lib{heritage} 的样式}
+把 \key{band-pool} 设为上述五条边带。
+
+\begin{codeexample}[caption={用库 \lib{heritage} 织成的锦面：图案成对相向，中间是中心图案。}]
+\librocade[seed=21, palette=cobalt,
+  heritage-figures, heritage-bands,
+  mirror, border=braid, assembly=single,
+  fit-width=\linewidth]
+\end{codeexample}
+\end{keydef}
+

@@ -170,7 +170,7 @@
 %% The frame of a definition: the header line (with an annotation set
 %% flush right, as in the manuals of PGF), then the description, indented.
 \newcommand\lidoc@header[2]{%
-  \par\addvspace{1.5ex plus 0.5ex}\needspace{4\baselineskip}%
+  \par\addvspace{1.5ex plus 0.5ex}\if@nobreak\else\needspace{4\baselineskip}\fi%
   \noindent{\rightskip=0pt plus 4em\relax\hangindent=2em\hangafter=1
     #1\def\lidoc@tmp{#2}\ifx\lidoc@tmp\@empty\par\else
     \unskip\nobreak\hfil\penalty50\hskip2em\hbox{}\nobreak\hfil
@@ -554,7 +554,8 @@
     {\ttfamily\scriptsize\lidoc@oneline{\lidoc@cellw}{#1}{#1}}\end{minipage}\hspace{3pt}\hspace{3pt}\ignorespaces}
 
 %% \begin{motiflist} \motif{<name>}{<title>}{<Chinese name>} <text> ...
-%% \end{motiflist}: motifs with their meanings, the picture beside the text
+%% \end{motiflist}: motifs with their meanings, the picture beside the text;
+%% the Chinese manual leaves <title> empty
 \newlength\lidoc@motifwd \setlength\lidoc@motifwd{2.3cm}
 \newif\iflidoc@inmotif
 \newcommand\lidoc@endmotif{\iflidoc@inmotif\par\end{minipage}\par
@@ -568,7 +569,8 @@
   \end{minipage}\hspace{1em}%
   \global\lidoc@inmotiftrue
   \begin{minipage}[c]{\dimexpr\linewidth-\lidoc@motifwd-1em\relax}%
-  \refstepcounter{figure}\textbf{\figurename~\thefigure. #2} (\licjk{#3}), \fig{#1}\par\vspace{0.4ex}\ignorespaces}
+  \refstepcounter{figure}\textbf{\figurename~\thefigure. \if\relax\detokenize{#2}\relax
+    #3\else #2\fi}\if\relax\detokenize{#2}\relax\else\ (\licjk{#3})\fi, \fig{#1}\par\vspace{0.4ex}\ignorespaces}
 \makeatother
 % a block and a lozenge, for enlarged views of the weave
 \DeclareLiShader{doc:block}{

@@ -1,0 +1,180 @@
+% librocade-doc-tikz.tex（中文版）：TikZ 图中的黎锦。
+\chapter{\TikZ{} 图中的黎锦}\label{ch:tikz}\label{sec:tikz}
+
+织物可以画在更大的 \TikZ{} 图中，织物上也可以再画别的内容。放置织物用一个环境和四个 pic。
+每块织物都是带有具名锚点的节点，另有一个坐标系按针数定位。
+
+\section{\texttt{brocade} 环境}
+
+\begin{envdef}{brocade}{\oarg{options}}{\meta{\TikZ{} code}}
+与 \cs{librocade} 一样绘制锦面，然后在同一幅图中绘制 \TikZ{} 代码。样式
+\styleref{every-panel} 在 \meta{options} 之前生效。织物是一个名为 \val{brocade}
+（或由 \key{name} 命名）的节点；借助其锚点（第~\ref{sec:anchors}~节）与坐标系
+\texttt{stitch cs}，无需测量坐标即可放置注释。
+
+在图之外，该环境自行打开一个 \texttt{tikzpicture}，其选项为 \meta{options} 中的 \TikZ{} 键。
+在 \texttt{tikzpicture} 之内，它不打开新的图：织物的左下角位于当前坐标系的原点，
+并受当前变换的作用，因此可以用 \texttt{scope} 放置、缩放与旋转织物。
+
+\begin{codeexample}[wide, caption={织物的锚点。}]
+\begin{brocade}[seed=5, width=10cm, height=6.4cm,
+  fit-width=0.97\linewidth]
+  \foreach \a in {north west, north, north east, west, east,
+    south west, south east, pane north, pane south, pane west,
+    pane east, lower band, upper band, fringe south}
+    \fill[red] (brocade.\a) circle (2pt);
+  \foreach \c in {1,...,4}
+    \node[draw=white, thick, circle, minimum size=8mm]
+      at (brocade.cell \c) {};
+  \node[fill=white, font=\small, inner sep=2pt]
+    at (brocade.pane center) {pane center};
+  \fill[yellow] (stitch cs:col=20, row=4) circle (1.5pt)
+    node[right, fill=white, text=black, font=\small,
+      inner sep=1pt]
+    {(stitch cs:col=20, row=4)};
+\end{brocade}
+\end{codeexample}
+
+\begin{codeexample}[caption={旋转并缩放的 scope 中的织物。}]
+\begin{tikzpicture}
+  \draw[help lines] (0,0) grid (6,5);
+  \begin{scope}[shift={(1.2,0.3)}, rotate=12,
+    scale=0.42]
+    \begin{brocade}[seed=8, width=9cm,
+      height=7cm, fringe=none]
+      \draw[red, very thick]
+        (brocade.south west) rectangle
+        (brocade.north east);
+    \end{brocade}
+  \end{scope}
+\end{tikzpicture}
+\end{codeexample}
+\end{envdef}
+
+\section{各个 pic}
+
+四种 pic 在自己的图中绘制黎锦，以 pic 的位置为中心并受其变换作用，
+因此织成的图案可以平移、缩放或旋转，其针也随之转动。黎锦的选项用 \TikZ{} 键 \key{li} 给出。
+织物是一个名为 \meta{pic name}\texttt{-brocade} 的节点。
+
+\begin{keydef}{li}{\marg{options}}{\TikZ{} 的键}
+其作用范围内各 pic 所绘黎锦的选项。每次使用都追加到先前给出的选项上，
+因此外层 \texttt{scope} 或样式给出的选项得以保留。该键位于路径 \texttt{/tikz} 中，
+可以给 pic、scope 或图。
+\end{keydef}
+
+\begin{picdef}{li panel}{\texttt{=}\marg{options}}
+一整块锦面，使用样式 \styleref{every-panel}；\meta{options} 追加在 \key{li} 的选项之后。
+
+\begin{codeexample}[caption={以 pic 放置的锦面。}]
+\begin{tikzpicture}
+  \pic[li={seed=6, width=9cm, height=6.4cm, figures=3,
+    fringe=both}, scale=0.5] (p) at (0,0)
+    {li panel};
+  \draw[<-, thick] (p-brocade.pane east)
+    -- ++(1,0.6) node[above] {中央图框};
+\end{tikzpicture}
+\end{codeexample}
+\end{picdef}
+
+\begin{picdef}{li figure}{\texttt{=}\meta{figure}}
+图块上的一个图案，使用样式 \styleref{every-figure}。
+\end{picdef}
+
+\begin{picdef}{li band}{\texttt{=}\meta{band}}
+一条边带，使用样式 \styleref{every-band}。
+\end{picdef}
+
+\begin{picdef}{li swatch}{\texttt{=}\meta{shader}}
+一块针迹着色器的色样，使用样式 \styleref{every-swatch}（仅限 \LuaLaTeX）。
+
+\begin{codeexample}[wide, caption={以 pic 放置的图案、色样和边带。}]
+\begin{tikzpicture}
+  \draw[help lines] (0,0) grid (15,6);
+  \pic[li={seed=4, tile-size=3cm}] (a) at (2,3.6) {li figure=turtle};
+  \pic[li={seed=4, palette=sea, tile-size=3cm}, rotate=30] (b)
+    at (7.4,3.6) {li figure=frog};
+  \pic[li={seed=2, palette=madder, tile-size=3cm}] (c)
+    at (12.8,3.6) {li swatch=fig:sunflower};
+  \draw[-Stealth, thick] (a-brocade.east) -- (b-brocade.west);
+  \draw[-Stealth, thick] (b-brocade.east) -- (c-brocade.west)
+    node[midway, above, font=\small] {pics};
+  \pic[li={seed=3, width=14cm}] at (7.5,0.75) {li band=wave};
+\end{tikzpicture}
+\end{codeexample}
+\end{picdef}
+
+\section{织物节点及其锚点}\label{sec:anchors}
+
+本宏包绘制的每块织物，无论由命令、环境还是 pic 绘制，都以一个形状为 \texttt{li brocade}
+的节点标记。该节点的边界是包围织物（不含流苏）的矩形，因此可以把线画到节点本身，
+它还有以下锚点。
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\ttfamily}p{4.6cm} X@{}}
+\toprule
+\normalfont 锚点 & 位置 \\
+\midrule
+center, north, south, east, west, north east, north west, south east,
+south west & 织物的各方位点，与任何矩形相同 \\
+origin & 织物的左下角 \\
+pane center & 中央图框的中点 \\
+pane north, pane south & 中央图框上、下边缘的中点 \\
+pane east, pane west & 中央图框右、左边缘的中点 \\
+lower band, upper band & 下侧与上侧边带中心行的中点 \\
+fringe south, fringe north & 下、上流苏可能具有的最长流苏的末端，位于织物中线的下方或上方 \\
+cell 1, \dots, cell 8 & 中央图框中各图案单元的中点，从左起计数；不存在的单元给出中央图框的中心 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+图案、边带或色样没有中央图框，其中央图框锚点即整块织物的锚点，边带锚点为其中间行。
+借助 \TikZ{} 键 \texttt{remember picture}，可以在文档中稍后绘制的图中使用这些锚点
+（第~\ref{sec:beamer}~节）。
+
+\section{针坐标}
+
+\begin{coorddef}{stitch}{\texttt{col=}\meta{c}\texttt{, row=}\meta{r}\texttt{, name=}\meta{node}}
+节点为 \meta{node} 的织物中第 \meta{c} 列第 \meta{r} 行那一针的中心，从其左下角的 0 起计数。
+不写 \texttt{name} 时指最后绘制的织物。允许使用分数：点 $(c,r)$ 由节点的锚点按下式求得
+\[
+  \mathit{sw}+\frac{c+\frac12}{C}\,(\mathit{se}-\mathit{sw})
+  +\frac{r+\frac12}{R}\,(\mathit{nw}-\mathit{sw}),
+\]
+其中 $C$ 与 $R$ 为列数与行数，因此它跟随织物（包括 pic 中的织物）的任何平移、缩放或旋转，
+并且借助 \texttt{remember picture} 可以在另一幅图中使用。\texttt{column} 是 \texttt{col} 的同义词。
+
+\begin{codeexample}[caption={以列和行给出的点。}]
+\begin{tikzpicture}
+  \pic[li={seed=2, tile-size=3cm}, rotate=20]
+    (t) at (0,0) {li figure=turtle};
+  \foreach \c in {0, 5, 10, 15, 20, 25}
+    \fill[red] (stitch cs:name=t-brocade,
+      col=\c, row=0) circle (2pt);
+  \draw[red, very thick]
+    (stitch cs:name=t-brocade, col=0, row=52)
+    -- (stitch cs:name=t-brocade, col=25, row=52);
+\end{tikzpicture}
+\end{codeexample}
+\end{coorddef}
+
+\section{\TikZ{} 选项}
+
+如果一个选项既不是 \lrc{} 的键，也不是已声明的样式，但属于 \TikZ{}（例如 \texttt{baseline}、
+\texttt{remember picture}、\texttt{overlay} 或 \texttt{rotate}），它会传给织物的图。
+各个命令以及在图外使用的 \envref{brocade} 环境会自行打开一幅图，选项就传给这幅图；
+在 \texttt{tikzpicture} 内使用该环境时，选项传给织物的 scope，此时 \texttt{shift}、
+\texttt{rotate} 等键决定织物的位置。
+
+\section{名称}
+
+\begin{keydef}{name}{\meta{name}}{初始值 \val{brocade}}
+织物节点的名称。在 pic 中，节点名为 \meta{pic name}\texttt{-}\meta{name}，
+因此对于 pic \texttt{t}，初始值下为 \val{t-brocade}。
+\end{keydef}
+
+\section{不改变尺寸的缩放}
+
+\key{fit-width} 与 \key{fit-height}（第~\ref{sec:size}~节）通过画布变换在图内缩放织物，
+而不是像 \csx{resizebox} 那样缩放完成后的图。边界框是缩放后的织物及其流苏的边界框，
+在 \envref{brocade} 环境中画在织物上的任何内容都保持其线条与文字的尺寸。
