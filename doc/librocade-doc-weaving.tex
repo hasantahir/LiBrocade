@@ -61,13 +61,13 @@ a sixth of the pattern. With \keyv{proportions}{free} every fault becomes a
 note (Section~\ref{sec:proportions}). If \key{loom-width} is given, the check
 also notes a cloth that is wider than the loom.
 
-The panel below breaks several rules. Its motifs are few and its seeds
-crowded, on a grid too fine for the hand.
+The report of a cloth that keeps every rule looks like this. A cloth with too
+few motifs, crowded seeds or a grid too fine for the hand gets a list of its
+faults in the same place, each with a way to correct it.
 
-\begin{codeexample}[wide, caption={A panel that breaks the rules, with its report.}]
-\librocade[seed=33, width=16cm, height=12cm, grid=fine,
-  figure-sequence={deer, frog}, figures=2, density=rich,
-  seed-spacing=10, design-check=warn, fit-width=0.6\linewidth]
+\begin{codeexample}[wide, caption={A cloth that keeps the rules, with its report.}]
+\librocade[seed=33, figure-sequence={deer, frog, frog, deer},
+  symmetry=both, fit-width=0.6\linewidth]
 
 \small\lidesigncheck
 \end{codeexample}
@@ -436,7 +436,7 @@ mirror maps rows onto rows of the same shift, so a shifted row is
 symmetric about a point half a brick to the left of the middle of the
 rows that are not shifted (Section~\ref{sec:loom-paper}).
 
-\begin{codeexample}[wide, caption={The symmetry report of a small diamond.}]
+\begin{codeexample}[wide, caption={A small diamond with two bricks out of place, and the report that finds them.}]
 \DeclareLiChartFigure[lattice=pinzi]{hookdiamond}{
   ....a....,
   ...aa....,
@@ -819,8 +819,8 @@ accepted by \cs{lisetup}.
 \end{keydef}
 
 \begin{codeexample}[wide, caption={A cloth, and the same cloth woven from its recipe in another palette.}]
-\librocade[seed=8, palette=jade, width=6cm, height=6.4cm, figures=2, fringe=none,
-  figure-sequence={frog, turtle}, fit-width=0.45\linewidth]
+\librocade[seed=8, palette=jade, symmetry=both,
+  figure-sequence={frog, turtle, turtle, frog}, fit-width=0.48\linewidth]
 \lirecipe[title={Jade frogs}]{librocade-doc-recipe}\hfill
 \librocade[recipe=librocade-doc-recipe.json, palette=hainan-neon]
 \end{codeexample}
@@ -911,16 +911,15 @@ hyphens. Any option of a panel may be added to \val{options} (for example
 \keyv{bands}{none}, \key{fringe} or \key{seed}), and fields that \lrc{}
 does not know are ignored, so the mini program may record its own, such
 as its name and version. The example below is
-\file{examples/librocade-design.json}, woven in
-\file{examples/librocade-design.tex}:
+\file{examples/librocade-frog.json}, a frog charted on coarse brick paper:
 
 \lstinputlisting[basicstyle=\ttfamily\footnotesize, frame=none,
-  columns=fullflexible]{examples/librocade-design.json}
+  columns=fullflexible]{examples/librocade-frog.json}
 
-\begin{codeexample}[wide, caption={A design imported from the mini program, and one of its motifs.}]
-\liimport{examples/librocade-design}
-\librocade[recipe=examples/librocade-design.json,
+\begin{codeexample}[wide, caption={A design imported from a file, and its motif.}]
+\liimport{examples/librocade-frog}
+\librocade[recipe=examples/librocade-frog.json,
   fit-width=0.62\linewidth]\hfill
-\lifigure[palette=design-dusk, lattice=pinzi, seed=7,
-  stitch-size=0.12cm, tile-size=4cm, fit-height=3.4cm]{seed-sprouts}
+\lifigure[palette=frog-indigo, grid=coarse,
+  tile-size=3cm, fit-height=3.4cm]{chart-frog}
 \end{codeexample}
