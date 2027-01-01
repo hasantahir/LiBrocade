@@ -14,10 +14,18 @@
   bm.drawings()}
 \lisetup{look=chart, design-check=warn}
 \foreach \g in {standard, coarse, fine} {
-  \foreach \f/\h in {ancestors/person, bird/deer, ox/crab, pine/goat, elk/kingfisher, peacock/duck, coconut/deer} {%
+  \foreach \f/\h in {ancestors/person, bird/deer, ox/crab, pine/goat, elk/kingfisher, peacock/duck, coconut/deer,
+    human/frog, fish/turtle, banyan/lizard, butterfly/hill, star/saltire, sapling/human} {%
     \edef\opts{grid=\g, figure-sequence={\f, \h, \f, \h}}%
     \expandafter\librocade\expandafter[\opts]%
     \directlua{bm.cloth("\g\space\f\space\h")}%
     \clearpage}}
+% the bands of the heritage library in cloths, on both lattices
+\foreach \l in {pinzi, square} {
+  \foreach \g in {standard, coarse, fine} {
+    \foreach \b in {diamondchain, crosses, zigzag, flowers, chevrons} {%
+      \librocade[lattice/.expanded=\l, grid/.expanded=\g, lower-band/.expanded=\b, upper-band/.expanded=\b]%
+      \directlua{bm.cloth("\l\space\g\space\b")}%
+      \clearpage}}}
 \directlua{bm.finish()}
 \end{document}

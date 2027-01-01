@@ -322,10 +322,12 @@ M.brickmotifs = brickmotifs
 local function brickshapes(name, u, w, pinzi)
   local list, sym = {}, false
   local function rows(v) return floor(v * u + 0.5) end
-  local function add(f, c) list[#list + 1] = {f, c or 1} end
+  local function add(f, c) list[#list + 1] = {f, c or 1, sym} end
   local D = {u = u}
   -- a frontal motif: the left half is the mirror image of the right one
-  function D.frontal() sym = true end
+  -- (on = false: no longer, for the shapes that follow; "both": also the
+  -- lower half that of the upper one)
+  function D.frontal(on) sym = (on == nil) or on end
   function D.loz(x, y, r, c, ry)
     local X, Y = rows(x), rows(y)
     local a, b = max(1, rows(r)) + 0.01, max(1, rows(ry or r)) + 0.01
@@ -397,7 +399,7 @@ local function brickshapes(name, u, w, pinzi)
     end
   end
   brickmotifs[name](D)
-  return list, sym
+  return list
 end
 
 -- the stitches of a motif: cells[dx .. "," .. dy] would do, but the loom
@@ -407,7 +409,7 @@ local brickcache = {}
 local function brickraster(name, u, w, pinzi)
   local key = name .. "|" .. u .. "|" .. w .. (pinzi and "|p" or "|s")
   if brickcache[key] then return brickcache[key] end
-  local list, sym = brickshapes(name, u, w, pinzi)
+  local list = brickshapes(name, u, w, pinzi)
   local R = 9 * u
   local cells = {}
   local function at(x, y) local r = cells[y]; return r and r[x] end
@@ -415,9 +417,9 @@ local function brickraster(name, u, w, pinzi)
     cells[y] = {}
     for x = -R, R do
       if not pinzi or (x + y) % 2 == 0 then
-        local px = sym and abs(x) or x
         for i = #list, 1, -1 do
-          if list[i][1](px, y) then
+          local sym = list[i][3]
+          if list[i][1](sym and abs(x) or x, sym == "both" and abs(y) or y) then
             if list[i][2] > 0 then cells[y][x] = list[i][2] end
             break
           end
@@ -671,6 +673,142 @@ brickmotifs.coconut = function(D)
   D.loz(1.9, -0.5, 1, 3)
   for _, y in ipairs({-1.6, -3.4, -5.2}) do D.rect(0, y, 0.7, y + 0.1, 2) end
   D.line({0, -7, 2.4, -7})
+end
+-- Human: a standing figure with raised arms and a lozenge for its body
+brickmotifs.human = function(D)
+  D.frontal()
+  D.line({0, 4.6, 0, -2.4})
+  D.loz(0, 5.6, 1.5)
+  D.dot(0, 5.6, 2)
+  D.line({0, 1.8, 3.6, 5.4, 3.6, 7})
+  D.line({0, -2, 3.4, -5.4, 3.4, -7})
+  D.line({3.4, -7, 4.6, -7})
+  D.loz(0, 0.4, 2)
+  D.loz(0, 0.4, 1, 2)
+end
+-- Frog: lozenge body and head, the limbs bent, with open toes
+brickmotifs.frog = function(D)
+  D.frontal()
+  D.line({1.4, 1.4, 4, 4, 4, 5.8})
+  D.line({4, 5.8, 2.8, 7}, 1, 1)
+  D.line({4, 5.8, 5.2, 7}, 1, 1)
+  D.line({1.4, -1.4, 4.6, -4.6, 3, -6.2})
+  D.line({3, -6.2, 1.8, -7.4}, 1, 1)
+  D.line({3, -6.2, 4.2, -7.4}, 1, 1)
+  D.line({0, 3.6, 0, 2})
+  D.loz(0, 4.2, 1.6)
+  D.dot(0, 4.2, 2)
+  D.loz(0, 0, 3)
+  D.loz(0, 0, 2, 2)
+  D.loz(0, 0, 1, 3)
+end
+-- Fish: a pair swimming in opposite directions
+brickmotifs.fish = function(D)
+  for _, s in ipairs({1, -1}) do
+    D.loz(-1.6 * s, 4 * s, 3)
+    D.poly({0.4 * s, 4 * s, 3.4 * s, 7 * s, 4.4 * s, 7 * s, 4.4 * s, 1 * s, 3.4 * s, 1 * s})
+    D.line({-1.6 * s, 5.4 * s, -0.2 * s, 4 * s, -1.6 * s, 2.6 * s}, 2, 1)
+    D.dot(-3 * s, 4.2 * s, 2)
+  end
+end
+-- Turtle: a shell of nested lozenges, head, tail and four flippers
+brickmotifs.turtle = function(D)
+  D.frontal()
+  D.line({1.8, 1.8, 4.6, 4.6, 6, 3.2})
+  D.line({1.8, -1.8, 4.4, -4.4, 3.2, -5.6})
+  D.line({0, -3.6, 0, -6.4})
+  D.line({0, 4.8, 0, 3.6})
+  D.loz(0, 5.8, 1.3)
+  D.dot(0, 5.8, 2)
+  D.loz(0, 0, 4)
+  D.loz(0, 0, 3, 2)
+  D.loz(0, 0, 2)
+  D.loz(0, 0, 1, 3)
+end
+-- Banyan: a spreading crown, aerial roots hanging from its boughs
+brickmotifs.banyan = function(D)
+  D.frontal()
+  D.line({0, -7, 0, -1.6})
+  D.line({0, -5.2, 1.8, -7})
+  D.line({1.7, -0.4, 1.7, -3.6}, 2, 1)
+  D.line({3.4, 1, 3.4, -5}, 2, 1)
+  D.line({0, -2, 3.4, 1.4, 3.4, 2.2})
+  D.line({3.4, 2.2, 5, 3.8})
+  D.line({3.4, 2.2, 1.8, 3.8})
+  D.loz(1.8, 4.8, 1.1, 2)
+  D.loz(5, 4.8, 1.1, 2)
+end
+-- Lizard: seen from above, its tail in a zigzag
+brickmotifs.lizard = function(D)
+  D.frontal()
+  D.line({0, 4.8, 0, 3})
+  D.loz(0, 5.8, 1.3)
+  D.dot(0, 5.8, 2)
+  D.line({1, 2.2, 3.4, 4.6, 3.4, 5.6})
+  D.line({3.4, 5.6, 2.4, 6.6}, 1, 1)
+  D.line({3.4, 5.6, 4.4, 6.6}, 1, 1)
+  D.line({1, 1, 3.4, -1.4, 3.4, -2.4})
+  D.line({3.4, -2.4, 2.4, -3.4}, 1, 1)
+  D.line({3.4, -2.4, 4.4, -3.4}, 1, 1)
+  D.loz(0, 1.6, 2)
+  D.loz(0, 1.6, 1, 2)
+  D.frontal(false)
+  D.line({0, 0, 0, -1.8, 1.2, -3, -1.2, -5.4, 0.4, -7})
+end
+-- Butterfly: two pairs of lozenge wings with eye spots
+brickmotifs.butterfly = function(D)
+  D.frontal()
+  D.loz(3.4, 1.8, 2.8)
+  D.loz(3.4, 1.8, 1.5, 2)
+  D.dot(3.4, 1.8, 1)
+  D.loz(2.6, -3.2, 2.1)
+  D.loz(2.6, -3.2, 1, 2)
+  D.line({0, 4, 0, -5.4})
+  D.loz(0, 4.2, 1)
+  D.line({0.2, 4.8, 1.8, 6.4}, 1, 1)
+  D.loz(2, 6.6, 0.8, 2)
+end
+-- Hill: nested stepped triangles over a row of teeth and a row of beads
+brickmotifs.hill = function(D)
+  D.frontal()
+  for i, h in ipairs({6.2, 4.6, 3, 1.4}) do
+    D.poly({0, h, h, 0, 0, 0}, ({1, 2, 3, 1})[i])
+  end
+  -- (an even number of rows apart, so that all are alike)
+  local few = D.u <= 2
+  local s = few and 4 or floor(1.25 * D.u + 0.5) * 2 / D.u
+  for i = 0, few and 1 or 2 do
+    D.poly({i * s - 1.2, -1.6, i * s + 1.2, -1.6, i * s, -2.8}, 2)
+    D.loz(i * s, -5, few and 1 or 0.7)
+  end
+end
+-- Star: the eight-pointed star, four petals on the axes, four between
+brickmotifs.star = function(D)
+  D.frontal("both")
+  D.poly({0, 1, 1.6, 2.6, 1.6, 5, 0, 6.6})
+  D.poly({1, 0, 2.6, 1.6, 5, 1.6, 6.6, 0})
+  D.poly({2.5, 2.5, 4.1, 2.5, 5.6, 4, 5.6, 5.6, 4, 5.6, 2.5, 4.1}, 2)
+  D.loz(0, 0, 1, 3)
+end
+-- Saltire: the stepped cross with a lozenge at the crossing and a bead
+-- at each tip
+brickmotifs.saltire = function(D)
+  D.frontal("both")
+  D.poly({0, 1.2, 4, 5.2, 5.2, 4, 1.2, 0})
+  D.loz(0, 0, 2.2, 2)
+  D.loz(0, 0, 1)
+  D.loz(5.6, 5.6, 1, 2)
+end
+-- Sapling: a stem with three pairs of branches, each tipped with a bud
+brickmotifs.sapling = function(D)
+  D.frontal()
+  D.line({0, -6.6, 0, 5})
+  for _, y in ipairs({-4.4, -1.6, 1.2}) do
+    D.line({0, y, 2.6, y + 2.6})
+    D.loz(3, y + 3, 1, 2)
+  end
+  D.loz(0, 6, 1.2, 2)
+  D.line({0, -6.8, 2, -6.8})
 end
 -- <<< brick motifs
 

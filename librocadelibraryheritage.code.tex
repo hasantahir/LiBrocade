@@ -116,47 +116,47 @@
 % Hill: the stepped hill (or house) between facing birds on the skirt
 % panels: nested triangles in turn of colour above a row of teeth and a
 % row of beads
-\DeclareLiFigure{hill}{%
+\DeclareLiFigure{hill}{\LiBricks{hill}{%
   \LiUseThirdColour
   \LiTriangle[fill=\fA]{0}{7.2}{7.4}{-1}%
   \LiTriangle[fill=\fB]{0}{5.2}{5.4}{-1}%
   \LiTriangle[fill=\fC]{0}{3.4}{3.6}{-1}%
   \LiTriangle[fill=\fA]{0}{1.8}{2.0}{-1}%
   \foreach \x in {-6,-3,0,3,6} {\LiTriangle[li accent]{\x}{-3.6}{1.4}{1}}%
-  \foreach \x in {-6,-4,...,6} {\LiLozenge[fill=\fA]{\x}{-5.4}{0.45}}}
+  \foreach \x in {-6,-4,...,6} {\LiLozenge[fill=\fA]{\x}{-5.4}{0.45}}}}
 
 % Star: the eight-pointed star of the lattice cloths: four petals on the
 % axes, four on the diagonals and a lozenge at the centre
-\DeclareLiFigure{star}{%
+\DeclareLiFigure{star}{\LiBricks{star}{%
   \LiUseThirdColour
   \foreach \a in {0,90,180,270} {
     \begin{scope}[rotate=\a]
       \fill[\fA] (0,1.2) -- (1.6,3.6) -- (0,7.0) -- (-1.6,3.6) -- cycle;
       \fill[\fB] (1.0,1.0) -- (4.2,1.8) -- (5.2,5.2) -- (1.8,4.2) -- cycle;
     \end{scope}}
-  \LiLozenge[fill=\fC]{0}{0}{1.2}}
+  \LiLozenge[fill=\fC]{0}{0}{1.2}}}
 
 % Saltire: the stepped X cross of the black cloths in red and yellow,
 % with a hollow lozenge at the crossing and a bead at each tip
-\DeclareLiFigure{saltire}{%
+\DeclareLiFigure{saltire}{\LiBricks{saltire}{%
   \foreach \a in {0,90,180,270} {
     \begin{scope}[rotate=\a]
       \fill[\fA] (0,-1.1) -- (5.4,4.3) -- (4.3,5.4) -- (-1.1,0) -- cycle;
       \LiLozenge[fill=\fB]{6.1}{6.1}{0.7}
     \end{scope}}
   \LiLozenge[fill=\fB]{0}{0}{2.0}%
-  \LiLozenge[fill=\fA]{0}{0}{0.8}}
+  \LiLozenge[fill=\fA]{0}{0}{0.8}}}
 
 % Sapling: the small branching trees beside the birds of the night-blue
 % panels: a stem with three pairs of branches, each tipped with a bud
-\DeclareLiFigure{sapling}{%
+\DeclareLiFigure{sapling}{\LiBricks{sapling}{%
   \draw[li thread] (0,-6.6) -- (0,5.0);
   \foreach \y in {-4,-1,2} {
     \draw[li thread] (0,\y) -- (-2.6,\y+2.6)  (0,\y) -- (2.6,\y+2.6);
     \LiLozenge[li accent]{-2.9}{\y+2.9}{0.5}%
     \LiLozenge[li accent]{2.9}{\y+2.9}{0.5}}%
   \LiLozenge[fill=\fA]{0}{5.8}{1.0}%
-  \draw[li thread] (-1.6,-6.6) -- (1.6,-6.6);}
+  \draw[li thread] (-1.6,-6.6) -- (1.6,-6.6);}}
 
 % Coconut: Hainan coconut palm (椰树), centred on x = 0 so that on the
 % pinzi lattice its trunk alternates 1 and 2 bricks (品) and stands straight
@@ -353,6 +353,148 @@
     \LiPickColour\c{\LiOffset+\r}%
     \foreach \i in {0,...,\last}
       {\draw[li line=\c] (12*\i-6,3*\r-6) -- (12*\i,3*\r-3) -- (12*\i+6,3*\r-6);}}}
+
+%% From version 4 on the five bands are charted for each grid, in rows, as
+%% those of the package are (\li@b@wave and so on); the code in units
+%% below is that of version 3.6 (compatibility=3.6).
+%% \li@heritageband{<name>}{<centre y>}{<first colour>}
+\newcommand\li@heritageband[3]{%
+  \ifli@compat \li@userband{#1}{#2}{#3}%
+  \else \csname li@b@#1\endcsname{#2}{#3}\fi}
+%% \li@bygrid{<macro>}{<coarse>}{<standard>}{<fine>}{<the same on squares>}
+\newcommand\li@bygrid[5]{%
+  \edef#1{\ifnum\li@bx=2 \ifnum\li@bandh<7 #2\else\ifnum\li@bandh<10 #3\else #4\fi\fi
+    \else \li@bygrid@#5\fi}}
+\def\li@bygrid@#1/#2/#3/{\ifnum\li@bandh<7 #1\else\ifnum\li@bandh<10 #2\else #3\fi\fi}
+
+%% diamondchain: open diamonds tip to tip, one inside another, and small
+%% beads over the joins
+\newcommand\li@b@diamondchain[2]{%
+  \li@bygrid\rO{4}{6}{10}{4/6/9/}%      the outer diamond
+  \li@bygrid\rI{0}{2}{6}{1/3/5/}%       the inner one
+  \li@bygrid\yB{5}{5}{7}{4/5/8/}%       the beads
+  \pgfmathtruncatemacro\li@bP{2*\rO}%
+  \li@bunits{\li@bP}{2}%
+  \li@bscope{#1}{%
+    \foreach \i in {-1,...,\lastUB} {
+      \li@fold\kPeak{\i}{\lastU}%
+      \LiPickColour\cA{#2+mod(\kPeak,2)}%
+      \LiPickColour\cD{#2+2}%
+      \pgfmathtruncatemacro\xPeak{(2*\i-\lastU)*\li@bhp}%
+      \pgfmathtruncatemacro\xTrough{\xPeak-\li@bhp}%
+      \LiLozenge[draw=\cA]{\xPeak}{0}{\rO}%
+      \ifnum\rI<4 \li@blz{\xPeak}{0}{\rI}{\cD}%
+        \ifnum\rI>1 \li@bst{\xPeak}{0}{\cA}\fi
+      \else
+        \LiLozenge[draw=\cD]{\xPeak}{0}{\rI}%
+        \li@blz{\xPeak}{0}{\li@bx}{\cA}%
+      \fi
+      \foreach \s in {-1,1} {
+        \ifnum\li@bx=1 \li@blz{\xTrough}{\s*\yB}{1}{\cD}%
+        \else\ifodd\yB
+          \ifnum\li@bandh<10
+            \li@bst{\xTrough-1}{\s*\yB}{\cD}\li@bst{\xTrough+1}{\s*\yB}{\cD}%
+          \else \li@blz{\xTrough}{\s*(\yB+1)}{2}{\cD}\fi
+        \fi\fi}
+    }}}
+
+%% crosses: a chain of hexagons, a cross and a diamond in turn inside
+\newcommand\li@b@crosses[2]{%
+  \li@bygrid\yH{4}{6}{9}{4/6/9/}%       half the height of a hexagon
+  \li@bygrid\xT{4}{4}{5}{2/3/4/}%       half its flat side
+  \li@bygrid\rX{2}{3}{5}{2/3/5/}%       the cross
+  \li@bygrid\rD{2}{2}{4}{1/2/3/}%       the diamond
+  \pgfmathtruncatemacro\xA{\yH+\xT}%
+  \pgfmathtruncatemacro\li@bP{2*\xA}%
+  \LiPickColour\cW{#2}%
+  \li@bunits{\li@bP}{2}%
+  \li@bscope{#1}{%
+    \foreach \i in {-1,...,\lastUB} {
+      \li@fold\kPeak{\i}{\lastU}%
+      \LiPickColour\cA{#2+1+mod(\kPeak,2)}%
+      \pgfmathtruncatemacro\xPeak{(2*\i-\lastU)*\li@bhp}%
+      \begin{scope}[shift={(\xPeak,0)}]
+        \draw[color=\cW] (-\xA,0) -- (-\xT,\yH) -- (\xT,\yH) -- (\xA,0)
+          -- (\xT,-\yH) -- (-\xT,-\yH) -- cycle;
+        \ifodd\kPeak\relax \li@blz{0}{0}{\rD}{\cA}%
+        \else
+          \draw[color=\cA] (-\rX,-\rX) -- (\rX,\rX);
+          \draw[color=\cA] (-\rX,\rX) -- (\rX,-\rX);
+          \ifnum\li@bandh>9 \li@blz{0}{0}{2}{\cA}\fi
+        \fi
+      \end{scope}
+    }}}
+
+%% zigzag: two parallel zigzags, with a diamond in each bay
+\newcommand\li@b@zigzag[2]{%
+  \li@bygrid\yA{4}{8}{12}{5/8/12/}%     from trough to peak
+  \li@bygrid\yS{4}{4}{4}{3/4/4/}%       from one zigzag to the other
+  \li@bygrid\rB{0}{2}{4}{1/2/3/}%       the diamonds
+  \li@bygrid\yB{5}{4}{4}{3/4/5/}%
+  \pgfmathtruncatemacro\yL{-(\yA+\yS)/2}%
+  \pgfmathtruncatemacro\li@bP{2*\yA}%
+  \LiPickColour\cA{#2}\LiPickColour\cB{#2+1}\LiPickColour\cD{#2+2}%
+  \li@bunits{\li@bP}{2}%
+  \li@bscope{#1}{%
+    \foreach \y/\c in {\yL/\cB, \yL+\yS/\cA}
+      {\draw[color=\c] ({(-3-\lastU)*\li@bhp},{\y})
+        \foreach \i in {-1,...,\lastUB} {
+          -- ({(2*\i-\lastU)*\li@bhp},{\y+\yA}) -- ({(2*\i+1-\lastU)*\li@bhp},{\y})};}
+    \foreach \i in {-1,...,\lastUB} {
+      \foreach \d/\s in {0/-1, 1/1} {
+        \pgfmathtruncatemacro\xB{(2*\i+\d-\lastU)*\li@bhp}%
+        \ifnum\rB>0 \li@blz{\xB}{\s*\yB}{\rB}{\cD}%
+        \else \li@bst{\xB-1}{\s*\yB}{\cD}\li@bst{\xB+1}{\s*\yB}{\cD}\fi}
+    }}}
+
+%% flowers: small flowers and buds in turn between two dashed lines
+\newcommand\li@b@flowers[2]{%
+  \li@bygrid\rF{2}{3}{5}{2/3/4/}%       the petals
+  \li@bygrid\xF{2}{4}{6}{2/3/4/}%
+  \li@bygrid\yH{4}{6}{8}{4/6/8/}%       the dashed lines
+  \li@bygrid\li@bP{16}{16}{24}{12/12/16/}%
+  \pgfmathtruncatemacro\xD{4*\li@bx}%
+  \pgfmathtruncatemacro\li@lastD{\li@bP/\xD-1}%
+  \LiPickColour\cD{#2+2}%
+  \li@bunits{\li@bP}{2}%
+  \li@bscope{#1}{%
+    \foreach \i in {-1,...,\lastUB} {
+      \li@fold\kPeak{\i}{\lastU}%
+      \LiPickColour\cA{#2+mod(\kPeak,2)}%
+      \pgfmathtruncatemacro\xPeak{(2*\i-\lastU)*\li@bhp}%
+      \begin{scope}[shift={(\xPeak,0)}]
+        \draw[color=\cA] (-\rF,-\rF) -- (\rF,\rF);
+        \draw[color=\cA] (-\rF,\rF) -- (\rF,-\rF);
+        \draw[color=\cA] (-\xF,0) -- (\xF,0);
+        \li@blz{0}{0}{\li@bandh>9 ? \li@bx : 0}{\cD}%
+        \li@blz{-\li@bhp}{0}{\li@bx}{\cD}%
+        \foreach \t in {0,...,\li@lastD} {\foreach \s in {-1,0,1} {
+          \li@bst{\t*\xD+\s*\li@bx}{\yH}{\cD}%
+          \li@bst{\t*\xD+\s*\li@bx}{-\yH}{\cD}}}
+      \end{scope}
+    }}}
+
+%% chevrons: three zigzags, one above the other
+\newcommand\li@b@chevrons[2]{%
+  \li@bygrid\yA{4}{4}{8}{4/6/10/}%      from trough to peak
+  \li@bygrid\yS{2}{4}{4}{2/3/4/}%       from one zigzag to the next
+  \pgfmathtruncatemacro\yL{-(\yA+2*\yS)/2}%
+  \pgfmathtruncatemacro\li@bP{2*\yA}%
+  \li@bunits{\li@bP}{2}%
+  \li@bscope{#1}{%
+    \foreach \r in {0,1,2} {
+      \LiPickColour\cA{#2+\r}%
+      \pgfmathtruncatemacro\y{\yL+\r*\yS}%
+      \draw[color=\cA] ({(-3-\lastU)*\li@bhp},\y)
+        \foreach \i in {-1,...,\lastUB} {
+          -- ({(2*\i-\lastU)*\li@bhp},\y+\yA) -- ({(2*\i+1-\lastU)*\li@bhp},\y)};
+    }}}
+\def\li@tmp#1#2{\li@registerband{#1}{\li@heritageband{#1}}{#2}}
+\li@tmp{diamondchain}{linked lozenges with inner lozenges, after a jade belt}
+\li@tmp{crosses}{crosses in a chain of hexagons, after an indigo skirt}
+\li@tmp{zigzag}{two parallel zigzags with beads in the bays}
+\li@tmp{flowers}{small flowers between rows of beads}
+\li@tmp{chevrons}{three stacked zigzags in three colours}
 
 %% ---------------------------------------------------------------------
 %% Fields (centre=field, field=<name>): origin at the centre of the pane

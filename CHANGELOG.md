@@ -14,7 +14,8 @@ The first two steps of version 4, on the branch `version-4`. Cloths differ from 
 - **`lattice=pinzi`, the brick lattice, is the initial lattice.** `loom-model` and `structure=backstrap brocade` no longer choose the square one; `lattice=square` still does.
 - **Bands on bricks** are charted brick by brick and have the same size as on squares; before, they were copied stitch for stitch and came out twice as wide. Chains, teeth, separators and selvedges likewise. In `\DeclareLiBand` a unit is a row of the standard grid both ways.
 - A cloth has an odd number of rows, so that its upper half mirrors the lower one on bricks too.
-- **Thirteen motifs are redrawn brick by brick:** `ancestors`, `bird`, `deer`, `ox`, `crab`, `pine`, and in the `heritage` library `person`, `goat`, `elk`, `kingfisher`, `peacock`, `duck` and `coconut`. Each is drawn for the grid of its cloth instead of being scaled: lines are one, two or three bricks wide at the coarse, standard and fine grid, frontal motifs are mirror images of themselves to the brick, and no brick stands alone. They are new drawings of the package; no chart or cloth is copied. `compatibility=3.6`, and engines other than LuaLaTeX, keep the earlier drawings.
+- **The 21 documented Li motifs, and `pine`, `person` and `coconut`, are redrawn brick by brick:** `human`, `frog`, `fish`, `turtle`, `crab`, `deer`, `bird`, `ox`, `banyan`, `ancestors`, `lizard` and `butterfly`, and in the `heritage` library `goat`, `elk`, `kingfisher`, `peacock`, `duck`, `hill`, `star`, `saltire` and `sapling`. Each is drawn for the grid of its cloth instead of being scaled: lines are one, two or three bricks wide at the coarse, standard and fine grid, frontal motifs are mirror images of themselves to the brick, and no brick stands alone. They are new drawings of the package; no chart or cloth is copied. `compatibility=3.6`, and engines other than LuaLaTeX, keep the earlier drawings.
+- **The five bands of the `heritage` library** (`diamondchain`, `crosses`, `zigzag`, `flowers`, `chevrons`) are charted for each grid, as those of the package are, with diagonals of half a brick a row.
 - Where a separator between two motifs finds no room, all separators of the row are left out, not only that one.
 - `seed-spacing` is initially `auto`: 16 stitches at the standard grid, and as far apart on the others.
 
@@ -26,7 +27,7 @@ The first two steps of version 4, on the branch `version-4`. Cloths differ from 
 - `tests/librocade-proportions.tex` and `tests/librocade-brickmotifs.tex`.
 
 ### Known
-- The bands of the libraries follow the grid by scaling; they are not yet charted for the coarse grid. Shader bands (`hui`, `nested`, `ikat`, `pebbles`) are still woven stitch for stitch, twice as wide on bricks.
+- The bands of the subject libraries and those made with `\DeclareLiBand` follow the grid by scaling. Shader bands (`hui`, `nested`, `ikat`, `pebbles`) are still woven stitch for stitch, twice as wide on bricks.
 - The manuals still describe 3.6.
 
 ---
