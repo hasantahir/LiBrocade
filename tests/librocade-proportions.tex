@@ -1,0 +1,64 @@
+% Checks the proportions of version 4: the grid and the density change how
+% finely a cloth is drawn and how much small detail it has, not the sizes
+% of its side bands, pane and motifs. Also the options that give sizes of
+% one's own, the rows of motifs of a long cloth, the loom width and the
+% initial lattice.
+%   lualatex tests/librocade-proportions.tex   (from the root of the repository)
+% It ends with "all N proportion checks passed", or lists the failures.
+\documentclass{article}
+\usepackage[paperwidth=14cm,paperheight=18cm,margin=5mm]{geometry}
+\usepackage{librocade}
+\pagestyle{empty}
+\begin{document}
+\makeatletter
+\directlua{dofile(kpse.find_file("librocade-proportions.lua", "lua") or "tests/librocade-proportions.lua")}
+\lisetup{look=chart, design-check=warn, figure-sequence={frog, deer, frog, deer}}
+\def\keepbandh{\let\keep\li@picture
+  \def\li@picture##1{\xdef\lastbandh{\li@bandh}\xdef\lastrows{\li@nrows}\keep{##1}}}
+\keepbandh
+\foreach \l in {pinzi, square} {
+  \foreach \g in {standard, coarse, fine} {
+    \foreach \d in {medium, sparse, rich} {%
+      \librocade[lattice/.expanded=\l, grid/.expanded=\g, density/.expanded=\d]%
+      \directlua{pc.cloth("\l", "\l\space\g\space\d", \lastbandh)}%
+      \clearpage}}}
+% the initial lattice, and that of version 3.6
+\librocade[width=5cm, height=6cm]
+\directlua{pc.check("bricks are the default", librocade.last.lattice == "pinzi", librocade.last.lattice)}
+{\lisetup{compatibility=3.6}\librocade[width=5cm, height=6cm]}
+\directlua{pc.check("squares with compatibility=3.6", librocade.last.lattice ~= "pinzi", librocade.last.lattice)}
+\clearpage
+% sizes of one's own; the design check only reports them
+\librocade[proportions=free, band-height=14mm, pane-height=5cm, figures=2,
+  figure-sequence={frog, deer}, motif-height=30mm, design-check=strict]
+\directlua{
+  local s = pc.sizes(\lastbandh)
+  pc.near("free: band", s.band, 14, 0.06)
+  pc.near("free: pane", s.pane, 50, 0.03)
+  pc.near("free: motif", s.motif, 30, 0.12)
+  pc.check("free: not stopped", librocade.last.blocked == false)}
+\clearpage
+% a longer cloth repeats its rows of motifs at the same size
+\librocade[length=16cm]
+\directlua{
+  local L = librocade.last
+  local m = L.designcheck.metrics
+  local h = m.height * m.pane.H * m.stitchmm
+  pc.near("long: motif", h, pc.ref.pinzi.motif, 0.10)
+  pc.check("long: a pane for each row", m.pane.H * m.stitchmm < 45, m.pane.H * m.stitchmm)
+  pc.check("long: no errors", L.designcheck.errors == 0, L.designcheck.errors)
+  pc.check("no loom width, no strips", m.strips == nil, m.strips)}
+\clearpage
+% the loom width: a note and the strips, never an error
+\librocade[width=12cm, loom-width=5cm]
+\directlua{
+  local D = librocade.last.designcheck
+  pc.check("loom: three strips", D.metrics.strips == 3, D.metrics.strips)
+  pc.check("loom: a note only", D.errors == 0, D.errors)}
+\clearpage
+\librocade[width=12cm, height=8cm, loom-width=9cm, fringe-direction=horizontal]
+\directlua{
+  local D = librocade.last.designcheck
+  pc.check("loom: a turned cloth is measured across its warp", D.metrics.strips == 1, D.metrics.strips)
+  pc.finish()}
+\end{document}

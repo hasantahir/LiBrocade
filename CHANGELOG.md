@@ -5,6 +5,30 @@ Licensed under `AGPL-3.0-or-later OR LicenseRef-Commercial`.
 
 ---
 
+## [Unreleased, version 4]: Proportions, the brick lattice
+
+The first step of version 4, on the branch `version-4`. Cloths differ from 3.6.0; `compatibility=3.6` draws them as before.
+
+### Changed
+- **The grid and the density no longer change the proportions of a cloth.** Side bands, borders, chains, pane and motifs keep nearly the same size at `grid=coarse`, `standard` and `fine`; the grid sets only how finely they are drawn. The five bands of the package are charted for each grid (11, 15 and 21 rows), with lines one stitch wide. The density changes only chains, teeth and seeds: the rows of a chain that is left out stay plain ground. In 3.6 a band always took 15 rows, so that the motifs were 0.9 to 3.5 times as tall as the bands depending on the options; they are now about 2.6 times as tall throughout.
+- **`lattice=pinzi`, the brick lattice, is the initial lattice.** `loom-model` and `structure=backstrap brocade` no longer choose the square one; `lattice=square` still does.
+- **Bands on bricks** are charted brick by brick and have the same size as on squares; before, they were copied stitch for stitch and came out twice as wide. Chains, teeth, separators and selvedges likewise. In `\DeclareLiBand` a unit is a row of the standard grid both ways.
+- A cloth has an odd number of rows, so that its upper half mirrors the lower one on bricks too.
+- `seed-spacing` is initially `auto`: 16 stitches at the standard grid, and as far apart on the others.
+
+### Added
+- **`proportions=free`** with `band-height`, `motif-height` and `pane-height` (lengths), for sizes of one's own. The design check then only reports, also when it is `strict`.
+- **`length`**, the length of the cloth along the warp (the same as `height`). A longer cloth repeats its rows of motifs.
+- **`loom-width`**, without an initial value: nothing limits the width of a cloth. If it is given, the design check notes a wider cloth and the number of strips to weave it in, and the booklet says so too.
+- **`compatibility=3.6`**: the layout, the bands and the initial lattice of 3.6.
+- `tests/librocade-proportions.tex`.
+
+### Known
+- The bands of the libraries follow the grid by scaling; they are not yet charted for the coarse grid. Shader bands (`hui`, `nested`, `ikat`, `pebbles`) are still woven stitch for stitch, twice as wide on bricks.
+- The manuals still describe 3.6.
+
+---
+
 ## [Unreleased]: Interlocking motifs, hooked and lozenge figures
 
 After a comparison of the package's motifs with published motif charts and photographs of Li cloths (26 Dec 2026). The new layout and figures are compositions of the package from geometric ideas; no chart or cloth is copied. Existing cloths do not change: the 65 cloths of the examples and their WIF, JSON and CSV files are the same as in 3.6.0.

@@ -18,7 +18,7 @@
   \foreach \fig in {strengthgod, person, lozengefrog, lozengebirds,
       lozengecrab, lozengeturtle, human, frog, deer, peacock} {%
     \expandafter\cloth\expandafter{\expanded{\fig, \lat}}{%
-      figure-sequence/.expanded={{\fig}}, lattice/.expanded=\lat}}%
+      figure-sequence/.expanded={{\fig}}, lattice/.expanded=\lat, height=8.8cm}}%
   \cloth{two motifs, tall}{lattice/.expanded=\lat, height=14.3cm, bands=none,
     figure-sequence={lozengefrog, lozengebirds}, symmetry=both}%
   \cloth{large cells}{lattice/.expanded=\lat, interlock-cell=40, height=13cm,
@@ -41,6 +41,7 @@
 \setbox0\hbox{\librocade[interlock-cell=12, figure-sequence={human}]}%
 \directlua{il.check("a motif too large for its cell is reported",
   librocade.last.designcheck.metrics.touch > 0 or librocade.last.designcheck.metrics.figures == 0)}
+\lisetup{lattice=square}
 % every direction of \LiHook draws the same number of stitches as the
 % opposite one
 \foreach \d/\e in {n/s, e/w, ne/sw, nw/se} {%

@@ -152,7 +152,7 @@ function M.begin(x0, y0, x1, y1, pitch, stitch, grounds, opts)
   stitch = max(1, floor((stitch or 1) + 0.5))
   local S = {x0 = x0, y0 = y0, x1 = x1, y1 = y1, p = pitch, b = stitch,
              P = pitch * stitch, grounds = grounds or {}, prims = {},
-             aspect = opts.aspect or 1, warpseed = floor(opts.warpseed or 1),
+             aspect = opts.aspect or 1, warpseed = floor(opts.warpseed or 1), trim = opts.trim,
              panes = opts.panes, seam = opts.seam, shadow = opts.shadow,
              selvedge = tonumber(opts.selvedge) or 0,
              weft = opts.weft, twist = opts.twist or "S", detail = opts.detail or 0,
@@ -201,7 +201,7 @@ function M.measurebegin()
   local T = {prims = {}, stripes = {}, strands = {}, cords = {}, inv = S.inv,
              cmx = S.cmx, cmy = S.cmy, uscale = S.uscale, aspect = S.aspect,
              x0 = S.x0, y0 = S.y0, x1 = S.x1, y1 = S.y1, P = S.P, p = S.p, b = S.b,
-             lattice = S.lattice, grounds = S.grounds, cm = S.cm, measuring = true}
+             lattice = S.lattice, grounds = S.grounds, cm = S.cm, trim = S.trim, measuring = true}
   stack[#stack + 1] = T
   state = T
 end
@@ -235,7 +235,7 @@ function M.warpstripe(x, ya, yb, pattern)
   local S = state
   if not S or S.shadow then return end
   S.stripes[#S.stripes + 1] = {
-    c = floor((x - S.x0) / S.P + 1e-6),
+    c = floor((x - S.x0) / S.P + (S.trim and 0.02 or 1e-6)),
     r0 = max(0, floor((ya - S.y0) / S.P + 0.5)),
     r1 = floor((yb - S.y0) / S.P + 0.5) - 1,
     pat = pattern}
@@ -353,6 +353,9 @@ function M.capture(kind)
       prim.phase = cm(macro("li@loom@dashphase")) / u
     end
   end
+  -- (version 4) drawn in half bricks: the loom takes the bricks on which
+  -- the path runs, without moving its corners to whole bricks
+  prim.exact = (macro("li@loom@exact") == "1")
   local c = macro("li@loom@centre")
   if c ~= "" then
     local cx, cy = c:match("([^,]+),([^,]+)")
@@ -423,16 +426,21 @@ local function weave(S, query)
   -- stitches wide has its axis on a stitch boundary (aoff = 0), and its
   -- fills and odd lines then snap to half stitches about it, so that the
   -- whole figure stays mirror symmetric
+  -- (tie: an offset of half a stitch goes outwards, whatever the rounding
+  -- of TeX. Up to version 3.6 the pitch itself was a little too small,
+  -- with the same effect on motifs, but large cloths drifted off the grid)
+  local tie = S.trim or 1
+  local nudge = S.trim and 0.02 or 1e-7     -- an axis midway goes up
   local function snap(v, o, off, ref, rule, aoff)
     local u = (v - o) / P
     if ref then
       local ur = (ref - o) / P
       if aoff and aoff ~= off then
-        local ua = floor(ur - aoff + 0.5 + 1e-7) + aoff
-        return ua + rule(2 * (u - ur)) / 2
+        local ua = floor(ur - aoff + 0.5 + nudge) + aoff
+        return ua + rule(2 * (u - ur) * tie) / 2
       end
-      local urs = floor(ur - off + 0.5 + 1e-7) + off
-      return urs + rule(u - ur)
+      local urs = floor(ur - off + 0.5 + nudge) + off
+      return urs + rule((u - ur) * tie)
     end
     return floor(u - off + 0.5 + 1e-7) + off
   end
@@ -499,6 +507,13 @@ local function weave(S, query)
 
   local pinzi = (S.lattice == "pinzi")
 
+  -- a coordinate that is a whole number of half stitches but for the
+  -- rounding of TeX, put back on it
+  local function halves(u)
+    local h = floor(2 * u + 0.5) / 2
+    return (abs(u - h) < 0.06) and h or u
+  end
+
   local function fill(prim, ci)
     -- a rectangle covers the whole stitches between its nearest stitch
     -- boundaries (at least one), so a square one stitch across is one
@@ -533,7 +548,19 @@ local function weave(S, query)
       end
     end
     if #rest == 0 then return end
-    local subs = snapped({subs = rest, centre = prim.centre, axisb = prim.axisb}, 0.5, true)
+    local subs
+    if pinzi and prim.exact then
+      subs = {}
+      for _, s in ipairs(rest) do
+        local pts = {}
+        for _, q in ipairs(s.pts) do
+          pts[#pts + 1] = {halves((q[1] - S.x0) / P), halves((q[2] - S.y0) / P)}
+        end
+        subs[#subs + 1] = {pts = pts, closed = s.closed}
+      end
+    else
+      subs = snapped({subs = rest, centre = prim.centre, axisb = prim.axisb}, 0.5, true)
+    end
     local lo, hi, ylo, yhi = math.huge, -math.huge, math.huge, -math.huge
     local npts = 0
     for _, s in ipairs(subs) do
@@ -550,12 +577,13 @@ local function weave(S, query)
       return
     end
     if pinzi then
+      local eps = 1e-3
       -- Row-first scanline fill so each row samples staggered brick centres
       for r = max(0, floor(ylo)), min(nr - 1, ceil(yhi)) do
         local yc = r + 0.5
         local off = roff(S.lattice, r)
         local hit = {}
-        for _, ys in ipairs({yc - 1e-3, yc + 1e-3}) do
+        for _, ys in ipairs({yc - eps, yc + eps}) do
           local xs = {}
           for _, s in ipairs(subs) do
             local pts, n = s.pts, #s.pts
@@ -570,8 +598,8 @@ local function weave(S, query)
           end
           table.sort(xs)
           for k = 1, #xs - 1, 2 do
-            local ca = max(0, ceil(xs[k] - 0.5 - off - 2e-3))
-            local cb = min(nc - 1, floor(xs[k + 1] - 0.5 - off + 2e-3))
+            local ca = max(0, ceil(xs[k] - 0.5 - off - 2 * eps))
+            local cb = min(nc - 1, floor(xs[k + 1] - 0.5 - off + 2 * eps))
             for c = ca, cb do hit[c] = true end
           end
         end
@@ -664,15 +692,74 @@ local function weave(S, query)
     end
   end
 
+  -- A line one brick wide drawn in half bricks (version 4): in every row
+  -- the brick nearest to the line, and all those along a flat piece. A
+  -- line midway between two bricks takes the one nearer to the middle of
+  -- its path, so that a symmetric path is woven symmetric, and both where
+  -- it runs on the middle itself.
+  local function exactstroke(prim, ci)
+    for _, s in ipairs(prim.subs) do
+      local pts, lx, hx = {}, math.huge, -math.huge
+      for _, q in ipairs(s.pts) do
+        local x, y = halves((q[1] - S.x0) / P), halves((q[2] - S.y0) / P) - 0.5
+        pts[#pts + 1] = {x, y}
+        lx, hx = min(lx, x), max(hx, x)
+      end
+      if s.closed and #pts > 2 then pts[#pts + 1] = pts[1] end
+      local mid = (lx + hx) / 2
+      for i = 1, max(1, #pts - 1) do
+        local A, B = pts[i], pts[i + 1] or pts[i]
+        if A[2] > B[2] then A, B = B, A end
+        local dy = B[2] - A[2]
+        local flat = dy < 0.05
+        local ra, rb = ceil(A[2] - 0.05), floor(B[2] + 0.05)
+        if flat or rb < ra then ra = floor((A[2] + B[2]) / 2 + 0.5); rb = ra end
+        for r = ra, rb do
+          local off = roff(S.lattice, r) + 0.5
+          local x, a, b
+          if flat then
+            a, b = min(A[1], B[1]), max(A[1], B[1])
+            x = (a + b) / 2
+          else
+            local g = (B[1] - A[1]) / dy
+            x = A[1] + g * (max(A[2], min(B[2], r)) - A[2])
+            a = A[1] + g * (max(A[2], r - 0.5) - A[2])
+            b = A[1] + g * (min(B[2], r + 0.5) - A[2])
+            if a > b then a, b = b, a end
+            a, b = a + 0.05, b - 0.05
+            if abs(g) <= 0.51 then a, b = x, x end   -- one brick a row
+          end
+          for c = ceil(a - off - 0.05), floor(b - off + 0.05) do put(c, r, ci) end
+          if not flat or a == b then
+            local u = x - off
+            local c = floor(u + 0.5)
+            if abs(u - floor(u) - 0.5) < 0.05 then
+              if abs(x - mid) < 0.05 then
+                put(floor(u), r, ci); put(floor(u) + 1, r, ci)
+              else
+                put((x < mid) and floor(u) + 1 or floor(u), r, ci)
+              end
+            else
+              put(c, r, ci)
+            end
+          end
+        end
+      end
+    end
+  end
+
   local function stroke(prim, ci)
     local n = max(1, floor(prim.width / P + 0.5))   -- stitches across the line
+    if pinzi and prim.exact and n == 1 and not prim.dash then
+      return exactstroke(prim, ci)
+    end
     local h = n / 2
     local odd = (n % 2 == 1)
     local subs = snapped(prim, odd and 0.5 or 0, false)
     -- a line an even number of stitches wide is symmetric about a
     -- boundary between stitches
     if prim.centre and not odd then
-      curm = 2 * floor((prim.centre[1] - S.x0) / P + 0.5 + 1e-7) - 1
+      curm = 2 * floor((prim.centre[1] - S.x0) / P + 0.5 + nudge) - 1
     end
     -- an odd line of a figure whose axis is a stitch boundary keeps the
     -- stitches its edges touch, on both sides alike
@@ -764,10 +851,10 @@ local function weave(S, query)
     local sp, k = prim.spacing, prim.size
     local reach = k + prim.margin
     local half = max(1, floor(sp / 2))
-    local c0 = max(0, ceil((prim.box[1] - S.x0) / P - EPS))
-    local c1 = min(nc - 1, floor((prim.box[3] - S.x0) / P + EPS) - 1)
-    local r0 = max(0, ceil((prim.box[2] - S.y0) / P - EPS))
-    local r1 = min(nr - 1, floor((prim.box[4] - S.y0) / P + EPS) - 1)
+    local c0 = max(0, ceil((prim.box[1] - S.x0) / P - (S.trim and 0.02 or EPS)))
+    local c1 = min(nc - 1, floor((prim.box[3] - S.x0) / P + (S.trim and 0.02 or EPS)) - 1)
+    local r0 = max(0, ceil((prim.box[2] - S.y0) / P - (S.trim and 0.02 or EPS)))
+    local r1 = min(nr - 1, floor((prim.box[4] - S.y0) / P + (S.trim and 0.02 or EPS)) - 1)
     local row = 0
     -- (version 3.6) centred: a seed column on the axis of the cloth, so that
     -- the lattice is its own mirror image (odd rows half a spacing aside)
@@ -857,8 +944,8 @@ local function weave(S, query)
       texio.write_nl("term and log", "Package librocade Warning: a chart drawn for the "
         .. want .. " lattice is woven on the " .. (S.lattice or "square") .. " lattice")
     end
-    local cc = floor((prim.centre[1] - S.x0) / P + 1e-7)
-    local rr = floor((prim.centre[2] - S.y0) / P + 1e-7)
+    local cc = floor((prim.centre[1] - S.x0) / P + nudge)
+    local rr = floor((prim.centre[2] - S.y0) / P + nudge)
     local r0 = rr - floor((H - 1) / 2)
     if pz and r0 % 2 == 1 then r0 = r0 - 1 end
     local c0 = cc - floor((W - 1) / 2)
@@ -885,8 +972,8 @@ local function weave(S, query)
     -- a motif with an axis is snapped symmetric about the stitch centre
     -- nearest to it (see snapped)
     curm = prim.centre and (prim.axisb
-             and 2 * floor((prim.centre[1] - S.x0) / P + 0.5 + 1e-7) - 1
-             or 2 * floor((prim.centre[1] - S.x0) / P + 1e-7)) or false
+             and 2 * floor((prim.centre[1] - S.x0) / P + 0.5 + nudge) - 1
+             or 2 * floor((prim.centre[1] - S.x0) / P + nudge)) or false
     curk = (prim.kind == "seeds") and "seed" or (prim.centre and prim.centre[1]) or prim.figx or false
     if prim.kind == "seeds" then
       seeds(prim)
@@ -940,11 +1027,11 @@ function M.fitbegin(keys, xs, x0, x1, y0, y1, yc, u0, auto, wfix, tb)
   F = nil
   if not S then return end
   local P = S.P
-  local function col(x) return floor((x - S.x0) / P + 1e-6) end
-  local function row(y) return floor((y - S.y0) / P + 1e-6) end
+  local function col(x) return floor((x - S.x0) / P + (S.trim and 0.02 or 1e-6)) end
+  local function row(y) return floor((y - S.y0) / P + (S.trim and 0.02 or 1e-6)) end
   u0 = max(1, floor(u0 + 0.5))
   F = {P = P, x0 = S.x0, y0 = S.y0, nr = floor((S.y1 - S.y0) / P + 0.5),
-       c0 = col(x0), c1 = col(x1 - 1e-6), r0 = row(y0), r1 = row(y1 - 1e-6),
+       c0 = col(x0), c1 = col(x1 - (S.trim and 0.05 * P or 1e-6)), r0 = row(y0), r1 = row(y1 - (S.trim and 0.05 * P or 1e-6)),
        yc = yc, tb = tb, u0 = u0, auto = auto, cells = {}, keys = {}, seps = {},
        edge = {}, want = {}, round = 0, stuck = {}}
   F.axis = (F.c0 + F.c1) / 2
@@ -2388,7 +2475,7 @@ local RULES = {
 }
 M.designrules = RULES
 
-local function designcheck(S, grid, isground, nc, nr, A, lang)
+local function designcheck(S, grid, isground, nc, nr, A, lang, loom)
   local R = M.designrules
   local P = S.P
   local km = S.kindmap or {}
@@ -2398,15 +2485,15 @@ local function designcheck(S, grid, isground, nc, nr, A, lang)
     issues[#issues + 1] = {level = level, id = id, text = zh and cn or en,
       fix = zh and fix_zh or fix_en}
   end
-  local function col(x) return floor((x - S.x0) / P + 1e-6) end
-  local function row(y) return floor((y - S.y0) / P + 1e-6) end
+  local function col(x) return floor((x - S.x0) / P + (S.trim and 0.02 or 1e-6)) end
+  local function row(y) return floor((y - S.y0) / P + (S.trim and 0.02 or 1e-6)) end
   local pinzi = (S.lattice == "pinzi")
   -- the grain: a stitch, or a brick of two stitches on a pinzi lattice
   local grainmm = P * 10 * (pinzi and 2 or 1)
   metrics.grainmm = grainmm
   for _, D in ipairs(S.design or {}) do
-    local c0, c1 = max(0, col(D.box[1])), min(nc - 1, col(D.box[3] - 1e-6))
-    local r0, r1 = max(0, row(D.box[2])), min(nr - 1, row(D.box[4] - 1e-6))
+    local c0, c1 = max(0, col(D.box[1])), min(nc - 1, col(D.box[3] - (S.trim and 0.05 * P or 1e-6)))
+    local r0, r1 = max(0, row(D.box[2])), min(nr - 1, row(D.box[4] - (S.trim and 0.05 * P or 1e-6)))
     local W, H = c1 - c0 + 1, r1 - r0 + 1
     metrics.pane = {W = W, H = H, c0 = c0, r0 = r0, kind = D.kind}
     -- the stitches of each motif and of the seeds
@@ -2515,7 +2602,17 @@ local function designcheck(S, grid, isground, nc, nr, A, lang)
         if f then
           local half = 0.5 * D.cellw / P
           local cc = (key[k] - S.x0) / P
-          if c < cc - half - 0.5 or c > cc + half - 0.5 or r < r0 or r > r1 then f.out = f.out + 1 end
+          -- (version 4: a pane of several rows of motifs has a box for each;
+          -- the motifs of the other rows are theirs)
+          local own = true
+          for _, E in ipairs(S.design) do
+            if E ~= D and E.kind == "figures" and r >= row(E.box[2]) and r <= row(E.box[4] - 0.05 * P) then
+              own = false
+            end
+          end
+          if own and (c < cc - half - 0.5 or c > cc + half - 0.5 or r < r0 or r > r1) then
+            f.out = f.out + 1
+          end
         end
       end
     end
@@ -2791,6 +2888,26 @@ local function designcheck(S, grid, isground, nc, nr, A, lang)
       "render it with lattice=pinzi and check the brick chart (\\lipaper)",
       "用 lattice=pinzi 渲染并检查品字格图纸（\\lipaper）")
   end
+  -- (version 4) the width of the loom, if one was given: a cloth wider than
+  -- it is woven in strips and sewn. Nothing limits the width otherwise,
+  -- which is for the weaver to choose, nor ever the length.
+  if loom and loom.loomwidth then
+    local across = (loom.warpacross and nr or nc * (S.aspect or 1)) * P
+    local strips = max(1, ceil(across / loom.loomwidth - 0.005))
+    metrics.across, metrics.strips = across, strips
+    if strips > 1 then
+      issue("note", "loom",
+        string.format("The cloth is %.1f cm wide, wider than the loom (%.1f cm).", across, loom.loomwidth),
+        string.format("织物宽 %.1f 厘米，超过织机的宽度（%.1f 厘米）。", across, loom.loomwidth),
+        string.format("weave it in %d strips of %.1f cm and sew them together, or make it narrower",
+          strips, across / strips),
+        string.format("分成 %d 幅、每幅 %.1f 厘米织造后缝合，或减小宽度", strips, across / strips))
+    end
+  end
+  -- with proportions of one's own the check only reports
+  if loom and loom.free then
+    for _, it in ipairs(issues) do it.level = "note" end
+  end
   local blocking = 0
   for _, it in ipairs(issues) do if it.level == "error" then blocking = blocking + 1 end end
   return {issues = issues, metrics = metrics, errors = blocking}
@@ -3022,7 +3139,7 @@ function M.finish(contrast, threads, seed, direction, relief, opts)
   M.last.designmode = dmode
   M.last.blocked = false
   if dmode ~= "off" and S.design then
-    local DC = designcheck(S, grid, isground, nc, nr, A, opts.lang)
+    local DC = designcheck(S, grid, isground, nc, nr, A, opts.lang, opts)
     DC.lang = opts.lang
     M.last.designcheck = DC
     do
@@ -8132,6 +8249,7 @@ local LS = {
         cpage = "page %d of %d: columns %d to %d, cells %d to %d from the top",
         -- before you weave
         prep = "Before you weave",
+        prepstrips = "It is wider than the loom: weave it in %d strips of %.1f cm and sew them together.",
         prepcloth = "The cloth is %d %s wide and %d passes long, about %s by %s cm.",
         prepwarp = "The warp: %d ends, %d for each %s, %s mm apart.",
         prepwarpcol = "Colours of the warp, in order from %s:",
@@ -8181,6 +8299,7 @@ local LS = {
         cticks = "每织完一列，在方框内打勾", coffset = "向下错开半块砖", csame = "同第 %d 列",
         cpage = "第 %d 页，共 %d 页：第 %d–%d 列，自上而下第 %d–%d 格",
         prep = "织造之前",
+        prepstrips = "织物比织机宽：分成 %d 幅、每幅 %.1f 厘米织造后缝合。",
         prepcloth = "织物宽 %d %s，长 %d 纬，约 %s × %s 厘米。",
         prepwarp = "经纱：%d 根，每%s %d 根，相距 %s 毫米。",
         prepwarpcol = "经纱的颜色顺序，从%s起：",
@@ -8662,7 +8781,13 @@ local function preparepage(Lc, K, o)
   local mm = string.format("%.2f", P.spacing * 10)
   local out = {"\\par\\noindent{\\large\\textbf{", T.prep, "}}\\par\\medskip\\noindent ",
     string.format(T.prepcloth, K.nc, K.unit, K.nr, string.format("%.1f", P.width),
-      string.format("%.1f", P.length)), "\\par\\medskip\\noindent "}
+      string.format("%.1f", P.length))}
+  -- (version 4) the strips, on a loom narrower than the cloth
+  local DM = Lc.designcheck and Lc.designcheck.metrics
+  if DM and (DM.strips or 1) > 1 then
+    out[#out + 1] = " " .. string.format(T.prepstrips, DM.strips, DM.across / DM.strips)
+  end
+  out[#out + 1] = "\\par\\medskip\\noindent "
   if lang == "zh" then
     out[#out + 1] = string.format(T.prepwarp, P.ends, unit1, P.b, mm)
   else
@@ -10961,6 +11086,8 @@ function M.shade(name, x0, y0, x1, y1, ox, oy, gx, gy, s, names, rgbs,
     if foldsum and r > foldsum - r then rr = foldsum - r end
     P.folded = rr ~= r
     local y = (rr - orr) * flipy
+    -- (bf: a band of more or fewer rows than the 15 of the standard grid)
+    if P.bf then y = floor(y / P.bf + 0.5) end
     local off = roff(lat, r)
     local run, ca = nil, nil
     for c = c0, c1 do
@@ -10969,7 +11096,7 @@ function M.shade(name, x0, y0, x1, y1, ox, oy, gx, gy, s, names, rgbs,
       -- foldx (version 3.6): the columns right of the origin take the
       -- values of their mirror images left of it)
       local cc = (P.foldx and c > oc) and (2 * oc - c) or c
-      local x = (cc + off - oc) * flip * (P.xs or 1)
+      local x = (cc + off - oc) * flip * (P.xs or 1) / (P.bf or 1)
       local ok, k = pcall(f, x, y, floor(x + 0.5), floor(y + 0.5), P)
       if not ok then
         shctx = nil

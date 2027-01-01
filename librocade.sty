@@ -46,8 +46,17 @@
 %%   an inner diamond chain, 5 rows, then one row (chain-rows=inner, both);
 %%   two divider rows, two apart, then one row.
 %% Whatever is switched off takes no rows. The central pane fills the rows
-%% that remain, so a coarser grid (fewer, larger stitches) leaves less of
-%% the panel to the pane and a finer grid leaves more.
+%% that remain.
+%%   These are the rows of version 3.6 (compatibility=3.6). From version 4
+%% the proportions belong to the cloth: the rows above are those of the
+%% standard grid, and every other grid takes as many rows as give nearly
+%% the same size on the cloth (\li@proportions), so that a grid changes
+%% only how finely the cloth is drawn. The rows of the chains are kept as
+%% plain ground when the density leaves the chains out, so that a density
+%% changes only the small detail. On the brick lattice the elements that
+%% stand on the axis of the cloth are centred on even rows, where a brick
+%% lies on the axis, and the cloth has an odd number of rows, so that the
+%% upper half is the mirror image of the lower one.
 \newcount\li@r
 \def\li@noneword{none}
 \def\li@randomword{random}
@@ -59,6 +68,74 @@
 %% \li@sBorder, \li@sChainOuter, \li@sBand (centre row), \li@sChainInner,
 %% \li@sDivider (first row) and \li@sUsed. Absent elements give -1.
 \newcommand\li@layoutside[1]{%
+  \ifli@compat \li@layoutside@old{#1}\else \li@layoutside@new{#1}\fi}
+\newif\ifli@compat   % compatibility=3.6
+\newif\ifli@propfree % proportions=free
+%% \li@proportions: the counts of a cloth at its stitch size, from those of
+%% the standard grid (17.5 rows a centimetre): \li@pq, its rows over those
+%% of the standard grid; \li@bandh, the rows of a side band on each side
+%% of its centre row (7: a band of 15 rows); \li@pm, the margin, the step
+%% between the rows of a border and the radius of a chain link (2);
+%% \li@bstep and \li@dstep, the steps of borders and dividers; \li@teeth,
+%% the height of the teeth of the pane (3); \li@bx, the half bricks of a
+%% stitch (2 on the brick lattice).
+\newcommand\li@proportions{%
+  \def\li@bx{1}\ifx\li@lattice\li@pinziword \def\li@bx{2}\fi
+  \ifli@compat
+    \def\li@pq{1}\def\li@bandh{7}\def\li@pm{2}\def\li@bstep{2}\def\li@dstep{2}%
+    \def\li@teeth{3}\let\li@seedsp\li@seedspacing
+    \ifx\li@seedsp\li@auto \def\li@seedsp{16}\fi
+  \else
+    \pgfmathsetmacro\li@pq{0.0571429/\li@stc}%
+    \pgfmathtruncatemacro\li@bandh{max(4,round(7*\li@pq))}%
+    \ifli@propfree\ifx\li@bandheight\@empty\else
+      \pgfmathtruncatemacro\li@bandh{max(4,round((\li@bandheight/\li@stc-1)/2))}%
+    \fi\fi
+    \pgfmathtruncatemacro\li@pm{max(1,round(2*\li@pq))}%
+    \let\li@bstep\li@pm
+    % (one row of dividers, not two, on a coarse square grid)
+    \pgfmathtruncatemacro\li@dstep{\li@pm>1 ? \li@pm : \li@bx-1}%
+    \pgfmathtruncatemacro\li@teeth{max(2,round(3*\li@pq))}%
+    \let\li@seedsp\li@seedspacing
+    \ifx\li@seedsp\li@auto \pgfmathtruncatemacro\li@seedsp{max(8,round(16*\li@pq))}\fi
+  \fi}
+%% \li@toeven{<macro>}{<row>}: <row>, or on the brick lattice the next one
+%% if it is odd.
+\newcommand\li@toeven[2]{%
+  \edef#1{\the\numexpr#2\relax}%
+  \ifnum\li@bx=2 \ifodd#1 \edef#1{\the\numexpr#1+1\relax}\fi\fi}
+%% On a cloth too low for a pane of the usual motifs, the rows of the chains
+%% that are left out go to the pane (\ifli@tight).
+\newif\ifli@tight
+\newcommand\li@layoutside@new[1]{%
+  \li@r=\li@pm
+  \ifnum\li@borderstyle<4
+    \edef\li@sBorder{\the\li@r}\advance\li@r by \numexpr2*\li@bstep+2\relax
+  \else \def\li@sBorder{-1}\fi
+  \li@toeven\li@sChainOuter{\li@r+\li@pm}%
+  \li@r=\numexpr\li@sChainOuter+\li@pm+2\relax
+  \ifli@tight\ifnum\li@chainrows<2
+    \li@r=\li@pm \ifnum\li@borderstyle<4 \advance\li@r by \numexpr2*\li@bstep+2\relax\fi
+  \fi\fi
+  \edef\li@tmpname{#1}%
+  \ifx\li@tmpname\li@noneword \def\li@sBand{-1}%
+  \else
+    \li@toeven\li@sBand{\li@r+\li@bandh}%
+    \li@r=\numexpr\li@sBand+\li@bandh+2\relax
+  \fi
+  \li@toeven\li@sChainInner{\li@r+\li@pm}%
+  \if1\ifli@tight\ifnum\li@chainrows<1 0\else 1\fi\else 1\fi
+    \li@r=\numexpr\li@sChainInner+\li@pm+2\relax
+  \fi
+  \ifli@dividers
+    \edef\li@sDivider{\the\li@r}%
+    \advance\li@r by \numexpr\li@dstep+1\relax
+    % (a row of ground before a pane that is filled to its edge; the edge
+    % rows of a pane of figures begin with one)
+    \ifnum\li@centre>0 \advance\li@r by 1 \fi
+  \else \def\li@sDivider{-1}\fi
+  \edef\li@sUsed{\the\li@r}}
+\newcommand\li@layoutside@old[1]{%
   \li@r=2
   \ifnum\li@borderstyle<4
     \edef\li@sBorder{\the\li@r}\advance\li@r by 6
@@ -87,6 +164,20 @@
     \ifodd\li@ncols\else \pgfmathtruncatemacro\li@ncols{\li@ncols+1}\fi
   \fi
   \pgfmathtruncatemacro\li@nrows{max(20,round(\li@panelheight/\li@stc))}%
+  \ifli@compat\else
+    \ifli@propfree\ifx\li@paneheight\@empty\else
+      % a pane of a given height: the cloth is as tall as it needs to be
+      \li@layoutside{\li@lowerband}\let\li@tmp\li@sUsed
+      \li@layoutside{\li@upperband}%
+      \pgfmathtruncatemacro\li@nrows{\li@tmp+\li@sUsed+max(12,round(\li@paneheight/\li@stc))}%
+    \fi\fi
+    \ifodd\li@nrows\else \pgfmathtruncatemacro\li@nrows{\li@nrows+1}\fi
+    \li@tightfalse
+    \li@layoutside{\li@lowerband}\let\li@tmp\li@sUsed
+    \li@layoutside{\li@upperband}%
+    \pgfmathtruncatemacro\li@tmp{\li@nrows-\li@tmp-\li@sUsed<round(48*\li@pq)}%
+    \ifnum\li@tmp=1 \ifx\li@paneheight\@empty \li@tighttrue \fi\fi
+  \fi
   \pgfmathsetmacro\li@width{\li@ncols*\li@stc}%
   \def\li@bottom{1}%
   \pgfmathsetmacro\li@top{1+\li@nrows*\li@stc}%
@@ -100,18 +191,18 @@
   \edef\li@paneLowRow{\li@sUsed}%
   % upper half, counted down from the top edge (row r mirrors nrows-1-r)
   \li@layoutside{\li@upperband}%
-  \li@rowy\li@yBorderHigh{\li@nrows-1-(\li@sBorder+4)}%
+  \li@rowy\li@yBorderHigh{\li@nrows-1-(\li@sBorder+2*\li@bstep)}%
   \li@rowy\li@yChainHighOuter{\li@nrows-1-\li@sChainOuter}%
   \li@rowy\li@yBandHigh{\li@nrows-1-\li@sBand}%
   \li@rowy\li@yChainHighInner{\li@nrows-1-\li@sChainInner}%
-  \li@rowy\li@yDividerHigh{\li@nrows-1-(\li@sDivider+2)}%
+  \li@rowy\li@yDividerHigh{\li@nrows-1-(\li@sDivider+\li@dstep)}%
   \edef\li@paneHighRow{\the\numexpr\li@nrows-1-\li@sUsed\relax}%
   % the central pane takes the rows that remain
   \pgfmathtruncatemacro\li@panerows{\li@paneHighRow-\li@paneLowRow+1}%
   \pgfmathsetmacro\li@yPaneLow{\li@bottom+\li@paneLowRow*\li@stc}%
   \pgfmathsetmacro\li@yPaneHigh{\li@bottom+(\li@paneHighRow+1)*\li@stc}%
   \pgfmathsetmacro\li@yCentre{(\li@yPaneLow+\li@yPaneHigh)/2}%
-  \pgfmathsetmacro\li@sepreach{max(0,(\li@panerows/2-7)*\li@stc)}%
+  \pgfmathsetmacro\li@sepreach{max(0,(\li@panerows/2-\li@teeth-4)*\li@stc)}%
   % (only a panel has a central pane: bands, figure tiles and the
   % catalogue lay out the same rows without one, and are not warned about)
   \ifnum\li@layoutmode=1 \li@haspanefalse \fi
@@ -968,10 +1059,13 @@
   loom model/.is choice,
   loom model/physical/.code = {\pgfqkeys{/li brocade}{max float=3,
     tie pattern=twill, float direction=horizontal, ground direction=parallel,
-    assembly=auto, lattice=square}},
+    assembly=auto, @lattice}},
   loom model/free/.code     = {\pgfqkeys{/li brocade}{max float=0,
     float direction=vertical, ground direction=parallel,
-    assembly=free, lattice=square}},
+    assembly=free, @lattice}},
+  % (up to version 3.6 the loom models chose the square lattice)
+  @lattice/.code            = {\ifli@compat \def\li@lattice{square}\fi},
+  @lattice/.value forbidden,
   lattice/.is choice,
   lattice/square/.code      = {\def\li@lattice{square}},
   lattice/tianzi/.code      = {\def\li@lattice{square}},
@@ -1167,6 +1261,27 @@
     \fi},
   width/.code               = {\li@tocm\li@panelwidth{#1}},
   height/.code              = {\li@tocm\li@panelheight{#1}},
+  % the length of the cloth along the warp, which the loom does not limit
+  % (version 4); the same as height
+  length/.forward to        = /li brocade/height,
+  % the width of the loom (version 4): empty, or a length with which the
+  % design check compares the width of the cloth
+  loom width/.code          = {\def\li@tmp{#1}\ifx\li@tmp\@empty
+    \let\li@loomwidth\@empty\else\li@tocm\li@loomwidth{#1}\fi},
+  % --- proportions (version 4) ---
+  proportions/.is choice,
+  proportions/balanced/.code = {\li@propfreefalse},
+  proportions/free/.code    = {\li@propfreetrue},
+  band height/.code         = {\def\li@tmp{#1}\ifx\li@tmp\@empty
+    \let\li@bandheight\@empty\else\li@tocm\li@bandheight{#1}\fi},
+  motif height/.code        = {\def\li@tmp{#1}\ifx\li@tmp\@empty
+    \let\li@motifheight\@empty\else\li@tocm\li@motifheight{#1}\fi},
+  pane height/.code         = {\def\li@tmp{#1}\ifx\li@tmp\@empty
+    \let\li@paneheight\@empty\else\li@tocm\li@paneheight{#1}\fi},
+  % the layout and the initial lattice of an earlier version
+  compatibility/.is choice,
+  compatibility/3.6/.code   = {\li@compattrue\def\li@lattice{square}},
+  compatibility/4/.code     = {\li@compatfalse\def\li@lattice{pinzi}},
   % --- output size ---
   fit width/.store in       = \li@fitwidth,
   fit height/.store in      = \li@fitheight,
@@ -1392,9 +1507,11 @@
   \pgfmathsetmacro\li@cmE{\li@cmE}\pgfmathsetmacro\li@cmF{\li@cmF}%
   \ifx\li@weftcolour\li@auto \def\li@weftrgb{nil}%
   \else \li@rgbof{\li@weftcolour}\li@weftrgb \edef\li@weftrgb{{\li@weftrgb}}\fi
-  \directlua{librocade.begin(#1, #2, #3, #4, \li@threadspacing, \li@stitch,
+  % (the quotient is left to Lua, which keeps more digits than TeX)
+  \directlua{librocade.begin(#1, #2, #3, #4,
+    \ifli@compat \li@threadspacing\else \li@stc/\li@stitch\fi, \li@stitch,
     {{\li@groundrgb}, {\li@centrergb}},
-    {aspect = \li@aspect, warpseed = \li@seed,
+    {aspect = \li@aspect, warpseed = \li@seed, \ifli@compat\else trim = 1.00035,\fi
      cm = {\li@cmA, \li@cmB, \li@cmC, \li@cmD, \li@cmE, \li@cmF},
      detail = \li@yarndetail, twist = "\li@twist", weft = \li@weftrgb,
      twiststyle = "\li@twiststyle", twistangle = \li@twistangle, plies = \li@plies,
@@ -1436,6 +1553,9 @@
      pickpasses = \li@pickpasses, side = "\li@side",
      technique = "\li@technique", backfloat = \li@backcarry,
      stitchlen = \li@embstitch, designcheck = "\li@designcheck",
+     free = \ifli@propfree true\else false\fi,
+     warpacross = \ifnum\li@fringe>2 true\else\ifnum\li@fringedir=2 true\else false\fi\fi,
+     \ifx\li@loomwidth\@empty\else loomwidth = \li@loomwidth,\fi
      lang = "\li@language", \li@loom@sym})}%
   \li@designreport}
 \def\li@loom@sym{}
@@ -1492,7 +1612,11 @@
     \let\li@threadspacing\li@threadspacingopt
     \pgfmathsetmacro\li@stc{\li@threadspacing*\li@stitch}%
   \fi
-  \ifnum\li@selvedge=2 \pgfmathsetmacro\li@xs{6*\li@stc}\else\ifnum\li@selvedge=1 \pgfmathsetmacro\li@xs{5*\li@stc}\else \def\li@xs{0}\fi\fi
+  % (version 4: three bricks on the brick lattice, where a stitch is as
+  % wide as two on the square one)
+  \def\li@selw{5}%
+  \ifli@compat\else\ifx\li@lattice\li@pinziword \def\li@selw{3}\fi\fi
+  \ifnum\li@selvedge=2 \pgfmathsetmacro\li@xs{6*\li@stc}\else\ifnum\li@selvedge=1 \pgfmathsetmacro\li@xs{\li@selw*\li@stc}\else \def\li@xs{0}\fi\fi
   % a pinzi lattice: the stitches are bricks brick aspect times as long as
   % they are tall, and figures are drawn narrower by as much in stitches,
   % so that they keep their shape and their 45-degree strokes step half
@@ -1512,7 +1636,8 @@
     \else
       \def\li@linewidth{1.6pt}%
     \fi
-  \fi}
+  \fi
+  \li@proportions}
 \def\li@lwautoword{auto}
 %% \li@autolinewidth (version 3.6): with line weight=auto, the lines of a
 %% figure are about six tenths of its grid unit (\unit), in whole
@@ -1814,14 +1939,14 @@
     \fi
     \LiPickColour\strand{\offset}%
     \LiPickColour\strandB{\offset+1}%
-    \li@twinedcord{#1+2*\li@stc}{\li@xs}{\li@width-\li@xs}{h}{\strand}{\strandB}%
+    \li@twinedcord{#1+\li@bstep*\li@stc}{\li@xs}{\li@width-\li@xs}{h}{\strand}{\strandB}%
   \else\ifnum\li@borderstyle=2 \li@braid{#1}\else
   \foreach \j in {0,1,2} {
     \LiPickColour\strand{\offset+\j}%
     \LiPickColour\strandB{\offset+\j+2}%
     \pgfmathtruncatemacro\dashOn{random(2,4)}%
     \pgfmathtruncatemacro\dashOff{random(1,2)}%
-    \pgfmathsetmacro\yRow{#1+2*\j*\li@stc}%
+    \pgfmathsetmacro\yRow{#1+\li@bstep*\j*\li@stc}%
     \ifnum\j=1
       \ifx\li@message\@empty \li@borderrow \else \li@messagerow{\yRow}{\strand}\fi
     \else
@@ -1837,11 +1962,12 @@
 \newcommand\li@braid[1]{%
   \LiPickColour\strand{\offset}%
   \LiPickColour\strandB{\offset+1}%
-  \foreach \r in {0,...,4} {
+  \pgfmathtruncatemacro\li@tmpb{2*\li@bstep}%
+  \foreach \r in {0,...,\li@tmpb} {
     \pgfmathsetmacro\yRow{#1+\r*\li@stc}%
-    \pgfmathtruncatemacro\shift{abs(\r-2)}%
+    \pgfmathtruncatemacro\shift{abs(\r-\li@bstep)}%
     \def\li@tmp{0}%
-    \ifnum\r=2 \ifx\li@message\@empty\else \def\li@tmp{1}\fi\fi
+    \ifnum\r=\li@bstep\relax \ifx\li@message\@empty\else \def\li@tmp{1}\fi\fi
     \if1\li@tmp
       \li@messagerow{\yRow}{\strand}%
     \else
@@ -1893,8 +2019,8 @@
   \foreach \j in {0,1} {
     \LiPickColour\cA{\offset+\j}%
     \LiPickColour\cB{\offset+\j+1}%
-    \pgfmathsetmacro\yLow{\li@yDividerLow+2*\j*\li@stc}%
-    \pgfmathsetmacro\yHigh{\li@yDividerHigh+2*(1-\j)*\li@stc}%
+    \pgfmathsetmacro\yLow{\li@yDividerLow+\li@dstep*\j*\li@stc}%
+    \pgfmathsetmacro\yHigh{\li@yDividerHigh+\li@dstep*(1-\j)*\li@stc}%
     \foreach \yRow in {\yLow,\yHigh} {
       \ifnum\li@borderstyle=1
         \li@stitchrow{\yRow}{\cA}{2}{1}{0}%
@@ -1943,9 +2069,9 @@
     }%
   \else
     \foreach \xEdge/\dir in {0/1, \li@width/-1} {
-      \fill[LiGround] (\xEdge,\li@bottom) rectangle ({\xEdge+5*\dir*\li@stc},\li@top);
-      \pgfmathsetmacro\xOuter{\xEdge+1.5*\dir*\li@stc}%
-      \pgfmathsetmacro\xInner{\xEdge+3.5*\dir*\li@stc}%
+      \fill[LiGround] (\xEdge,\li@bottom) rectangle ({\xEdge+\li@selw*\dir*\li@stc},\li@top);
+      \pgfmathsetmacro\xOuter{\xEdge+max(0.5,\li@selw-3.5)*\dir*\li@stc}%
+      \pgfmathsetmacro\xInner{\xEdge+(\li@selw-1.5)*\dir*\li@stc}%
       \li@selvedgewarp
     }%
   \fi}
@@ -2120,7 +2246,7 @@
   \fill[\cA] (0,5) -- (1,4) -- (0,3) -- (-1,4) -- cycle;
   \fill[\cB] (-0.5,-0.5) rectangle (0.5,0.5);
   \foreach \side in {-1,1} {
-    \draw[color=\cA, line width=\li@stc cm]
+    \draw[color=\cA]
       ({2*\side},1) -- ({4*\side},3) -- ({4*\side},5)
       ({3*\side},6) -- ({4*\side},5) -- ({5*\side},6)
       ({2*\side},-1) -- ({5*\side},-4) -- ({3*\side},-6) -- ({2*\side},-6);
@@ -2133,10 +2259,319 @@
     \LiPickColour\cA{#2+\k}%
     \LiPickColour\cB{#2+\k+2}%
     \pgfmathsetmacro\yUnit{(1-2*mod(\i+2,2))*\stc}%
-    \begin{scope}[shift={({(14*\i+\pShift+6.5)*\stc},#1)}, x=\stc cm, y=\yUnit cm]
+    \begin{scope}[shift={({(14*\i+\pShift+6.5)*\stc},#1)}, x=\stc cm, y=\yUnit cm,
+                  line width=\li@stc cm]
       \li@smallfrog
     \end{scope}
   }}
+
+%% ---------------------------------------------------------------------
+%% 7'. The side bands from version 4
+%% ---------------------------------------------------------------------
+%% The five bands above are charts of 15 rows. From version 4 a band has
+%% 2h+1 rows (h = \li@bandh: 5, 7 and 10 on the three grids) and is charted
+%% anew for each h, so that it keeps its size on the cloth, its lines one
+%% stitch wide and its slopes of one.
+%%   A band is drawn in rows both ways: a stitch of the square lattice is
+%% one unit across, a brick two (\li@bx). On the brick lattice a brick is
+%% centred on (X,Y), counted from the axis of the cloth and the centre row
+%% of the band, where X+Y is even; a line of slope one that starts on a
+%% brick then steps half a brick a row, and each chart below keeps its
+%% corners on bricks. Lines of bricks need two units of ground between
+%% their bricks, that is a distance of four.
+
+%% \li@exactlattice: the paths of this group are drawn in half bricks: the
+%% loom weaves the bricks on which they run.
+\def\li@loom@exact{}
+\newcommand\li@exactlattice{%
+  \ifli@compat\else\ifx\li@lattice\li@pinziword \def\li@loom@exact{1}\fi\fi}
+
+%% \li@bunits{<period>}{<parity>}: the units of a band, an even <period>
+%% apart, centred on the cloth (band alignment=centre) or starting at its
+%% left edge: \lastU, the index of the last one inside the cloth (odd with
+%% <parity> 1, so that the axis lies between two units; even with 2, so
+%% that a unit stands on it), \lastUB = \lastU+1, and \xAxis, the axis
+%% about which unit i stands at (2i-\lastU) half periods. Indices run from
+%% -1 to \lastUB.
+\newcommand\li@bunits[2]{%
+  \def\LiSlope{1}%
+  \pgfmathtruncatemacro\li@bW{round(\li@width/\li@stc)*\li@bx}%
+  \pgfmathtruncatemacro\lastU{max(0,ceil(\li@bW/(#1)-1.001))}%
+  \ifnum#2=1 \ifodd\lastU\else \pgfmathtruncatemacro\lastU{\lastU+1}\fi\fi
+  \ifnum#2=2 \ifodd\lastU \pgfmathtruncatemacro\lastU{\lastU+1}\fi\fi
+  \pgfmathtruncatemacro\lastUB{\lastU+1}%
+  \pgfmathtruncatemacro\li@bhp{(#1)/2}%
+  \ifli@bandcentre
+    \pgfmathsetmacro\xAxis{\li@width/2}%
+  \else
+    \pgfmathtruncatemacro\li@tmp{\lastUB*\li@bhp}%
+    \ifnum\li@bx=2
+      \ifodd\li@tmp\else \pgfmathtruncatemacro\li@tmp{\li@tmp+1}\fi
+      \pgfmathsetmacro\xAxis{\li@tmp*\li@stc/2}%
+    \else
+      \pgfmathsetmacro\xAxis{(\li@tmp+0.5)*\li@stc}%
+    \fi
+  \fi}
+%% \li@bscope{<centre y>}{<drawing>}: <drawing> in rows about the axis.
+\newcommand\li@bscope[2]{%
+  \pgfmathsetmacro\li@bux{\li@stc/\li@bx}%
+  \begin{scope}[shift={(\xAxis,#1)}, x=\li@bux cm, y=\li@stc cm,
+                line width=\li@stc cm]
+    \li@exactlattice
+    #2%
+  \end{scope}}
+%% \li@bst{<X>}{<Y>}{<colour>}: one stitch or brick.
+\newcommand\li@bst[3]{%
+  \fill[#3] ({#1-0.5*\li@bx},{#2-0.5}) rectangle ++(\li@bx,1);}
+%% \li@blz{<X>}{<Y>}{<radius>}{<colour>}: a filled diamond; one stitch at
+%% radius 0.
+\newcommand\li@blz[4]{%
+  \ifnum#3>0 \LiLozenge[fill=#4]{#1}{#2}{#3}\else \li@bst{#1}{#2}{#4}\fi}
+
+\newcommand\li@coreband[3]{%
+  \ifli@compat \csname li@#1band\endcsname{#2}{#3}%
+  \else \csname li@b@#1\endcsname{#2}{#3}\fi}
+
+%% wave: stacked zigzag strands two rows apart (three, four from h = 9),
+%% with a diamond under each peak and one inside each trough
+\newcommand\li@b@wave[2]{%
+  \pgfmathtruncatemacro\li@bP{2*\li@bandh}%
+  \pgfmathtruncatemacro\nS{max(3,round(0.4*\li@bandh))}%
+  \pgfmathtruncatemacro\yB{-2*round((\li@bandh+2*\nS-2)/4)}%   the lowest trough
+  \pgfmathtruncatemacro\yT{\yB+2*\nS-2}%                        the highest trough
+  \pgfmathtruncatemacro\li@lastS{\nS-1}%
+  % diamonds of radius r, their centres d rows from the corner they sit in
+  \pgfmathtruncatemacro\rA{max(0,floor((\li@bandh-3)/2))}%
+  \pgfmathtruncatemacro\dA{\rA+2*\li@bx}%
+  \pgfmathtruncatemacro\rB{max(0,min(\rA,floor((\li@bandh-\yT-2*\li@bx)/2)))}%
+  \pgfmathtruncatemacro\dB{\rB+2*\li@bx}%
+  \ifnum\li@bx=1 \pgfmathtruncatemacro\rB{\rA}\pgfmathtruncatemacro\dB{\dA}\fi
+  \li@bunits{\li@bP}{1}%
+  \li@bscope{#1}{%
+    \foreach \layer in {0,...,\li@lastS} {
+      \LiPickColour\strand{#2+\layer}%
+      \draw[color=\strand] ({(-3-\lastU)*\li@bhp},\yB+2*\layer)
+        \foreach \i in {-1,...,\lastUB} {
+          -- ({(2*\i-\lastU)*\li@bhp},\yB+2*\layer+\li@bandh)
+          -- ({(2*\i+1-\lastU)*\li@bhp},\yB+2*\layer)};
+    }
+    \foreach \i in {-1,...,\lastUB} {
+      \li@fold\kPeak{\i}{\lastU}%
+      \li@fold\kTrough{\i}{\lastUB}%
+      \LiPickColour\cA{#2+\kPeak}%
+      \LiPickColour\cB{#2+\kTrough+2}%
+      \li@blz{(2*\i-\lastU)*\li@bhp}{\yB+\li@bandh-\dA}{\rA}{\cA}%
+      \li@blz{(2*\i-1-\lastU)*\li@bhp}{\yT+\dB}{\rB}{\cB}%
+    }}}
+
+%% lattice: open diamonds, each holding a filled one with an eye, and
+%% between them pairs of stepped wedges pointing at the centre row
+\newcommand\li@b@lattice[2]{%
+  \pgfmathtruncatemacro\li@bP{2*\li@bandh}%
+  \pgfmathtruncatemacro\rO{2*floor((\li@bandh-1)/2)}%
+  \pgfmathtruncatemacro\rI{\li@bx==2 ? \rO-4 : max(1,\rO-3)}%
+  \pgfmathtruncatemacro\yW{2*\li@bx-(\li@bx-1)*(\li@bandh-\rO)}%
+  \li@bunits{\li@bP}{2}%
+  \li@bscope{#1}{%
+    \foreach \i in {-1,...,\lastUB} {
+      \li@fold\kPeak{\i}{\lastU}%
+      \li@fold\kTrough{\i}{\lastUB}%
+      \LiPickColour\cA{#2+\kPeak}%
+      \LiPickColour\cB{#2+\kPeak+2}%
+      \LiPickColour\cC{#2+\kTrough+3}%
+      \pgfmathtruncatemacro\xPeak{(2*\i-\lastU)*\li@bhp}%
+      \pgfmathtruncatemacro\xTrough{\xPeak-\li@bhp}%
+      \LiLozenge[draw=\cA]{\xPeak}{0}{\rO}%
+      \li@blz{\xPeak}{0}{\rI}{\cB}%
+      \ifnum\rI>1 \li@bst{\xPeak}{0}{\cA}\fi
+      \LiTriangle[fill=\cC]{\xTrough}{\yW}{\rO-\yW}{+1}%
+      \LiTriangle[fill=\cC]{\xTrough}{-\yW}{\rO-\yW}{-1}%
+    }}}
+
+%% road: a road along the foot of the band and, in each period, a square
+%% spiral winding inwards from it: \nT turns, \xG across and \yG up from
+%% one line to the next. The spirals of the right half wind the other way
+%% when the colours fold.
+\newcommand\li@b@road[2]{%
+  \ifnum\li@bx=2
+    \pgfmathtruncatemacro\nT{\li@bandh<9 ? 2 : 3}%
+    \pgfmathtruncatemacro\yG{floor(\li@bandh/\nT)}%
+    \pgfmathtruncatemacro\xG{2*max(2,round(2*\yG/3))}%
+    \pgfmathtruncatemacro\xR{(2*\nT-1)*\xG}%
+    \pgfmathtruncatemacro\li@bP{2*\nT*\xG}%
+  \else
+    \pgfmathtruncatemacro\yG{max(2,round(\li@bandh/3.5))}\let\xG\yG
+    \pgfmathtruncatemacro\nT{floor(\li@bandh/\yG)}%
+    \pgfmathtruncatemacro\xR{2*\nT*\xG}%
+    \pgfmathtruncatemacro\li@bP{\xR+\xG+mod(\xR+\xG,2)}%
+  \fi
+  \pgfmathtruncatemacro\yF{\nT*\yG}%
+  \pgfmathtruncatemacro\li@lastT{\nT-1}%
+  \LiPickColour\roadColour{#2}%
+  \li@bunits{\li@bP}{1}%
+  \li@bscope{#1}{%
+    \draw[color=\roadColour] ({-\li@bW},-\yF) -- (\li@bW,-\yF);
+    \foreach \i in {-1,...,\lastUB} {
+      \li@fold\k{\i}{\lastU}%
+      \LiPickColour\spiralColour{#2+1+mod(\k,2)}%
+      \ifnum\i>\k\relax \def\flip{-1}\else \def\flip{1}\fi
+      % (a fifth of a unit off the line, so that on bricks the uprights
+      % lean the same way on both sides of the axis)
+      \begin{scope}[shift={({(2*\i-\lastU)*\li@bhp},0)}, xscale=\flip]
+        \draw[color=\spiralColour, shift={({-\xR/2+0.2*(\li@bx-1)},0)}] (0,-\yF)
+          \foreach \t in {0,...,\li@lastT} {
+            -- ({\t*\xG},{\yF-\t*\yG}) -- ({\xR-\t*\xG},{\yF-\t*\yG})
+            -- ({\xR-\t*\xG},{(\t+1)*\yG-\yF}) -- ({(\t+1)*\xG},{(\t+1)*\yG-\yF})};
+      \end{scope}
+    }}}
+
+%% mountain: nested ridges round a solid peak, and the same shape hanging
+%% between them
+\newcommand\li@b@mountain[2]{%
+  \pgfmathtruncatemacro\li@bP{2*\li@bandh}%
+  \pgfmathtruncatemacro\yH{\li@bandh-1}%
+  \pgfmathtruncatemacro\yG{\li@bx==2 ? 4 : max(2,round(\li@bandh/3.5))}%
+  \pgfmathtruncatemacro\nR{max(1,floor(\yH/\yG)-(\li@bx==2 ? 0 : 1))}%
+  \pgfmathtruncatemacro\li@lastR{\nR-1}%
+  \pgfmathtruncatemacro\yA{\li@bx==2 ? mod(\li@bandh,2) : 0}%   the hanging apex
+  \li@bunits{\li@bP}{2}%
+  \li@bscope{#1}{%
+    \foreach \i in {-1,...,\lastUB} {
+      \li@fold\kU{\i}{\lastU}%
+      \li@fold\kH{\i}{\lastUB}%
+      \foreach \sgn/\kk/\xc/\ya in {1/\kU/0/0, -1/\kH/-\li@bandh/\yA} {
+        \pgfmathtruncatemacro\xM{(2*\i-\lastU)*\li@bhp+\xc}%
+        \LiPickColour\cC{#2+\kk+\nR}%
+        \foreach \t in {0,...,\li@lastR} {
+          \LiPickColour\cA{#2+\kk+\t}%
+          \pgfmathtruncatemacro\yS{\ya+\t*\yG}%
+          \draw[color=\cA] ({\xM-\yH+\yS},{-\yH*\sgn}) -- (\xM,{-\yS*\sgn})
+            -- ({\xM+\yH-\yS},{-\yH*\sgn});
+        }
+        \pgfmathtruncatemacro\yS{\ya+\nR*\yG}%
+        \ifnum\yS<\yH
+          \LiTriangle[fill=\cC]{\xM}{-\yS*\sgn}{\yH-\yS}{-\sgn}%
+        \else\ifnum\yS=\yH\relax \li@bst{\xM}{-\yS*\sgn}{\cC}\fi\fi
+      }
+    }}}
+
+%% frogs: a row of small frogs, alternately upright and upside down. Three
+%% charts, of 11, 13 and 19 rows; the second is drawn larger for bands
+%% taller than 27 rows.
+\newcommand\li@b@frog[2]{%
+  \def\li@fs{1}%
+  \ifnum\li@bandh<7 \def\li@fc{S}\def\li@bP{12}%
+  \else\ifnum\li@bandh<10 \def\li@fc{M}\def\li@bP{14}%
+  \else\ifnum\li@bandh<14 \def\li@fc{L}\def\li@bP{22}%
+  \else \def\li@fc{M}\pgfmathtruncatemacro\li@fs{floor(\li@bandh/7)}%
+    \pgfmathtruncatemacro\li@bP{14*\li@fs}%
+  \fi\fi\fi
+  \li@bunits{\li@bP}{2}%
+  \li@bscope{#1}{%
+    \foreach \i in {-1,...,\lastUB} {
+      \li@fold\k{\i}{\lastU}%
+      \LiPickColour\cA{#2+\k}%
+      \LiPickColour\cB{#2+\k+2}%
+      \pgfmathtruncatemacro\yU{1-2*mod(\i+2,2)}%
+      \begin{scope}[shift={({(2*\i-\lastU)*\li@bhp},0)}, xscale=\li@fs,
+                    yscale=\li@fs*\yU, line width=\li@fs*\li@stc cm]
+        \csname li@bfrog@\li@fc\endcsname
+      \end{scope}
+    }}}
+%% \li@bfroglimbs: both pairs of limbs, each a path
+\newcommand\li@bfroglimbs[1]{%
+  \foreach \side in {-1,1} {\draw[color=\cA, xscale=\side] #1;}}
+\@namedef{li@bfrog@S}{%
+  \li@blz{0}{0}{2}{\cA}\li@bst{0}{4}{\cA}\li@bst{0}{0}{\cB}%
+  \li@bfroglimbs{(2,0) -- (4,2) -- (4,4) (2,0) -- (4,-2) -- (2,-4)}}
+\@namedef{li@bfrog@M}{\ifnum\li@bx=1 \li@smallfrog \else \li@bfrog@M@brick \fi}
+\newcommand\li@bfrog@M@brick{%
+  \li@blz{0}{0}{2}{\cA}\li@blz{0}{5}{1}{\cA}\li@bst{0}{0}{\cB}%
+  \li@bfroglimbs{(3,1) -- (5,3) -- (5,5) (4,6) -- (5,5) -- (6,6)
+    (3,-1) -- (6,-4) -- (4,-6)}}
+\@namedef{li@bfrog@L}{%
+  \li@blz{0}{0}{4}{\cA}\li@blz{0}{8}{2}{\cA}\li@blz{0}{0}{\li@bx}{\cB}%
+  \li@bfroglimbs{(4,0) -- (8,4) -- (8,8) (7,9) -- (8,8) -- (9,9)
+    (4,0) -- (9,-5) -- (5,-9)}}
+
+%% \li@chainrow@new{<centre y>}: a chain: diamonds of radius \li@pm, each
+%% with an eye, and a stitch between neighbours
+\newcommand\li@chainrow@new[1]{%
+  \pgfmathtruncatemacro\offset{random(0,3)}%
+  \LiPickColour\dotColour{\offset+3}%
+  \pgfmathtruncatemacro\rE{\li@bx==2 ? mod(\li@pm,2) : 0}%
+  \li@bunits{2*\li@pm+4}{1}%
+  \li@bscope{#1}{%
+    \foreach \i in {-1,...,\lastUB} {
+      \li@fold\k{\i}{\lastU}%
+      \LiPickColour\linkColour{\offset+\k}%
+      \pgfmathtruncatemacro\xLink{(2*\i-\lastU)*\li@bhp}%
+      \li@blz{\xLink}{0}{\li@pm}{\linkColour}%
+      \ifnum\li@pm>1 \li@blz{\xLink}{0}{\rE}{\dotColour}\fi
+      \li@bst{\xLink-\li@bhp}{0}{\dotColour}%
+    }}}
+
+%% \li@paneedgerow@new: the line and the teeth inside each long edge of the
+%% pane: teeth \li@teeth rows tall
+\newcommand\li@paneedgerow@new{%
+  \ifli@compat \li@paneedgerow@old\else \li@paneedgerow@new\fi}
+\newcommand\li@paneedgerow@old@new{%
+  \pgfmathtruncatemacro\li@tp{4*\li@teeth+(\li@bx==2 ? 2 : 0)}%
+  \pgfmathsetmacro\yLowEdge{\li@yPaneLow+1.5*\li@stc}%
+  \pgfmathsetmacro\yHighEdge{\li@yPaneHigh-1.5*\li@stc}%
+  % on bricks the teeth stand on the axis or beside it, as their tips need
+  \pgfmathtruncatemacro\li@tpar{\li@bx==2 ?
+    (mod(round((\yLowEdge-\li@bottom)/\li@stc-0.5)+\li@teeth,2)==0 ? 2 : 1) : 0}%
+  \pgfmathtruncatemacro\offset{random(0,9)}%
+  \LiPickFigureColour\edgeColour{\offset}%
+  \li@bunits{\li@tp}{\li@tpar}%
+  \foreach \yE/\sgn in {\yLowEdge/1, \yHighEdge/-1} {
+    \li@bscope{\yE}{%
+      \draw[color=\edgeColour] ({-\li@bW},0) -- (\li@bW,0);
+      \foreach \i in {-1,...,\lastUB} {
+        \li@fold\k{\i}{\lastU}%
+        \LiPickFigureColour\toothColour{\offset+1+mod(\k,2)}%
+        \LiTriangle[fill=\toothColour]{(2*\i-\lastU)*\li@bhp}{\sgn*\li@teeth}{\li@teeth}{-\sgn}%
+      }}%
+  }}
+
+%% \li@sepcolumn@new{<x>}{<gap in rows>}: the chain of crosses between two
+%% motifs, with a stitch between them (density medium and rich), reaching
+%% \li@sepreach above and below the centre, or three crosses (sparse). On
+%% bricks it is moved to the nearest brick of the centre row.
+\newcommand\li@sepcolumn@new[2]{%
+  \def\LiSlope{1}%
+  \ifnum\li@bx=2
+    \pgfmathtruncatemacro\li@sp{4*max(1,round(2*\li@pq))}%
+    \pgfmathtruncatemacro\li@sr{\li@sp>4 ? 2 : 0}%
+    \pgfmathtruncatemacro\li@se{mod(round((\li@yCentre-\li@bottom)/\li@stc-0.5),2)}%
+    \pgfmathsetmacro\li@sd{2*(#1)/\li@stc-round(\li@width/\li@stc)}%
+    \pgfmathsetmacro\xAxis{\li@width/2+(\li@sd<0 ? -1 : 1)
+      *(2*round((abs(\li@sd)-\li@se)/2)+\li@se)*\li@stc/2}%
+  \else
+    \pgfmathtruncatemacro\li@sp{2*max(2,round(3*\li@pq))}%
+    \pgfmathtruncatemacro\li@sr{\li@sp>4 ? 1 : 0}%
+    \pgfmathsetmacro\xAxis{#1}%
+  \fi
+  \pgfmathtruncatemacro\li@sn{\li@sepreach/\li@stc+0.001}%
+  \pgfmathtruncatemacro\li@sh{\li@sp/2}%
+  \ifnum\li@density>0
+    \pgfmathtruncatemacro\nSteps{\li@sn/\li@sh}%
+  \else
+    \pgfmathtruncatemacro\li@sh{\li@sp>6 ? \li@sp : 2*\li@sp}\def\nSteps{1}%
+  \fi
+  \li@bscope{\li@yCentre}{%
+    \foreach \j in {0,...,\nSteps} {
+      \pgfmathtruncatemacro\dy{\j*\li@sh}%
+      \ifnum\dy<#2\relax\else
+        \foreach \sgn in {-1,1} {
+          \ifodd\numexpr\j*\ifnum\li@density>0 1\else 0\fi\relax
+            \li@bst{0}{\sgn*\dy}{\sepColourB}%
+          \else
+            \li@blz{0}{\sgn*\dy}{\li@sr}{\sepColour}%
+          \fi}%
+      \fi
+    }}}
 
 %% ---------------------------------------------------------------------
 %% 7a. The band registry
@@ -2158,7 +2593,8 @@
 
 %% \DeclareLiBand[<description>]{<name>}{<code>}
 %%   A new side band. <code> is TikZ code in band coordinates: one unit is
-%%   one stitch, x = 0 is the centre of the first column and y = 0 the
+%%   one stitch of the standard grid (on the brick lattice half a brick
+%%   across; a whole stitch before version 4), x = 0 is the centre of the first column and y = 0 the
 %%   centre row; the band may use rows -7 to 7. Available inside:
 %%   \LiColumns (number of columns), \LiOffset (a random colour offset),
 %%   \LiPickColour\macro{<index>} (a thread colour), \LiFold\macro{<i>}{<last>}
@@ -2168,13 +2604,20 @@
   \expandafter\gdef\csname li@bandcode@#2\endcsname{#3}%
   \li@registerband{#2}{\li@userband{#2}}{#1}}
 \newcommand\li@userband[3]{%
-  \pgfmathtruncatemacro\LiColumns{round(\li@width/\li@stc)}%
   \edef\LiOffset{#3}%
   \li@bandshadecontext{#2}{#3}%
-  \begin{scope}[shift={({0.5*\li@stc},#2)}, x=\li@stc cm, y=\li@stc cm]
+  % (version 4: a unit is a row of the standard grid, both ways, so that
+  % the band keeps its size and its shape on every grid and lattice)
+  \ifli@compat \def\li@bf{1}\def\li@bx{1}\else \pgfmathsetmacro\li@bf{\li@bandh/7}\fi
+  \pgfmathtruncatemacro\LiColumns{round(\li@width/\li@stc*\li@bx/\li@bf)}%
+  \li@exactlattice
+  \pgfmathsetmacro\li@buy{\li@bf*\li@stc}\pgfmathsetmacro\li@bux{\li@buy/\li@bx}%
+  \begin{scope}[shift={({0.5*\li@stc},#2)}, x=\li@bux cm, y=\li@buy cm]
     \csname li@bandcode@#1\endcsname
   \end{scope}}
-\newcommand\LiStitch[3]{\fill[#3] ({(#1)-0.5},{(#2)-0.5}) rectangle ++(1,1);}
+\newcommand\LiStitch[3]{\fill[#3] ({(#1)-0.5*\li@bx/\li@bf},{(#2)-0.5/\li@bf})
+  rectangle ++({\li@bx/\li@bf},{1/\li@bf});}
+\def\li@bf{1}\def\li@bx{1}
 \newcommand\LiFold[3]{\li@fold{#1}{#2}{#3}}
 \tikzset{li line/.style={draw=#1, line width=\li@stc cm}}
 
@@ -2204,11 +2647,11 @@
   \fi}
 
 %           name         command              description
-\li@registerband{wave}       {\li@waveband}       {three zigzag strands with diamonds}
-\li@registerband{lattice}    {\li@latticeband}    {open diamonds and stepped wedges}
-\li@registerband{road}       {\li@roadband}       {a road with square spirals, the running key}
-\li@registerband{mountain}   {\li@mountainband}   {mountains and their reflections}
-\li@registerband{frogs}      {\li@frogband}       {a row of frogs, upright and upside down}
+\li@registerband{wave}       {\li@coreband{wave}}       {three zigzag strands with diamonds}
+\li@registerband{lattice}    {\li@coreband{lattice}}    {open diamonds and stepped wedges}
+\li@registerband{road}       {\li@coreband{road}}       {a road with square spirals, the running key}
+\li@registerband{mountain}   {\li@coreband{mountain}}   {mountains and their reflections}
+\li@registerband{frogs}      {\li@coreband{frog}}       {a row of frogs, upright and upside down}
 
 %% ---------------------------------------------------------------------
 %% 7c. Stitch shaders
@@ -2760,8 +3203,8 @@
 
 %% contexts: what \LiShade covers
 \newcommand\li@bandshadecontext[2]{% centre y, colour offset
-  \pgfmathsetmacro\li@shyA{#1-7.5*\li@stc}%
-  \pgfmathsetmacro\li@shyB{#1+7.5*\li@stc}%
+  \pgfmathsetmacro\li@shyA{#1-(\li@bandh+0.5)*\li@stc}%
+  \pgfmathsetmacro\li@shyB{#1+(\li@bandh+0.5)*\li@stc}%
   % (version 3.6) with band alignment=centre the shader's origin is the
   % middle stitch of the cloth and the right half takes the values of the
   % left, so that a shader band is the same on both sides as the others
@@ -2776,7 +3219,7 @@
   \li@palnamesfrom{#2}%
   \def\li@shadecontext##1{%
     \li@shade{##1}{0}{\li@shyA}{\li@width}{\li@shyB}{\li@shox}{\li@shoy}%
-      {\li@palnames}{mirror = \ifli@mirror true\else false\fi, \li@shfoldx
+      {\li@palnames}{\ifnum\li@bandh=7 \else bf = \li@bandh/7,\fi mirror = \ifli@mirror true\else false\fi, \li@shfoldx
        flipy = \ifli@flipy true\else false\fi, \li@shparams}}}
 \newcommand\li@figshadecontext[4]{% centre x, centre y, unit (cm), flip
   \edef\li@shcx{#1}\edef\li@shcy{#2}\edef\li@shu{#3}\edef\li@shflip{#4}%
@@ -2839,6 +3282,8 @@
 %% \li@chainrow{<centre y>}: diamonds five stitches across, each with an
 %% eye, every eight stitches, with a single stitch between neighbours.
 \newcommand\li@chainrow[1]{%
+  \ifli@compat \li@chainrow@old{#1}\else \li@chainrow@new{#1}\fi}
+\newcommand\li@chainrow@old[1]{%
   \def\LiSlope{1}%
   \pgfmathsetmacro\stc{\li@stc}%
   \pgfmathtruncatemacro\offset{random(0,3)}%
@@ -2938,10 +3383,10 @@
     \pgfmathsetmacro\li@seedx{\li@width-\li@xs}%
     \ifnum\li@seedmode=1
       \directlua{librocade.seeds(\li@xs, \li@yPaneLow, \li@seedx, \li@yPaneHigh,
-        \li@seedspacing, 2, 1, {\li@seedground}, {\li@seedlist}, \ifli@bandcentre true\else false\fi)}%
+        \li@seedsp, 2, 1, {\li@seedground}, {\li@seedlist}, \ifli@bandcentre true\else false\fi)}%
     \else
       \directlua{librocade.seedpoints(\li@xs, \li@yPaneLow, \li@seedx, \li@yPaneHigh,
-        \li@seedspacing, 2, 1, {\li@seedground}, {\li@seedlist}, \ifli@bandcentre true\else false\fi)}%
+        \li@seedsp, 2, 1, {\li@seedground}, {\li@seedlist}, \ifli@bandcentre true\else false\fi)}%
     \fi
   \else
     \ifli@seedwarned\else
@@ -3877,14 +4322,16 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
 %% stitches, or with a double chevron pointing right (signal flow).
 \newcommand\li@separator[1]{%
   \ifcase\li@separatorstyle\relax
-    \ifnum\li@density>0
+    \ifli@compat\else \li@sepcolumn@new{#1}{0}\fi
+    \ifli@compat\ifnum\li@density>0
       \li@sepcolumn{#1}{0}%
     \else
       \foreach \dy in {-8,0,8}
         {\LiLozenge[fill=\sepColour]{#1}{\li@yCentre+\dy*\li@stc}{\li@stc}}%
-    \fi
+    \fi\fi
   \or
-    \ifnum\li@density>0 \li@sepcolumn{#1}{9*\li@stc}\fi
+    \ifli@compat \ifnum\li@density>0 \li@sepcolumn{#1}{9*\li@stc}\fi
+    \else \ifnum\li@density>0 \li@sepcolumn@new{#1}{9}\fi \fi
     \foreach \dx in {-1,2}
       {\draw[color=\sepColour, line width=\li@stc cm]
          ({#1+(\dx-2)*\li@stc},{\li@yCentre+2*\li@stc}) -- ({#1+\dx*\li@stc},\li@yCentre)
@@ -4055,10 +4502,15 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
   % to a whole number of stitches (three at the standard grid), so that
   % the 45-degree strokes step exactly one stitch per row. Both
   % renderings use the same unit.
-  \pgfmathsetmacro\li@edgerows{\li@paneedge>0 ? 5 : 1}%
+  \pgfmathsetmacro\li@edgerows{\ifli@compat \li@paneedge>0 ? 5 : 1\else \li@teeth+2\fi}%
   \pgfmathsetmacro\li@maxunit{max(0.5,(\li@panerows-2*\li@edgerows-2)/15.4)}%
   \pgfmathsetmacro\unit{max(1,round(\li@figurescale*min(0.15*min(1,\cellWidth*\li@figx/2.8)
     /\li@stc,\li@maxunit)))*\li@stc}%
+  % (proportions=free) a height of the motifs: most of them are about 13
+  % units tall
+  \ifli@propfree\ifx\li@motifheight\@empty\else
+    \pgfmathsetmacro\unit{max(1,round(\li@motifheight/(13*\li@stc)))*\li@stc}%
+  \fi\fi
   \pgfmathsetmacro\li@su{\li@stc/\unit}%
   \pgfmathtruncatemacro\lastFigure{\nFigures-1}%
   \pgfmathtruncatemacro\offset{random(0,9)}%
@@ -4482,7 +4934,7 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
                sun, moon, roads},
   figure sequence={}, figure scale=1, fills=true, symmetry=none,
   top-bottom=structural, tile size=3cm,
-  density=medium, seed spacing=16, dividers=true, separator=diamonds,
+  density=medium, seed spacing=auto, dividers=true, separator=diamonds,
   lower band=random, upper band=random,
   band pool={wave, lattice, road, mountain, frogs},
   border=dotted, twined cord=false, selvedge=stripes, fringe=bottom, fringe direction=auto,
@@ -4496,7 +4948,9 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
   stitch size=0.0571429, width=12cm, height=8cm,
   fit width={}, fit height={},
   warp aspect=1, loom strict=off, pick colours=4, pick passes=24, name=brocade,
-  slip probability=0.22, loom model=physical, lattice=square, tie symmetry=mirror,
+  slip probability=0.22, loom model=physical, compatibility=4,
+  proportions=balanced, band height={}, motif height={}, pane height={},
+  loom width={}, tie symmetry=mirror,
   tie speck=0.12, grain shape=pill, grain roundness=0.45, grain cover=auto,
   ground ends=auto, hand=auto, material=cotton, warp layers=true, scale bar=true,
   band alignment=centre, design check=warn,
@@ -4517,7 +4971,7 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
   language=english,
   colormap samples=5, colormap range={0.3:1}, colormap ground=0,
   draft 180/.style={width=18cm, height=11cm, stitch size=0.10, stitch=2,
-    loom model=physical, lattice=square, ground direction=parallel},
+    loom model=physical, ground direction=parallel},
 }
 
 %% \DeclareLiStyle{<name>}{<options>}: a named set of options, used like
@@ -5240,7 +5694,7 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
         \begin{scope}
           \ifli@tb
             \li@stream[\li@seed@border]{3}%
-            \li@reflectabout{\li@yBorderHigh+2*\li@stc}{\li@border{\li@yBorderHigh}}%
+            \li@reflectabout{\li@yBorderHigh+\li@bstep*\li@stc}{\li@border{\li@yBorderHigh}}%
           \else
             \li@stream[\li@seed@border]{4}\li@border{\li@yBorderHigh}%
           \fi
@@ -5338,6 +5792,8 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
 %% end (with chain rows). The figures follow figure sequence, repeated
 %% along the belt, or are chosen from the pool.
 \newcommand\li@belt@draw{%
+  % the centre row of the chain at each end
+  \def\li@bchain{3}\ifli@compat\else \li@toeven\li@bchain{\li@pm+1}\fi
   \begin{scope}[x=1cm, y=1cm, xscale=\li@aspect, line cap=butt, line join=miter]
     \gdef\li@ncells{0}%
     \def\li@loom@extra{}\gdef\li@shpanes{}%
@@ -5362,11 +5818,11 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
       \end{scope}
       \ifnum\li@chainrows>0
         \begin{scope}
-          \li@stream[\li@seed@chain]{11}\li@chainrow{\li@bottom+3.5*\li@stc}
+          \li@stream[\li@seed@chain]{11}\li@chainrow{\li@bottom+(\li@bchain+0.5)*\li@stc}
         \end{scope}
         \begin{scope}
           \li@stream[\li@seed@chain]{11}%
-          \li@reflectabout{\li@top-3.5*\li@stc}{\li@chainrow{\li@top-3.5*\li@stc}}%
+          \li@reflectabout{\li@top-(\li@bchain+0.5)*\li@stc}{\li@chainrow{\li@top-(\li@bchain+0.5)*\li@stc}}%
         \end{scope}
       \fi
       \ifnum\li@selvedge>0
@@ -5404,7 +5860,9 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
   % the rows of a separator, and the room at each end (chain rows)
   \ifcase\li@beltsep\relax \def\li@bsrows{12}\or \def\li@bsrows{3}\or \def\li@bsrows{6}%
   \or \def\li@bsrows{3}\or \def\li@bsrows{0}\fi
-  \ifnum\li@chainrows>0 \def\li@bend{8}\else \def\li@bend{2}\fi
+  \ifnum\li@chainrows>0
+    \ifli@compat \def\li@bend{8}\else \edef\li@bend{\the\numexpr\li@bchain+\li@pm+3\relax}\fi
+  \else \def\li@bend{2}\fi
   \pgfmathsetmacro\li@blo{\li@bottom+\li@bend*\li@stc}%
   \pgfmathsetmacro\li@bhi{\li@top-\li@bend*\li@stc}%
   % as many figures as fit, a figure and its separator to each slot
@@ -5504,11 +5962,51 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
     \end{scope}
   \fi}
 \newcommand\li@panecontent{%
-  \ifcase\li@centre\relax \li@figurepane\li@designpane{figures}%
+  \ifcase\li@centre\relax \li@figurerows
   \or \li@medallionpane\li@designpane{medallions}%
   \or \li@fieldpane\li@designpane{field}%
   \or \li@interlockpane\fi}
 \def\li@figuresword{figures}
+
+%% \li@figurerows (version 4): the figures of the pane in as many rows as
+%% the pane has room for, so that a longer cloth repeats its rows of motifs
+%% and keeps their size and distance; one row at the usual height. Each row
+%% is a pane of its own, an odd number of stitch rows tall, between the
+%% edge rows, which are drawn once. Top-bottom symmetry repeats the rows
+%% from the middle outwards.
+\newcommand\li@figurerows{%
+  \def\li@nfigrows{1}%
+  \ifli@compat\else
+    \pgfmathsetmacro\li@frneed{54*\li@pq*max(0.3,\li@figurescale)}%
+    \ifli@propfree\ifx\li@motifheight\@empty\else
+      \pgfmathsetmacro\li@frneed{1.38*\li@motifheight/\li@stc}%
+    \fi\fi
+    \pgfmathtruncatemacro\li@nfigrows{max(1,floor((\li@panerows-2*\li@teeth-4)/\li@frneed))}%
+  \fi
+  \ifnum\li@nfigrows<2
+    \li@figurepane\li@designpane{figures}%
+  \else
+    \begingroup
+      \pgfmathtruncatemacro\li@frpitch{2*floor((\li@panerows-2*\li@teeth-4)/\li@nfigrows/2)}%
+      \let\li@frmid\li@yCentre
+      \def\li@paneedge{0}\li@paneseedsfalse
+      \pgfmathtruncatemacro\li@panerows{\li@frpitch-1}%
+      \pgfmathsetmacro\li@sepreach{max(0,(\li@panerows/2-2)*\li@stc)}%
+      \pgfmathtruncatemacro\li@frlast{\li@nfigrows-1}%
+      \foreach \li@fr in {0,...,\li@frlast} {%
+        \let\li@frk\li@fr
+        \ifli@tb \pgfmathtruncatemacro\li@frk{min(\li@fr,\li@frlast-\li@fr)}\fi
+        \pgfmathsetmacro\li@yCentre{\li@frmid+(\li@fr-\li@frlast/2)*\li@frpitch*\li@stc}%
+        \pgfmathsetmacro\li@yPaneLow{\li@yCentre-0.5*\li@panerows*\li@stc}%
+        \pgfmathsetmacro\li@yPaneHigh{\li@yCentre+0.5*\li@panerows*\li@stc}%
+        \li@stream[\li@seed@pane]{\ifnum\li@frk=0 9\else 40+\li@frk\fi}%
+        \li@figurepane\li@designpane{figures}}%
+    \endgroup
+    \li@figurecolours
+    \def\LiSlope{1}%
+    \ifnum\li@paneedge>0 \li@stream[\li@seed@pane]{15}\li@paneedgerow\fi
+    \ifli@paneseeds \li@paneseedlattice\fi
+  \fi}
 
 %% \lifigure[<options>]{<figure>}: one figure on a square tile of the pane
 %% ground, tile size wide (3 cm by default), on the same stitch grid.
@@ -5588,12 +6086,13 @@ traditional/tools,traditional/auspicious,traditional/symbols,innovative/original
 
 \newcommand\li@bandstrip@size{%
   \def\li@bottom{0}%
-  \pgfmathsetmacro\li@top{17*\li@stc}%
+  \li@toeven\li@bandmidrow{\li@bandh+1}%
+  \pgfmathsetmacro\li@top{(2*\li@bandmidrow+1)*\li@stc}%
   \def\li@fringe{0}\gdef\li@ncells{0}}
 \newcommand\li@bandstrip[1]{\li@bandstrip@size\li@picture{\li@bandstrip@draw{#1}}}
 \newcommand\li@bandstrip@draw[1]{%
   \begin{scope}[x=1cm, y=1cm, xscale=\li@aspect, line cap=butt, line join=miter]
-    \pgfmathsetmacro\li@bandmid{8.5*\li@stc}%
+    \pgfmathsetmacro\li@bandmid{(\li@bandmidrow+0.5)*\li@stc}%
     \li@stream[\li@seed@weave]{10}%
     \pgfmathtruncatemacro\li@loom@seed{random(1,999999)}%
     \li@woven{0}{0}{\li@width}{\li@top}{%
