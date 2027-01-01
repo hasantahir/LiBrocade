@@ -1,0 +1,208 @@
+% librocade-doc-tikz.tex: brocades in TikZ pictures (an appendix).
+%% ====================================================================
+\chapter{Brocades in \TikZ{} pictures}\label{ch:tikz}\label{sec:tikz}
+
+A cloth can be drawn inside a larger \TikZ{} picture, and other things can
+be drawn on a cloth. An environment and four pics place the cloth. Each
+cloth is a node with named anchors, and a coordinate system counts its
+stitches.
+
+\section{The \texttt{brocade} environment}
+
+\begin{envdef}{brocade}{\oarg{options}}{\meta{\TikZ{} code}}
+Draws a panel, as \cs{librocade} does, and then the \TikZ{} code, in the
+same picture. The style \styleref{every-panel} is applied before the
+\meta{options}. The cloth is a node named \val{brocade} (or by
+\key{name}); its anchors (Section~\ref{sec:anchors}) and the coordinate
+system \texttt{stitch cs} place annotations without measured coordinates.
+
+Outside a picture the environment opens a \texttt{tikzpicture} of its
+own, whose options are the \TikZ{} keys among the \meta{options}. Inside
+a \texttt{tikzpicture} it opens no picture: the cloth is drawn with its
+lower left corner at the origin of the current coordinate system and under
+its transformation, so it can be placed, scaled and rotated with a
+\texttt{scope}.
+
+\begin{codeexample}[wide, caption={The anchors of a cloth.}]
+\begin{brocade}[seed=5, width=10cm, height=6.4cm,
+  fit-width=0.97\linewidth]
+  \foreach \a in {north west, north, north east, west, east,
+    south west, south east, pane north, pane south, pane west,
+    pane east, lower band, upper band, fringe south}
+    \fill[red] (brocade.\a) circle (2pt);
+  \foreach \c in {1,...,4}
+    \node[draw=white, thick, circle, minimum size=8mm]
+      at (brocade.cell \c) {};
+  \node[fill=white, font=\small, inner sep=2pt]
+    at (brocade.pane center) {pane center};
+  \fill[yellow] (stitch cs:col=20, row=4) circle (1.5pt)
+    node[right, fill=white, text=black, font=\small,
+      inner sep=1pt]
+    {(stitch cs:col=20, row=4)};
+\end{brocade}
+\end{codeexample}
+
+\begin{codeexample}[caption={A cloth in a rotated and scaled scope.}]
+\begin{tikzpicture}
+  \draw[help lines] (0,0) grid (6,5);
+  \begin{scope}[shift={(1.2,0.3)}, rotate=12,
+    scale=0.42]
+    \begin{brocade}[seed=8, width=9cm,
+      height=7cm, fringe=none]
+      \draw[red, very thick]
+        (brocade.south west) rectangle
+        (brocade.north east);
+    \end{brocade}
+  \end{scope}
+\end{tikzpicture}
+\end{codeexample}
+\end{envdef}
+
+\section{Pics}
+
+Four pics draw a brocade inside a picture of one's own, centred on the
+position of the pic and under its transformation, so that a woven figure
+may be shifted, scaled or rotated and its stitches turn with it. The
+options of the brocade are given with the \TikZ{} key \key{li}. The cloth
+is a node called \meta{pic name}\texttt{-brocade}.
+
+\begin{keydef}{li}{\marg{options}}{a key of \TikZ}
+The options of the brocades drawn by the pics in its scope. Each use adds
+to the options given by earlier uses, so that options given to an
+enclosing \texttt{scope} or style are kept. The key is in the path
+\texttt{/tikz}; it may be given to a pic, a scope or a picture.
+\end{keydef}
+
+\begin{picdef}{li panel}{\texttt{=}\marg{options}}
+A whole panel, with the style \styleref{every-panel}; the \meta{options}
+are added after those of \key{li}.
+
+\begin{codeexample}[caption={A panel placed as a pic.}]
+\begin{tikzpicture}
+  \pic[li={seed=6, width=9cm, height=6.4cm, figures=3,
+    fringe=both}, scale=0.5] (p) at (0,0)
+    {li panel};
+  \draw[<-, thick] (p-brocade.pane east)
+    -- ++(1,0.6) node[above] {the pane};
+\end{tikzpicture}
+\end{codeexample}
+\end{picdef}
+
+\begin{picdef}{li figure}{\texttt{=}\meta{figure}}
+A figure on its tile, with the style \styleref{every-figure}.
+\end{picdef}
+
+\begin{picdef}{li band}{\texttt{=}\meta{band}}
+A band, with the style \styleref{every-band}.
+\end{picdef}
+
+\begin{picdef}{li swatch}{\texttt{=}\meta{shader}}
+A swatch of a stitch shader, with the style \styleref{every-swatch}
+(\LuaLaTeX{} only).
+
+\begin{codeexample}[wide, caption={Figures, a swatch and a band placed as pics.}]
+\begin{tikzpicture}
+  \draw[help lines] (0,0) grid (15,6);
+  \pic[li={seed=4, tile-size=3cm}] (a) at (2,3.6) {li figure=turtle};
+  \pic[li={seed=4, palette=sea, tile-size=3cm}, rotate=30] (b)
+    at (7.4,3.6) {li figure=frog};
+  \pic[li={seed=2, palette=madder, tile-size=3cm}] (c)
+    at (12.8,3.6) {li swatch=fig:sunflower};
+  \draw[-Stealth, thick] (a-brocade.east) -- (b-brocade.west);
+  \draw[-Stealth, thick] (b-brocade.east) -- (c-brocade.west)
+    node[midway, above, font=\small] {pics};
+  \pic[li={seed=3, width=14cm}] at (7.5,0.75) {li band=wave};
+\end{tikzpicture}
+\end{codeexample}
+\end{picdef}
+
+\section{The node of a cloth and its anchors}\label{sec:anchors}
+
+Every cloth drawn by the package, whether by a command, the environment or
+a pic, is marked by a node of the shape \texttt{li brocade}. The node has
+the border of a rectangle around the cloth (without its fringe), so lines
+can be drawn to the node itself, and the following anchors.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\ttfamily}p{4.6cm} X@{}}
+\toprule
+\normalfont Anchor & Position \\
+\midrule
+center, north, south, east, west, north east, north west, south east,
+south west & the compass points of the cloth, as for any rectangle \\
+origin & the lower left corner of the cloth \\
+pane center & the middle of the central pane \\
+pane north, pane south & the middle of the upper and lower edges of the
+  pane \\
+pane east, pane west & the middle of the right and left edges of the
+  pane \\
+lower band, upper band & the middle of the centre row of the lower and the
+  upper side band \\
+fringe south, fringe north & the tips of the longest strands that the
+  lower and the upper fringe may have, below the middle of the cloth \\
+cell 1, \dots, cell 8 & the middle of each figure cell of the pane, counted
+  from the left; cells that do not exist give the centre of the pane \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+For a figure, a band or a swatch, which has no pane, the pane anchors are
+those of the whole cloth and the band anchors its middle row. With the
+\TikZ{} key \texttt{remember picture} the anchors can be used from
+pictures drawn later in the document (Section~\ref{sec:beamer}).
+
+\section{Stitch coordinates}
+
+\begin{coorddef}{stitch}{\texttt{col=}\meta{c}\texttt{, row=}\meta{r}\texttt{, name=}\meta{node}}
+The centre of the stitch in column \meta{c} and row \meta{r} of the cloth
+whose node is \meta{node}, counted from 0 at its lower left corner. Without
+\texttt{name} the last cloth drawn is meant. Fractions are allowed: the
+point $(c,r)$ is found from the anchors of the node as
+\[
+  \mathit{sw}+\frac{c+\frac12}{C}\,(\mathit{se}-\mathit{sw})
+  +\frac{r+\frac12}{R}\,(\mathit{nw}-\mathit{sw}),
+\]
+where $C$ and $R$ are the numbers of columns and rows, so it follows any
+shift, scaling or rotation of the cloth, the cloths of pics included,
+and with \texttt{remember picture} it may be used in another picture.
+\texttt{column} is a synonym of \texttt{col}.
+
+\begin{codeexample}[caption={Points given by column and row.}]
+\begin{tikzpicture}
+  \pic[li={seed=2, tile-size=3cm}, rotate=20]
+    (t) at (0,0) {li figure=turtle};
+  \foreach \c in {0, 5, 10, 15, 20, 25}
+    \fill[red] (stitch cs:name=t-brocade,
+      col=\c, row=0) circle (2pt);
+  \draw[red, very thick]
+    (stitch cs:name=t-brocade, col=0, row=52)
+    -- (stitch cs:name=t-brocade, col=25, row=52);
+\end{tikzpicture}
+\end{codeexample}
+\end{coorddef}
+
+\section{\TikZ{} options}
+
+An option that is not a key of \lrc{} and not a declared style, but is a
+key of \TikZ{} (for example \texttt{baseline}, \texttt{remember picture},
+\texttt{overlay} or \texttt{rotate}), is passed to the picture of the
+cloth: to the picture that the commands, and the \envref{brocade}
+environment outside a picture, open of their own, and to the scope of the
+cloth when the environment is used inside a \texttt{tikzpicture}, where keys such as \texttt{shift} or \texttt{rotate} place it.
+
+\section{Names}
+
+\begin{keydef}{name}{\meta{name}}{initially \val{brocade}}
+The name of the node of the cloth. In a pic the node is called
+\meta{pic name}\texttt{-}\meta{name}, so with the initial value
+\val{t-brocade} for the pic \texttt{t}.
+\end{keydef}
+
+\section{Scaling without resizing}
+
+\key{fit-width} and \key{fit-height} (Section~\ref{sec:size}) scale the
+cloth inside its picture, by a transformation of the canvas, instead of
+resizing the finished picture as \csx{resizebox} would. The bounding box
+is that of the scaled cloth and its fringe, and anything drawn over the
+cloth in a \envref{brocade} environment keeps the sizes of its lines and
+text.

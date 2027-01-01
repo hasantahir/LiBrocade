@@ -1,15 +1,12 @@
 %% ====================================================================
 \chapter{Hints for using \lrc{}}\label{ch:hints}\label{ch:performance}
 
-This chapter collects advice on slides, on small pictures in text, on the
-time and file size that a cloth needs, and on solving common problems.
+This chapter gives practical advice on slides, on compilation time and on solving common problems.
 
 %% --------------------------------------------------------------------
 \section{Slides, inline symbols and performance}\label{sec:beamer}
 
-\paragraph{Beamer cover slides.} Match the panel to the slide aspect ratio
-and leave the middle cells \val{blank} for the title (see
-\file{examples/librocade-cover.tex}):
+\paragraph{Cover slides.} Give the panel the proportions of the slide and leave the middle cells \val{blank} for the title. The file \file{examples/librocade-cover.tex} is a complete example.
 
 \begin{codeonly}
 \documentclass[aspectratio=169]{beamer}
@@ -23,28 +20,17 @@ and leave the middle cells \val{blank} for the title (see
   \end{brocade}}
 \end{codeonly}
 
-\paragraph{Inline symbols.} Combine \key{fit-height} with
-\keyv{baseline}{(brocade.center)} to sit a woven motif on a line of text or
-table row: \lifigure[fit-height=1.2em, baseline=(brocade.center), seed=3]{frog}\enspace
-\lifigure[fit-height=1.2em, baseline=(brocade.center), seed=21, palette=cobalt]{coconut}.
+\paragraph{Inline symbols.} With \key{fit-height} and \keyv{baseline}{(brocade.center)} a motif sits in a line of text or a table: \lifigure[fit-height=1.2em, baseline=(brocade.center), seed=3]{frog}\enspace
+\lifigure[fit-height=1.2em, baseline=(brocade.center), seed=21, palette=cobalt]{turtle}.
 
-\paragraph{Speed and PDF size.} A default $12\times 8$\,cm panel weaves in
-$\approx 2.5$\,s under \LuaLaTeX{} and adds $60$--$200$\,KB to the PDF
-(\keyv{yarn-detail}{auto} switches to lean threads below $0.45$\,mm per
-stitch). For large documents, use \csx{usetikzlibrary}\texttt{\{external\}}
-with \csx{tikzexternalize}, or draft with \keyv{relief}{false} and re-enable
-relief for the final pass.
+\paragraph{Speed and PDF size.} A panel of the initial size takes a few seconds under \LuaLaTeX{} and adds 60 to 200\,KB to the PDF. While a document is being written, \keyv{look}{chart} or \keyv{relief}{false} saves time. A document with many cloths can keep them as separate files with the \TikZ{} library \texttt{external}.
 
 %% --------------------------------------------------------------------
-\section{Maxing out a cloth}\label{sec:maxing-out}
+\section{A cloth with everything}\label{sec:maxing-out}
 
-To \emph{max out} a cloth is to turn every element of a panel to full
-strength at once: the composition of the pane, the edges, the yarn and
-the light. The examples \file{examples/librocade-heritage-maxed.tex},
+Some readers will want to see everything the package can draw on one cloth. The examples \file{examples/librocade-heritage-maxed.tex},
 \file{librocade-heritage-maxed1.tex}, \file{maxed.tex} and
-\file{librocade-pinzi-maxed.tex} do so. The keys fall into four groups,
-and only the first two change the design; the last two change how the
-woven cloth is drawn, not its stitches.
+\file{librocade-pinzi-maxed.tex} do this. The keys fall into four groups. The first two change the design, and the last two only its drawing.
 
 \begin{center}\small
 \begin{tabularx}{\linewidth}{@{}p{0.15\linewidth}>{\raggedright\arraybackslash}p{0.43\linewidth}X@{}}
@@ -76,36 +62,22 @@ Light & \keyv{relief}{true}, \keyv{relief-depth}{1}, \keyv{relief-height}{1},
 \end{tabularx}
 \end{center}
 
-\emph{Room for the motifs.} Everything in the first group takes rows or
-columns from the pane: the bands and the chain rows make it lower, the
-edge rows take five rows at the top and five at the bottom, and the
-separators take columns between the cells. A motif is about fifteen units
-tall, and with toothed edge rows the pane needs about $15u+14$ rows for
-motifs of $u$ stitches a unit (the edge rows, and a clear row on each side
-of them, are kept). Where the pane is too low or the cells too narrow,
-the motifs are fitted to the room that is left
-(Section~\ref{sec:shapes}, \key{line-weight}): separators may be left
-out and motifs drawn smaller, and the design check reports it. On a cloth
-of 12 by 8\,cm at \keyv{grid}{coarse} with all of the first group, the
-pane keeps 17 rows, of which the edge rows take 14: no motif fits, and
-the motifs overlap the teeth. The same panel 10\,cm tall
-(\file{librocade-heritage-maxed1.tex}) has room for them.
+\emph{Room for the motifs.} The edge rows take a few rows from the pane, and
+the separators take columns between the cells. Where a motif has too little
+room, it is drawn smaller or the separators are left out
+(\key{line-weight}), and the design check reports it. A taller or wider cloth
+solves this.
 
 \emph{An order that works.} Choose the size and the grid first; then the
 composition and the edges; then look at the design check
 (\keyv{design-check}{strict}, or \cs{lidesigncheck}) with
-\keyv{look}{chart}, which is quick; and only then switch on the yarn and
-the light, which change neither the stitches nor the check (nor any
-exported file). On the panel below, the chart takes about 3\,s and
-64\,kB; the woven look with \keyv{yarn-detail}{high} 4\,s and 0.6\,MB;
-with fibres 7\,s and 3.5\,MB; with the relief 8\,s. For drafts, set
-\keyv{fibres}{false} and \keyv{yarn-detail}{high}.
+\keyv{look}{chart}, which is quick. Switch on the yarn and the light last. They change no stitch and no exported file, but \keyv{fibres}{true} makes the PDF several times larger.
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={A panel with all its parts, yarns and light switched on.}]
 \librocade[seed=8, palette=traditional, width=9cm, height=10cm,
   grid=coarse, dialect=ha, heritage composition, mirror,
   heritage-figures, bands=diamondchain,
-  figure-sequence={sun, star, moon}, figures=3,
+  figure-sequence={deer, star, deer},
   density=rich, chain-rows=both, pane-edge=teeth, separator=diamonds,
   selvedge=hainan, border=braid, twined-cord=true, fringe=both,
   fringe-style=dense,
@@ -116,39 +88,35 @@ with fibres 7\,s and 3.5\,MB; with the relief 8\,s. For drafts, set
   fit-width=0.6\linewidth]
 \end{codeexample}
 
-On the pinzi lattice a motif loses up to a stitch a unit to the bricks,
-so a maxed pinzi cloth wants a little more width
-(\file{librocade-pinzi-maxed.tex} is 14\,cm wide; Section~\ref{sec:pinzi-loom}).
+
 
 
 %% --------------------------------------------------------------------
 \section{Troubleshooting}\label{sec:troubleshooting}
 
 \begin{itemize}
-  \item \textbf{Unknown option error:} Check option spelling and confirm that
-    any optional library (\texttt{comms}, \texttt{computing}, \texttt{nano},
-    \texttt{heritage}, \texttt{kids}, \texttt{courses}) has been loaded via
-    \cs{uselibrocadelibrary} or package options. Avoid leading spaces right
-    after \texttt{[} in multi-line option lists.
-  \item \textbf{Smooth vector output instead of woven cloth:} The physical loom
-    engine and the six native exporters require \LuaLaTeX{}. Under
-    \texttt{pdflatex} or \texttt{xelatex}, \lrc{} warns and falls back to
-    smooth vector rendering.
-  \item \textbf{Central pane too short warning:} When combining a coarse
-    \key{stitch-size} with a short \key{height}, reduce \key{stitch-size},
-    increase \key{height}, or set \keyv{density}{sparse} /
-    \keyv{lower-band}{none} to leave room for the central motifs.
-  \item \textbf{Chinese manual fonts:} \file{librocade-doc-zh.tex} auto-detects
-    installed CJK fonts across macOS (\texttt{Songti SC} / \texttt{PingFang SC}),
-    Linux (\texttt{Noto CJK SC} / \texttt{Fandol}), and Windows
-    (\texttt{SimSun} / \texttt{SimHei}).
+  \item \textbf{An option is reported as unknown.} Check its spelling, and
+    that the library it belongs to is loaded (\cs{uselibrocadelibrary}).
+  \item \textbf{The motifs are smooth shapes, not woven.} The document was
+    compiled with \pdfLaTeX{} or \XeLaTeX. Use \LuaLaTeX.
+  \item \textbf{A red report stands where the cloth should be.} The design
+    check is strict and found a fault. The report says what to change
+    (Section~\ref{sec:designcheck}).
+  \item \textbf{A warning says that the central pane has few rows.} The cloth
+    is too low for its bands. Increase \key{height}, or leave a band out with
+    \keyv{lower-band}{none}.
+  \item \textbf{An older document looks different.} Version 4 changed the
+    layout, the lattice and the motifs. \keyv{compatibility}{3.6} brings the
+    earlier drawing back.
+  \item \textbf{Chinese characters are missing.} The Chinese manual looks for
+    a CJK font among those of macOS, Windows and \TeX{} Live. Install one of
+    them, for example Fandol.
 \end{itemize}
 
 %% --------------------------------------------------------------------
 \section{Compatibility}\label{sec:compat}
 
-The following commands and keys are kept for documents written for
-\file{li-brocade.tex} and earlier versions of the package.
+The following commands and keys are kept for older documents.
 
 \begin{cmddef}{LiBrocade}{\oarg{options}}
 A synonym of \cs{librocade}.

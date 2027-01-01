@@ -30,7 +30,7 @@ not contain \texttt{\%}, \texttt{\#}, backslashes or Lua comments; write
 \texttt{mod(a, b)} for $a \bmod b$. The tilde of \texttt{\textasciitilde=}
 may be used.
 
-\begin{codeexample}[]
+\begin{codeexample}[caption={A checkerboard in three colours.}]
 \DeclareLiShader{doc:checks}{
   (mod(i + j, 2) == 0 and abs(y) <= 9)
     and 1 + mod(cell(x, 8), 3) or 0
@@ -212,7 +212,7 @@ $\sqrt{x^2+y^2}$: its discs are circles. \texttt{length} is a synonym.
 One of the three, with \texttt{p} equal to \texttt{"l1"} (or 1),
 \texttt{"l2"} (or 2) or \texttt{"linf"} (anything else).
 
-\begin{codeexample}[]
+\begin{codeexample}[caption={Discs of the three metrics.}]
 \DeclareLiShader{doc:discs}{
   local k = cell(x, 22)
   local m = ({"l1", "linf", "l2"})[k + 2]
@@ -273,7 +273,7 @@ $|d|-w$: a shell of half-width $w$ along the outline.
 True when $d\leq\frac12$, so that a shape is woven to the middle of its
 outline stitches.
 
-\begin{codeexample}[]
+\begin{codeexample}[caption={A box and a disc combined by their distances.}]
 \DeclareLiShader{doc:sdf}{
   local a = sdBox(x + 4, y, 7, 5)
   local b = sdCircle(x - 5, y, 7)
@@ -307,7 +307,7 @@ The point folded into the sector of angle $2\pi/n$ about the positive
 $x$ axis, so that a motif written for that sector repeats $n$ times
 round the origin.
 
-\begin{codeexample}[]
+\begin{codeexample}[caption={An eight-fold star from one sector.}]
 \DeclareLiShader{doc:star}{
   local u, v = polar(x, y, 8)
   if u > 16 then return 0 end
@@ -339,7 +339,7 @@ The same for the wallpaper groups of the square lattice of period $p$:
 \texttt{"pmm"}, \texttt{"cmm"}, \texttt{"p4"} and \texttt{"p4m"}
 (Section~\ref{sec:math-wallpaper}).
 
-\begin{codeexample}[]
+\begin{codeexample}[caption={One hook folded by two wallpaper groups.}]
 \DeclareLiShader{doc:hook}{
   local u, v = wallpaper(x, y, 14, P.g)
   if u > 0 and u < 6 and v > 0 and v < 2
@@ -366,7 +366,7 @@ smoothly.
 Fractional Brownian motion: \texttt{octaves} layers of noise (initially
 4), each of twice the frequency and half the amplitude of the last.
 
-\begin{codeexample}[]
+\begin{codeexample}[caption={Clouds of value noise.}]
 \DeclareLiShader{doc:clouds}{
   local v = fbm(x / 9, y / 9, 4, P.seed)
   return 1 + floor(v * 4)

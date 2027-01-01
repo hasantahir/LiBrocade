@@ -7,7 +7,7 @@ Licensed under `AGPL-3.0-or-later OR LicenseRef-Commercial`.
 
 ## [Unreleased, version 4]: Proportions, the brick lattice, motifs drawn for bricks
 
-The first three steps of version 4, on the branch `version-4`. Cloths differ from 3.6.0; `compatibility=3.6` draws them as before.
+The first four steps of version 4, on the branch `version-4`. Cloths differ from 3.6.0; `compatibility=3.6` draws them as before.
 
 ### Changed
 - **The grid and the density no longer change the proportions of a cloth.** Side bands, borders, chains, pane and motifs keep nearly the same size at `grid=coarse`, `standard` and `fine`; the grid sets only how finely they are drawn. The five bands of the package are charted for each grid (11, 15 and 21 rows), with lines one stitch wide. The density changes only chains, teeth and seeds: the rows of a chain that is left out stay plain ground. In 3.6 a band always took 15 rows, so that the motifs were 0.9 to 3.5 times as tall as the bands depending on the options; they are now about 2.6 times as tall throughout.
@@ -29,7 +29,15 @@ The first three steps of version 4, on the branch `version-4`. Cloths differ fro
 
 ### Known
 - The bands of the subject libraries and those made with `\DeclareLiBand` follow the grid by scaling. Shader bands (`hui`, `nested`, `ikat`, `pebbles`) are still woven stitch for stitch, twice as wide on bricks.
-- The manuals still describe 3.6.
+- The Chinese manual and the READMEs still describe 3.6.
+
+### Documentation
+- **The English manual describes version 4.** Every picture has a number and a caption, and labels under pictures stay on one line. Every cloth passes the strict design check; the few that break a rule on purpose say so, and the build fails if another one does.
+- The pictures show the documented Li motifs. The drawings of the package's authors have a section of their own in the chapter on the libraries.
+- New: how the weaver sits and what that means for the width of a cloth, with a drawing; the keys of version 4; brocades inside TikZ pictures as an appendix. Remarks on earlier versions are in the version history only.
+
+### Fixed
+- The design check reported a fault twice when the pane has two rows of motifs.
 
 ---
 

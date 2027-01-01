@@ -22,18 +22,14 @@
 \usepackage{booktabs, tabularx, array, multicol}
 \usepackage{enumitem}
 \usepackage{fancyhdr}
+\usepackage[font=small, labelfont=bf, labelsep=period,
+  justification=centering, skip=3pt]{caption}
 \usepackage{needspace}
+%% a heading never stands alone at the foot of a page
+\AddToHook{cmd/section/before}{\par\Needspace*{8\baselineskip}}
+\AddToHook{cmd/subsection/before}{\par\Needspace*{7\baselineskip}}
 \usepackage[most]{tcolorbox}
 \usepackage{librocade}
-% The pictures of this manual are woven on the brick lattice of
-% single-face weaving (品字格) unless they set lattice=square; in a document
-% of your own the initial lattice is square (see the Start chapter).
-\lisetup{lattice=pinzi}
-% Many pictures show one option at an extreme value on purpose, so the
-% design check only writes its issues to the log here; in a document of
-% your own it stops an unbalanced panel (design-check=strict, see the
-% section on the design check).
-\lisetup{design-check=warn}
 \usetikzlibrary{arrows.meta, calc, decorations.pathreplacing, positioning}
 \usepackage{imakeidx}
 \makeindex[columns=2, intoc, title=\lidocw{Index}, options={-s doc/librocade-doc.ist}]
@@ -140,9 +136,9 @@
 \newcommand\lidoc@link[2]{%
   \ifcsname lidoc@k@#1\endcsname\hyperlink{#1}{#2}\else#2\fi}
 
-\newcommand\key[1]{\lidoc@link{key:#1}{\texttt{\textcolor{LiDocLink}{#1}}}}
-\newcommand\keyv[2]{\lidoc@link{key:#1}{\texttt{\textcolor{LiDocLink}{#1}}}\texttt{=#2}}
-\newcommand\cs[1]{\lidoc@link{cmd:#1}{\texttt{\textcolor{LiDocLink}{\textbackslash#1}}}}
+\DeclareRobustCommand\key[1]{\lidoc@link{key:#1}{\texttt{\textcolor{LiDocLink}{#1}}}}
+\DeclareRobustCommand\keyv[2]{\lidoc@link{key:#1}{\texttt{\textcolor{LiDocLink}{#1}}}\texttt{=#2}}
+\DeclareRobustCommand\cs[1]{\lidoc@link{cmd:#1}{\texttt{\textcolor{LiDocLink}{\textbackslash#1}}}}
 \newcommand\envref[1]{\lidoc@link{env:#1}{\texttt{\textcolor{LiDocLink}{#1}}}}
 \newcommand\picref[1]{\lidoc@link{pic:#1}{\texttt{\textcolor{LiDocLink}{#1}}}}
 \newcommand\fnref[1]{\lidoc@link{fn:#1}{\texttt{\textcolor{LiDocLink}{#1}}}}
@@ -339,7 +335,10 @@
     centre-ground,center-ground,colours,colors,dye-variation,centre,center,
     field,line-weight,figures,figure-pool,figure-sequence,figure-scale,fills,
     mirror,tile-size,swatch-width,swatch-height,swatch-colours,
-    shader-parameters,density,chain-rows,pane-edge,pane-seeds,seed-spacing,lattice,draft-guides,
+    shader-parameters,density,chain-rows,pane-edge,pane-seeds,seed-spacing,
+    proportions,band-height,motif-height,pane-height,length,loom-width,
+    compatibility,interlock-cell,interlock-edge,scale-bar,drape,hand,material,
+    grain-shape,grain-cover,grain-roundness,ground-ends,lattice,draft-guides,
     dividers,separator,lower-band,upper-band,bands,band-pool,band-alignment,design-check,border,selvedge,
     fringe,message,code-text,loom,rendering,threads,stitch,
     thread-contrast,float-direction,thread-spacing,relief,relief-depth,
@@ -389,19 +388,57 @@
 %%   default), below it (wide), or alone (code only). Options: wide,
 %%   code only, ratio=<fraction of the width for the output>, left (output
 %%   set flush left instead of centred).
+%% Every picture carries a caption and a number: caption={<text>} and
+%% label=<label>. A manual that sets \lidoccaptionstrue is warned of each
+%% picture without one.
+\newif\iflidoccaptions
+%% A cloth that the strict design check stops is an error at the end of the
+%% document, so that no unbalanced example stays in the manual.
+\directlua{
+  local wr, n = texio.write_nl, 0
+  texio.write_nl = function(...)
+    local t = select("\string#", ...) > 1 and select(2, ...) or (...)
+    if type(t) == "string" and t:find("Warning: design check", 1, true)
+       and token.get_macro("li@designcheck") == "strict" then n = n + 1 end
+    return wr(...)
+  end
+  lidoc_stopped = function() return n end}
+\AtEndDocument{\ifnum\directlua{tex.sprint(lidoc_stopped())}>0
+  \PackageError{librocade-doc}{The design check stopped
+    \directlua{tex.sprint(lidoc_stopped())} faults in the examples}{}\fi}
+\newcommand\lidoc@caption[1]{%
+  \if\relax\detokenize\expandafter{\lidoc@excaption}\relax
+    \iflidoccaptions\if c\lidoc@exmode\else
+      \PackageWarning{librocade-doc}{Picture without a caption}\fi\fi
+  \else
+    \par\nobreak\vspace{#1}%
+    {\captionof{figure}{\lidoc@excaption}%
+     \ifx\lidoc@exlabel\@empty\else\label{\lidoc@exlabel}\fi}%
+  \fi}
+%% a label under a picture stays on one line: a label <key>=<value> that is
+%% too wide loses the key, and is scaled down if it is still too wide
+\newsavebox\lidoc@lbox
+\newcommand\lidoc@oneline[3]{% #1 width, #2 long label, #3 short label
+  \sbox\lidoc@lbox{#2}%
+  \ifdim\wd\lidoc@lbox>#1\relax \sbox\lidoc@lbox{#3}\fi
+  \ifdim\wd\lidoc@lbox>#1\relax \resizebox{#1}{\height}{\usebox\lidoc@lbox}%
+  \else\usebox\lidoc@lbox\fi}
 \pgfqkeys{/lidoc/ex}{
+  caption/.store in=\lidoc@excaption, label/.store in=\lidoc@exlabel,
   wide/.code={\def\lidoc@exmode{w}}, code only/.code={\def\lidoc@exmode{c}},
   side/.code={\def\lidoc@exmode{s}}, ratio/.store in=\lidoc@exratio,
   left/.code={\def\lidoc@exhalign{left}}, center/.code={\def\lidoc@exhalign{center}},
 }
 \newcommand\lidoc@exreset{\def\lidoc@exmode{s}\def\lidoc@exratio{0.5}%
-  \def\lidoc@exhalign{center}}
+  \def\lidoc@exhalign{center}\let\lidoc@excaption\@empty
+  \let\lidoc@exlabel\@empty}
 \newcommand\lidoc@listing{%
   \begin{tcolorbox}[lidoc code]\lstinputlisting[style=lidoc]{\kvtcb@tempfile}\end{tcolorbox}}
 \newcommand\lidoc@output{%
   \begin{tcolorbox}[lidoc out, halign=\lidoc@exhalign]\tcbusetemp\end{tcolorbox}}
 \newcommand\lidoc@showexample{%
   \par\addvspace{1.6ex plus 0.4ex}\noindent
+  \begin{minipage}{\linewidth}%
   \if s\lidoc@exmode
     \begin{minipage}[t]{\lidoc@exratio\linewidth}\vspace{0pt}\lidoc@output\end{minipage}%
     \hfill
@@ -412,6 +449,7 @@
   \else
     \begin{minipage}{\linewidth}\lidoc@listing\end{minipage}%
   \fi\fi
+  \lidoc@caption{2pt}\end{minipage}%
   \par\addvspace{1.6ex plus 0.4ex}}
 \newenvironment{codeexample}[1][]
   {\lidoc@exreset\pgfqkeys{/lidoc/ex}{#1}\tcbwritetemp}
@@ -453,50 +491,67 @@
     \vspace{5pt}}%
   \end{tcolorbox}}
 \newcount\lidoc@n
+\newif\iflidoc@short
 \newcommand\lidoc@grid[3]{%
   \begin{tcolorbox}[lidoc out, top=6pt, bottom=4pt]
   \lidoc@n=0
   \dimen@=\linewidth \advance\dimen@ by -#1\dimexpr 6pt\relax
   \dimen@=\dimexpr\dimen@/#1\relax
   \edef\lidoc@cellw{\the\dimen@}%
+  % either every label names the key or none does
+  \global\lidoc@shortfalse
+  \@for\lidoc@v:=#3\do{\setbox0\hbox{\ttfamily\ifnum#1>5 \tiny\else\scriptsize\fi
+    #2=\lidoc@v}\ifdim\wd0>\lidoc@cellw\relax \global\lidoc@shorttrue\fi}%
   \@for\lidoc@v:=#3\do{%
     \ifnum\lidoc@n=#1\relax \par\vspace{4pt}\lidoc@n=0 \fi
     \advance\lidoc@n by 1
     \begin{minipage}[b]{\lidoc@cellw}\centering
       \expandafter\lidoc@runtemplate\expandafter{\lidoc@v}\par\vspace{2pt}
       {\ttfamily\ifnum#1>5 \tiny\else\scriptsize\fi
-       \textcolor{LiDocLink}{#2}=\lidoc@v}\end{minipage}%
+       \lidoc@oneline{\lidoc@cellw}{\iflidoc@short\else\textcolor{LiDocLink}{#2}=\fi\lidoc@v}{\lidoc@v}}%
+    \end{minipage}%
     \hspace{3pt}\hspace{3pt}}%
   \par\end{tcolorbox}}
-\newenvironment{valuerows}[2]
-  {\def\lidoc@gkey{#1}\def\lidoc@gvals{#2}\tcbwritetemp}
+\newenvironment{valuerows}[3][]
+  {\lidoc@exreset\pgfqkeys{/lidoc/ex}{#1}%
+   \def\lidoc@gkey{#2}\def\lidoc@gvals{#3}\tcbwritetemp}
   {\endtcbwritetemp
    \par\addvspace{1.6ex plus 0.4ex}\noindent
    \begin{minipage}{\linewidth}\lidoc@listing\par\vspace{2pt}%
-     \lidoc@rows{\lidoc@gkey}{\lidoc@gvals}\end{minipage}%
+     \lidoc@rows{\lidoc@gkey}{\lidoc@gvals}\lidoc@caption{2pt}\end{minipage}%
    \par\addvspace{1.6ex plus 0.4ex}}
-\newenvironment{valuegrid}[3]
-  {\def\lidoc@gcols{#1}\def\lidoc@gkey{#2}\def\lidoc@gvals{#3}\tcbwritetemp}
+\newenvironment{valuegrid}[4][]
+  {\lidoc@exreset\pgfqkeys{/lidoc/ex}{#1}%
+   \def\lidoc@gcols{#2}\def\lidoc@gkey{#3}\def\lidoc@gvals{#4}\tcbwritetemp}
   {\endtcbwritetemp
    \par\addvspace{1.6ex plus 0.4ex}\noindent
    \begin{minipage}{\linewidth}\lidoc@listing\par\vspace{2pt}%
-     \lidoc@grid{\lidoc@gcols}{\lidoc@gkey}{\lidoc@gvals}\end{minipage}%
+     \lidoc@grid{\lidoc@gcols}{\lidoc@gkey}{\lidoc@gvals}\lidoc@caption{2pt}\end{minipage}%
    \par\addvspace{1.6ex plus 0.4ex}}
 
 %% \begin{gallery}{<columns>} \gitem{<label>}{<code>} ... \end{gallery}:
 %%   a grid of components with their names (the library chapters)
-\newenvironment{gallery}[1]
-  {\par\addvspace{1.6ex plus 0.4ex}%
+\newenvironment{gallery}[2][]
+  {\lidoc@exreset\pgfqkeys{/lidoc/ex}{#1}%
+   \par\addvspace{1.6ex plus 0.4ex}\noindent\begin{minipage}{\linewidth}%
    \begin{tcolorbox}[lidoc out, top=6pt, bottom=4pt]%
-   \lidoc@n=0 \def\lidoc@gcols{#1}%
-   \dimen@=\linewidth \advance\dimen@ by -#1\dimexpr 6pt\relax
-   \dimen@=\dimexpr\dimen@/#1\relax \edef\lidoc@cellw{\the\dimen@}}
-  {\par\end{tcolorbox}\par\addvspace{1.6ex plus 0.4ex}}
+   \lidoc@n=0 \def\lidoc@gcols{#2}%
+   \dimen@=\linewidth \advance\dimen@ by -#2\dimexpr 6pt\relax
+   \dimen@=\dimexpr\dimen@/#2\relax \edef\lidoc@cellw{\the\dimen@}}
+  {\par\end{tcolorbox}\lidoc@caption{2pt}\end{minipage}%
+   \par\addvspace{1.6ex plus 0.4ex}}
+%% \begin{plate}[<options>] <pictures and text> \end{plate}: pictures without
+%% their code, in a box of the colour of output, as a figure that floats
+\newenvironment{plate}[1][]
+  {\lidoc@exreset\def\lidoc@exhalign{left}\pgfqkeys{/lidoc/ex}{#1}%
+   \begin{figure}[!htbp]%
+   \begin{tcolorbox}[lidoc out, halign=\lidoc@exhalign]\small}
+  {\par\end{tcolorbox}\lidoc@caption{2pt}\end{figure}}
 \newcommand\gitem[2]{%
   \ifnum\lidoc@n=\lidoc@gcols\relax \par\vspace{4pt}\lidoc@n=0 \fi
   \advance\lidoc@n by 1
   \begin{minipage}[b]{\lidoc@cellw}\centering #2\par\vspace{2pt}
-    {\ttfamily\scriptsize #1}\end{minipage}\hspace{3pt}\hspace{3pt}\ignorespaces}
+    {\ttfamily\scriptsize\lidoc@oneline{\lidoc@cellw}{#1}{#1}}\end{minipage}\hspace{3pt}\hspace{3pt}\ignorespaces}
 
 %% \begin{motiflist} \motif{<name>}{<title>}{<Chinese name>} <text> ...
 %% \end{motiflist}: motifs with their meanings, the picture beside the text
@@ -513,7 +568,7 @@
   \end{minipage}\hspace{1em}%
   \global\lidoc@inmotiftrue
   \begin{minipage}[c]{\dimexpr\linewidth-\lidoc@motifwd-1em\relax}%
-  \textbf{#2} (\licjk{#3}), \fig{#1}\par\vspace{0.4ex}\ignorespaces}
+  \refstepcounter{figure}\textbf{\figurename~\thefigure. #2} (\licjk{#3}), \fig{#1}\par\vspace{0.4ex}\ignorespaces}
 \makeatother
 % a block and a lozenge, for enlarged views of the weave
 \DeclareLiShader{doc:block}{

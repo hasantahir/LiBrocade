@@ -1,43 +1,50 @@
 %% ====================================================================
 \chapter{Package control options}\label{ch:options}
 
-The options are grouped by what they change. The first sections cover the
-design: its size, its layout, its motifs and its colours. The later ones
-cover the way yarn and light are drawn, and the behaviour of the loom,
-which the initial settings already handle well. An option can be given to a
+The options are grouped by what they change. The first sections cover the design, from its size to its edges. The later ones cover the drawing of the yarn and the behaviour of the loom, and can be left alone by most users. An option can be given to a
 single command or, with \cs{lisetup}, to all that follow.
 
 %% --------------------------------------------------------------------
-\section{Size and granularity}\label{sec:size}
+\section{Size and proportions}\label{sec:size}
 
-A panel is a grid of square stitches. Its size is given in centimetres
-and rounded to whole stitches; the grid gives the size of one stitch. The
-elements of a panel (borders, chains, bands and dividers) are counted
-patterns of a fixed number of stitches, so a coarser grid gives them more
-of the panel and leaves less to the central pane, while the figures are
-scaled to the pane. Coarse grids therefore suit \keyv{density}{sparse}.
+The size of a cloth is given in centimetres, and the grid says how finely
+it is woven. The two are independent: a finer grid draws the same cloth
+with more stitches.
 
 \begin{keydef}{width}{\meta{length}}{initially \val{12cm}}
 The width of the panel, or of a band, rounded to whole stitches. A plain
-number is read as centimetres.
+number is read as centimetres. On the loom this is the direction that the
+weaver's reach limits (Section~\ref{sec:weaver}).
 \end{keydef}
 
 \begin{keydef}{height}{\meta{length}}{initially \val{8cm}}
-The height of the panel without its fringe, rounded to whole stitches.
+The height of the panel without its fringe, rounded to whole stitches. A taller cloth repeats its rows of motifs and keeps their size.
 
-\begin{codeexample}[wide]
-\librocade[seed=21, width=16cm, height=6cm, fringe=none,
-  density=sparse, fit-width=\linewidth]
+\begin{codeexample}[ratio=0.4, caption={A longer cloth repeats its rows of motifs.}]
+\librocade[seed=21, width=10cm,
+  length=16cm, figures=3, symmetry=both,
+  fit-width=0.8\linewidth]
 \end{codeexample}
+\end{keydef}
+
+\begin{keydef}{length}{\meta{length}}{the same as \key{height}}
+The length of the cloth along the warp. The loom does not limit it.
+\end{keydef}
+
+\begin{keydef}{loom-width}{\meta{length}}{initially empty}
+The width of the loom on which the cloth is to be woven. If it is given and
+the cloth is wider, the design check says into how many strips to divide
+the cloth, and so does the weaving booklet. The drawing does not change.
 \end{keydef}
 
 \begin{keydef}{grid}{\choices{coarse|standard|fine}|\meta{number}}{initially
   \val{standard}}
-The number of stitches per centimetre: \val{coarse} is 12, \val{standard}
-17.5 and \val{fine} 24; a number gives it directly.
+The number of stitch rows per centimetre: \val{coarse} is 12, \val{standard}
+17.5 and \val{fine} 24. A number gives it directly. The motifs and bands of
+Chapter~\ref{ch:motifs} are charted for each grid, so they keep their size and their proportions. The fine grid is for pictures: its stitch is finer than a hand weaver works, and the strict design check stops it, so the example below only warns.
 
-\begin{valuegrid}{3}{grid}{coarse,standard,fine}
-\librocade[seed=5, grid=\V, density=sparse, fit-width=\linewidth]
+\begin{valuegrid}[caption={One design at the three grids.}]{3}{grid}{coarse,standard,fine}
+\librocade[seed=5, grid=\V, design-check=warn, fit-width=\linewidth]
 \end{valuegrid}
 \end{keydef}
 
@@ -46,10 +53,7 @@ The number of stitches per centimetre, as a number.
 \end{keydef}
 
 \begin{keydef}{stitch-size}{\meta{length}}{initially \val{0.0571429} (cm)}
-The side of one stitch, as a length or a plain number of centimetres. The
-three keys \key{grid}, \key{stitches-per-cm} and \key{stitch-size} set
-the same quantity; the last one given counts. Close views of the yarns,
-as in Section~\ref{sec:yarns}, use large stitches.
+The side of one stitch, as a length or a plain number of centimetres. The keys \key{grid}, \key{stitches-per-cm} and \key{stitch-size} set the same quantity, and the last one given counts.
 \end{keydef}
 
 \begin{keydef}{thread-spacing}{\meta{length}}{initially empty}
@@ -58,17 +62,14 @@ stitch size becomes \key{stitch} times this length.
 \end{keydef}
 
 \begin{keydef}{fit-width}{\meta{length}}{initially empty}
-Scales the cloth to this width, inside its picture
-(Section~\ref{sec:tikz}). The number of stitches does not change, so the
-design is the same at every size.
+Scales the cloth to this width, inside its picture. The number of stitches does not change.
 \end{keydef}
 
 \begin{keydef}{fit-height}{\meta{length}}{initially empty}
 Scales the cloth so that the cloth and the longest fringe it may have
-are this tall. With both keys, the smaller of the two scales is used, so
-that the cloth fits a box of the given width and height.
+are this tall. With both keys the cloth is made to fit a box of the given width and height.
 
-\begin{codeexample}[]
+\begin{codeexample}[caption={A cloth scaled to fit two boxes.}]
 \fbox{\librocade[seed=9, fit-width=4cm,
   fit-height=2cm]}
 
@@ -77,46 +78,82 @@ that the cloth fits a box of the given width and height.
 \end{codeexample}
 \end{keydef}
 
+\subsection*{Proportions}\label{sec:proportions}
+
+The package keeps a fixed balance between the motifs and the side bands. A
+motif is about two and a half times as tall as a band, and neither
+\key{grid} nor \key{density} changes this. Weavers choose their own
+dimensions, and \keyv{proportions}{free} allows the same.
+
+\begin{keydef}{proportions}{\choices{balanced|free}}{initially \val{balanced}}
+With \val{free} the three keys below set the heights of the parts of the
+cloth. The design check (Section~\ref{sec:designcheck}) then reports what it
+finds and never stops the cloth.
+\end{keydef}
+
+\begin{keydef}{band-height}{\meta{length}}{initially empty}
+The height of each side band, with \keyv{proportions}{free}.
+\end{keydef}
+
+\begin{keydef}{motif-height}{\meta{length}}{initially empty}
+The height of the motifs, with \keyv{proportions}{free}.
+\end{keydef}
+
+\begin{keydef}{pane-height}{\meta{length}}{initially empty}
+The height of the central pane, with \keyv{proportions}{free}. The cloth
+becomes as tall as it needs to be, and \key{height} is not used.
+
+\begin{codeexample}[wide, caption={The initial proportions, and a cloth with heights chosen by hand.}]
+\librocade[seed=3, symmetry=both, fit-width=0.49\linewidth]\hfill
+\librocade[seed=3, symmetry=both, proportions=free, band-height=1.3cm,
+  motif-height=1.6cm, fit-width=0.49\linewidth]
+\end{codeexample}
+\end{keydef}
+
+\begin{keydef}{compatibility}{\choices{3.6|4}}{initially \val{4}}
+With \val{3.6} the cloths of a document written for version 3.6 are drawn
+as they were: with its layout, its motifs and the square lattice.
+\end{keydef}
+
 %% --------------------------------------------------------------------
-\section{The layout of a panel and its sparsity}\label{sec:sparsity}
+\section{The layout of a panel}\label{sec:sparsity}
 
 The layout of a panel is counted in stitch rows from each long edge
-towards the centre, as a weaver counts them. Every element that is
-switched off takes no rows, and the central pane fills the rows that
-remain.
+towards the centre, as a weaver counts them.
+Figure~\ref{fig:layout} gives the rows at the standard grid on the brick
+lattice. Other grids take as many rows as give nearly the same size.
 
-\begin{center}
-\begin{tikzpicture}[x=1cm, y=0.16cm, font=\footnotesize]
+\begin{figure}[ht]\centering
+\begin{tikzpicture}[x=1cm, y=0.15cm, font=\footnotesize]
   \def\row#1#2#3#4{% bottom, rows, label, colour
     \fill[#4] (0,#1) rectangle (4,#1+#2);
     \draw[black!40] (0,#1) rectangle (4,#1+#2);
     \node[anchor=west] at (4.2,#1+#2/2) {#3};}
   \row{0}{2}{margin, 2 rows}{black!8}
-  \row{2}{6}{border: rows 0, 2, 4, then 1 row}{red!25}
-  \row{8}{6}{outer diamond chain, 5 + 1 rows (\texttt{chain-rows=both})}{orange!25}
-  \row{14}{16}{side band, 15 + 1 rows}{teal!25}
-  \row{30}{6}{inner diamond chain, 5 + 1 rows (\texttt{inner}, \texttt{both})}{orange!25}
-  \row{36}{4}{dividers: rows 0, 2, then 1 row}{blue!20}
-  \fill[black!70] (0,40) rectangle (4,48);
-  \node[anchor=west] at (4.2,44) {central pane: the rows that remain};
+  \row{2}{6}{border, 6 rows}{red!25}
+  \row{8}{6}{outer diamond chain, 6 rows}{orange!25}
+  \row{14}{17}{side band, 15 rows with one of ground on each side}{teal!25}
+  \row{31}{7}{inner diamond chain, 7 rows}{orange!25}
+  \row{38}{3}{dividers, 3 rows}{blue!20}
+  \fill[black!70] (0,41) rectangle (4,49);
+  \node[anchor=west] at (4.2,45) {central pane: the rows that remain};
   \draw[decorate, decoration={brace, amplitude=4pt, mirror}]
-    (-0.15,48) -- (-0.15,0) node[midway, left=5pt, align=right]
+    (-0.15,49) -- (-0.15,0) node[midway, left=5pt, align=right]
     {counted from\\ the lower edge};
 \end{tikzpicture}
-\end{center}
+\caption{The rows of the lower half of a panel.}\label{fig:layout}
+\end{figure}
 
-The upper half mirrors the lower one. With the default settings the pane
-of a panel 8\,cm tall has $140-2\times34=72$ rows. If it has fewer than 24
-rows the package warns; with fewer than 12 it is left empty.
+The upper half mirrors the lower one. A panel 8\,cm tall has 141 rows, so
+its pane has $141-2\times41=59$. A chain that is switched off leaves its
+rows as plain ground. A border or a band that is switched off gives its rows
+to the pane. The package warns if fewer than 24 rows remain, and leaves the
+pane empty if fewer than 12 do.
 
 \begin{keydef}{density}{\choices{sparse|medium|rich}}{initially \val{medium}}
-The amount of fine detail. \val{sparse} has none; \val{medium} adds a
-diamond chain inside each side band and stepped teeth along the pane;
-\val{rich} adds outer chains and a lattice of small crosses in the empty
-parts of the pane. It sets \key{chain-rows}, \key{pane-edge} and
-\key{pane-seeds}, which can then be adjusted.
+The amount of fine detail. With \val{medium} a diamond chain runs inside each side band, and stepped teeth line the pane. With \val{rich} there are also outer chains, and small crosses in the empty parts of the pane. \val{sparse} leaves all of these out. The key sets \key{chain-rows}, \key{pane-edge} and \key{pane-seeds}, which can then be adjusted.
 
-\begin{valuegrid}{3}{density}{sparse,medium,rich}
+\begin{valuegrid}[caption={The three densities.}]{3}{density}{sparse,medium,rich}
 \librocade[seed=11, density=\V, fit-width=\linewidth]
 \end{valuegrid}
 \end{keydef}
@@ -138,14 +175,12 @@ A lattice of small crosses woven wherever the pane is still empty, after
 the figures have been woven (\LuaLaTeX{} only).
 \end{keydef}
 
-\begin{keydef}{seed-spacing}{\meta{stitches}}{initially \val{16}}
-The spacing of that lattice, in stitches (16 from version~3.6, 9.1\,mm at
-the standard grid; 10 before). The design check asks for at least 8\,mm,
-so that the seeds stay an accent (Section~\ref{sec:designcheck}).
+\begin{keydef}{seed-spacing}{\val{auto}|\meta{stitches}}{initially \val{auto}}
+The spacing of that lattice, in stitches. \val{auto} sets the seeds about 9\,mm apart at every grid. The design check asks for at least 8\,mm, so that the seeds stay an accent (Section~\ref{sec:designcheck}).
 
-\begin{codeexample}[]
+\begin{codeexample}[caption={Seeds in the empty parts of the pane.}]
 \librocade[seed=11, density=sparse, pane-seeds,
-  seed-spacing=7, fit-width=\linewidth]
+  seed-spacing=18, fit-width=\linewidth]
 \end{codeexample}
 \end{keydef}
 
@@ -153,7 +188,7 @@ so that the seeds stay an accent (Section~\ref{sec:designcheck}).
 The number of figures in the pane, each in a cell of equal width. With
 \val{0} the pane is left empty. A \key{figure-sequence} overrides it.
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={Seven motifs in a wide, low cloth.}]
 \librocade[seed=13, width=16cm, height=6.5cm, figures=7, density=sparse,
   fringe=none, fit-width=\linewidth]
 \end{codeexample}
@@ -168,45 +203,31 @@ The two rows of stitches on each side of the pane, in the style of the
 
 \begin{keydef}{separator}{\choices{diamonds|arrows|stripes|none}}{initially
   \val{diamonds}}
-The marks between the figures. \val{stripes} weaves three dotted warp
-stripes in three colours, which run through the whole cloth as warp
-stripes do (Section~\ref{sec:warp}); in the woven look their colours
-follow one another end by end at the density of the warp, so that a
-stripe of a colour and the ground shows as fine pinstripes. No separator is woven between two
-\val{blank} cells, which are left for a title.
+The marks between the figures. \val{stripes} weaves three dotted warp stripes, which run through the whole cloth (Section~\ref{sec:warp}). No separator is woven between two \val{blank} cells. Where one separator finds no room beside a motif, all separators of the row are left out.
 
-\begin{valuegrid}{4}{separator}{diamonds,arrows,stripes,none}
-\librocade[seed=2, separator=\V, width=7cm, height=5.6cm,
-  figures=3, density=sparse, bands=none, border=none,
+\begin{valuegrid}[caption={The four separators.}]{4}{separator}{diamonds,arrows,stripes,none}
+\librocade[seed=2, separator=\V, width=7cm, height=5.6cm, figures=2, density=sparse, bands=none, border=none,
   fringe=none, fit-width=\linewidth]
 \end{valuegrid}
 \end{keydef}
 
-The keys \keyv{border}{none}, \keyv{lower-band}{none} and
-\keyv{upper-band}{none} (Section~\ref{sec:bands}) thin a panel further;
-the gallery above uses them to show the pane alone.
+
 
 %% --------------------------------------------------------------------
 \section{Symmetry}\label{sec:symmetry}
 
 Li weavers compose a panel symmetrically: the upper half answers the
 lower half, band for band and border for border, about the middle of the
-cloth. This is a preferred composition principle that the authors
-received from artisan guidance (Appendix~\ref{app:provenance}), and it is
-more important to a Li-oriented design than the free random choices of
-the package. The initial value is nevertheless \val{none}, so that existing documents
-keep their appearance.
+cloth. The artisans who advise us prefer this composition (Appendix~\ref{app:provenance}), and \keyv{symmetry}{both} produces it. The initial value is \val{none}, in which each half makes its own random choices.
 
 \begin{keydef}{symmetry}{\choices{none|left-right|top-bottom|both}}{initially \val{none}}
 Which reflections the panel keeps. \val{left-right} repeats colours and
 figures about the vertical middle line (the key \key{mirror}).
 \val{top-bottom} makes the upper half of the panel answer the lower half
 about the horizontal middle line, as \key{top-bottom} describes.
-\val{both} keeps both. The names state the visual result: a left-right
-symmetric panel looks the same in a mirror held beside it, a top-bottom
-symmetric panel in a mirror laid along its middle.
+\val{both} keeps both. 
 
-\begin{valuegrid}{2}{symmetry}{none,left-right,top-bottom,both}
+\begin{valuegrid}[caption={One cloth with each value of \key{symmetry}.}]{2}{symmetry}{none,left-right,top-bottom,both}
 \librocade[seed=7, symmetry=\V, width=8cm, height=6.4cm,
   fit-width=\linewidth]
 \end{valuegrid}
@@ -223,37 +244,21 @@ or \keyv{symmetry}{both}.
     orientation: an animal or a person is never shown upside down. Bands
     that carry data or text (\key{upright-bands}) are repeated upright.
   \item[\val{literal}] every stitch of the upper half is the reflection of
-    the lower half, figures included. This suits abstract fields and
-    bands; figures become reflected composites, so it is rarely right for
-    a pane of figures.
+    the lower half, figures included. This suits abstract fields and bands. Figures are reflected through their middle, which rarely suits them, and the strict design check stops most such cloths.
 \end{values}
 
-\begin{valuegrid}{2}{top-bottom}{structural,literal}
+\begin{valuegrid}[caption={Two ways for the upper half to answer the lower one.}]{2}{top-bottom}{structural,literal}
 \librocade[seed=7, symmetry=both, top-bottom=\V, width=8cm,
-  height=6.4cm, fit-width=\linewidth]
+  height=6.4cm, design-check=warn, fit-width=\linewidth]
 \end{valuegrid}
 \end{keydef}
 
-What top-bottom symmetry pairs, in either variant:
-\begin{itemize}
-  \item the upper band is the lower band (\key{upper-band} and
-    \key{upper-band-seed} are not used), reflected;
-  \item the borders, the outer and inner chains and the dividers, each
-    reflected about its own centre row, which the layout already places
-    in the reflected position;
-  \item the fringe: \keyv{fringe}{bottom} becomes \val{both}, and the upper
-    fringe repeats the lower one;
-  \item the selvedge stripes, whose dashes are centred on the middle of the
-    panel, the separators between figures and the edges of the pane, which
-    are drawn symmetric about the centre of the pane;
-  \item the palette, the density and every random choice: each element of
-    the upper half restarts the random stream of its partner in the lower
-    half (Section~\ref{sec:seeds}), so the choices are made once and
-    reflected, never drawn again.
-\end{itemize}
-On the loom the binding points are also chosen symmetrically, so rows that
-mirror each other are bound alike and their sheds can share a pattern rod,
-read in reverse for the upper half (Section~\ref{sec:draft}).
+With top-bottom symmetry the upper band is the lower band reflected, and
+\key{upper-band} and \key{upper-band-seed} are not used. The fringe
+\keyv{fringe}{bottom} becomes \val{both}. Every other part of the upper half
+repeats the choices of its partner in the lower half. The binding points are
+symmetric too, so two rows that mirror each other can share a pattern rod
+(Section~\ref{sec:draft}).
 
 \begin{keydef}{upright-bands}{\meta{list of bands}}{initially
   \val{memory}, \val{clock}}
@@ -263,20 +268,12 @@ reflection would make unreadable. The list is added to; the two bands of
 the library \lib{computing} that encode text are in it from the start.
 \end{keydef}
 
-The library \lib{heritage} offers the style \texttt{heritage
-composition}, that is, \keyv{symmetry}{both} with
-\keyv{top-bottom}{structural}. It is intended to become the default
-of the heritage presets once the artisans who advised on it approve the
-result (Section~\ref{sec:structures}).
+The style \texttt{heritage composition} of the library \lib{heritage} sets \keyv{symmetry}{both} and \keyv{top-bottom}{structural}.
 
 %% --------------------------------------------------------------------
 \section{Figures and the central pane}\label{sec:shapes}
 
-The central pane holds a row of figures, a row of lozenge medallions, or
-a field woven by a stitch shader. Figures are counted patterns on a
-square grid of figure units, one unit being a whole number of stitches
-(three at the standard grid), so that their diagonals step exactly one
-stitch per row. The figures of the core are shown in
+The central pane usually holds a row of figures, which this manual also calls motifs. A figure is a counted pattern about 15 units tall, where one unit is a whole number of stitches (three at the standard grid). The figures of the core are shown in
 Section~\ref{sec:core-motifs}, those of the libraries in
 Chapter~\ref{ch:libraries}.
 
@@ -284,7 +281,7 @@ Chapter~\ref{ch:libraries}.
   twelve traditional Li figures}
 The figures from which the seed chooses one for each cell.
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={Motifs chosen from a pool of three.}]
 \librocade[seed=4, figure-pool={frog, turtle, fish}, figures=5,
   width=14cm, height=6.5cm, density=sparse, fringe=none,
   fit-width=\linewidth]
@@ -296,7 +293,7 @@ A fixed sequence of figures, from left to right; it overrides
 \key{figures} and \key{figure-pool}. The figure \val{blank}, which is in
 no pool, leaves a cell empty, for example for a title.
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={Two cells left blank for a title.}]
 \librocade[seed=4, figure-sequence={deer, blank, blank, deer},
   separator=arrows, width=14cm, height=6.5cm, density=sparse,
   fringe=none, fit-width=\linewidth]
@@ -308,9 +305,7 @@ design without changing its colours.
 \end{keydef}
 
 \begin{keydef}{figure-scale}{\meta{factor}}{initially \val{1}}
-The size of the figures. The figure unit is about 1.5\,mm, reduced when the
-cells are narrow or the pane is low, then multiplied by the factor and
-rounded to a whole number of stitches.
+Multiplies the size of the figures, which is about 24\,mm and less where the cells are narrow or the pane is low. The result is rounded to whole stitches. \key{motif-height} gives the size as a length.
 
 \end{keydef}
 
@@ -319,9 +314,7 @@ The layout of the cloth. \val{belt} weaves a narrow band
 lengthwise, its figures stacked along it from the bottom up, each nearly
 as wide as the band between the selvedges, with \key{belt-separator}
 between them and a chain row at each end (with \key{chain-rows}); the
-bands and the pane of a panel do not apply. It sets \keyv{width}{4cm},
-\keyv{height}{24cm} and \keyv{lattice}{pinzi} unless they are given after
-it (Section~\ref{sec:belt}).
+bands and the pane of a panel do not apply. It sets \keyv{width}{4cm} and \keyv{height}{24cm} unless they are given after it (Section~\ref{sec:belt}).
 \end{keydef}
 
 \begin{keydef}{figure-orientation}{\choices{upright|left|right|down}}{initially
@@ -339,13 +332,8 @@ of them, three dots, or nothing.
 
 \begin{keydef}{fills}{\choices{true|false}}{default \val{true}, initially
   \val{true}}
-Two-colour stitch fills in the bodies of figures (the shell of the
-turtle, the frog, the crab, the patch antennas and others), as Li weavers
-fill their motifs.
+The checkerboard fills that figures make with \cs{LiStitchFill}.
 
-\begin{valuegrid}{4}{fills}{true,false}
-\lifigure[seed=2, fit-height=2.4cm, fills=\V]{crab}
-\end{valuegrid}
 \end{keydef}
 
 \begin{keydef}{mirror}{\choices{true|false}}{default \val{true}, initially
@@ -356,7 +344,7 @@ colours about the middle. \keyv{mirror}{true} is the left-right half of
 \key{symmetry} (Section~\ref{sec:symmetry}); it does not pair the top and
 the bottom of the panel.
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={A mirrored panel.}]
 \librocade[seed=12, mirror, figures=5, width=14cm, height=6.5cm,
   density=sparse, fringe=none, fit-width=\linewidth]
 \end{codeexample}
@@ -364,13 +352,9 @@ the bottom of the panel.
 
 \begin{keydef}[center]{centre}{\choices{figures|medallions|field|interlock}}{initially
   \val{figures}}
-The contents of the pane: sparse figures, a dense row of lozenge
-medallions, a field, the whole pane woven by a stitch shader, or
-interlocking motifs that share their outlines (next version,
-Section~\ref{sec:interlock}; the last two need \LuaLaTeX, other engines
-fall back to figures). \key{center} is a synonym.
+The contents of the pane. \val{figures} is a row of separate motifs and \val{medallions} a dense row of lozenges. With \val{field} a stitch shader fills the whole pane. \val{interlock} is described in Section~\ref{sec:interlock}. The last two need \LuaLaTeX; other engines draw figures. \key{center} is a synonym.
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={A pane of medallions and a pane woven as a field.}]
 \librocade[seed=12, centre=medallions, fit-width=0.49\linewidth]\hfill
 \librocade[seed=12, centre=field, field=frets, palette=earth,
   fit-width=0.49\linewidth]
@@ -382,74 +366,50 @@ The shader of \keyv{centre}{field}. The name \texttt{field:}\meta{shader}
 is tried first, then \meta{shader} itself, so any declared shader can be
 used. The built-in fields, of the library \lib{shaders}, are:
 
-\begin{gallery}{6}
-\gitem{lozenges}{\lishader[tile-size=2.2cm, palette=indigo]{field:lozenges}}
-\gitem{frets}{\lishader[tile-size=2.2cm, palette=earth]{field:frets}}
-\gitem{ikat}{\lishader[tile-size=2.2cm, palette=indigo, seed=5]{field:ikat}}
-\gitem{pebbles}{\lishader[tile-size=2.2cm, palette=sea, seed=5]{field:pebbles}}
-\gitem{interference}{\lishader[tile-size=2.2cm, palette=dusk]{field:interference}}
-\gitem{moire}{\lishader[tile-size=2.2cm]{field:moire}}
+\begin{gallery}[caption={The fields of the library \lib{shaders}, on the square lattice.}]{6}
+\gitem{lozenges}{\lishader[lattice=square, tile-size=2.2cm, palette=indigo]{field:lozenges}}
+\gitem{frets}{\lishader[lattice=square, tile-size=2.2cm, palette=earth]{field:frets}}
+\gitem{ikat}{\lishader[lattice=square, tile-size=2.2cm, palette=indigo, seed=5]{field:ikat}}
+\gitem{pebbles}{\lishader[lattice=square, tile-size=2.2cm, palette=sea, seed=5]{field:pebbles}}
+\gitem{interference}{\lishader[lattice=square, tile-size=2.2cm, palette=dusk]{field:interference}}
+\gitem{moire}{\lishader[lattice=square, tile-size=2.2cm]{field:moire}}
 \end{gallery}
 The library \lib{heritage} adds three fields after Li cloths woven today
 (Section~\ref{sec:lib-heritage}):
 
-\begin{gallery}{6}
-\gitem{diamonds}{\lishader[tile-size=2.2cm, palette=porcelain]{field:diamonds}}
-\gitem{diamonds}{\lishader[tile-size=2.2cm, palette=vermilion]{field:diamonds}}
-\gitem{crosses}{\lishader[tile-size=2.2cm, palette=ember]{field:crosses}}
-\gitem{crosses}{\lishader[tile-size=2.2cm, palette=orchid]{field:crosses}}
-\gitem{stripes}{\lishader[tile-size=2.2cm, palette=cotton, seed=3]{field:stripes}}
-\gitem{stripes}{\lishader[tile-size=2.2cm, palette=terracotta, seed=3]{field:stripes}}
+\begin{gallery}[caption={The fields of the library \lib{heritage}, on the square lattice.}]{6}
+\gitem{diamonds}{\lishader[lattice=square, tile-size=2.2cm, palette=porcelain]{field:diamonds}}
+\gitem{diamonds}{\lishader[lattice=square, tile-size=2.2cm, palette=vermilion]{field:diamonds}}
+\gitem{crosses}{\lishader[lattice=square, tile-size=2.2cm, palette=ember]{field:crosses}}
+\gitem{crosses}{\lishader[lattice=square, tile-size=2.2cm, palette=orchid]{field:crosses}}
+\gitem{stripes}{\lishader[lattice=square, tile-size=2.2cm, palette=cotton, seed=3]{field:stripes}}
+\gitem{stripes}{\lishader[lattice=square, tile-size=2.2cm, palette=terracotta, seed=3]{field:stripes}}
 \end{gallery}
 The mathematics of the first six is explained in Appendix~\ref{ch:math},
 and that of the last three in Section~\ref{sec:lib-heritage}.
 \end{keydef}
 
 \begin{keydef}{line-weight}{\val{auto}|\meta{stitches}}{initially \val{auto}}
-The width of the lines of figures, in stitches. \val{auto} (from
-version~3.6) makes it about six tenths of the grid unit of the figure:
-two stitches at the usual three stitches a unit, one where the unit is
-one or two stitches, three from five; but a motif with no room for the
-thicker line keeps lines of one stitch (see below). The strokes of woven Li motifs are
-about two grains wide, and the figures of earlier versions, with lines
-of one stitch, looked thin beside them; \val{1} gives those again. A
-figure whose lines are an even number of stitches wide is woven
-symmetric about the boundary between two stitches rather than about a
-stitch, so that it stays a mirror image of itself.
+The width of the lines of figures, in stitches. The strokes of woven Li
+motifs are about two grains wide. \val{auto} gives this width at the
+standard grid, one stitch at the coarse grid and three at the fine one. A
+motif with no room for it keeps thinner lines.
 
-\begin{valuegrid}{4}{line-weight}{1,auto,3}
-\lifigure[seed=3, line-weight=\V, fit-height=2.4cm]{ancestors}
+\begin{valuegrid}[caption={The same motif with three line weights.}]{4}{line-weight}{1,auto,3}
+\lifigure[seed=3, line-weight=\V, fit-height=2.4cm]{human}
 \end{valuegrid}
 
-\emph{Motifs fitted to their cells}. On the loom every
-motif of the pane is first drawn where it stands, with the unit and line
-weight it would have, into a scratch region that weaves nothing, and so
-are the separators and the edge rows of the pane; the loom weaves each on
-its own and looks for contacts, stitch by stitch, as the design check
-counts them (a stitch of a motif next to a stitch of a separator, of the
-edge rows or of another motif, or on the outer columns of the pane). A
-motif that touches nothing is drawn exactly as before. One that touches
-is helped a step at a time, and drawn and measured again after each:
-first what costs nothing (a motif drawn low or high in its box moves to
-the middle of the pane; one against the side of the pane moves in; a
-separator moves into the middle of the free space between two motifs),
-then the motif loses a stitch of line weight, then a separator is left
-out where the two motifs keep clear of each other without it, and last
-the motif (the larger of two that touch) is drawn a unit smaller. The
-edge rows of the pane (\key{pane-edge}) are always kept. When nothing touches,
-what was taken is given back where it can be: a motif gets its weight
-and its size back, one step at a time, wherever that touches nothing new.
-The same motif in several cells, mirrored, keeps one size, so the cloth
-stays symmetric. A motif that touches even at a unit of one stitch is
-drawn at that size, and the design check reports it; what the fit
-changed is reported as a note (Section~\ref{sec:designcheck}). The
-random choices of the pane do not change.
+\emph{Motifs fitted to their cells.} A motif never touches its neighbour, a
+separator or the edge of the pane. Before weaving, the loom tries each
+motif where it stands and looks for contacts. Where it finds one it first
+moves the motif into the free space. If that is not enough it makes the
+lines thinner, then leaves the separators out, and last draws the motif a
+unit smaller. The same motif keeps one size throughout the pane. The
+design check notes what was changed (Section~\ref{sec:designcheck}).
 \end{keydef}
 
 \begin{keydef}{figure-fit}{\choices{true|false}}{initially \val{true}}
-\val{false} draws the motifs at the size, weight and place the pane
-gives them, as before version~3.6, whatever they touch; the design check
-still reports the contacts.
+\val{false} leaves the motifs as they are, even where they touch. The design check still reports the contacts.
 \end{keydef}
 
 \begin{keydef}{tile-size}{\meta{length}}{initially \val{3cm}}
@@ -463,55 +423,36 @@ grid gives a larger figure unit, and so a figure with more stitches.
 \section{Interlocking motifs}\label{sec:interlock}
 
 On many Li cloths the motifs do not stand apart on an empty ground: the
-same few motifs repeat in rows, each row half a step beside the last, every
-motif shares its outline with its neighbours, and the outlines are nested
-until the ground is filled. \keyv{centre}{interlock} (next version)
-composes the pane in this way.
+same few motifs repeat in rows, each row half a step beside the last, and every motif shares its outline with its neighbours. \keyv{centre}{interlock} composes the pane in this way.
 
-\begin{codeexample}[wide]
-% \uselibrocadelibrary{heritage}
+\begin{codeexample}[wide, caption={Interlocking motifs.}]
 \librocade[seed=11, centre=interlock, fit-width=0.49\linewidth,
-  figure-sequence={lozengefrog, lozengebirds}]\hfill
+  figure-sequence={frog, turtle}]\hfill
 \librocade[seed=5, centre=interlock, palette=ember, fit-width=0.49\linewidth,
-  figure-sequence={lozengeturtle, lozengecrab}]
+  figure-sequence={butterfly, star}]
 \end{codeexample}
 
-The pane is a half-step lattice of lozenge cells. A cell has, from the
-outside in, the outline that it shares with its four neighbours, an outline
-of its own in the colour of its row, more outlines while there is room,
-short hooks that grow from the innermost one where the motif leaves the
-cloth empty, and the motif in the middle. The colours change from one row
-of cells to the next. A cell that the edge of the pane cuts so that its
-motif would not be whole is filled with outlines down to its centre: the
-pattern runs on past the edge, but no motif is cut.
+The pane is a half-step lattice of lozenge cells. Each cell shares its outer outline with its four neighbours and has further outlines of its own inside it. The motif stands in the middle, and short hooks fill the gaps around it. The colours change from one row of cells to the next. At the edge of the pane, a cell with no room for a whole motif is filled with outlines.
 
 The motifs are those of \key{figure-sequence}, one for each row of cells,
 from the middle row outwards and then again from the first; \fig{blank}
 leaves a row with outlines only. Without a sequence the seed picks two
-motifs from \key{figure-pool}. Any figure can be used: each is woven once
-on a scratch region, measured, and drawn at the largest whole number of
-stitches a unit at which it stays two stitches (on a pinzi lattice one
-brick) clear of the outlines. The pattern then covers some 35 to 55 per
-cent of the stitches of the pane, according to the motif, against about 20
-per cent in a pane of separate figures at the initial settings
-(\cs{lidesigncheckvalue}\verb|{cover}|). A figure that is itself a lozenge fills its
-cell best, and the library \lib{heritage} has four for this purpose
-(Section~\ref{sec:lib-heritage}). \key{figure-scale} below 1 draws the
-motifs smaller; \key{figures}, \key{pane-edge}, \key{separator} and the
-seeds do not apply. The motifs always stand upright, also with
-\keyv{symmetry}{both}, unless \keyv{top-bottom}{literal} reflects the
-upper half stitch for stitch.
+motifs from \key{figure-pool}. Any figure can be used. It is drawn as large as the cell allows, and
+\key{figure-scale} below 1 makes it smaller. The pattern then covers some 35
+to 55 per cent of the pane, against about 20 per cent with separate figures
+(\cs{lidesigncheckvalue}\verb|{cover}|). The keys \key{figures},
+\key{pane-edge}, \key{separator} and \key{pane-seeds} do not apply. The
+motifs stand upright unless \keyv{top-bottom}{literal} reflects them.
 
 \begin{keydef}{interlock-cell}{\val{auto}|\meta{rows}}{initially \val{auto}}
 Half the height of a cell, from its centre to its tip, in rows (at least
 12; on a pinzi lattice an odd number is raised by one). \val{auto} takes
 about 24 and adjusts it so that whole motifs stand in the first and the
-last row of cells. A larger cell holds a larger motif: \fig{strengthgod}, 15
-units tall, needs 30 rows or more to be drawn at two stitches a unit.
+last row of cells. A larger cell holds a larger motif.
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={A pane with larger cells.}]
 \librocade[seed=11, centre=interlock, interlock-cell=36, height=11cm,
-  bands=none, separator=none, figure-sequence={strengthgod, person},
+  bands=none, separator=none, figure-sequence={human, frog},
   fit-width=0.7\linewidth]
 \end{codeexample}
 \end{keydef}
@@ -522,15 +463,15 @@ with a foot (\val{hooks}), bars alone (\val{teeth}), or nothing
 (\val{lines}). They are woven only where they stay clear of the motif, so
 a motif that fills its cell has few or none.
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={The three values of \key{interlock-edge}.}]
 \librocade[seed=4, centre=interlock, interlock-edge=hooks, interlock-cell=36,
-  width=7cm, height=7cm, bands=none, figure-sequence={person},
+  width=7cm, height=7cm, bands=none, figure-sequence={human},
   fit-width=0.32\linewidth]\hfill
 \librocade[seed=4, centre=interlock, interlock-edge=teeth, interlock-cell=36,
-  width=7cm, height=7cm, bands=none, figure-sequence={person},
+  width=7cm, height=7cm, bands=none, figure-sequence={human},
   fit-width=0.32\linewidth]\hfill
 \librocade[seed=4, centre=interlock, interlock-edge=lines, interlock-cell=36,
-  width=7cm, height=7cm, bands=none, figure-sequence={person},
+  width=7cm, height=7cm, bands=none, figure-sequence={human},
   fit-width=0.32\linewidth]
 \end{codeexample}
 \end{keydef}
@@ -579,22 +520,16 @@ white and in gold on red; and \pal{terracotta}, a cloth of warp stripes.
 the ground and their threads are dark. The library \lib{kids} adds the bright
 palettes \pal{crayon} and \pal{candy} (Section~\ref{sec:lib-kids}).
 
-\begin{valuegrid}{6}{palette}{traditional,indigo,madder,earth,sea,ink,navy,pcb,rainbow,dusk,olive,cotton,cobalt,jade,gilt,peacock,ember,orchid,neon,porcelain,vermilion,terracotta,hainan-indigo,hainan-ochre,hainan-forest,hainan-festival,hainan-neon}
+\begin{valuegrid}[caption={The band \band{wave} in each palette.}]{6}{palette}{traditional,indigo,madder,earth,sea,ink,navy,pcb,rainbow,dusk,olive,cotton,cobalt,jade,gilt,peacock,ember,orchid,neon,porcelain,vermilion,terracotta,hainan-indigo,hainan-ochre,hainan-forest,hainan-festival,hainan-neon}
 \liband[seed=3, palette=\V, width=3cm, fit-width=\linewidth]{wave}
 \end{valuegrid}
 
 
-Version~3.1 adds four Hainan palettes, \pal{hainan-indigo},
-\pal{hainan-ochre}, \pal{hainan-forest} and \pal{hainan-festival}; each
-name may also be written with an underscore, as in
-\texttt{hainan\_indigo}. The change log describes them as sampled from
-photographed cloths; their sources are not yet recorded in
-Appendix~\ref{app:provenance}. Version~3.4 adds \pal{hainan-neon} (also
-\texttt{hainan\_neon}), sampled from photographs of a warp-patterned cloth
-(\licjk{经线提花}) on the backstrap loom, woven today in fluorescent yarns: neon
-green, neon pink, lemon yellow, sky blue, black, orange and violet, on the
-red of the plain-woven ends of the cloth. Its ground is dark, so with
-\keyv{centre-ground}{auto} its pane is a deep red.
+The palettes \pal{hainan-indigo}, \pal{hainan-ochre}, \pal{hainan-forest}
+and \pal{hainan-festival} were sampled from photographed cloths whose
+sources are not recorded. \pal{hainan-neon} comes from photographs of a
+warp-patterned cloth (\licjk{经线提花}) in fluorescent yarns, which shows
+neon green, pink, lemon and blue on a deep red.
 
 \end{keydef}
 
@@ -607,7 +542,7 @@ The ground colour, as any \pkg{xcolor} expression.
 The thread colours, at least two, as \pkg{xcolor} expressions.
 \key{colors} is a synonym.
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={A band in colours chosen by hand.}]
 \liband[seed=8, ground=black!85,
   colours={orange, white, teal!70, red!70!black},
   fit-width=\linewidth]{wave}
@@ -622,7 +557,7 @@ keeps its ground, so that dark threads show. A pane of another ground is
 woven as a separate strip and sewn in (\key{assembly}).
 \key{center-ground} is a synonym.
 
-\begin{codeexample}[]
+\begin{codeexample}[caption={Three grounds for the same motif.}]
 \lifigure[seed=4, palette=navy,
   fit-height=2cm]{lizard}
 \lifigure[seed=4, palette=navy,
@@ -632,14 +567,12 @@ woven as a separate strip and sewn in (\key{assembly}).
   fit-height=2cm]{lizard}
 \end{codeexample}
 \texttt{LiGround} is the colour that the package defines for the ground
-of the palette in use, so the second figure is woven on the ground of the
-palette itself.
+of the palette in use, so the second figure is woven on that ground.
 \end{keydef}
 
 \begin{keydef}{dye-variation}{\meta{percent}}{initially \val{8}}
 A random darkening of each strand of pattern yarn, up to the given
-percentage, as with hand-dyed yarn. The random numbers are drawn whatever
-the value, so the value changes nothing else.
+percentage, as with hand-dyed yarn. The value changes nothing else.
 
 \end{keydef}
 
@@ -650,7 +583,7 @@ the value, so the value changes nothing else.
   \val{random}}
 The band below the pane: a band by name, one chosen from \key{band-pool}
 by the seed, or none. The bands of the core are shown in
-Section~\ref{sec:core-motifs}, those of the libraries in
+Section~\ref{sec:core-bands}, those of the libraries in
 Chapter~\ref{ch:libraries}.
 \end{keydef}
 
@@ -662,7 +595,7 @@ The band above the pane.
 \begin{keydef}{bands}{\meta{band}|\val{random}|\val{none}}{a style}
 Sets both bands.
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={A cloth with a different band above and below.}]
 \librocade[seed=14, lower-band=mountain, upper-band=frogs,
   width=14cm, height=7cm, fit-width=\linewidth]
 \end{codeexample}
@@ -673,70 +606,57 @@ Sets both bands.
 The bands from which \val{random} chooses. The styles
 \styleref{shader-bands} and \styleref{all-bands} set it.
 
-\begin{codeexample}[wide]
-\liband[seed=1, band-pool={am, fm}, fit-width=0.5\linewidth]{random}%
-\liband[seed=2, band-pool={am, fm}, fit-width=0.5\linewidth]{random}
+\begin{codeexample}[wide, caption={Random bands from a pool of two.}]
+\liband[seed=1, band-pool={mountain, frogs}, fit-width=0.5\linewidth]{random}%
+\liband[seed=2, band-pool={mountain, frogs}, fit-width=0.5\linewidth]{random}
 \end{codeexample}
 \end{keydef}
 
 \begin{keydef}{band-alignment}{\choices{centre|center|edge}}{initially \val{centre}}
-Where the repeats of the bands, the chain rows, the dashed stitch rows,
-the teeth of the pane edge, the strands of the fringe and the seeds
-begin. \val{centre} (from version~3.6) centres them on the middle of the
-cloth, so that every band is the same on the left and on the right (a
-shader band takes its origin at the middle stitch, and its right half
-mirrors its left); the
-cloth is then an odd number of stitches wide, and a repeat cut by an
-edge is cut alike at both edges. The colours of the repeats are chosen
-in mirror pairs too. \val{edge} starts every repeat at the left edge, as
-in earlier versions, so that a repeat left over falls at the right.
-With \keyv{symmetry}{left-right} or \val{both} the figures of the pane are
-mirrored as well.
+Where the repeats of the bands, chains, dashed rows and teeth begin.
+\val{centre} centres them on the middle of the cloth, so that every band is
+the same on the left and on the right, colours included. A repeat cut by an
+edge is then cut alike at both edges. \val{edge} starts every repeat at the
+left edge. With \keyv{symmetry}{left-right} or \val{both} the figures of the
+pane are mirrored as well.
 
-\begin{valuegrid}{2}{band-alignment}{edge,centre}
+\begin{valuegrid}[caption={Repeats that start at the edge, and repeats centred on the cloth.}]{2}{band-alignment}{edge,centre}
 \librocade[seed=11, band-alignment=\V, width=9cm, height=6.6cm,
   figures=3, fringe=none, fit-width=\linewidth]
 \end{valuegrid}
 \end{keydef}
 
 \begin{keydef}{border}{\choices{dotted|dashed|braid|twined|none}}{initially \val{dotted}}
-The border along each long edge, and the style of the dividers: three
-rows of single stitches, dotted or dashed; or a braid, the twined heading
-cord of two colours that closes many Li cloths before the fringe, woven
-as five rows of chevrons; or, from version~3.1, \val{twined}, the same
-cord drawn as a twisted cord of two colours laid on the face of the cloth
-rather than woven into it; or none.
+The border along each long edge, and the style of the dividers.
+\val{dotted} and \val{dashed} weave three rows of single stitches.
+\val{braid} weaves the twined heading cord of two colours that closes many
+Li cloths before the fringe. \val{twined} draws the same cord laid on the
+face of the cloth.
 
-\begin{valuegrid}{5}{border}{dotted,dashed,braid,twined,none}
-\librocade[seed=6, border=\V, width=5cm, height=5.6cm, figures=1,
+\begin{valuegrid}[caption={The values of \key{border}.}]{3}{border}{dotted,dashed,braid,twined,none}
+\librocade[seed=6, border=\V, width=6cm, height=6.4cm, figures=2,
   fringe=none, fit-width=\linewidth]
 \end{valuegrid}
 \end{keydef}
 
 \begin{keydef}{selvedge}{\choices{stripes|hainan|none}}{initially \val{stripes}}
-Striped side edges, woven as warp stripes: five stitches wide
-(\val{stripes}), or, from version~3.1, six stitches of several stripes
-(\val{hainan}). From version~3.5 the woven look draws them with the
-texture of the warp-faced ground, end by end at the density of the warp
-(also on \licjk{品字格}, where a stitch is a brick), without lines between the
-ends; seams between sewn strips stop at them.
+Striped side edges, woven as warp stripes. \val{stripes} is five stitches
+wide. \val{hainan} is six stitches wide and has more stripes.
 
-\begin{valuegrid}{3}{selvedge}{stripes,hainan,none}
-\librocade[seed=6, selvedge=\V, width=5cm, height=5.6cm, figures=1,
+\begin{valuegrid}[caption={The values of \key{selvedge}.}]{3}{selvedge}{stripes,hainan,none}
+\librocade[seed=6, selvedge=\V, width=6cm, height=6.4cm, figures=2,
   fringe=none, fit-width=\linewidth]
 \end{valuegrid}
 \end{keydef}
 
 \begin{keydef}{fringe}{\choices{none|bottom|both|sides|left|right}}{initially \val{bottom}}
-Loose warp ends below the cloth, or below and above it. From version~3.1
-the fringe may also leave the side edges, on both sides (\val{sides}),
-on the left or on the right, each strand in the colour of the yarn at the
-end of its row. The strands are bundled every three stitches, so their
-thickness follows \key{stitch-size}. Section~\ref{sec:fringes} explains
-where the strands go, how they hang and what they cost.
+The loose ends of the yarn, below the cloth or below and above it. The
+values \val{sides}, \val{left} and \val{right} place them along the side
+edges, each strand in the colour of the yarn at the end of its row.
+Section~\ref{sec:fringes} explains how the strands hang and what they cost.
 
-\begin{valuegrid}{3}{fringe}{none,both,sides}
-\librocade[seed=6, fringe=\V, width=5cm, height=5.6cm, figures=1,
+\begin{valuegrid}[caption={Three places for the fringe.}]{3}{fringe}{none,both,sides}
+\librocade[seed=6, fringe=\V, width=6cm, height=6.4cm, figures=2,
   fit-width=\linewidth]
 \end{valuegrid}
 
@@ -760,43 +680,26 @@ Lays a twined cord of two colours, the first two thread colours of the
 palette, along the edges that carry the fringe: below and
 above the cloth, or along both side edges when the fringe leaves the
 sides. Like \keyv{border}{twined}, the cord is drawn on the face of the
-cloth. \key{twined-cord} alone means \val{true}. From version~3.5 a cord
-across the cloth is drawn as a heading of countered twining, as on the
-hems of the photographed cloths: two rows of short slanted stitches of
-opposite twist, meeting in a row of small chevrons, the two yarns
-alternating on the face.
+cloth. \key{twined-cord} alone means \val{true}. A cord across the cloth is a heading of countered twining, as on the hems of the photographed cloths: two rows of slanted stitches that meet in a row of small chevrons.
 
 \end{keydef}
 
 \begin{keydef}{fringe-style}{\choices{classic|dense|knotted}}{initially \val{classic}}
-The style of the fringe, which in every style is the loose ends of the
-warp in their own colours: mostly the ground, with the colours of the
-selvedges and the warp stripes. \val{classic} draws the loose ends as cords of
-two plies twisted together, each end a pair of cords twisted at the hem
-and splaying a little towards the tips, with a slight bow, as on the
-photographed cloths (version~3.5: thin cords with the turns of their
-plies, in place of tubes); \val{knotted} gathers the ends in pairs,
-splits each into two thin ends, ties each pair in an overhand knot below
-the hem, low enough that the ends run down to it at no more than 45
-degrees as in a netted fringe, and lets the ends hang free below it as a
-small tassel, as on the hems of skirt panels (version~3.5; \val{tassel}
-is a synonym);
-\val{dense} draws a curtain of fine, closely packed loose ends, three
-layers deep. Each end is an elastic rod that cannot stretch, clamped in
-the hem so that it leaves the cloth at right angles, with a natural curl
-that grows towards the tip and that neighbouring ends share in locks of
-about 4\,mm. Its shape is the equilibrium of its stiffness against its
-own weight, the heavy elastica, computed as the minimum of its energy. The cloth is taken to hang from its upper edge, so that
-gravity acts down the page: the fringe below the cloth hangs with curled
-tips, side fringes leave the cloth horizontally and droop as far as their
-stiffness lets them, and a fringe above the cloth is drawn as if laid flat, without load, since a hanging
-end would fall over the face of the cloth. \key{fringe-bending-length}
-sets the stiffness. The ends are shaded as fibres (the model of Kajiya
-and Kay), in a few tones so that the file stays small.
+The style of the fringe. In every style the strands are the loose ends of the
+warp in their own colours, which are mostly that of the ground.
+\begin{values}
+  \item[\val{classic}] cords of two plies twisted together, in pairs that
+    splay a little towards the tips;
+  \item[\val{knotted}] the ends gathered in pairs and tied in a knot below
+    the hem, as on skirt panels (\val{tassel} is a synonym);
+  \item[\val{dense}] a curtain of fine loose ends, three layers deep. Each
+    hangs as its stiffness and its weight decide
+    (\key{fringe-bending-length}, Section~\ref{sec:fringes}).
+\end{values}
 
-\begin{valuegrid}{3}{fringe-style}{classic,knotted,dense}
-\librocade[seed=6, fringe-style=\V, width=5cm, height=5.6cm,
-  figures=1, separator=stripes, fit-width=\linewidth]
+\begin{valuegrid}[caption={The values of \key{fringe-style}.}]{3}{fringe-style}{classic,knotted,dense}
+\librocade[seed=6, fringe-style=\V, width=6cm, height=6.4cm,
+  figures=2, separator=stripes, fit-width=\linewidth]
 \end{valuegrid}
 \end{keydef}
 
@@ -816,13 +719,11 @@ The initial value is that of a cotton fibre, from published measurements
 (Section~\ref{sec:fringes}). A yarn is at least as stiff for its weight as
 the fibres it is spun from, so its bending length is this or longer, and
 ends of the lengths drawn here stand out from the cloth. A value below
-0.8\,cm gives a warning: no textile fibre is so limp. Up to version~3.5
-the initial value was 0.25\,cm, chosen by eye, with which side fringes
-drooped like wet silk.
+0.8\,cm gives a warning: no textile fibre is so limp. 
 
-\begin{codeexample}[]
-\librocade[seed=6, fringe-style=dense, fringe=sides, width=5cm,
-  height=5.6cm, figures=1, fit-width=4.5cm]
+\begin{codeexample}[caption={A dense fringe along the sides.}]
+\librocade[seed=6, fringe-style=dense, fringe=sides, width=6cm,
+  height=6.4cm, figures=2, fit-width=4.5cm]
 \end{codeexample}
 \end{keydef}
 
@@ -839,12 +740,9 @@ left, eight bits to a character with the most significant bit first. The
 text repeats to fill the row. A message needs a woven border:
 \keyv{border}{dotted}, \val{dashed} or \val{braid}. With \val{none} there
 is no row to carry it, and with \val{twined} the cord is laid on the
-cloth, not woven; both give a warning, as does a message too long for the
-row, which is cut. On a pinzi lattice each chip is a brick, so a border holds
-half as many bits; the examples with messages in this manual are woven on
-the square lattice for that reason.
+cloth, not woven; both give a warning, as does a message too long for the row, which is cut. On the brick lattice each chip is a brick, so a border holds half as many bits. The example is woven on the square lattice for that reason.
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={Text woven into both borders.}]
 \librocade[seed=3018, lattice=square, message={UESTC 3018},
   width=14cm, height=6cm, figures=3, density=sparse,
   fit-width=\linewidth]
@@ -857,7 +755,7 @@ library \lib{computing}: as a row of byte cells, one character per cell
 with its eight bits as stitches, ending in the terminating zero; and as a
 data trace sampled on the rising edges of a clock.
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={Text in the bands \band{memory} and \band{clock}.}]
 \liband[seed=1, code-text={Li}, fit-width=0.5\linewidth]{memory}%
 \liband[seed=1, code-text={Li}, fit-width=0.5\linewidth]{clock}
 \end{codeexample}
@@ -889,10 +787,10 @@ chooses the figures and their colours, the band seeds the random bands
 and their colours, and the weave seed the dye tones and the ikat slips of
 the warp. An empty value returns the part to the main seed.
 
-\begin{codeexample}[wide]
-\librocade[seed=31, width=7.5cm, height=6cm, fringe=none,
+\begin{codeexample}[wide, caption={The same seed with two different pane seeds.}]
+\librocade[seed=31, width=9cm, height=6.4cm, figures=3, fringe=none,
   fit-width=0.49\linewidth]\hfill
-\librocade[seed=31, pane-seed=32, width=7.5cm, height=6cm,
+\librocade[seed=31, pane-seed=32, width=9cm, height=6.4cm, figures=3,
   fringe=none, fit-width=0.49\linewidth]
 \end{codeexample}
 \end{keydef}
@@ -900,10 +798,7 @@ the warp. An empty value returns the part to the main seed.
 %% --------------------------------------------------------------------
 \section{Threads and rendering}\label{sec:threads}
 
-Under \LuaLaTeX{} every design is woven: the paths drawn by \TikZ{} are
-captured, snapped to the grid of stitches and woven as threads and yarns.
-The model of the weave is explained in Appendix~\ref{ch:loom}; this section
-describes the keys that choose how much of it is drawn.
+Under \LuaLaTeX{} every design is snapped to the grid of stitches and woven thread by thread (Appendix~\ref{ch:loom}). The keys of this section choose how much of the weave is drawn.
 
 \begin{keydef}[loom]{rendering}{\choices{woven|smooth}}{initially \val{woven}}
 \val{woven} weaves every motif onto the stitch grid (\LuaLaTeX{} only;
@@ -926,7 +821,7 @@ weave behind the chart is the same: the screening and the exports are
 those of the woven cloth. A chart is quick to compile and small, which
 suits previews and the checking of a design.
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={A crab charted on squares and on bricks, and woven from bricks.}]
 \lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.1cm,
   lattice=square, look=chart, fit-height=2.6cm]{crab}\hfill
 \lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.1cm,
@@ -943,7 +838,7 @@ the pattern, or, in smooth rendering, a fine plain-weave texture. With
 \val{false} the stitches are flat squares, or the vector shapes clean
 lines.
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={A deer with and without the texture of the threads, first woven and then smooth.}]
 \lifigure[seed=9, fit-height=2.4cm]{deer}\hfill
 \lifigure[seed=9, fit-height=2.4cm, threads=false]{deer}\hfill
 \lifigure[seed=9, fit-height=2.4cm, rendering=smooth]{deer}\hfill
@@ -953,8 +848,7 @@ lines.
 
 \begin{keydef}{yarn-detail}{\choices{auto|low|medium|high|fibre}}{initially
   \val{auto}}
-How much of the yarns is drawn. \val{low} draws plain threads (the
-rendering of version 1.2); \val{medium} draws the warp beads of the
+How much of the yarns is drawn. \val{low} draws plain threads; \val{medium} draws the warp beads of the
 ground, the rounded floats with their cast shadows and the ends that bind
 them; \val{high} adds the ply twist of the pattern yarns, the loops of the
 weft at the selvedges and the frayed tips of the fringe; \val{fibre}
@@ -969,10 +863,9 @@ run of yarn, without the fibres, highlights and grooves of single threads
 (which are then narrower than a tenth of a millimetre), and the light of
 the relief in six steps instead of twelve. A lean cloth looks the same at
 its printed size and takes about a third of the space in the PDF file.
-An explicit \val{low} keeps the full threads of version~1.2 at every size.
-The close views below have stitches 1.5\,mm wide.
+An explicit \val{low} keeps the full threads at every size. The close views below have stitches 1.5\,mm wide.
 
-\begin{valuegrid}{3}{yarn-detail}{low,medium,high}
+\begin{valuegrid}[caption={Three levels of detail, enlarged.}]{3}{yarn-detail}{low,medium,high}
 \liband[seed=2, stitch-size=0.15cm, width=5cm, yarn-detail=\V,
   fit-width=\linewidth]{lattice}
 \end{valuegrid}
@@ -983,19 +876,17 @@ The finish of the pattern yarns. \val{matte} draws spun
 cotton: closely packed floats with square ends, a slight slub that varies
 from float to float, a soft shadow on the underside and no specular
 highlight, with the ply grooves of \key{twist} and crisp binding ends.
-\val{glossy} draws the rounded, highlighted floats of version~3.0;
-\val{classic} is a synonym. The finish is also used by \cs{lisvg} and
+\val{glossy} draws rounded floats with highlights; \val{classic} is a synonym. The finish is also used by \cs{lisvg} and
 \cs{lipng}. The close views below have stitches 1.5\,mm wide.
 
-\begin{valuegrid}{3}{yarn-finish}{matte,glossy}
+\begin{valuegrid}[caption={Matte and glossy yarn, enlarged.}]{3}{yarn-finish}{matte,glossy}
 \liband[seed=2, stitch-size=0.15cm, width=5cm, yarn-finish=\V,
   fit-width=\linewidth]{lattice}
 \end{valuegrid}
 \end{keydef}
 
 \begin{keydef}{grid-threads}{\choices{1|2|3|1-3}}{initially \val{1}}
-The number of pattern threads laid together in the shed of a pick row. \val{1} lays one thread to a row, as in earlier versions;
-\val{2} and \val{3} lay two or three finer threads side by side, so that
+The number of pattern threads laid together in the shed of a pick row. \val{1} lays one thread to a row; \val{2} and \val{3} lay two or three finer threads side by side, so that
 every float of the row is a small bundle of threads, each with its own
 ply twist. The count belongs to the row and not to the float, since all
 the floats of a row are woven in the same shed. \val{1-3} (synonyms
@@ -1013,7 +904,7 @@ no pattern pick and is recorded with one thread. With
 floats; it is drawn, but not recorded in the exports.
 
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={Rows of one to three threads, enlarged.}]
 \liband[seed=2, stitch-size=0.22cm, width=10cm, yarn-detail=high,
   grid-threads=1-3, fibres=true, fit-width=\linewidth]{lattice}
 \end{codeexample}
@@ -1024,8 +915,7 @@ Draws the spun structure of the yarns: the ply grooves of \key{twist},
 lit crests and fine filaments inside each pattern thread, and the same
 texture on the beads of the ground, the warp stripes, the binding ends
 and the twined cords. The ends of a float are square and turn under the
-binding warp, with a narrow shaded band where the yarn tucks into the
-cloth (version~3.3; the ends were rounded before). The fibres are drawn
+binding warp, with a narrow shaded band where the yarn tucks into the cloth. The fibres are drawn
 in the PDF picture only: \cs{lisvg} and \cs{lipng} draw the threads of
 \key{grid-threads} without them. The texture is meant for close views and
 enlarges the PDF file considerably, by about a factor of ten for a
@@ -1057,15 +947,13 @@ grooves at \keyv{yarn-detail}{high}: on a thread that runs up the cloth,
 an S twist slants like the middle stroke of the letter S and a Z twist
 like that of the Z. The slant belongs to the yarn and turns with it, so
 that on a horizontal float the grooves of an S twist rise to the right
-and those of a Z twist fall to the right (version~3.3; earlier versions
-drew horizontal floats with the slant of a vertical thread, that is, with
-the opposite twist).
+and those of a Z twist fall to the right.
 
 In the enlarged swatches the grooves of the yarn lean to the right or to the
 left.
 
-\begin{valuegrid}{2}{twist}{S,Z}
-\lishader[twist=\V, stitch-size=0.2cm,
+\begin{valuegrid}[caption={Yarn of either twist, enlarged.}]{2}{twist}{S,Z}
+\lishader[twist=\V, lattice=square, stitch-size=0.2cm,
   swatch-width=2.4cm, swatch-height=1.6cm, fit-width=\linewidth]{doc:block}
 \end{valuegrid}
 \end{keydef}
@@ -1079,10 +967,7 @@ middle of the yarn and runs along it at its edges; one turn of the helix
 is $\pi d_h/\tan\theta$ long ($d_h$, the diameter of the helix of the
 ply centres, about half the thickness of a two-ply yarn) and holds one
 crevice for each ply, so that a two-ply yarn twisted at 32 degrees shows
-a crevice every 1.26 thicknesses. \val{hatch} draws the fine slanted
-strokes of version~3.5. Both follow \key{twist}; from version~3.6 the
-grains slant as the manual has always described (version~3.5 drew them
-with the slant of the other twist).
+a crevice every 1.26 thicknesses. \val{hatch} draws fine slanted strokes. Both follow \key{twist}.
 
 \end{keydef}
 
@@ -1143,8 +1028,8 @@ The height of the light above the cloth.
 In the enlarged swatches the light comes from the upper left. With relief,
 the lower edge of each float is darker.
 
-\begin{valuegrid}{2}{relief}{false,true}
-\lishader[relief=\V, stitch-size=0.1cm,
+\begin{valuegrid}[caption={The same block without and with relief.}]{2}{relief}{false,true}
+\lishader[relief=\V, lattice=square, stitch-size=0.1cm,
   swatch-width=2.4cm, swatch-height=1.6cm, fit-width=\linewidth, relief-depth=0.9]{doc:block}
 \end{valuegrid}
 \end{keydef}
@@ -1152,30 +1037,22 @@ the lower edge of each float is darker.
 %% --------------------------------------------------------------------
 \section{The model of the loom}\label{sec:ref-loom}
 
-A cloth woven by hand is constrained: the warp is continuous, a pattern
-yarn floats over the ground only so far before it must be bound down, and
-the ground of a plain weave cannot change in the middle of the cloth. The
-keys of this section choose how the loom follows these constraints;
-Appendix~\ref{ch:loom} explains them.
+The loom sets limits to a cloth. A pattern yarn can float over the ground only so far before it must be bound down, and the ground colour cannot change in the middle of a strip. The keys of this section choose how the package follows these limits, which Appendix~\ref{ch:loom} explains.
 
-\begin{keydef}{lattice}{\choices{square|tianzi|pinzi}}{initially \val{square}}
+\begin{keydef}{lattice}{\choices{pinzi|square|tianzi}}{initially \val{pinzi}}
 The lattice on which the motifs are charted and woven
-(Section~\ref{sec:pinzi-loom}). \val{square} (synonym \val{tianzi}, from
-the squared paper \licjk{田字格}) is a square grid of stitches. \val{pinzi}
-(\licjk{品字格}) is a running bond of bricks: odd rows are offset by half a
-brick, every brick is \key{brick-aspect} times as long as it is tall and
-is a float of its own, bound at its ends, and figures are drawn narrower
-in stitches so that they keep their shape and their 45-degree strokes
-step half a brick per row. \keyv{technique}{single-face} sets
-\val{pinzi}. Before version~3.4 the bricks of \val{pinzi} were as long as
-\key{warp-aspect} made them and adjacent bricks of one colour formed one
-float; the lattice was called \licjk{品字斜格}.
+(Section~\ref{sec:pinzi-loom}). \val{pinzi} (\licjk{品字格}) is a running bond
+of bricks, as on the paper of Li weavers. Each brick is \key{brick-aspect}
+times as long as it is tall, and odd rows are offset by half a brick, so a
+45-degree stroke steps half a brick per row. \val{square} (synonym
+\val{tianzi}, from the squared paper \licjk{田字格}) is a square grid. It
+suits embroidery and warp patterning.
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={A butterfly on bricks and on squares.}]
 \lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.08cm,
-  lattice=square, fit-height=2.8cm]{coconut}\hfill
+  lattice=pinzi, fit-height=2.8cm]{butterfly}\quad
 \lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.08cm,
-  lattice=pinzi, fit-height=2.8cm]{coconut}
+  lattice=square, fit-height=2.8cm]{butterfly}
 \end{codeexample}
 \end{keydef}
 
@@ -1185,27 +1062,20 @@ brick equals its height, so that a diagonal stepping half a brick per row
 runs at 45 degrees, as on the brick paper of Li weavers; \val{1} gives
 square bricks.
 
-\begin{valuegrid}{3}{brick-aspect}{1,1.5,2}
+\begin{valuegrid}[caption={Bricks of three proportions.}]{3}{brick-aspect}{1,1.5,2}
 \lifigure[seed=21, palette=cobalt, lattice=pinzi, brick-aspect=\V,
-  tile-size=3cm, stitch-size=0.1cm, fit-height=2.6cm]{brickdiamond}
+  tile-size=3cm, stitch-size=0.1cm, fit-height=2.6cm]{star}
 \end{valuegrid}
 \end{keydef}
 
 \begin{keydef}{ground-direction}{\choices{parallel|perpendicular|horizontal|vertical}}{initially \val{parallel}}
 The orientation of the plain-weave ground ribs relative to the brocade pattern
-floats. \val{parallel} (initially) aligns the ground
-weave ribs parallel to \key{float-direction} (horizontal ground ribs under
-horizontal brocade floats, matching authentic Hainan single-face relief cloth
-across PDF, SVG, and PNG output, while preserving vertical warp stripes on
-striped selvedges). \val{perpendicular} restores the legacy v3.1 ground beads
-running perpendicular to the pattern floats; \val{horizontal} and
-\val{vertical} fix the ground-rib axis explicitly.
+floats. \val{parallel} runs the ribs along the floats, as on Hainan single-face cloth, and \val{perpendicular} across them. \val{horizontal} and \val{vertical} fix their direction on the page.
 \end{keydef}
 
 \begin{keydef}{loom-model}{\choices{physical|free}}{initially
   \val{physical}}
-A model of the loom, set as a whole. \val{physical} sets
-\keyv{lattice}{square}, \keyv{ground-direction}{parallel},
+A model of the loom, set as a whole. \val{physical} sets \keyv{ground-direction}{parallel},
 \keyv{max-float}{3}, \keyv{tie-pattern}{twill},
 \keyv{float-direction}{horizontal} and \keyv{assembly}{auto}. \val{free} sets \keyv{max-float}{0},
 \keyv{float-direction}{vertical} and \keyv{assembly}{free}: the free colouring of the lattice,
@@ -1218,16 +1088,13 @@ selvedges are drawn rather than warped.
 The longest stretch of a float between two binding points. The stitches
 of one colour that are adjacent along a pick form one float, and a
 ground end is raised over it at least every \meta{stitches} stitches.
-With \val{0} every stitch is woven as a separate square. The initial
-value, set by \keyv{loom-model}{physical} and \keyv{structure}{backstrap brocade},
-is 3 from version~3.1 (it was 5), which binds filled motifs more often and
-gives them a fine diagonal grain.
+With \val{0} every stitch is woven as a separate square. On the brick lattice every brick is bound at its ends, and the key has no effect on a motif.
 
-Each swatch below is a block of one colour, enlarged. The gaps in the rows
+Each swatch below is a block of one colour on the square lattice, enlarged. The gaps in the rows
 are the binding points.
 
-\begin{valuegrid}{3}{max-float}{1,3,8}
-\lishader[max-float=\V, stitch-size=0.1cm,
+\begin{valuegrid}[caption={Floats of at most one, three and eight stitches.}]{3}{max-float}{1,3,8}
+\lishader[max-float=\V, lattice=square, stitch-size=0.1cm,
   swatch-width=2.4cm, swatch-height=1.6cm, fit-width=\linewidth]{doc:block}
 \end{valuegrid}
 \end{keydef}
@@ -1242,8 +1109,8 @@ given in Section~\ref{sec:floats}.
 
 The enlarged swatches show where the binding points fall.
 
-\begin{valuegrid}{3}{tie-pattern}{twill,satin,tabby}
-\lishader[tie-pattern=\V, stitch-size=0.1cm,
+\begin{valuegrid}[caption={The binding points of three patterns.}]{3}{tie-pattern}{twill,satin,tabby}
+\lishader[tie-pattern=\V, lattice=square, stitch-size=0.1cm,
   swatch-width=2.4cm, swatch-height=1.6cm, fit-width=\linewidth, max-float=3]{doc:block}
 \end{valuegrid}
 \end{keydef}
@@ -1254,9 +1121,7 @@ vertical axis of the motif it belongs to, or of the cloth when it belongs
 to none (a band, a border) or to several: a motif and its mirror image are
 bound at mirrored stitches, a float across the axis is bound
 symmetrically about it, and the twill of binding points becomes a chevron
-that opens from the axis. With \val{none} the binding points are those of
-earlier versions, chosen from left to right, so that a symmetric motif
-could be bound asymmetrically. The rule is given in
+that opens from the axis. With \val{none} the binding points are chosen from left to right. The rule is given in
 Section~\ref{sec:floats}. On a \keyv{lattice}{pinzi} lattice every brick is
 bound at its two ends, which is symmetric whatever this key.
 
@@ -1265,8 +1130,7 @@ bound at its two ends, which is symmetric whatever this key.
 \begin{keydef}{grain-shape}{\choices{pill|brick}}{initially \val{pill}}
 How the woven look draws a float. \val{pill}: a rounded
 grain of yarn that covers part of its cell, on a fine warp-faced ground
-(Section~\ref{sec:floats}). \val{brick}: the float fills its cell and
-the tie-downs show as specks (\key{tie-speck}), as in earlier releases.
+(Section~\ref{sec:floats}). \val{brick}: the float fills its cell and the tie-downs show as specks (\key{tie-speck}).
 
 \end{keydef}
 
@@ -1345,8 +1209,7 @@ no folds.
 
 \begin{keydef}{scale-bar}{\choices{true|false}}{default \val{true}, initially \val{true}}
 Draws a bar of one centimetre of the cloth, in millimetres, below the
-cloth and its fringe, on every panel and belt (version~3.5;
-\keyv{scale-bar}{false} leaves it out). The bar is scaled with the cloth by
+cloth and its fringe, on every panel and belt. The bar is scaled with the cloth by
 \key{fit-width} and \key{fit-height}, so that a picture at any size can be
 read at the size of the cloth. For a view at the size the cloth is woven
 see \cs{liactualsize} (Section~\ref{sec:actualsize}).
@@ -1369,7 +1232,7 @@ supplementary weft, as in Li brocade) or along the warp (\val{vertical},
 a supplementary warp). The initial value is set by
 \keyv{loom-model}{physical}.
 
-\begin{valuegrid}{4}{float-direction}{horizontal,vertical}
+\begin{valuegrid}[caption={Floats along the weft and along the warp.}]{4}{float-direction}{horizontal,vertical}
 \lifigure[seed=5, lattice=square, float-direction=\V, stitch-size=0.1cm,
   tile-size=3cm, fit-height=3cm]{bird}
 \end{valuegrid}
@@ -1383,7 +1246,7 @@ counted on the square lattice, so a diagonal still steps one end across
 for one pick up, but each column is drawn narrower and the motifs become
 narrower. The width of a panel is kept.
 
-\begin{valuegrid}{4}{warp-aspect}{0.6,0.8,1}
+\begin{valuegrid}[caption={Three spacings of the warp.}]{4}{warp-aspect}{0.6,0.8,1}
 \lifigure[seed=6, lattice=square, warp-aspect=\V, fit-height=2.6cm]{fish}
 \end{valuegrid}
 \end{keydef}
@@ -1392,10 +1255,7 @@ narrower. The width of a panel is kept.
   \val{auto}}
 How the cloth is made. A plain weave cannot change its ground in the
 middle of the cloth, so when the pane ground differs from the ground the
-cloth is made of three strips, woven separately and sewn together, and a
-seam is drawn where they meet: since version~3.5 a row of twined
-stitches, one in every column, nested like the turns of a cord, between
-the selvedges, which run on unbroken. \val{auto} sews
+cloth is made of three strips, woven separately and sewn together, and a seam is drawn where they meet, as a row of twined stitches between the selvedges. \val{auto} sews
 when the grounds differ; \val{single} weaves one cloth with one ground
 (the pane takes the ground of the bands); \val{sewn} always sews; and
 \val{free} draws the pane, the stripes and the selvedges as they are
@@ -1410,7 +1270,7 @@ along their length on the loom. Each warp end slips by one stitch up or
 down with this probability each way, by the same amount in every band and
 field it crosses (Section~\ref{sec:warp}).
 
-\begin{valuegrid}{4}{slip-probability}{0,0.1,0.22,0.45}
+\begin{valuegrid}[caption={Ikat with threads that slip more and more.}]{4}{slip-probability}{0,0.1,0.22,0.45}
 \lishader[seed=5, palette=indigo, slip-probability=\V,
   tile-size=2.6cm]{field:ikat}
 \end{valuegrid}
@@ -1437,7 +1297,7 @@ next pick or cut. The light and the twist of the yarns are those of the
 face. The anchors \texttt{cell 1} to \texttt{cell 8} and \texttt{stitch
 cs} follow the mirroring, so they still mark the same figure and stitch.
 
-\begin{valuegrid}{2}{side}{face,back}
+\begin{valuegrid}[caption={The two sides of a band.}]{2}{side}{face,back}
 \liband[seed=2, side=\V, width=6.5cm, palette=madder,
   fit-width=\linewidth]{road}
 \end{valuegrid}
@@ -1460,16 +1320,14 @@ lattice set by \key{lattice}. \val{single-face} (synonym \val{relief},
 Hainan single-sided reverse-woven relief brocade, \licjk{单面织 /
 反面织凸纹织法}) is \val{brocade} on a pinzi lattice (\licjk{品字格}), on which
 Li weavers chart it; \val{warp patterning} (\licjk{经线提花}) is \val{brocade}
-on a square lattice (\licjk{田字格}) with the floats along the warp
-(version~3.4; before, \val{single-face} and \val{relief} were synonyms of
-\val{brocade}). \val{embroidery} (or
+on a square lattice (\licjk{田字格}) with the floats along the warp. \val{embroidery} (or
 \val{double-face embroidery}, \licjk{双面绣}) sews it into the finished cloth in short
 stitches of at most \key{embroidery-stitch} stitches each, with no binding
 point, so that it looks the same from both sides: \keyv{side}{back} draws
 the face mirrored, with no back floats. \cs{liwif} writes only the ground
 of an embroidered cloth.
 
-\begin{valuegrid}{3}{technique}{brocade,embroidery}
+\begin{valuegrid}[caption={The same motif woven and embroidered.}]{3}{technique}{brocade,embroidery}
 \lifigure[seed=6, lattice=square, technique=\V, palette=madder,
   tile-size=3cm, fit-height=3.2cm]{human}
 \end{valuegrid}
@@ -1502,18 +1360,15 @@ which differ in practice from weaver to weaver and from place to place.
 \begin{keydef}{structure}{\meta{structure}}{a key of the library \lib{heritage}}
 One of:
 \begin{values}
-  \item[\val{backstrap brocade}] the
+  \item[\val{backstrap brocade}]\raggedright the
     single-face reverse-woven relief brocade (\licjk{单面织 / 反面织凸纹织法})
     of the backstrap loom: \keyv{loom-model}{physical},
-    \keyv{technique}{brocade}, \keyv{lattice}{square},
-    \keyv{ground-direction}{parallel}, a warp-faced ground with
+    \keyv{technique}{brocade}, \keyv{ground-direction}{parallel}, a warp-faced ground with
     \keyv{warp-aspect}{0.78} (within the range of 0.75 to 0.80 of a
     backstrap cloth beaten firmly), and floats of supplementary weft along
     the picks bound in twill every 3~stitches;
   \item[\val{single-face relief}] the same on the brick lattice on which
-    Li weavers chart single-face weaving (\keyv{technique}{single-face},
-    \keyv{lattice}{pinzi}, Section~\ref{sec:pinzi-loom}); before
-    version~3.4 a synonym of \val{backstrap brocade};
+    Li weavers chart single-face weaving (\keyv{technique}{single-face}, Section~\ref{sec:pinzi-loom});
   \item[\val{warp ikat}] the same ground, with the pane a field of warp
     ikat (\keyv{field}{field:ikat}): the pattern is dyed into the ground
     warp, flush with it;
@@ -1533,7 +1388,7 @@ structure only. The Ha, Qi and Sai share the structure of the backstrap
 loom and differ in motifs, colours and the cut of garments, which these
 presets do not attempt to reproduce.
 
-\begin{valuegrid}{3}{dialect}{ha,meifu,run}
+\begin{valuegrid}[caption={The presets of three dialect groups.}]{3}{dialect}{ha,meifu,run}
 \librocade[seed=21, dialect=\V, palette=cobalt, figures=3,
   heritage composition,
   width=6cm, height=6.4cm, fit-width=\linewidth]
@@ -1544,10 +1399,7 @@ presets do not attempt to reproduce.
 not how it is composed. The style \texttt{heritage composition} composes
 a panel symmetrically from top to bottom and from left to right, with the
 figures upright (\keyv{symmetry}{both}, \keyv{top-bottom}{structural};
-Section~\ref{sec:symmetry}), the principle of the artisan guidance
-recorded in Appendix~\ref{app:provenance}. Until the artisans have approved
-the result it is a separate style, to be combined with the presets; it is
-intended to become their default.
+Section~\ref{sec:symmetry}), as the artisans prefer (Appendix~\ref{app:provenance}). It is a separate style, to be combined with the presets.
 
 \paragraph{Warp ikat lies flush.} A shader of the layer \val{warp}, such as
 \shader{field:ikat}, \shader{band:ikat} or \shader{field:stripes}, dyes its
@@ -1556,7 +1408,7 @@ stitches into the ground warp instead of weaving them as floats
 shadow and receive none of the relief, while floats of supplementary weft
 stand above the ground. The two bands below are lit alike.
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={Two bands under the same light: dyed into the warp, and woven as floats.}]
 \liband[seed=3, relief-depth=0.9, palette=indigo,
   fit-width=0.49\linewidth]{ikat}\hfill
 \liband[seed=3, relief-depth=0.9, palette=indigo,

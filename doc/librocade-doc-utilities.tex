@@ -1,10 +1,9 @@
-% librocade-doc-utilities.tex: chapter 10 of the manual.
+% librocade-doc-utilities.tex: an appendix of the manual.
 %% ====================================================================
-\chapter{Utilities and the Lua Interface}\label{ch:utilities}
+\lisetup{lattice=pinzi}
+\chapter{Libraries and the Lua interface}\label{ch:utilities}
 
-This chapter is for writers of libraries and extensions. It describes how
-a library is written, the colour names that the package defines while a
-cloth is drawn, and the Lua interface of the loom.
+This appendix is for writers of libraries and extensions. It explains how to write a library and how to reach the loom from Lua.
 
 \section{Writing a library}\label{sec:writing-libraries}
 
@@ -66,7 +65,7 @@ The table of the functions visible inside shaders
 (Section~\ref{sec:shaderlib}). A function added to it is visible in every
 shader declared afterwards, without a prefix.
 
-\begin{codeexample}[]
+\begin{codeexample}[caption={A shader that uses a function of one's own.}]
 \directlua{
   librocade.shaderlib.band = function(t, w)
     return math.floor(t / w)
@@ -88,7 +87,7 @@ A number, not a function: the level of detail with which the last cloth
 was drawn, 0 (no threads), 1 (low), 2 (medium) or 3 (high).
 \texttt{librocade.lastlean} is \texttt{true} when it was drawn lean.
 
-\begin{codeexample}[]
+\begin{codeexample}[caption={The level of detail at two sizes.}]
 \newcommand\detail{\directlua{
   tex.sprint(librocade.lastdetail)}}
 \newcommand\lean{\directlua{
@@ -125,7 +124,7 @@ corner, in centimetres, in the coordinates of the design), \texttt{grid}
 (the colour index of the stitch in column $c$ and row $r$ at
 \texttt{grid[c * nr + r]}), \texttt{colours} (the colours as red, green
 and blue triples) and \texttt{isground} (which colour indices are
-grounds). From version 2.4 it also has \texttt{b} (threads per stitch),
+grounds). It also has \texttt{b} (threads per stitch),
 \texttt{p} (the thread spacing, in centimetres), \texttt{aspect},
 \texttt{axis}, \texttt{L} (the longest float), \texttt{tie},
 \texttt{carry}, \texttt{pcarry} (the carry of each pick, a number or a
@@ -158,12 +157,12 @@ first and last ends and picks, 0 for the last) and \texttt{grid}.
 \end{luafndef}
 
 \begin{luafndef}{librocade.svg}{path, options}
-Writes a standalone vector SVG of the last woven cloth (what \cs{lisvg}
+Writes an SVG picture of the last woven cloth (what \cs{lisvg}
 calls). Options: \val{scale}, \val{padding}, \val{title}, \val{threads}.
 \end{luafndef}
 
 \begin{luafndef}{librocade.png}{path, options}
-Writes a native compressed RGB PNG via Lua\TeX's \texttt{zlib} (what
+Writes a PNG picture (what
 \cs{lipng} calls). Options: \val{scale}, \val{threads}.
 \end{luafndef}
 
@@ -174,7 +173,7 @@ stitch chart (what \cs{lichart} calls). Options: \val{format}, \val{header},
 \end{luafndef}
 
 \begin{luafndef}{librocade.json}{path, options}
-Writes a structured JSON textile record (what \cs{lijson} calls). Option:
+Writes the cloth as JSON (what \cs{lijson} calls). Option:
 \val{title}.
 \end{luafndef}
 

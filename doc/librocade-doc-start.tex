@@ -4,9 +4,9 @@
 
 Li brocade is the patterned cloth of the Li people of Hainan, an island in
 the south of China. The Li came to the island more than three thousand
-years ago~\cite{yan2025ta}. They had no written language of their own, and
-the patterns that Li women wove into skirts, jackets and blankets carried
-their history, legends and beliefs instead~\cite{unesco,yan2025ta}. The
+years ago~\cite{yan2025ta}. They had no written language of their own. What
+other peoples wrote down, Li women wove into skirts and
+blankets~\cite{unesco,yan2025ta}. The
 skills passed from mother to daughter. UNESCO lists the traditional Li
 techniques of spinning, dyeing, weaving and embroidering as Intangible
 Cultural Heritage~\cite{unesco}.
@@ -18,15 +18,13 @@ program that draws on a grid.
 
 The \lrc{} package aims to give \LaTeX{} users a simple way to draw
 patterns in this tradition. The initial settings produce a complete cloth,
-and every part of it can be changed through options: the motifs, the
-colours, the size and the way the yarn is drawn. New motifs are drawn with
-ordinary \TikZ{} commands. A finished design can be used as a picture in a
-document, or taken further, as a counted chart or as a file for weaving
-software.
+and options change it, from the choice of motifs to the twist of the yarn.
+New motifs are drawn with ordinary \TikZ{} commands. A finished design can
+stay a picture in a document. It can also be printed as a counted chart, or
+written to a file that weaving software reads.
 
 The traditional motifs in the package are our own drawings after
-documented types. They are not copies of any weaver's design.
-Appendix~\ref{app:provenance} records what each of them is based on.
+documented types. No weaver's design has been copied. Appendix~\ref{app:provenance} records what each of them is based on.
 
 \section{How to read this manual}
 
@@ -35,9 +33,9 @@ Chapter~\ref{ch:motifs} explains the cloth and what its motifs mean, and
 needs no knowledge of weaving. Chapters~\ref{ch:reference}
 to~\ref{ch:making} describe the commands, the options and the making of new
 motifs. Chapter~\ref{ch:export} is for readers who want to weave a design,
-and Chapter~\ref{ch:hints} collects practical advice. The appendices
-explain how the package works: the model of the loom, the mathematics, the
-Lua interface and the sources.
+and Chapter~\ref{ch:hints} collects practical advice. Appendix~\ref{ch:tikz} shows how
+to draw on a cloth, or place one inside a larger \TikZ{} picture. The
+remaining appendices explain how the package works and record its sources.
 
 Each example is shown with the code that made it. Copied into a document
 that loads \lrc{} and is compiled with \LuaLaTeX{}, the code gives the same
@@ -47,7 +45,7 @@ example.
 %% ====================================================================
 \chapter{\lrc{} for the impatient}\label{ch:impatient}\label{ch:start}
 
-The package provides the user commands:
+The package provides five commands for everyday use:
 \begin{itemize}
   \item \cs{librocade}\oarg{options} for a whole cloth
   \item \cs{lifigure}\oarg{options}\marg{figure} for one motif
@@ -55,9 +53,7 @@ The package provides the user commands:
   \item \cs{lipalette}\oarg{options}\marg{palette} for a colour scheme
   \item \cs{lisetup}\marg{options} for settings that apply from here on
 \end{itemize}
-plus an environment for drawing on top of a cloth, commands for declaring
-new motifs, and commands for charts and weaving files. A document needs
-only one line in its preamble, and should be compiled with \LuaLaTeX{}.
+A document needs one line in its preamble, and should be compiled with \LuaLaTeX{}.
 
 \begin{codeonly}
 \documentclass{article}
@@ -72,14 +68,14 @@ is scaled to the space available with \key{fit-width}. The \key{seed} is a
 number that selects the motifs and colours, so another seed gives another
 cloth, and the same seed always gives the same one.
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={Two cloths from two seeds.}]
 \librocade[fit-width=0.49\linewidth]\hfill
 \librocade[seed=3, fit-width=0.49\linewidth]
 \end{codeexample}
 
 Motifs are chosen by name, and colours by the name of a palette.
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={A cloth with named motifs and a named palette.}]
 \librocade[figure-sequence={deer, banyan, deer}, palette=cobalt,
   symmetry=both, fit-width=0.7\linewidth]
 \end{codeexample}
@@ -87,7 +83,7 @@ Motifs are chosen by name, and colours by the name of a palette.
 A single motif or a strip can be used by itself. With a small
 \key{fit-height} a motif sits in a line of text.
 
-\begin{codeexample}[]
+\begin{codeexample}[caption={Single motifs, a band, and a motif in a line of text.}]
 \lifigure[fit-height=2cm]{frog}
 \lifigure[fit-height=2cm, palette=madder]{turtle}
 
@@ -101,7 +97,7 @@ A new motif is \TikZ{} code on a square of about 15 by 15 units, centred on
 the origin. The styles \texttt{li thread} and \texttt{li accent} take their
 colours from the palette.
 
-\begin{codeexample}[]
+\begin{codeexample}[caption={A motif declared in the document.}]
 \DeclareLiFigure{beacon}{%
   \draw[li thread] (0,-6.5) -- (0,3.5)
     (-3.5,0) -- (0,3.5) -- (3.5,0);
@@ -112,18 +108,16 @@ colours from the palette.
 The last cloth can also be drawn as a weaver's chart, in which every cell is
 one stitch, and exported to several formats at once.
 
-\begin{codeexample}[]
+\begin{codeexample}[caption={A motif and its chart.}]
 \lifigure[tile-size=2cm, fit-height=3.4cm]{frog}
-\lidraft[draft-cell=0.9mm]
+\lidraft[draft-cell=1.9mm]
 \end{codeexample}
 \begin{codeonly}
 \librocade[seed=3]
 \liexportall{mycloth}      % writes mycloth.svg, mycloth.wif, ...
 \end{codeonly}
 
-Many more options are available to control the composition, the colours and
-the drawing of the yarn. Table~\ref{tab:axes} lists the ones that are used
-most often.
+Table~\ref{tab:axes} lists the options that are used most often. Chapter~\ref{ch:options} describes them all.
 
 \begin{table}[ht]\centering
 \caption{The options used most often.}\label{tab:axes}
@@ -140,6 +134,7 @@ Option & Initial value & Effect \\
 \key{figures} & \val{4} & the number of motifs, when none are named \\
 \key{bands} & \val{random} & the patterned strips above and below \\
 \key{symmetry} & \val{none} & mirrors the cloth, for instance with \val{both} \\
+\key{grid} & \val{standard} & how finely the cloth is woven \\
 \key{density} & \val{medium} & how much fine detail fills the cloth \\
 \key{fringe} & \val{bottom} & where the loose ends hang \\
 \key{look} & \val{woven} & drawn as cloth, or as a \val{chart} \\

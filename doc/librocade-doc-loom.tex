@@ -1,20 +1,14 @@
-% librocade-doc-loom.tex: chapter 7 of the manual.
+% librocade-doc-loom.tex: an appendix of the manual.
 %% ====================================================================
-\chapter{The Weave and the Loom}\label{ch:loom}
+\chapter{The weave and the loom}\label{ch:loom}
 
 Appendix~\ref{ch:math} treats a design as a free colouring of the lattice
-of stitches. A cloth woven by hand is more constrained: the warp is
-continuous, a pattern yarn floats over the ground only so far before it
-must be bound down, and every pick asks the weaver for a certain number of
-yarns and sheds. The loom of the package follows these constraints
-(\keyv{loom-model}{physical}) and draws the threads and yarns themselves.
-This chapter explains the model; the keys that control it are described
+of stitches. A cloth woven by hand has less freedom. Its warp is continuous, and a pattern yarn can float only so far over the ground before it must be bound down. The loom of the package follows these limits (\keyv{loom-model}{physical}) and draws the threads themselves. This appendix explains the model; the keys that control it are described
 in Sections~\ref{sec:threads} to~\ref{sec:ref-wif}.
 
 \section{What the model is, and what it is not}\label{sec:model-limits}
 
-The loom of \lrc{} is a visually plausible model of a weave on a grid of
-stitches, not a mechanical or an ethnographic simulator. It follows a few
+The loom of \lrc{} is a model for pictures. It follows a few
 rules of hand weaving (a continuous warp, floats bound within a length, a
 ground of plain weave, yarns carried behind the ground or broken), and it
 counts what those rules imply.
@@ -25,18 +19,15 @@ type, variation in spinning, dye chemistry, the mechanics of the
 backstrap loom, regional differences of construction, or the full
 distinctions among single-face jacquard weaving, double-face embroidery
 and the other Li techniques. Its structural presets
-(Section~\ref{sec:structures}) are simplifications of those techniques,
-not reconstructions of them.
+(Section~\ref{sec:structures}) simplify those techniques.
 \end{remark}
 
-The weavability screening (Section~\ref{sec:loom-screening}) is an
-estimate in the same spirit.
+
 
 \begin{remark}[What the weavability screening is]
 It estimates float lengths, colour use, bobbin passes and repeated
 pattern sheds from the stitch grid and the binding points the model adds.
-It is a signal for reviewing a design, not a certification that a cloth
-can be woven. It does not replace the judgement of practitioners, the
+It helps in reviewing a design and does not prove that a cloth can be woven. It does not replace the judgement of practitioners, the
 set-up of a particular loom, knowledge of yarns and tension, or review of
 a technique by those who hold it.
 \end{remark}
@@ -82,8 +73,7 @@ half a brick per row runs at 45 degrees, and the large motifs (diamonds
 within diamonds, stars) are drawn with such diagonals.
 
 \paragraph{The lattice.} \keyv{lattice}{pinzi} weaves a motif on such a
-lattice (\keyv{lattice}{square}, or its synonym \val{tianzi}, on the
-square one). Odd stitch rows are offset by half a stitch,
+lattice (this is the initial lattice; \keyv{lattice}{square} selects the square one). Odd stitch rows are offset by half a stitch,
 \[
   x_{\text{centre}}(c, r) = \bigl(c + \tfrac{1}{2} + \tfrac{1}{2}(r \bmod 2)\bigr) P_x,
 \]
@@ -108,35 +98,29 @@ apply on this lattice. In \cs{liwif} each boundary between two bricks of
 one yarn in a pick is bound by the end beside it on the side of the axis
 of the motif, so that the binding is symmetric too.
 
-\paragraph{Figures on bricks.} A figure keeps its shape on the page: on a
-pinzi lattice it is drawn \key{brick-aspect} times narrower in stitches,
-so that its strokes at 45 degrees step half a brick per row, as on the
-paper, and a vertical stroke on the axis alternates one brick and two
-($1$--$2$--$1$), a stack of \licjk{品} that stands straight rather than
-leaning. A motif can also be given brick by brick, as the weaver draws it,
-with \cs{LiChart}, or generated from a geometric idea with \cs{LiGeometry}
-(Section~\ref{sec:extending}): the figure \fig{brickdiamond}, nested
-diamonds, is generated from that idea for each lattice rather than copied
-from a chart.
+\paragraph{Figures on bricks.} The traditional motifs of the package are
+drawn brick by brick for each grid. Strokes at 45 degrees step half a brick
+per row, and a vertical stroke on the axis alternates one brick and two
+($1$--$2$--$1$). A motif drawn with \TikZ{} code is snapped to the bricks and
+keeps its shape on the page. A motif can also be given brick by brick with
+\cs{LiChart}, or generated from a geometric idea with \cs{LiGeometry}
+(Section~\ref{sec:extending}).
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={A star and a frog on bricks, and the same two on squares.}]
 \lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.1cm,
-  lattice=pinzi, fit-height=2.8cm]{brickdiamond}\hfill
+  lattice=pinzi, fit-height=2.8cm]{star}\hfill
+\lifigure[seed=21, palette=cobalt, tile-size=3cm,
+  lattice=pinzi, fit-height=2.8cm]{frog}\hfill
 \lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.1cm,
-  lattice=pinzi, fit-height=2.8cm]{coconut}\hfill
-\lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.1cm,
-  lattice=square, fit-height=2.8cm]{brickdiamond}\hfill
-\lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.1cm,
-  lattice=square, fit-height=2.8cm]{coconut}
+  lattice=square, fit-height=2.8cm]{star}\hfill
+\lifigure[seed=21, palette=cobalt, tile-size=3cm,
+  lattice=square, fit-height=2.8cm]{frog}
 \end{codeexample}
 
-Bands, borders and chains are designed stitch by stitch, and on a pinzi
-lattice they are woven brick for brick: their shapes become wider by the
-brick aspect, as a band charted on squared paper does when it is woven on
-bricks. So does the selvedge, which narrows the pane: on a narrow cloth
-the figures may then be drawn one stitch smaller per figure unit, and a
-slightly wider cloth keeps them at their size (the example
-\texttt{librocade-pinzi-maxed} is 14\,cm wide for this reason).
+Bands, borders and chains are charted for bricks as well, and have the same
+size on both lattices. Shader bands (\band{hui}, \band{nested}, \band{ikat}
+and \band{pebbles}) are still woven one brick for one stitch, so they come out
+twice as wide on bricks.
 
 \paragraph{Brick paper and drafts.} \cs{lidraft} draws the woven stitches
 of a pinzi cloth on brick paper, each brick as long as the brick aspect,
@@ -145,16 +129,16 @@ same bricks. \cs{liwif} shifts odd pattern picks by $\lfloor b/2\rfloor$
 warp ends, $b$ being the ends of a stitch, and records the brick aspect
 as the spacing of the warp.
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={The star on bricks and on squares, each with its draft.}]
 \begin{minipage}[t]{0.47\linewidth}\centering
   \lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.1cm,
-    lattice=pinzi, fit-height=2.8cm]{brickdiamond}\\[4pt]
+    lattice=pinzi, fit-height=2.8cm]{star}\\[4pt]
   \lidraft[draft-from=3, draft-to=27, draft-start=0, draft-columns=15,
     draft-cell=3.2mm, draft-guides=5]
 \end{minipage}\hfill
 \begin{minipage}[t]{0.47\linewidth}\centering
   \lifigure[seed=21, palette=cobalt, tile-size=3cm, stitch-size=0.1cm,
-    lattice=square, fit-height=2.8cm]{brickdiamond}\\[4pt]
+    lattice=square, fit-height=2.8cm]{star}\\[4pt]
   \lidraft[draft-from=3, draft-to=27, draft-start=3, draft-columns=24,
     draft-cell=1.9mm, draft-guides=6]
 \end{minipage}
@@ -175,8 +159,7 @@ artisans answer them.
     lattice turned through 90 degrees (\key{draft-rotate} turns a draft
     that way). In warp-faced cloth patterned by the warp the units of the
     pattern run along the warp instead.
-  \item Every brick is bound at its two ends, as the belt photographed on
-    the loom shows; a stitch drawn as one, two or three cells on a chart
+  \item Every brick is bound at its two ends, as the belt photographed on the loom shows; a stitch drawn as one, two or three cells on a chart
     is one, two or three bricks.
   \item The hatching of cells on squared paper is shading; a hatched cell
     is one stitch.
@@ -209,7 +192,7 @@ chain row at each end. \key{figure-orientation} turns the figures, and
 \cs{lichart}, turn the chart, its numbers upright; the picks are counted
 from the weaver's end whichever way the chart is turned.
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={Three belts, and the draft of the last one turned to the left.}]
 \librocade[layout=belt, seed=5, palette=hainan-ochre, height=16cm,
   figure-sequence={frog, turtle, human, fish}, fit-height=8cm]\hfill
 \librocade[layout=belt, seed=5, palette=hainan-ochre, height=16cm,
@@ -230,9 +213,7 @@ $q$ when
 \[
   g+q\equiv0\pmod 2 .
 \]
-In warp-faced cloth the raised ends spread over the lowered ones, so the
-colour seen at a pick is that of the ends that are up. Three consequences
-follow, and the loom draws all three: a single coloured end among ground
+In warp-faced cloth the raised ends spread over the lowered ones, so the colour seen at a pick is that of the ends that are up. A single coloured end among ground
 ends appears as a dotted line, two adjacent ends of one colour as a solid
 stripe, and two ends of different colours side by side as colours that
 alternate from pick to pick. The selvedges and the dotted stripes of
@@ -241,11 +222,12 @@ they run through the bands as well as the pane, showing wherever the
 ground shows. The fringe is the same warp ends leaving the cloth, so its
 strands take the colours of the ends, mostly the ground.
 
-\begin{codeexample}[]
-\librocade[seed=4, stitch-size=0.12cm, width=5cm,
-  height=4.5cm, density=sparse, bands=none,
-  border=none, dividers=false, figures=2,
-  figure-pool={moon}, separator=stripes,
+\begin{codeexample}[caption={Warp stripes seen close up.}]
+\librocade[seed=4, stitch-size=0.1cm,
+  width=7cm, height=5cm, density=sparse,
+  bands=none, border=none, dividers=false,
+  figure-sequence={star, star},
+  separator=stripes,
   fringe=both, fit-width=\linewidth]
 \end{codeexample}
 
@@ -305,8 +287,7 @@ weave raises at that pick (end $g$ at pick $q$ when $g+q$ is even), drawn
 on that end and one end wide.
 
 \paragraph{How the floats are drawn.} In the woven look each float of
-pattern yarn between two binding points is a grain (version~3.4,
-\keyv{grain-shape}{pill}): a rounded length of plied yarn lying on a fine
+pattern yarn between two binding points is a grain (\keyv{grain-shape}{pill}): a rounded length of plied yarn lying on a fine
 ground. Photographs of single-face Li brocade, measured for this purpose,
 show grains about 1.5 times as long as tall on the skirt cloths, with
 rounded ends where the yarn dives under the warp, each covering about
@@ -325,8 +306,7 @@ the rounding, the share of the cell a grain covers and the density of the
 ground; \texttt{tests/librocade-grains.py} checks the proportions of the
 grains in a rendered cloth against those measured on the photographs.
 
-With \keyv{grain-shape}{brick} the floats are drawn as cells, as before:
-the face is then covered by yarn, the floats of neighbouring picks touch,
+With \keyv{grain-shape}{brick} the floats are drawn as cells: the face is then covered by yarn, the floats of neighbouring picks touch,
 and where a float is tied down, or meets another float in its line, the
 warp end shows as a narrow speck of its own colour (\key{tie-speck}) in a
 shallow dent of the yarn. This drawing suits warp-patterned cloths, which
@@ -342,7 +322,7 @@ weaver who picks the pattern of the left half from the right half reads
 it in reverse. The rule above scans each run from left to right and
 counts the column $c$ from the edge of the cloth, so that a motif and its
 mirror image were bound differently. With \keyv{tie-symmetry}{mirror}
-(the initial value from version~3.4) each run along a pick has an axis:
+(the initial value) each run along a pick has an axis:
 that of its motif when all its stitches belong to one motif (a figure
 records its vertical axis when it is woven), and that of the cloth
 otherwise. With the axis between columns $m/2$ apart, so that column $c$
@@ -361,12 +341,11 @@ are bound as mirror images. The twill of binding points becomes a chevron
 that opens from each axis. The stretches keep the same limit of $L$
 stitches; the only binding points side by side are the pair on either
 side of an axis that falls between two stitches, when a run across it
-needs them. With top-bottom symmetry the rows fold as before, and a float
+needs them. With top-bottom symmetry the rows fold likewise, and a float
 along a warp end is scanned outwards from the middle row. The back floats
 are bound by the same rule, with the axis of the stitches of the face at
 their two ends. \texttt{tests/librocade-symmetry.lua} checks these
-properties on many thousands of runs, and that \keyv{tie-symmetry}{none}
-gives the binding points of version~3.3.
+properties on many thousands of runs, among others.
 
 \paragraph{Arched yarns.} The relief of Section~\ref{sec:math-light}
 lights a height field of yarns rather than flat blocks. Between two pins
@@ -384,11 +363,9 @@ hairline of the page shows between them in a PDF viewer.
 %% --------------------------------------------------------------------
 \section{Threads and yarns}\label{sec:yarns}
 
-The loom draws the cloth at the scale of its threads. The two diagrams
-show what it models: a section along one pick, and the face of the cloth
-seen from above.
+The loom draws the cloth at the scale of its threads. Figure~\ref{fig:section} shows what it models.
 
-\begin{center}
+\begin{figure}[ht]\centering
 \begin{tikzpicture}[x=0.62cm, y=0.62cm, font=\small]
   \draw[very thick, black!45] plot[smooth, domain=-0.6:13.6, samples=160]
     (\x,{0.5*cos(180*\x)});
@@ -424,7 +401,8 @@ seen from above.
   \draw[->, thick] (27,3) node[right, align=left, font=\small] {floats of pattern weft,\\
     bound by ground ends} -- (20.8,6.6);
 \end{tikzpicture}
-\end{center}
+\caption{A section along one pick, and the face of the cloth seen from above.}\label{fig:section}
+\end{figure}
 
 \paragraph{The ground.} In warp-faced plain weave every end shows as a
 row of beads, one where it is raised over a pick, and the beads of
@@ -566,9 +544,9 @@ at the tips of the longest strands the fringes may have:
 middle of the cloth, and \texttt{fringe west} and \texttt{fringe east}
 beside it (Section~\ref{sec:tikz}).
 
-\begin{codeexample}[]
-\begin{brocade}[seed=6, width=5cm, height=5.6cm, figures=1,
-  fringe=both, fringe-style=dense, fit-width=4.5cm]
+\begin{codeexample}[caption={The anchors of the fringe.}]
+\begin{brocade}[seed=6, width=6cm,
+  height=6.4cm, figures=2, fringe=both, fringe-style=dense, fit-width=4.5cm]
   \draw[latex-] (brocade.fringe south) -- ++(1.6,-0.3)
     node[right, font=\small] {fringe south};
   \draw[latex-] (brocade.fringe north) -- ++(1.6,0.3)
@@ -580,10 +558,7 @@ beside it (Section~\ref{sec:tikz}).
 each fringed edge for the longest strand the fringe may have,
 $1.02\,b$, or 1.57 times that when the ends are knotted, so the picture is never larger
 than the box it is fitted to; it is smaller by at most $0.3\,b$ on each
-edge when the strands drawn are shorter. Before version~3.4 the room was
-0.85\,cm on every fringed edge whatever the size of the cloth: a cloth
-wider than about 11.6\,cm with side fringes came out wider than
-\key{fit-width}, and a small cloth narrower.
+edge when the strands drawn are shorter. 
 
 \paragraph{Limits and file size.} The fringe is drawn, not woven: it is
 not part of the stitch grid, the weavability screening or the exported
@@ -593,8 +568,7 @@ length is that of cotton in general and the curl of the ends is chosen by
 eye; neither has been measured on Li yarn, and the length of the ends has
 not been agreed with the artisans. The cost is
 small in the classic style and bounded in the dense one, which draws at
-most 1500 ends to an edge whatever the size of the cloth. Measured on
-cloths with two or three figures:
+most 1500 ends to an edge whatever the size of the cloth. Measured on two cloths:
 \begin{center}
 \begin{tabular}{@{}lrrr@{}}
 \toprule
@@ -645,11 +619,11 @@ weave the upper half when they are read in reverse. With
 sheds of their own; with \keyv{top-bottom}{literal} every pick above the
 middle reuses a rod.
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={The number of sheds with three kinds of symmetry.}]
 \newcommand\rodcell[1]{%
   \begin{minipage}[t]{0.31\linewidth}\centering
   \librocade[seed=7, width=8cm, height=6.4cm, #1,
-    fit-width=\linewidth]\par\smallskip
+    design-check=warn, fit-width=\linewidth]\par\smallskip
   \texttt{#1}\par
   \liweavabilityvalue{sheds} sheds for
   \liweavabilityvalue{patternrows} picks
@@ -660,10 +634,7 @@ middle reuses a rod.
 \rodcell{top-bottom=literal, symmetry=both}
 \end{codeexample}
 
-Symmetry thus makes a design both more coherent to the eye and, as far as
-the model can say, more economical to set up on the loom; whether it is
-easier to weave in practice is for weavers to judge
-(Section~\ref{sec:model-limits}).
+As far as the model can say, a symmetric design is therefore quicker to set up on the loom. Whether it is easier to weave is for weavers to judge.
 
 %% --------------------------------------------------------------------
 \section{Paper for the loom}\label{sec:loom-paper}
@@ -699,7 +670,7 @@ image; when a chart imported from the mini program is nearly symmetric,
 \cs{liimport} names the differing cells in a warning, since they are
 often a slip of the finger.
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={A diamond that is symmetric as text, and one that is symmetric on the cloth.}]
 \DeclareLiChartFigure[lattice=pinzi]{astext}{
   ....a....,
   ...aaa...,
@@ -722,10 +693,7 @@ often a slip of the finger.
 
 A whole cloth is rarely symmetric cell for cell, since the bands repeat
 their motifs in turning colours and a figure stands where the layout
-puts it; \keyv{symmetry-by}{shape} compares outlines alone. The report is
-a check, not a rule: many Li designs are deliberately asymmetric, and
-whether a difference is a slip or a choice is for the designer and the
-weaver to decide.
+puts it; \keyv{symmetry-by}{shape} compares outlines alone. Many Li designs are asymmetric on purpose, and the designer and the weaver decide whether a difference is a slip or a choice.
 
 %% --------------------------------------------------------------------
 \section{The weavability screening}\label{sec:loom-screening}
@@ -747,9 +715,9 @@ that repeats up the cloth, or is symmetric about a horizontal line and
 bound symmetrically, shares its sheds between many picks; an aperiodic
 design gives almost every pick a shed of its own.
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={Four motifs and what they ask of the loom.}]
 \newcommand\screencell[1]{\begin{tabular}[t]{@{}c@{}}
-  \lishader[tile-size=2.6cm, seed=2]{#1}\\[2pt]
+  \lishader[tile-size=2.6cm, seed=2, lattice=square]{#1}\\[2pt]
   \texttt{#1}\\
   \liweavabilityvalue{sheds} sheds for
   \liweavabilityvalue{patternrows} picks\\
@@ -815,7 +783,7 @@ alternation of the warp-faced plain weave (an end that is up on the face
 is down on the back) are reflected beforehand, so that the back is lit
 from the same side as the face.
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={A frog from the front and from the back.}]
 \lifigure[seed=8, palette=jade, tile-size=3cm,
   fit-height=4.4cm]{frog}\hfill
 \lifigure[seed=8, palette=jade, tile-size=3cm,
@@ -905,34 +873,30 @@ pick was found to be plain weave, every face stitch of every yarn covered
 by its pattern pick save at most its binding end, no stitch outside a
 yarn's motif covered by more than one end of that yarn, every pattern pick
 woven in its yarn's colour, and no float longer than the bound above.
-These checks establish that a file is a correct transcription of the
-model, not that the cloth is practical to weave. \cs{lidrawdown} reads the
+These checks show that a file transcribes the model correctly. They do not show that the cloth is practical to weave. \cs{lidrawdown} reads the
 same files to draw their drawdowns.
 
 %% --------------------------------------------------------------------
 \section{A cloth beside its interpretation}\label{sec:validation}
 
-This section sets one photographed cloth beside the panel that the
-package makes after it, with the draft and the weavability screening of
-the panel, and records what matches, what is simplified on purpose and
-what a photograph cannot show. The cloth is an indigo skirt panel woven
+This section sets one photographed cloth beside the panel that the package makes after it, and records where the two differ. The cloth is an indigo skirt panel woven
 today; the photograph is reproduced with the permission of its
 author~\cite{hainanyouli} (Appendix~\ref{app:provenance}).
 
-\begin{center}
+\begin{figure}[ht]\centering
 \begin{minipage}[b]{0.39\linewidth}\centering
-  \includegraphics[width=\linewidth]{doc/images/li-indigo-panel.jpg}\par
-  \vspace{2pt}{\scriptsize Photograph: {\cjkfont 海南有黎} (rednote ID
-  \texttt{lixiuqingjin888}), reproduced with permission.}
+  \includegraphics[width=\linewidth]{doc/images/li-indigo-panel.jpg}
 \end{minipage}\hfill
 \begin{minipage}[b]{0.57\linewidth}\centering
 \librocade[seed=21, palette=cobalt, structure=backstrap brocade,
   heritage composition, assembly=single,
   figure-sequence={goat, hill, goat}, separator=none,
-  lower-band=crosses, border=braid, fit-width=\linewidth]\par
-  \vspace{2pt}{\scriptsize The panel of the package after it (code below).}
+  lower-band=crosses, border=braid, fit-width=\linewidth]
 \end{minipage}
-\end{center}
+\caption{An indigo skirt panel woven today, and the panel of the package after
+it. Photograph: {\cjkfont 海南有黎} (rednote ID \texttt{lixiuqingjin888}),
+reproduced with permission.}\label{fig:validation}
+\end{figure}
 
 \begin{codeonly}
 \librocade[seed=21, palette=cobalt, structure=backstrap brocade,
@@ -941,20 +905,17 @@ author~\cite{hainanyouli} (Appendix~\ref{app:provenance}).
   lower-band=crosses, border=braid, fit-width=\linewidth]
 \end{codeonly}
 
-\begin{center}
-\lidraft[draft-from=0, draft-to=44, draft-columns=80, draft-cell=1.55mm]
-\end{center}
+\begin{figure}[ht]\centering
+\lidraft[draft-from=0, draft-to=44, draft-columns=60, draft-cell=2.3mm]
+\caption{The draft of the lower 45 rows of the panel.}\label{fig:validation-draft}
+\end{figure}
 
 \noindent
 \begin{minipage}[t]{0.5\linewidth}\vspace{0pt}\footnotesize
 \liweavability
 \end{minipage}\hfill
 \begin{minipage}[t]{0.46\linewidth}\vspace{0pt}\footnotesize
-Above, the draft of the lower 45 rows and the first 80 columns of the
-panel: the twined cord, the band of crosses and the teeth of the pane
-edge, with the binding points of the floats (white dots), the tie-downs of
-the back floats (black dots) and, beside each pick, the number of its
-pattern rod. Left, the weavability screening of the whole panel, an
+Figure~\ref{fig:validation-draft} shows the draft of the lower part of the panel. White dots are the binding points of the floats, black dots the tie-downs of the back floats, and beside each pick stands the number of its pattern rod. Left, the weavability screening of the whole panel, an
 estimate within the limits of Section~\ref{sec:model-limits}.
 \end{minipage}
 
@@ -974,8 +935,7 @@ estimate within the limits of Section~\ref{sec:model-limits}.
   bands, where the cloth stacks several rows of figures and bands. Figures
   redrawn with fewer stitches. The package mirrors every pair to face
   inward; on this cloth the birds face each other but the goats face
-  outward. Warp aspect 0.78 and binding every 5 stitches in twill order
-  are the defaults of the preset, not measurements, and the ground is
+  outward. The bricks are the ones of the package (\key{brick-aspect}), and the ground is
   drawn warp-faced whether or not this cloth is. Selvedge stripes and
   the dotted border rows come from the package's layout. Dye tones are
   simulated. \\

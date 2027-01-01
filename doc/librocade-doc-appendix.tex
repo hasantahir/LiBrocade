@@ -1,16 +1,10 @@
 % librocade-doc-appendix.tex: the appendices of the manual.
 %% ====================================================================
-\chapter{Provenance of the Heritage Material}\label{app:provenance}
+\chapter{Sources of the Li motifs}\label{app:provenance}
 
-This appendix records where the heritage material of the package comes
-from, what was observed in each source, and how each motif relates to it.
-The motifs are interpretations on a stitch grid. None claims to reproduce
-a particular textile, and none claims authority over the meaning a motif
-holds for the weavers who make it, which may be specific to a family, a
-village or a dialect group and is not recorded here.
+This appendix records where the Li material of the package comes from and how each motif relates to its source. The motifs are our interpretations on a stitch grid, and none reproduces a particular textile. What a motif means to the weaver who makes it may be specific to a family or a village, and is not recorded here.
 
-\paragraph{Ideas, not copies.} Designs belong to the people who make
-them. The package therefore copies no design from its sources: no chart,
+\paragraph{No design is copied.} Designs belong to the people who make them. The package therefore copies none from its sources: no chart,
 drawing or photographed cloth is reproduced stitch by stitch, brick by
 brick or line by line, in the package, its examples or this manual. What
 it takes from a source is the geometric idea of a motif (nested diamonds,
@@ -210,8 +204,7 @@ Library \lib{kids}
 \end{tabularx}
 \end{center}
 
-The components that version~3.4 derives from the artisans' charts and
-photographs:
+Components derived from the artisans' charts and photographs:
 
 \begin{center}\small
 \begin{tabularx}{\linewidth}{@{}>{\raggedright}p{3.6cm} >{\raggedright}X
@@ -239,7 +232,7 @@ Palette \pal{hainan-neon}; example palette \val{loom-belt}
 \end{tabularx}
 \end{center}
 
-The components that version~3.5 adds to the woven look:
+Components of the woven look:
 
 \begin{center}\small
 \begin{tabularx}{\linewidth}{@{}>{\raggedright}p{3.6cm} >{\raggedright}X
@@ -329,16 +322,25 @@ reference photographs (\cs{lireferencerequest}) says what to photograph
 so that such measurements can be made.
 
 %% ====================================================================
-\chapter{Version History}\label{app:history}
+\chapter{Version history}\label{app:history}
 
 \begin{description}[font=\normalfont\itshape, before=\raggedright]
-  \item[Next version] Interlocking motifs that share their outlines and
-    fill the pane (\keyv{centre}{interlock}, with \key{interlock-cell} and
-    \key{interlock-edge}); figures with hooked hands and feet
-    (\cs{LiHook}), the Great Strength God and lozenge animals in the
-    library \lib{heritage}; the design check measures how much of the pane
-    carries pattern. Corrected: the figure \fig{human} was described as the
-    Great Strength God. Existing cloths do not change.
+  \item[Version 4 (in preparation)] The motifs and the side bands keep their
+    proportions at every \key{grid} and \key{density}.
+    \keyv{proportions}{free}, \key{band-height}, \key{motif-height} and
+    \key{pane-height} set other ones. The brick lattice is the initial
+    \key{lattice}, and bands on it are no longer stretched. The Li motifs and
+    our own general motifs are redrawn brick by brick for each grid, and the
+    initial \key{figure-pool} holds the twelve documented Li motifs only. A
+    longer cloth repeats its rows of motifs (\key{length}), and
+    \key{loom-width} compares a cloth with the loom. \key{seed-spacing} is
+    \val{auto}. Motifs can share their outlines and fill the pane
+    (\keyv{centre}{interlock}, with \key{interlock-cell} and
+    \key{interlock-edge}), and \cs{LiHook} draws hooked hands and feet. The
+    library \lib{heritage} gains the Great Strength God, a person and four
+    lozenge animals. The figure \fig{human} was described as the Great
+    Strength God, which was wrong. This manual is rewritten.
+    \keyv{compatibility}{3.6} draws cloths as version 3.6 did.
   \item[3.6.0 (2026-12-22)] Bands centred on the cloth
     (\key{band-alignment}), bolder figure lines (\key{line-weight}), motifs
     fitted to their cells, seeds further apart (\key{seed-spacing}), the
@@ -349,8 +351,7 @@ so that such measurements can be made.
     \key{fringe-bending-length} is that of cotton. Fixed: an option list may
     begin with a line break, and a cloth may stand in a cell of a table.
   \item[3.5.0 (2026-12-15)] The woven look, calibrated on photographs,
-    with the design kept exact. Grains woven in rather than laid on: a
-    soft contact shade under their middle, the ends running under the
+    with the design kept exact. Grains that look woven in: a soft contact shade under their middle, the ends running under the
     binding warp, spun striations and a few loose hairs with \key{fibres},
     ply tones and dye lots. \key{hand} draws the variation of a hand-woven
     cloth (grain length, plumpness, row position, batten bands, the
@@ -726,6 +727,13 @@ so that such measurements can be made.
   doi:10.2478/ftee-2024-0012.
 \bibitem{feng2015} {\cjkfont 冯建章，《论黎锦的文化救赎功能》} (Feng Jianzhang, on
   the redeeming function of Li brocade in Li culture), 2015(1) 118--126.
+\bibitem{buckley2018} C.~D. Buckley, Connecting Tai, Kam and Li peoples
+  through weaving techniques, \emph{The Journal of the Siam Society} 106
+  (2018) 73--108.
+  \url{https://so06.tci-thaijo.org/index.php/pub_jss/article/view/157693}
+\bibitem{fitzgerald2022} K.~Fitzgerald, Spotlight: Yan Zhang, Li textile
+  warrior, \emph{Handwoven}, 28 March 2022.
+  \url{https://handwovenmagazine.com/spotlight-yan-zhang-li-textile-warrior/}
 \bibitem{wif} \emph{WIF: Weaving Information File}, version 1.1, 1997.
   \url{http://www.mhsoft.com/wif/wif.html}
 \end{thebibliography}

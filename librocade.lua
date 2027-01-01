@@ -3093,6 +3093,10 @@ local function designcheck(S, grid, isground, nc, nr, A, lang, loom)
   local zh = (lang == "zh")
   local issues, metrics = {}, {}
   local function issue(level, id, en, cn, fix_en, fix_zh)
+    -- the same fault in both halves of a mirrored cloth is reported once
+    for _, it in ipairs(issues) do
+      if it.id == id and it.text == (zh and cn or en) then return end
+    end
     issues[#issues + 1] = {level = level, id = id, text = zh and cn or en,
       fix = zh and fix_zh or fix_en}
   end

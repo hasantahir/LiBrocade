@@ -1,9 +1,11 @@
 % librocade-doc.tex: manual for the librocade package.
 \documentclass[11pt, twoside, a4paper]{report}
 \input{doc/librocade-doc-preamble}
-% Examples use the initial lattice of the package, so that copied code
-% gives the same cloth.
-\lisetup{lattice=square}
+% The examples use the initial settings of the package, so copied code gives
+% the same cloth. The design check is strict: an example that breaks a
+% balance rule is replaced by a report, and the build ends with an error.
+\lisetup{design-check=strict}
+\lidoccaptionstrue
 
 \author{Hasan T Abbas \quad {\cjkfont 符桂英（}Guiying (Sarah) Fu{\cjkfont ）}\\
   {\cjkfont 王芳（}Wang Fang{\cjkfont ）}\quad {\cjkfont 杨美娇（}Yang Meijiao{\cjkfont ）}\\
@@ -27,7 +29,8 @@
 \vspace{0.8cm}
 {\Large \@author\par}
 \vspace{0.4cm}
-{Revision \lidocversion\ (\lidocdate)\par}
+% version 4 is not released yet; afterwards: Revision \lidocversion\ (\lidocdate)
+{Draft for version 4, January 2027\par}
 \vspace{0.7cm}
 \librocade[seed=2026, palette=traditional, symmetry=both,
   figure-sequence={human, frog, frog, human}, fringe=both,
@@ -61,6 +64,7 @@ weaving is needed.
 \input{doc/librocade-doc-hints}
 \input{doc/librocade-doc-install}
 \appendix
+\input{doc/librocade-doc-tikz}
 \input{doc/librocade-doc-loom}
 \input{doc/librocade-doc-math}
 \input{doc/librocade-doc-shaders}

@@ -1,6 +1,6 @@
-% librocade-doc-math.tex: chapter 6 of the manual.
+% librocade-doc-math.tex: an appendix of the manual.
 %% ====================================================================
-\chapter{The Mathematics of the Motifs}\label{ch:math}
+\chapter{The mathematics of the motifs}\label{ch:math}
 
 A woven pattern is a function on a lattice. Number the stitches by their
 column and row, $(i,j)\in\mathbb{Z}^2$, measured from the centre of a
@@ -9,12 +9,7 @@ motif; a design is then a colouring
   c:\mathbb{Z}^2\to\{0,1,\dots,n\},
 \]
 where $0$ is the ground and $k\ge1$ the $k$th thread. The weaver
-evaluates $c$ once for every stitch, row by row, which is exactly how a
-fragment shader evaluates a colour once for every pixel; the articles of
-I.~Quilez on drawing with formulas~\cite{iq-sdf,iq-palettes,iq-pt} are
-therefore a natural source of motifs for the loom. This chapter collects
-the formulas behind the motifs of the package, starting with those that
-follow directly from the traditional techniques. The jacquard
+evaluates $c$ once for every stitch, row by row, as a fragment shader evaluates a colour once for every pixel. The articles of I.~Quilez on drawing with formulas~\cite{iq-sdf,iq-palettes,iq-pt} are therefore a good source of motifs for the loom. This appendix collects the formulas behind the motifs of the package and begins with those that follow from the traditional techniques. The jacquard
 (supplementary weft) brocade gives a free colouring of the lattice,
 constrained only by counting; the dyeing of the warp before weaving gives
 functions of the column alone, displaced along the warp. A colouring says
@@ -22,10 +17,14 @@ what the face shows; how the threads cross and hold together is a
 question of topology (Section~\ref{sec:math-link}).
 
 The analyses of the traditional bands (their frieze groups, the running
-key, warp ikat) describe heritage material; the motifs built from
-formulas for their own sake are inventions of the authors. Every swatch in this chapter is woven by the stated
-formula with \cs{lishader}. The code of the examples is shown in full; the built-in
-shaders are in \file{librocadelibraryshaders.code.tex}.
+key, warp ikat) describe Li material. The motifs built from formulas for their own sake are
+inventions of the authors. The code of the examples is shown in full; the
+built-in shaders are in \file{librocadelibraryshaders.code.tex}. The formulas
+are stated on a square lattice, so this appendix and the next begin with
+\begin{codeonly}
+\lisetup{lattice=square}
+\end{codeonly}
+\lisetup{lattice=square}
 
 %% --------------------------------------------------------------------
 \section{The plain weave and the checkerboard}\label{sec:math-plain}
@@ -57,7 +56,7 @@ steps. A motif that depends on the distance alone, $c(p)=f(\|p\|)$, is
 made of the level sets of the metric; with $f$ periodic these are the
 nested lozenges, frames and rings of the swatch below.
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={Distance from a point in three metrics.}]
 \DeclareLiShader{doc:norms}{
   local k = cell(x, 36)
   if abs(k) > 1 then return 0 end
@@ -88,7 +87,7 @@ without any rounding. In the swatch below the upper strand has $A=3$ and
 $P=12$, so its slope is one; the lower strand has $A=3$ and $P=9$, and
 its steps are unequal.
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={Zigzags of two slopes.}]
 \DeclareLiShader{doc:zigzag}{
   local function tri(t) return 4 * abs(t - floor(t + 0.5)) - 1 end
   if round(3 * tri(x / 12)) + 3 == j then return 1 end
@@ -113,7 +112,7 @@ full turn it has moved out by one stitch of thread and one of ground.
 Replacing the max metric by $\|p\|_1$ or $\|p\|_2$ gives a lozenge spiral
 or a round one (\fnref{spiral}).
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={One spiral in three metrics.}]
 \DeclareLiShader{doc:spirals}{
   local k = cell(x, 36)
   if abs(k) > 1 then return 0 end
@@ -157,7 +156,7 @@ The groups of the built-in bands were found by testing the woven stitches
 \shader{band:frieze} applies each group to one asymmetric hook, selected
 with \key{shader-parameters}:
 
-\begin{valuerows}{group}{p1,p11m,p1m1,p2mm,p11g,p2,p2mg}
+\begin{valuerows}[caption={The seven frieze groups applied to one hook.}]{group}{p1,p11m,p1m1,p2mm,p11g,p2,p2mg}
 \lishader[seed=3, swatch-width=\linewidth, swatch-height=0.9cm,
   shader-parameters={group="\V"}]{band:frieze}
 \end{valuerows}
@@ -172,7 +171,7 @@ plane for \textsf{p1}, \textsf{p2}, \textsf{pm}, \textsf{pg},
 \textsf{pmm}, \textsf{cmm}, \textsf{p4} and \textsf{p4m}. One hook in the
 fundamental cell, folded by each group:
 
-\begin{valuegrid}{4}{g}{p1,p2,pm,pg,pmm,cmm,p4,p4m}
+\begin{valuegrid}[caption={Eight wallpaper groups applied to one cell.}]{4}{g}{p1,p2,pm,pg,pmm,cmm,p4,p4m}
 \DeclareLiShader{doc:wall}{
   local u, v = wallpaper(x + 0.5, y + 0.5, 12, P.g)
   if u > 1 and u < 5 and v > 0 and v < 2 then return 1 end
@@ -288,7 +287,7 @@ none), \val{interlacing} (in per cent) and \val{weftfloat},
 the back are left out: there a broken pattern weft is carried in the lift
 plan as if it were whole.
 
-\begin{codeexample}[]
+\begin{codeexample}[caption={A cloth and the report of \cs{litopology}.}]
 \librocade[seed=3, width=6cm,
   height=6cm, fit-width=\linewidth]
 \litopology
@@ -324,7 +323,7 @@ with probability $0.22$ each (\key{slip-probability}); in the
 crosses, as on a real warp (\fnref{slip}), and a shader declared with the
 layer \val{warp} dyes the warp ends rather than weaving floats.
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={Arrows dyed into the warp.}]
 \DeclareLiShader[warp]{band:arrows}{
   local yy = y + slip(i, j)
   local d = abs(rep(x, 20)) + yy
@@ -347,7 +346,7 @@ nearest point. In the $L^1$ metric the cells have straight edges at
 $0^\circ$, $45^\circ$ and $90^\circ$ only, as a weaver would draw them; in
 the $L^2$ metric their edges take every direction.
 
-\begin{codeexample}[]
+\begin{codeexample}[caption={Stones in the $L^1$ and the $L^2$ metric.}]
 \DeclareLiShader{doc:stones}{
   local d1, d2, id = voronoi(x, y, 9, P.m, 3)
   if d2 - d1 < 1.5 then return 0 end
@@ -433,7 +432,7 @@ beats with the superlattice period
 in step at the centres of the disks and out of step at the stars, as in
 twisted bilayer graphene.
 
-\begin{gallery}{5}
+\begin{gallery}[caption={Figures and fields from physics.}]{5}
 \gitem{fig:zoneplate}{\lishader[tile-size=2.6cm, palette=madder, seed=2]{fig:zoneplate}}
 \gitem{fig:sunflower}{\lishader[tile-size=2.6cm, palette=madder, seed=2]{fig:sunflower}}
 \gitem{fig:beam}{\lishader[tile-size=2.6cm, palette=madder, seed=2]{fig:beam}}
@@ -497,10 +496,10 @@ the first example of Quilez; \pal{dusk} uses his
 $\mathbf a=(0.8,0.5,0.4)$, $\mathbf b=(0.2,0.4,0.2)$, $\mathbf c=(2,1,1)$,
 $\mathbf d=(0,0.25,0.25)$.
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={Two cloths in cosine palettes.}]
 \librocade[seed=16, palette=dusk, centre=field, field=moire,
   bands=nested, separator=stripes, fit-width=0.49\linewidth]\hfill
-\librocade[seed=33, palette=rainbow, nano-figures, separator=stripes,
-  figure-sequence={patchgrid, sunflower, srrgrid, zoneplate},
+\librocade[seed=33, palette=rainbow, separator=stripes,
+  figure-sequence={star, sunflower, star, zoneplate},
   fit-width=0.49\linewidth]
 \end{codeexample}

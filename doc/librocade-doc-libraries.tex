@@ -1,10 +1,36 @@
 %% ====================================================================
 \chapter{Other motif libraries}\label{ch:libraries}
 
-The libraries described here carry the idea of a counted motif to other
-subjects: communications, computing, optics and children's themes. Their
-motifs are the authors' own and are not Li designs. All the libraries are
-loaded with the package.
+The motifs in this chapter are our own and are not Li designs. Most of them belong to libraries, which carry the idea of a counted motif to engineering, computing and children's themes. All the libraries are loaded with the package.
+
+%% --------------------------------------------------------------------
+\section{Our own compositions after Li cloths}\label{sec:own-motifs}
+
+The motifs in Figure~\ref{fig:own} follow the freer forms that Li weavers
+add to their cloths, such as circles, spirals and roads. They carry no
+traditional meaning. They appear on a cloth only when they are named in
+\key{figure-pool} or \key{figure-sequence}.
+
+\begin{gallery}[caption={Our own motifs after freer Li forms.}, label=fig:own]{7}
+\gitem{\fig{sun}}{\lifigure[seed=2, fit-height=1.9cm]{sun}}
+\gitem{\fig{moon}}{\lifigure[seed=2, fit-height=1.9cm]{moon}}
+\gitem{\fig{pine}}{\lifigure[seed=2, fit-height=1.9cm]{pine}}
+\gitem{\fig{coconut}}{\lifigure[seed=2, fit-height=1.9cm]{coconut}}
+\gitem{\fig{spiralfrog}}{\lifigure[seed=2, fit-height=1.9cm]{spiralfrog}}
+\gitem{\fig{twindiamond}}{\lifigure[seed=2, fit-height=1.9cm]{twindiamond}}
+\gitem{\fig{roads}}{\lifigure[seed=2, fit-height=1.9cm]{roads}}
+\end{gallery}
+
+Seven more compositions can be used but are not shown here, because Li
+artisans have not yet reviewed them. \fig{strengthgod} is our drawing of the
+Great Strength God, with small people inside his body, and \fig{person} is a
+standing person. Both have the hooked hands and feet of \cs{LiHook}.
+\fig{lozengefrog}, \fig{lozengebirds}, \fig{lozengecrab} and
+\fig{lozengeturtle} reduce an animal to a lozenge, to fill the cells of
+\keyv{centre}{interlock} (Section~\ref{sec:interlock}). \fig{brickdiamond} is
+a set of nested diamonds made by \cs{LiGeometry}. The style \val{hooked
+figures} makes the first two the \key{figure-pool}, and \val{lozenge figures}
+the four animals.
 
 %% --------------------------------------------------------------------
 \section{Communications}\label{sec:lib-comms}
@@ -14,17 +40,16 @@ The bands \band{am} and \band{fm}, twelve figures of communications and
 the style \styleref{comms-figures}. The library loads \lib{shaders}.
 \end{libdef}
 
-\begin{tcolorbox}[lidoc out, halign=left]
-\small
+\begin{plate}[caption={The bands of the library \lib{comms}.}]
 \band{am}: amplitude modulation, a triangle carrier whose peaks touch the
 envelope $1+\mu\cos\omega_m t$\par
 \liband[seed=2, fit-width=\linewidth]{am}\par\medskip
 \band{fm}: frequency modulation, a carrier whose period follows the
 message\par
 \liband[seed=2, fit-width=\linewidth]{fm}
-\end{tcolorbox}
+\end{plate}
 
-\begin{gallery}{6}
+\begin{gallery}[caption={Figures of the library \lib{comms}.}]{6}
 \gitem{\fig{spectrum}}{\lifigure[seed=2, fit-height=2.1cm]{spectrum}}
 \gitem{\fig{bessel}}{\lifigure[seed=2, fit-height=2.1cm]{bessel}}
 \gitem{\fig{aircraft}}{\lifigure[seed=2, fit-height=2.1cm]{aircraft}}
@@ -73,7 +98,7 @@ message\par
 Sets \key{figure-pool} to the twelve figures above and the figure
 \fig{beam} of the library \lib{shaders}, thirteen in all.
 
-\begin{codeexample}[]
+\begin{codeexample}[caption={A cloth of communications figures.}]
 \librocade[seed=8, comms-figures,
   bands=fm, palette=navy,
   fit-width=\linewidth]
@@ -89,17 +114,16 @@ most of them Li motifs read as programs, and the style
 \styleref{c-figures}.
 \end{libdef}
 
-\begin{tcolorbox}[lidoc out, halign=left]
-\small
+\begin{plate}[caption={The bands of the library \lib{computing}.}]
 \band{memory}: the \key{code-text} as bytes in memory, one character per
 cell of eight bit stitches, ending in its terminating zero\par
 \liband[seed=2, fit-width=\linewidth]{memory}\par\medskip
 \band{clock}: the same bits as a data trace sampled on the rising edges
 of a clock\par
 \liband[seed=2, fit-width=\linewidth]{clock}
-\end{tcolorbox}
+\end{plate}
 
-\begin{gallery}{6}
+\begin{gallery}[caption={Figures of the library \lib{computing}.}]{6}
 \gitem{\fig{pointer}}{\lifigure[seed=2, fit-height=2.1cm]{pointer}}
 \gitem{\fig{string}}{\lifigure[seed=2, fit-height=2.1cm]{string}}
 \gitem{\fig{linkedlist}}{\lifigure[seed=2, fit-height=2.1cm]{linkedlist}}
@@ -155,8 +179,7 @@ nanofabrication (with the arrays \fig{patchgrid} and \fig{srrgrid}), and
 the style \styleref{nano-figures}. The library loads \lib{shaders}.
 \end{libdef}
 
-\begin{tcolorbox}[lidoc out, halign=left]
-\small
+\begin{plate}[caption={The bands of the library \lib{nano}.}]
 \band{fibre}: rays guided along the core of an optical fibre by total
 internal reflection\par
 \liband[seed=2, fit-width=\linewidth]{fibre}\par\medskip
@@ -167,9 +190,9 @@ last\par
 \liband[seed=2, fit-width=\linewidth]{metasurface}\par\medskip
 \band{etch}: etched nanopillars on a checkered substrate\par
 \liband[seed=2, fit-width=\linewidth]{etch}
-\end{tcolorbox}
+\end{plate}
 
-\begin{gallery}{6}
+\begin{gallery}[caption={Figures of the library \lib{nano}.}]{6}
 \gitem{\fig{patch}}{\lifigure[seed=2, fit-height=2.1cm]{patch}}
 \gitem{\fig{patcharray}}{\lifigure[seed=2, fit-height=2.1cm]{patcharray}}
 \gitem{\fig{bowtie}}{\lifigure[seed=2, fit-height=2.1cm]{bowtie}}
@@ -239,8 +262,7 @@ needs \LuaLaTeX; with other engines the bands fall back to \band{road},
 and the figures to vector drawings.
 \end{libdef}
 
-\begin{tcolorbox}[lidoc out, halign=left]
-\small
+\begin{plate}[caption={The shader bands.}]
 \band{hui}: the running key, square spirals turned by half-turns between
 rails (shader \shader{band:hui})\par
 \liband[seed=2, fit-width=\linewidth]{hui}\par\medskip
@@ -253,7 +275,7 @@ rails (shader \shader{band:hui})\par
 \band{pebbles}: a mosaic of stones, Voronoi cells in the $L^1$ metric
 (shader \shader{band:pebbles})\par
 \liband[seed=2, fit-width=\linewidth]{pebbles}
-\end{tcolorbox}
+\end{plate}
 
 The fields are shown with the key \key{field} (Section~\ref{sec:shapes});
 their shaders are \shader{field:lozenges}, \shader{field:frets},
@@ -261,7 +283,7 @@ their shaders are \shader{field:lozenges}, \shader{field:frets},
 and \shader{field:moire}. The figures drawn by formula, whose shaders are
 \shader{fig:zoneplate}, \shader{fig:sunflower} and \shader{fig:beam}:
 
-\begin{gallery}{6}
+\begin{gallery}[caption={The figures drawn by formula, in two palettes.}]{6}
 \gitem{\fig{zoneplate}}{\lifigure[seed=2, fit-height=2.1cm]{zoneplate}}
 \gitem{\fig{sunflower}}{\lifigure[seed=2, fit-height=2.1cm]{sunflower}}
 \gitem{\fig{beam}}{\lifigure[seed=2, fit-height=2.1cm]{beam}}
@@ -282,7 +304,7 @@ one asymmetric hook; the group is chosen with
 \keyv{shader-parameters}{\{group="\meta{group}"\}}, and
 Section~\ref{sec:math-frieze} shows all seven.
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={The shader \shader{band:frieze}.}]
 \lishader[seed=3, swatch-width=\linewidth, swatch-height=0.9cm,
   shader-parameters={group="p2mg"}]{band:frieze}
 \end{codeexample}
@@ -313,9 +335,10 @@ borders, and the figure sequence \fig{mast}, \fig{aircraft}, \fig{dish}, \fig{qp
 
 \begin{keydef}{c-course}{}{a style of the library \lib{courses}}
 For an introductory course of programming in C (UESTC 1005): the bands
-\band{memory} and \band{clock}, arrows, the message \texttt{UESTC 1005}
-in the borders, and the figure sequence
-\fig{pointer}, \fig{string}, \fig{linkedlist}, \fig{chip}.
+\band{memory} and \band{clock}, arrows, the message \texttt{UESTC 1005} in the borders, and the figure sequence
+\fig{pointer}, \fig{string}, \fig{linkedlist}, \fig{chip}. A message fits
+into the borders of a cloth of the initial width on the square lattice only
+(\key{message}).
 \end{keydef}
 
 \begin{keydef}{nanophotonics}{}{a style of the library \lib{courses}}
@@ -323,9 +346,10 @@ For a course on nanophotonics: the style \styleref{nano-figures}, the
 bands \band{etch} and \band{fibre}, arrows, and the figure
 sequence \fig{patch}, \fig{lens}, \fig{ringres}, \fig{wafer}.
 
-\begin{codeexample}[wide]
+\begin{codeexample}[wide, caption={The presets for three courses.}]
 \librocade[seed=3018, comms-course, lattice=square, fit-width=0.49\linewidth]\hfill
-\librocade[seed=1005, c-course, lattice=square, palette=pcb, fit-width=0.49\linewidth]
+\librocade[seed=1005, c-course, palette=pcb, lattice=square,
+  fit-width=0.49\linewidth]
 
 \medskip
 \librocade[seed=2019, nanophotonics, palette=dusk, fit-width=0.49\linewidth]
@@ -344,17 +368,11 @@ often kept in Chinese homes and five child figurines; the bands
 \styleref{kids-figures}, \styleref{kids-bands} and \styleref{kids-panel}.
 \end{libdef}
 
-The figures follow the rules of every other figure of the package: they
-are counted on the stitch grid, their lines are one stitch wide, their
-bodies are solid or filled in two colours, and they face right, so that
-in a mirrored panel the figures on the right turn to face them. They are
-the authors' own designs, made for classrooms, teaching materials and
-children's books, and they carry no traditional meaning. They are shown
-here in the palette \pal{crayon}.
+These figures were drawn for classrooms and children's books. They are shown here in the palette \pal{crayon}.
 
 \subsection{Dinosaurs}
 
-\begin{gallery}{6}
+\begin{gallery}[caption={Dinosaurs.}]{6}
 \gitem{\fig{trex}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{trex}}
 \gitem{\fig{triceratops}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{triceratops}}
 \gitem{\fig{stegosaurus}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{stegosaurus}}
@@ -386,7 +404,7 @@ here in the palette \pal{crayon}.
 
 \subsection{Pets}
 
-\begin{gallery}{6}
+\begin{gallery}[caption={Pets.}]{6}
 \gitem{\fig{cat}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{cat}}
 \gitem{\fig{kitten}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{kitten}}
 \gitem{\fig{dog}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{dog}}
@@ -418,7 +436,7 @@ here in the palette \pal{crayon}.
 
 \subsection{Children}
 
-\begin{gallery}{5}
+\begin{gallery}[caption={Children.}]{5}
 \gitem{\fig{child}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{child}}
 \gitem{\fig{girl}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{girl}}
 \gitem{\fig{friends}}{\lifigure[seed=2, palette=crayon, fit-height=2.1cm]{friends}}
@@ -437,8 +455,7 @@ here in the palette \pal{crayon}.
 
 \subsection{Bands, palettes and styles}
 
-\begin{tcolorbox}[lidoc out, halign=left]
-\small
+\begin{plate}[caption={The bands of the library \lib{kids}.}]
 \band{dinoprints}: three-toed dinosaur footprints walking along the band,
 left and right feet in turn\par
 \liband[seed=2, palette=crayon, fit-width=\linewidth]{dinoprints}\par\medskip
@@ -447,7 +464,7 @@ left and right feet in turn\par
 \band{paperdolls}: a chain of children holding hands, boys and girls in
 turn, like dolls cut from folded paper\par
 \liband[seed=2, palette=candy, fit-width=\linewidth]{paperdolls}
-\end{tcolorbox}
+\end{plate}
 
 The palette \pal{crayon} sets bright yarns on a night-blue ground, and
 \pal{candy} strong yarns on a pale ground, whose pane keeps the ground:
@@ -488,14 +505,14 @@ A ready-made panel for children: the palette \pal{crayon}, the styles
 composition (\keyv{symmetry}{both}, \keyv{top-bottom}{structural}). Each
 seed gives another panel.
 
-\begin{codeexample}[]
+\begin{codeexample}[caption={A panel for children.}]
 \librocade[seed=3, kids-panel,
   fit-width=\linewidth]
 \end{codeexample}
 
 The figures can be chosen in order, and the colours and bands changed:
 
-\begin{codeexample}[]
+\begin{codeexample}[caption={Dinosaurs in the palette \pal{candy}.}]
 \librocade[seed=5, palette=candy,
   figure-sequence={trex, stegosaurus,
     triceratops, brachiosaurus},
@@ -507,22 +524,18 @@ The figures can be chosen in order, and the colours and bands changed:
 %% --------------------------------------------------------------------
 \section{Styles provided}\label{sec:styles}
 
-The libraries provide sixteen styles, described with their libraries in
-Chapter~\ref{ch:libraries}.
+The libraries provide sixteen styles.
 
 \begin{center}\small
 \begin{tabularx}{\linewidth}{@{}l l X@{}}
 \toprule
 Style & Library & Settings \\
 \midrule
-\styleref{comms-course} & \lib{courses} & AM and FM bands, arrows, the
-  message UESTC 3018 in the borders and fringe, and four communications
+\styleref{comms-course} & \lib{courses} & AM and FM bands, arrows, the message UESTC 3018 in the borders, and four communications
   figures \\
-\styleref{c-course} & \lib{courses} & memory and clock bands, arrows, the
-  message UESTC 1005 in the borders and fringe, and four programming
+\styleref{c-course} & \lib{courses} & memory and clock bands, arrows, the message UESTC 1005 in the borders, and four programming
   figures \\
-\styleref{nanophotonics} & \lib{courses} & etch and fibre bands, arrows, a
-  coded fringe, and four nanophotonics figures \\
+\styleref{nanophotonics} & \lib{courses} & etch and fibre bands, arrows, and four nanophotonics figures \\
 \styleref{comms-figures} & \lib{comms} & the pool of the communications
   figures \\
 \styleref{c-figures} & \lib{computing} & the pool of the programming
