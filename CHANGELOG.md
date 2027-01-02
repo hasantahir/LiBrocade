@@ -15,6 +15,7 @@ Small corrections after 4.0.0, found by weaving the same designs with the packag
 - **Motifs on bricks** stand on an even row of the cloth, where a brick lies on the axis; on an odd one the motif in the middle stood half a brick beside it. The same goes for the motifs and separators of a belt, whose zigzag now starts from the axis.
 - **Seeds** (`pane seeds`, `density=rich`) keep clear of warp stripes, are centred in the height of the pane, and have their mirror image in a mirrored cloth.
 - **Long and fine cloths:** TeX's rounding grows along a cloth. The chain at the far end of a 24 cm belt lost a row at a stitch of 0.04 cm, and the band `mountain` came out uneven on `lattice=square`.
+- **WIF of a pinzi cloth:** where bricks of one yarn touch, the brick on the axis of a motif had both of its two warp ends raised, so its colour did not show in the woven cloth (`\liwif`, both the standard file and the one for AdaCAD). A brick now gives up one end at most. The drawing, the chart and the JSON were not affected. New check in `tests/librocade-wif.tex`: every brick of the face shows.
 
 ### Tests
 - `tests/librocade-proportions.tex` also checks that mirrored cloths and belts are their own mirror image at five stitch sizes on both lattices.

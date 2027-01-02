@@ -8234,9 +8234,11 @@ function M.wif(path, o)
 
   -- binding points of the floats of the face and of the back; on a pinzi
   -- lattice every brick is a float of its own: where two bricks of one
-  -- yarn meet in a pick, the end beside the boundary on the side of the
-  -- axis of the motif is raised over the yarn and binds it (both ends of
-  -- a boundary on the axis)
+  -- yarn meet in a pick, the end beside the boundary on the side away
+  -- from the axis of the motif is raised over the yarn and binds it (both
+  -- ends of a boundary on the axis). So a brick gives up one end at most:
+  -- with the ends towards the axis (up to version 4.0.0) the brick on the
+  -- axis lost both of its two ends and did not show in the cloth
   local tieat, backtie, brickbind = {}, {}, {}
   local pinzilat = (Lc.lattice == "pinzi")
   if pinzilat and not embroidery and b < 2 then
@@ -8263,8 +8265,20 @@ function M.wif(path, o)
               local d = 2 * (c + 1) - (m + 1)
               side = (d > 0) and 1 or ((d < 0) and -1 or 0)
             end
-            if side >= 0 then brickbind[i] = brickbind[i] or {}; brickbind[i][b - 1] = true end
-            if side <= 0 then brickbind[j] = brickbind[j] or {}; brickbind[j][0] = true end
+            if side <= 0 then brickbind[i] = brickbind[i] or {}; brickbind[i][b - 1] = true end
+            if side >= 0 then brickbind[j] = brickbind[j] or {}; brickbind[j][0] = true end
+          end
+        end
+        -- a brick of two ends can still lose both, between two motifs with
+        -- an axis each or cut in half by the right edge of a shifted row:
+        -- its bind at the left passes to the brick before it
+        for c = (b == 2) and nc - 1 or 0, 1, -1 do
+          local h, i = (c - 1) * nr + r, c * nr + r
+          local bi = brickbind[i]
+          if bi and bi[0] and (bi[1] or (c == nc - 1 and r % 2 == 1)) then
+            bi[0] = nil
+            brickbind[h] = brickbind[h] or {}
+            brickbind[h][1] = true
           end
         end
       end
