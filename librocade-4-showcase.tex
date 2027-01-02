@@ -1,0 +1,26 @@
+% librocade-4-one-row.tex: one Li brocade with everything switched on and
+% one row of motifs (librocade 4.0). All motifs are documented Li motifs;
+% the cloth passes the design check in strict mode. The page is cropped to
+% the cloth. Compile once with LuaLaTeX.
+\documentclass[border=4mm]{standalone}
+\usepackage{librocade}
+\begin{document}
+\librocade[seed=1, palette=traditional,
+  width=20.5cm, height=9cm, grid=standard,
+  % composition (the height sets the rows: a taller cloth repeats the row)
+  dialect=ha, heritage composition, heritage-figures, heritage-bands,
+  figure-sequence={frog, human, ancestors, human, frog},
+  symmetry=both,
+  density=rich, chain-rows=both, pane-edge=teeth, separator=diamonds,
+  % edges
+  selvedge=hainan, border=braid, twined-cord=true, fringe=both,
+  fringe-style=dense,
+  % yarn: raise fibre-density to 2.5 for close-ups (a much larger PDF)
+  yarn-detail=fibre, fibres=true, fibre-density=0.5, grid-threads=1-3,
+  yarn-finish=matte, twist=Z, thread-contrast=1.3, dye-variation=15,
+  % light
+  relief=true, relief-depth=1, relief-height=1, relief-samples=64,
+  light-angle=135, light-elevation=25,
+  design-check=strict]%
+  \liexportall[librocade-4-showcase]{librocade-4-showcase}
+\end{document}
