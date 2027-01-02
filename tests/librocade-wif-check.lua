@@ -100,6 +100,43 @@ function wifcheck.run(std, ada)
   check("file for AdaCAD: spacing in ends per centimetre",
     (keyval(slurp(ada), "WARP", "Spacing") or 0) > 1)
 end
+-- Every brick of the face must show: in the pattern pick of its yarn at
+-- least one of its ends stays down. (Up to version 4.0.0 the brick on the
+-- axis of a motif had both of its ends raised.)
+function wifcheck.bricks()
+  local Lc = librocade.last
+  local lift = librocade.wif("", {liftsonly = true, quiet = true})
+  local nr, nc, b = Lc.nr, Lc.nc, Lc.b or 1
+  local hb = math.floor(b / 2)
+  local p, hidden, n = 0, 0, 0
+  for r = 0, nr - 1 do
+    local order, seen = {}, {}
+    local function yarnat(c)
+      local ci = Lc.grid[c * nr + r]
+      return ci and not Lc.isground[ci] and Lc.yarn[ci] or nil
+    end
+    for c = 0, nc - 1 do
+      local y = yarnat(c)
+      if y and not seen[y] then seen[y] = true; order[#order + 1] = y end
+    end
+    local shift = (Lc.lattice == "pinzi" and r % 2 == 1) and hb or 0
+    for i = 0, b - 1 do
+      p = p + 1
+      if i == hb then
+        for _, y in ipairs(order) do
+          p = p + 1
+          for c = 0, nc - 1 do
+            if yarnat(c) == y then
+              n = n + 1
+              if not lift[p]:sub(c * b + shift + 1, c * b + shift + b):find("0") then hidden = hidden + 1 end
+            end
+          end
+        end
+      end
+    end
+  end
+  check("every brick of the face shows", hidden == 0, hidden .. " of " .. n .. " hidden")
+end
 function wifcheck.report()
   texio.write_nl("term and log", "")
   if wifcheck.failed > 0 then

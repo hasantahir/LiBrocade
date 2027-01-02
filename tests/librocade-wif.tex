@@ -9,7 +9,8 @@
 \newcommand\wifcheck[1]{%
   \liwif{librocade-wif-std}\liwif[for=adacad]{librocade-wif-ada}%
   \directlua{texio.write_nl("term and log", "-- #1")
-    wifcheck.run("librocade-wif-std.wif", "librocade-wif-ada.wif")}}
+    wifcheck.run("librocade-wif-std.wif", "librocade-wif-ada.wif")
+    wifcheck.bricks()}}
 \begin{document}
 \librocade[seed=3, width=8cm, height=6cm, figures=3]
 \wifcheck{panel, square lattice}
